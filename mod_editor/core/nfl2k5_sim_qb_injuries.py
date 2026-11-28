@@ -57,6 +57,9 @@ class _Setting:
     # Revision 4: the thirteen stability references in the bank, as float32 values (the disc roster's, or the frozen R).
     # Not in the marker: _state reads them from the bank, so Retail and a re-apply reproduce whatever was installed.
     reference: tuple | None = None
+    # b81 #49 ruling (11/28): which of the revision's templates wrote the bank (0: its frozen or current module; 1 and on:
+    # TEMPLATES[revision]). Not in the marker either: _state tries each.
+    variant: int = 0
 
     def marker(self):
         mode = 1 if self.mode == 'realistic' else 2
@@ -71,8 +74,27 @@ class _Setting:
         return cls('realistic' if mode == 1 else 'custom', rate, revision)
 
 
-def _runtime(revision):
-    """The code module that authored this revision's bank and edits (slices 1, 2 and 3 are frozen copies)."""
+# b81 #49 ruling (11/28): earlier templates of a revision that integration builds wrote under the same marker. Revision 4
+# before the combined calibration levers (bb5a408b1 froze them without a new marker): every integration head from
+# 621b101f7 (11/20) until ebca567b9 (11/22), the 11/21 rehearsal disc bbf2235f7 included, wrote QBMEDv4 banks that the
+# frozen revision 4 module does not rebuild, so those discs read foreign and the Studio disabled the quarterback controls.
+TEMPLATES = {4: ('nfl2k5_sim_qb_injuries_code_b81_v4a',)}
+
+
+def _variants(revision):
+    return 1 + len(TEMPLATES.get(revision, ()))
+
+
+def _runtime(revision, variant=0):
+    """The code module that authored this revision's bank and edits (slices 1, 2 and 3 are frozen copies); ``variant``
+    names one of the revision's earlier templates (TEMPLATES)."""
+    if variant:
+        # (a static import, so the provider's import closure pins it)
+        _require((revision, variant) == (4, 1), 'Unknown simulated QB injury template')
+        from . import nfl2k5_sim_qb_injuries_code_b81_v4a as code
+        _require(code.__name__.rsplit('.', 1)[-1] == TEMPLATES[revision][variant - 1]
+                 and code.MARK_SIGNATURE == SIGNATURES[revision], 'Simulated QB injury code module does not match its settings revision')
+        return code
     if revision == 1:
         from . import nfl2k5_sim_qb_injuries_code_b81_slice1 as code
     elif revision == 2:
@@ -227,7 +249,7 @@ def _edits(payload, bank, setting, *, kicking=None):
     defaults, a dict writes those parameters (``nfl2k5_sim_scoring.parameters``), False leaves the sites out (an
     install from before the scoring slice).
     """
-    code = _runtime(setting.revision)
+    code = _runtime(setting.revision, setting.variant)
     image = XbeImage(payload)
     sim, data = simulator._allocations(payload)
     _require(sim['size'] == simulator.CODE_SIZE, 'Update simulated season realism before enabling QB injuries')
@@ -312,17 +334,25 @@ def _state(payload: bytes):
         _require(scoring.installed(payload)[0] == 'retail', 'Simulated kicking bytes beside an empty simulator option')
         return None, payload
     marker = image.read(allocation['va'] + code.MARK_OFFSET, MARK.size)
-    setting = _Setting.from_marker(marker)
-    if setting.revision in REFERENCE_REVISIONS:
-        at = allocation['va'] + _runtime(setting.revision).LABELS['stab_reference']
-        setting = replace(setting, reference=_reference32(struct.unpack('<13f', image.read(at, 52))))
+    found = _Setting.from_marker(marker)
     # An option installed before the scoring slice has retail scoring sites; apply() upgrades it in place.
     kicking, installed = scoring.installed(payload)
     _require(kicking in ('applied', 'retail'), 'Foreign or mixed simulated kicking bytes')
-    restored = _transform(payload, _edits(payload, allocation, setting,
-                                          kicking=installed if kicking == 'applied' else False), restoring=True)
-    _validate_simulation(restored)
-    return setting, restored
+    first = None
+    for variant in range(_variants(found.revision)):        # the revision's templates, its own first (b81 #49 ruling)
+        setting = replace(found, variant=variant)
+        if setting.revision in REFERENCE_REVISIONS:
+            at = allocation['va'] + _runtime(setting.revision, variant).LABELS['stab_reference']
+            setting = replace(setting, reference=_reference32(struct.unpack('<13f', image.read(at, 52))))
+        try:
+            restored = _transform(payload, _edits(payload, allocation, setting,
+                                                  kicking=installed if kicking == 'applied' else False), restoring=True)
+        except SimQbInjuriesError as exc:
+            first = first or exc
+            continue
+        _validate_simulation(restored)
+        return setting, restored
+    raise first
 
 
 def physical_view(payload):
@@ -337,7 +367,8 @@ def read_settings(payload):
         if setting is None:
             return {'status':'retail', 'mode':'retail', 'custom_rate':REALISTIC_RATE / 1000}
         return {'status':'applied', 'mode':setting.mode, 'custom_rate':setting.rate / 1000, 'revision':setting.revision,
-                'positions':setting.revision >= 2 and setting.rate > 0}
+                'positions':setting.revision >= 2 and setting.rate > 0,
+                **({'template':TEMPLATES[setting.revision][setting.variant - 1]} if setting.variant else {})}
     except ERRORS as exc:
         return {'status':'foreign', 'reason':str(exc)}
 
@@ -379,6 +410,8 @@ def apply(payload, level='realistic', *, custom_rate=0.310, breakaway_stop=None,
         receipt['revision'] = wanted.revision
         if original is not None and original.revision != wanted.revision:
             receipt['upgraded_from'] = f'slice{original.revision}'
+            if original.variant:
+                receipt['upgraded_from_template'] = TEMPLATES[original.revision][original.variant - 1]
     confirmed, restored = _state(result)
     _require(confirmed == wanted and restored == physical, 'Simulated QB injury settings failed readback')
     _require(scoring.installed(result) == (('applied', kick) if wanted else ('retail', None)),

@@ -685,11 +685,14 @@ class InPlaceTradesRevisionTests(unittest.TestCase):
     """N6 (the 4b revision, coordinator ruling M1/N6): the in-place route's executable step (what edit-sim-qb's preflight
     runs on the disc's default.xbe; nothing is written) on a Studio executable at 383 with the trades page of ff6ae30b2
     (QB4B_383_XBE, from the environment only) upgrades the trades page in place: the room reaches it as "previous", the
-    trades page becomes the current template at the same address, the room page is untouched, and the receipt reads
-    back Realistic 383 with the trades applied."""
+    trades page becomes the current template at the same address, and the receipt reads back Realistic 383 with the
+    trades applied. b81 #49: its economy and modern IR are earlier revisions; the room's read judges the floor's
+    economy routines on the economy-upgraded copy (re-check 2, R2-1: it read foreign), and the route upgrades those needs
+    before it calls the room. The room page is an earlier revision too (0a81b94d4's, frozen as
+    nfl2k5_qb_room_code_b81_383), so it is upgraded with the trades page and the revision named is the room's."""
 
     SHA = "8b180ed5bd69647c99ba7eb5f63c95471b1785d89afe4b489f2492ace37aa8aa"
-    NAME = "b81 4b trades 383"
+    NAME = "b81 room before the floor's F1 fix"          # the room's earlier revision; its trades page: b81 4b trades 383
 
     def test_the_edit_upgrades_the_trades_page(self):
         import hashlib
@@ -701,6 +704,7 @@ class InPlaceTradesRevisionTests(unittest.TestCase):
             self.skipTest("QB4B_383_XBE is not set, absent or differs")
         source = path.read_bytes()
         self.assertEqual(room.read_settings(source)["status"], "previous")
+        self.assertIn("restructure", room.floor_economy_problem(source))    # judged on the economy-upgraded copy
         calls, real = [], room.apply
 
         def spy(payload, level="realistic", **kwargs):
@@ -720,12 +724,76 @@ class InPlaceTradesRevisionTests(unittest.TestCase):
         old, new = XbeImage(before), XbeImage(after)
         link = int.from_bytes(new.read(0x152C000 + 0xF00, 4), "little")
         self.assertEqual(new.read(0x152C000, 0x1000), code.page_bytes(0x152C000, 0x1529000, ir_store_va=link))
-        self.assertEqual(new.read(0x1529000, room.SIZE), old.read(0x1529000, room.SIZE))
+        fresh = XbeImage(real(real(before, "retail")[0], "realistic", stages=383)[0])
+        self.assertNotEqual(new.read(0x1529000, room.SIZE), old.read(0x1529000, room.SIZE))
+        self.assertEqual(new.read(0x1529000, room.SIZE), fresh.read(0x1529000, room.SIZE))   # the current room page
         update = receipt["qb_room_source_update"]
         self.assertEqual((update["level"], update["stages"], update["result_sha256"]),
                          ("realistic", 383, hashlib.sha256(after).hexdigest()))
         self.assertEqual((update["settings"]["status"], update["settings"]["stages"], update["settings"]["trades"]),
                          ("applied", 383, "applied"))
+
+
+class OlderDiscsInspectAndEnableTests(unittest.TestCase):
+    """b81 #49 re-check 2 (R2-1) and the coordinator's ruling (11/28), pre-existing: opening a disc an earlier beta 81
+    Studio built reads every owner on the untouched source; an owner that reads foreign disables the quarterback and
+    CPU-trades controls, so the person cannot pick the edit that would repair the disc. Each owner an earlier build
+    wrote reads as its revision instead, and the controls stay enabled:
+    - the rehearsal disc bbf2235f7 (Noah's private test disc, read only; NFL2K5_B81_REHEARSAL_DISC): the QB bank as
+      revision 4 before the levers (it read foreign), season realism "legacy", the room "previous" (it read foreign:
+      its economy is older than revision 10);
+    - a room page beside an economy older than revision 10 (QB4B_383_XBE, an executable at stage set 383): the room
+      "previous" with its trades page "previous".
+    On 7ac5ee33b both read foreign and the controls are disabled."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def _panel(self, state):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel(available={})
+        self.addCleanup(panel.deleteLater)
+        panel.apply_state(dict(state))
+        return panel
+
+    def _assert_enabled(self, panel):
+        self.assertTrue(panel.qb_injury_mode.isEnabled(), panel.qb_injury_help.text())
+        self.assertTrue(panel.cpu_trades_mode.isEnabled(), panel.qb_injury_help.text())
+        self.assertNotIn("unrecognized", panel.qb_injury_help.text())
+
+    def test_the_rehearsal_disc(self):
+        import hashlib
+        disc = Path(os.environ.get("NFL2K5_B81_REHEARSAL_DISC", "") or "absent")
+        if not disc.is_file():
+            self.skipTest("NFL2K5_B81_REHEARSAL_DISC is not set or absent")
+        if hashlib.sha256(mod_build._xbe_bytes(disc)).hexdigest() != (
+                "9ace65e8ee457427a93703624eec0bade40d6a6b4bea16e143d01cb2e2ab24f0"):
+            self.skipTest("NFL2K5_B81_REHEARSAL_DISC is not the rehearsal bbf2235f7 disc")
+        state = mod_build.inspect(disc)
+        qb = state["sim_qb_injury_settings"]
+        self.assertEqual((state["sim_qb_injuries"], qb["mode"], qb["revision"], qb.get("template")),
+                         ("applied", "realistic", 4, "nfl2k5_sim_qb_injuries_code_b81_v4a"))
+        self.assertEqual((state["sim_realism"], state.get("sim_realism_revision")), ("legacy", "b81"))
+        room = state["qb_room_settings"]
+        self.assertEqual((state["qb_room"], room.get("revision"), room.get("stages")),
+                         ("previous", "b81 floor + D1 + D2 hand-over", 67))
+        self.assertEqual((state["qb_floor"], state["cpu_trades"]), ("applied", "retail"))
+        self.assertEqual(state["container"], "xiso")
+        self._assert_enabled(self._panel(state))
+
+    def test_a_room_page_beside_an_economy_before_revision_10(self):
+        import hashlib
+        path = Path(os.environ.get("QB4B_383_XBE", "") or "absent")
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != InPlaceTradesRevisionTests.SHA:
+            self.skipTest("QB4B_383_XBE is not set, absent or differs")
+        state = mod_build.inspect(path)
+        room = state["qb_room_settings"]
+        self.assertEqual((state["qb_room"], room.get("revision"), room.get("stages"), room.get("trades")),
+                         ("previous", InPlaceTradesRevisionTests.NAME, 383, "previous"))
+        self.assertEqual((state["sim_qb_injuries"], state["sim_qb_injury_settings"]["revision"]), ("applied", 4))
+        self._assert_enabled(self._panel(dict(state, container="xiso")))    # this executable on its disc
 
 
 class InPlaceWithoutDependenciesTests(unittest.TestCase):

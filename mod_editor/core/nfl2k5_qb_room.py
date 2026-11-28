@@ -243,6 +243,30 @@ def _floor_problems(payload, stages):
     return [problem] if problem else []
 
 
+def _economy_upgraded(payload):
+    """b81 #49 re-check 2 (R2-1): the executable with its economy upgraded in place when the economy reads "legacy" (an
+    earlier revision it rewrites itself), else None. A disc an earlier Studio built (a room page beside an economy before
+    revision 10, which rewrote the restructure and smart cut the floor authenticates) is judged on that copy, as every
+    Studio route installs it: the economy is upgraded before the room."""
+    from . import nfl2k5_franchise_economy as economy
+    try:
+        return economy.apply(payload)[0] if economy.status(payload) == "legacy" else None
+    except ValueError:
+        return None
+
+
+def _read_floor_problems(payload, stages):
+    """The floor's economy routines as a read of the room judges them: on the executable as it is, or, when that fails
+    and its economy reads "legacy", on the economy-upgraded copy (R2-1). Installing still needs the current economy
+    (requirements())."""
+    problems = _floor_problems(payload, stages)
+    if problems:
+        upgraded = _economy_upgraded(payload)
+        if upgraded is not None:
+            problems = _floor_problems(upgraded, stages)
+    return problems
+
+
 def _sites_state(image, va, stages, code=None):
     """'retail' when every hook site holds its retail call, 'applied' when exactly the stage set's sites hold the
     calls into the page at ``va`` (written by ``code``, the current template by default) and the rest hold retail
@@ -305,7 +329,7 @@ def _page_settings(payload, image, page, code):
     settings = code.parse_settings(record)
     link = struct.unpack_from("<I", page, code.LINK_IR_STORE)[0]
     _require(link == _ir_store_va(payload, settings["stages"]), "Foreign quarterback room link words")
-    _require(not _floor_problems(payload, settings["stages"]),
+    _require(not _read_floor_problems(payload, settings["stages"]),
              "The quarterback floor's native signing routine or economy routines are not recognized")
     if code is _code() and settings["stages"] & PICKER_STAGES:
         # b81 #49: the current page beside the economy's health test (an earlier page was written beside an earlier

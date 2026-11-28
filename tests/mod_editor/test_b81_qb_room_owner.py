@@ -237,27 +237,34 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(room.install_stages(custom, code.STAGE_D1)[0], self.applied)
 
     def test_a_signing_stage_page_links_the_ir_store_and_retail_restores_all_three_sites(self):
-        from mod_editor.core import nfl2k5_injured_reserve as ir
+        from mod_editor.core import nfl2k5_injured_reserve as ir, nfl2k5_franchise_economy as economy
         room, code = self.room, self.code
         stages = code.STAGE_D1 | code.STAGE_SIGN | code.STAGE_E2  # only E2 reads the IR store link
-        store = ir.store_va(self.applied)
+        # b81 #49 (the re-check's item 3): a signing page reads as current only beside the economy's health test, so
+        # the page goes on the executable with its economy (revision 7 on this disc) upgraded, as the Studio routes do
+        applied = room.install_stages(economy.apply(self.slice1)[0], code.STAGE_D1)[0]
+        store = ir.store_va(applied)
         self.assertTrue(store)
         record = code.settings_record(stages, shadow=True)
         page = code.page_bytes(0x1529000, record, ir_store_va=store)
         self.assertEqual(page[code.LINK_IR_STORE:code.LINK_IR_STORE + 4], store.to_bytes(4, "little"))
-        image = XbeImage(self.applied)
-        edits = [(0x1529000, image.read(0x1529000, 0x3000), page)]
+        edits = [(0x1529000, XbeImage(applied).read(0x1529000, 0x3000), page)]
         edits += [(at, original, patched) for label, at, original, patched in code.sites(0x1529000, stages)
                   if label == "sign_entry"]
         self.assertEqual(len(edits), 2)
-        self.assertEqual(room._ir_store_va(self.applied, code.STAGE_D1 | code.STAGE_SIGN), 0)
-        signing = room._patch(self.applied, edits)
+        self.assertEqual(room._ir_store_va(applied, code.STAGE_D1 | code.STAGE_SIGN), 0)
+        signing = room._patch(applied, edits)
         settings = room.read_settings(signing)
         self.assertEqual((settings["status"], settings["stages"]), ("applied", stages))
+        # the same page beside the disc's own economy (no health test) is a half-installed executable
+        old = room.read_settings(room._patch(self.applied, [(0x1529000, XbeImage(self.applied).read(0x1529000, 0x3000),
+                                                                page)] + edits[1:]))
+        self.assertEqual(old["status"], "foreign")
+        self.assertIn("health test (revision 12)", old["reason"])
         unlinked = code.page_bytes(0x1529000, record, ir_store_va=0)
         self.assertEqual(room.status(room._patch(signing, [(0x1529000, page, unlinked)])), "foreign")
         retail, _ = room.apply(signing, "retail")
-        self.assertEqual(retail, room.apply(self.applied, "retail")[0])
+        self.assertEqual(retail, room.apply(applied, "retail")[0])
         sign_at, sign_retail = next((h[0], h[1]) for h in code.HOOKS if h[2] == "sign_entry")
         self.assertEqual(XbeImage(retail).read(sign_at, 5), sign_retail)
         self.assertTrue(room.requirements(self.applied, stages))  # 4a needs modern IR and ownership applied

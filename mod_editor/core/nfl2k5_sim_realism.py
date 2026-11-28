@@ -960,9 +960,19 @@ def status(payload):
         return "foreign"
 
 
+def revision(payload):
+    """b81 #49 ruling (11/28): which revision an executable carries, for the Studio's disc report: retail | current |
+    b81 (beta 81 before the fullback target rule) | beta80 (v0.9) | beta-79 (v0.8) | foreign."""
+    try:
+        state = _recognize(payload)
+    except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
+        return "foreign"
+    return {"applied": "current", "previous": PREVIOUS_REVISION}.get(state, state)
+
+
 __all__ = ["OWNER", "CODE_SIZE", "DATA_SIZE", "REQUESTS", "BUILD_CAPTION", "HELP_TEXT",
            "MIX_BIAS", "TARGET_RATE", "TARGET_WR1_SHARE", "QB_BONUS_YARDS", "QB_BONUS_RZ_LINE",
            "INTERCEPT_SCALE", "PASS_SCALE", "RUN_RZ_SCALE", "RZ_PASS_SCALE",
            "TACKLE_BONUS_PCT", "RUSH_BONUS_PCT", "tackle_bonus", "rush_bonus", "pass_rz_scale",
            "run_rz_scale", "qb_carry_rate", "code_for", "sites", "apply",
-           "status", "SimRealismError", "installed_sites", "PREVIOUS_REVISION", "PREVIOUS_REFUSAL"]
+           "status", "revision", "SimRealismError", "installed_sites", "PREVIOUS_REVISION", "PREVIOUS_REFUSAL"]
