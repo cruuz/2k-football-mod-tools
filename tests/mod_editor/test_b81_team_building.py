@@ -1154,6 +1154,37 @@ class HurtBestFreeAgent(_ImageBase):
             self.assertTrue([w for w in day if w[0] in set(control["hurt"].values())], path)
         self.assertEqual(control["signed"], {c: [] for c in control["clubs"]}, path)
 
+    def test_a_need_seat_candidate_out_one_or_two_weeks_is_passed_by(self):
+        """Re-check 2 (R2-2): tb_fits asks tn_healthy, not tn_present (out 2 weeks or fewer). For the first CPU club with a
+        hole at a need-seat position whose wish target is a free agent, that man is put out 1 week, then 2 weeks (injured
+        bit set): each time the club's wish there goes to another man, fully healthy (on 6e5e4c0db it stays on him)."""
+        m, tb = self.m, self.tb
+        best = self._best_free_agents()
+        free = set(self._free_agents())
+        healthy = lambda p: not m.get(p + 0x20) & 0xBFC00000 and not m.get(p + 0x24) & 0x70000000
+        case = None
+        try:
+            for club in (i for i in range(32) if i not in self.user):
+                team = self.teams[club]
+                for p, (score, t) in self._scores(team, best).items():
+                    if p not in tb.KEPT and score > 100000 and t in free and healthy(t):
+                        case = (club, team, p, t)
+                        break
+                if case:
+                    break
+            self.assertIsNotNone(case, "no CPU club with a hole at a need-seat position")
+            club, team, p, t = case
+            medical = m.get(t + 0x20)
+            for weeks in (1, 2):
+                with self.subTest(weeks=weeks):
+                    m.put(t + 0x20, medical | 0x80000000 | weeks << 22)
+                    score, target = self._scores(team, best)[p]
+                    self.assertNotEqual(target, t, (club, NAMES[p], weeks))
+                    self.assertTrue(target and healthy(target), (club, NAMES[p], weeks))
+                    m.put(t + 0x20, medical)
+        finally:
+            _restore_ram(type(self))
+
     def test_team_building_on(self):
         self._check_path("tb", cpu_signs=True)
 
