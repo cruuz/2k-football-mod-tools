@@ -62,8 +62,8 @@ def model(rec, ptr, week, line, played, *, league=2, stage=8):
     years = (struct.unpack_from("<I", rec, 0x24)[0] >> 8) & 31
     h = ((ptr >> 2) + week) & 0xFFFFFFFF
     if verdict == 1 and years <= young_max and not h & wp.GOOD_MASK:
-        for k in keys:                       # b81 league-aging: YOUNG_STEP (2) a good game, never past 100
-            if out[k] < 101 - wp.YOUNG_STEP:
+        for k in keys:                       # b81 league-aging: YOUNG_STEP (2) a good game; #47c: never past 95
+            if out[k] < wp.STEP_CEILING + 1 - wp.YOUNG_STEP:
                 out[k] += wp.YOUNG_STEP
     elif verdict == -1 and years >= old_from and not h & wp.OLD_MASK:
         if out[wp.SPEED]:
@@ -93,18 +93,33 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(len(wp.code_for(code_va).rstrip(b"\xcc")) <= wp.CODE_SIZE, True)
 
     def test_an_earlier_release_reads_legacy_and_upgrades_in_place(self):
-        """b81 league-aging: an executable with the b778 body (+1 a good game) reads legacy; apply rewrites only the
-        owner's allocation, same address, and the result equals a fresh install."""
+        """b81 league-aging: an executable with the b778 body (+1 a good game) reads legacy, and (#47c) so does #47's
+        body (+2, the earlier rules, never past 100); apply rewrites only the owner's allocation, same address, and the
+        result equals a fresh install."""
         from mod_editor.core import nfl2k5_xbe_space as space
         code_va = int(self.receipt["code_va"], 16)
-        old, _ = space.install_code(self.applied, wp.OWNER, wp.code_for(code_va, wp.PREVIOUS_YOUNG_STEP),
-                                    previous=wp.code_for(code_va))
-        self.assertEqual(wp.status(old), "legacy")
-        new, receipt = wp.apply(old)
-        self.assertTrue(receipt["upgraded_from_legacy"])
-        self.assertEqual(wp.status(new), "applied")
-        self.assertEqual(new, self.applied)
+        for step, rules, top in wp.PREVIOUS_BODIES:
+            with self.subTest(step=step, ceiling=top):
+                old, _ = space.install_code(self.applied, wp.OWNER, wp.code_for(code_va, step, rules, top),
+                                            previous=wp.code_for(code_va))
+                self.assertEqual(wp.status(old), "legacy")
+                new, receipt = wp.apply(old)
+                self.assertTrue(receipt["upgraded_from_legacy"])
+                self.assertEqual(wp.status(new), "applied")
+                self.assertEqual(new, self.applied)
         self.assertEqual(wp.YOUNG_STEP, 2)
+
+    def test_47c_rules_and_ceiling(self):
+        """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
+        linebackers step in their rookie season only; every other class keeps #47's rule."""
+        self.assertEqual((wp.STEP_CEILING, wp.PREVIOUS_STEP_CEILING), (95, 100))
+        self.assertEqual(wp.RULES["QB"][2:5], (105, 45, 3))
+        self.assertEqual((wp.RULES["OL"][4], wp.RULES["LB"][4]), (1, 1))
+        for cls in set(wp.RULES) - {"QB", "OL", "LB"}:
+            self.assertEqual(wp.RULES[cls], wp.RULES_47[cls], cls)
+        body = wp.code_for(0x1500000)
+        self.assertIn(bytes.fromhex("803c16%02x" % (wp.STEP_CEILING + 1 - wp.YOUNG_STEP)), body)
+        self.assertNotIn(bytes.fromhex("803c16%02x" % (101 - wp.YOUNG_STEP)), body)
 
     def test_foreign_prerequisite_is_refused(self):
         bad = repin_edit(self.retail, 0x14EE45, b"\x90")
