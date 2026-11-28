@@ -679,9 +679,11 @@ def _companion_bytes(payload: bytes, label: str) -> bytes:
     return found[0]
 
 
-def companion_sites(payload: bytes, image: XbeImage | None = None) -> list[tuple[str, int, bytes, bytes]]:
+def companion_sites(payload: bytes, image: XbeImage | None = None,
+                    accept: tuple[str, ...] = ("applied",)) -> list[tuple[str, int, bytes, bytes]]:
     """(label, VA, retail bytes, installed bytes) of every companion hook present in ``payload`` (``COMPANION_HOOKS``).
-    A hook whose owner does not read as a complete current install refuses, naming that owner."""
+    A hook whose owner does not read as a complete current install refuses, naming that owner. ``accept`` widens the
+    companion states owned_state takes (b81 owner pass: the released v0.9 disc's MyCareer is the earlier release)."""
 
     image = image or XbeImage(payload)
     out = []
@@ -689,7 +691,7 @@ def companion_sites(payload: bytes, image: XbeImage | None = None) -> list[tuple
         if image.read(va, len(retail)) == retail:
             continue
         module = importlib.import_module(f"{__package__}.{owner}")
-        _require(module.status(payload) == "applied",
+        _require(module.status(payload) in accept,
                  f"foreign history screen dependency: {label} ({va:#x}): {COMPANION_NAMES[owner]} hooks this "
                  "screen entry, but it is not this release's complete install. Rebuild from your retail game.")
         out.append((label, va, retail, _companion_bytes(payload, label)))
@@ -713,8 +715,8 @@ def guard_digests(payload: bytes) -> dict[str, str]:
     return {name: _guard_digest(image, va, size, _retail_sites()) for name, va, size in GUARDS}
 
 
-def _check_guards(image: XbeImage, payload: bytes) -> None:
-    companions = companion_sites(payload, image)
+def _check_guards(image: XbeImage, payload: bytes, accept: tuple[str, ...] = ("applied",)) -> None:
+    companions = companion_sites(payload, image, accept)
     for name, va, size in GUARDS:
         _require(_guard_digest(image, va, size, _retail_sites(), companions) == GUARD_PINS[name],
                  f"foreign history screen dependency: {name} ({va:#x})")
@@ -741,14 +743,24 @@ def owned_state(payload: bytes):
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
     found = allocations(payload)
-    _check_guards(image, payload)
+    try:
+        _check_guards(image, payload)
+        earlier_companion = False
+    except HistoryScreenError:
+        # b81 owner pass (coordinator 11/28): the released v0.9 disc pairs the beta 80 screen with the beta 80 MyCareer,
+        # which reads "previous". Its hook bytes are the ones this release's MyCareer writes, so the guards hold with it;
+        # the screen beside it can then only be the earlier revision (checked below), never this release's or retail.
+        _check_guards(image, payload, ("applied", "previous"))
+        earlier_companion = True
     if not found:
+        _require(not earlier_companion, "foreign history screen dependency: an earlier MyCareer hooks a retail screen entry")
         _require(rdata.status(payload, _retail_sites()) == "retail", "history screen sites changed without an allocation")
         return "retail", None
     code_va, ro_va = found["code"]["va"], found["read_only"]["va"]
     code = image.read(code_va, CODE_SIZE)
     ro = image.read(ro_va, RO_SIZE)
     if code == b"\xcc" * CODE_SIZE:
+        _require(not earlier_companion, "foreign history screen dependency: an earlier MyCareer hooks an empty screen")
         _require(rdata.status(payload, _retail_sites()) == "retail", "history screen sites changed with an empty allocation")
         return "retail", found
     _require(ro[:4] == RO_MAGIC, "foreign history screen block")
@@ -763,6 +775,8 @@ def owned_state(payload: bytes):
                  "foreign history screen code")
         state = "previous"
     _require(rdata.status(payload, sites(code_va, ro_va, rows, template=template)) == "applied", "mixed history screen sites")
+    _require(state == "previous" or not earlier_companion,
+             "foreign history screen dependency: this release's screen beside an earlier release's MyCareer")
     return state, found
 
 
