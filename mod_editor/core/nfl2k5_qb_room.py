@@ -22,6 +22,7 @@ charged the buyer the base salary before the trade) reads "previous" too: Realis
 """
 from __future__ import annotations
 
+import hashlib
 import struct
 
 from . import nfl2k5_xbe_space as space
@@ -213,6 +214,28 @@ def floor_economy_problem(payload):
     return None
 
 
+# b81 #49 (the re-check's item 3): the stages whose signings and free-agent choices mirror the native signing's health
+# test, which the economy's revision 12 adds (E1 4a, E2, the floor, and the trades page's choose copy, 4b)
+PICKER_STAGES = 8 | 32 | STAGE_FLOOR | 16
+
+
+def picker_problem(payload):
+    """None when every part of the economy's health test in the native signing and the wish scan (revision 12,
+    nfl2k5_franchise_economy.PICKER_PARTS: its two windows and three calls) holds what the current economy writes; else a
+    plain reason (a half-installed or mismatched executable). The current room page mirrors that test (pick_at, the
+    floor's choose, the trades page's free_agent), so it reads as current only beside it."""
+    from . import nfl2k5_franchise_economy as economy
+    image = XbeImage(payload)
+    for site in economy.sites():
+        if site.va in economy.PICKER_PARTS:
+            found = image.read(site.va, len(site.patched))
+            if found != site.patched:
+                how = "retail" if hashlib.sha256(found).hexdigest() == site.digest else "not recognized"
+                return (f"The quarterback room's signings need the franchise economy's health test (revision 12): its "
+                        f"code at {site.va:#x} is {how}.")
+    return None
+
+
 def _floor_problems(payload, stages):
     if not stages & STAGE_FLOOR:
         return []
@@ -284,6 +307,11 @@ def _page_settings(payload, image, page, code):
     _require(link == _ir_store_va(payload, settings["stages"]), "Foreign quarterback room link words")
     _require(not _floor_problems(payload, settings["stages"]),
              "The quarterback floor's native signing routine or economy routines are not recognized")
+    if code is _code() and settings["stages"] & PICKER_STAGES:
+        # b81 #49: the current page beside the economy's health test (an earlier page was written beside an earlier
+        # economy; it reads "previous" and upgrades after the economy does)
+        problem = picker_problem(payload)
+        _require(problem is None, problem or "")
     _require(page == code.page_bytes(VA, record, ir_store_va=link), "Foreign quarterback room page")
     states = _sites_state(image, VA, settings["stages"], code)
     _require(states == {"applied"} or (states == {"applied", "retail"}), "Foreign or mixed quarterback room sites")

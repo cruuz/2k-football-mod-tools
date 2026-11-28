@@ -1787,7 +1787,8 @@ SECTION(".roster_h_tail") __attribute__((naked)) void economy_stage9(void) {
  * caller goes through them: the weekly fill, upkeep and camp fills, the K/P cover, the prove-it deal, the native fill
  * 0x322F50 and the quarterback room's signings; a person's own signing screens never call 0x322BB0. The CPU's offers
  * on free-agency days (0x324180, the draft AI's and team building's wishes) do not use it: the offer gate asks
- * economy_offer_fit first. One window (93 bytes, used to the byte). */
+ * economy_offer_fit first, and their targets come from economy_best_at (below). One window, 93 bytes used to the byte
+ * (0x3E9340..0x3E939C: three small unreferenced retail routines, two adjustor thunks and a getter). */
 /* One file-scope block (a naked C function would add a ud2 after each body; the window is 93 bytes, used to the byte):
  * economy_picker_list (20 bytes), economy_picker_offer (38), economy_unfit (17: EDX = the man, ZF set when he is fully
  * healthy; EDX and ECX kept), economy_offer_fit (17: the offer gate's test, fastcall ECX = the offer, [ECX] the man: not
@@ -1803,4 +1804,19 @@ __asm__(".section .r12_picker_code,\"ax\",@progbits\n"
         "economy_offer_fit:\n\tmov (%ecx), %edx\n\tcall economy_unfit\n\tjnz 4f\n\tjmp economy_offer_both\n"
         "4:\txor %eax, %eax\n\tret\n"
         "economy_stand_in:\n\t.byte 0xff\n"
+        ".previous\n");
+/* b81 #49 (the re-check's item 1): the CPU's free-agency wishes. The retail wish routine 0x3242C0 hands every wish
+ * (retail's two passes, the draft AI's cave, team building's tb_wishes) best[17], the best free agent by 0x246D80(p, 1)
+ * at each position, from its own scan: an initial man (index 0, `call 0x242520` at 0x324302), then index 0, 1, ... at
+ * 0x324321, each kept in EBX when he rates higher. A hurt man rated best there took the club's wish at that position
+ * (the offer gate then refuses him: no bid there at all). 0x324321's call -> economy_best_at (stdcall, the position on
+ * the stack, ECX and EDX as 0x242520 takes them): a man who is not fully healthy comes back as EBX, the best so far (he
+ * rates equal and is not kept); a fully healthy man while EBX is not fully healthy also becomes EBX (he rates equal and
+ * is kept). best[p] is the best fully healthy free agent at p, or, when there is none, the first man (hurt: the gate
+ * refuses him, as before). The routine reloads ECX and EDX after the call and keeps EBX as its best. One more
+ * unreferenced retail function (window r12_best, 0x324730, 84 bytes). */
+__asm__(".section .r12_best_code,\"ax\",@progbits\n"
+        ".globl economy_best_at\n"
+        "economy_best_at:\n\tpushl 4(%esp)\n\tcall n_fa_pos\n\tmov %eax, %edx\n\tcall economy_unfit\n\tjz 5f\n\t"
+        "mov %ebx, %eax\n\tret $4\n5:\tmov %ebx, %edx\n\tcall economy_unfit\n\tjz 6f\n\tmov %eax, %ebx\n6:\tret $4\n"
         ".previous\n");

@@ -1055,6 +1055,116 @@ class EntryPoints(_ImageBase):
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn required")
+class HurtBestFreeAgent(_ImageBase):
+    """b81 #49 (the re-check's items 1 and 5): on the kept league the best free-agent quarterback and kicker by retail's
+    rating 0x246D80(p, 1) are made hurt (injured bit, out 4 weeks) and stay rated best; the CPU club with the most room
+    and the person's club lose their quarterbacks and kickers (taken off the roster, so each has room to sign). Then whole
+    free-agency days (0x324600; "CPU signs and cuts for my club" is on in the image) through each wish path, the economy
+    on: team building (the CPU club's tb_wishes, the person's club the draft AI's cave), team building off (the draft
+    AI's cave for every club) and the draft AI off too (retail's two passes at 0x324414). On every path no club wishes on
+    a hurt man, the first day's wishes at QB and K go to the best healthy man there (both clubs at K, the person's club at
+    QB), every man the two clubs sign there is healthy, and the person's club signs. The CPU club signs a healthy kicker
+    with team building (it loses the best healthy one to the person's club, holds its four offers until they resolve,
+    then bids on and signs the next healthy one) and with retail's passes; through the draft AI's cave it bids on the
+    next healthy QB and K on every day it bids and is outbid in these days. With revision 12's wish-scan call (0x324321)
+    put back to retail (6e5e4c0db's economy), every path wishes on the hurt men every day and the two clubs sign no one
+    there: the gate refuses the hurt man at acceptance and the club targets him again the next day."""
+
+    DAYS, CONTROL_DAYS = 14, 3
+
+    def _days(self, path, fixed, days):
+        """{"hurt": {pos: man}, "best": {pos: man}, "clubs": [cpu, person], "wishes": [[(man, team)] per day],
+        "signed": {club: [men at QB or K]}} after `days` free-agency days through `path` ("tb", "draft" or "retail")."""
+        import unicorn
+        from mod_editor.core import nfl2k5_draft_ai as draft, nfl2k5_franchise_economy as economy
+        m, tb = self.m, self.tb
+        best_site = getattr(economy, "BEST_SITE", 0x324321)       # the wish scan's call (revision 12, the re-check)
+        code_bytes = {va: bytes(m.uc.mem_read(va, n))
+                      for va, n in ((draft.BODY_VA, len(draft.RETAIL_BODY)), (best_site, 5))}
+        root = m.get(0xB72918)
+        pos = lambda p: m.uc.mem_read(p + 0x35, 1)[0]
+        healthy = lambda p: not m.get(p + 0x20) & 0xBFC00000 and not m.get(p + 0x24) & 0x70000000
+        roster = lambda team: [m.get(team + 4 * k) for k in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+        rec = {"hurt": {}, "best": {}, "wishes": [], "signed": {}}
+        hook = None
+        try:
+            if path == "draft":
+                m.uc.mem_write(tb.WISH_JUMP_VA, tb._branch(tb.WISH_JUMP_VA, 0xE9, tb.DRAFT_CAVE_VA))
+            elif path == "retail":
+                m.uc.mem_write(draft.BODY_VA, draft.RETAIL_BODY)
+            if not fixed:
+                m.uc.mem_write(best_site, b"\xe8" + struct.pack("<i", 0x242520 - best_site - 5))
+            m.uc.ctl_flush_tb()
+            free = self._free_agents()
+            rating = lambda p: struct.unpack("<f", struct.pack("<I", self._rating(p, 1)))[0]
+            for x in (0, 1):
+                ranked = sorted((p for p in free if pos(p) == x), key=lambda p: -rating(p))
+                a = ranked[0]
+                self.assertTrue(healthy(a), NAMES[x])
+                m.put(a + 0x20, m.get(a + 0x20) | 0x80000000 | 4 << 22)
+                self.assertEqual(max((p for p in free if pos(p) == x), key=rating), a, "the hurt man still rates best")
+                rec["hurt"][x], rec["best"][x] = a, next(p for p in ranked[1:] if healthy(p))
+            cpu = [i for i in range(32) if i not in self.user]
+            room = {i: m.call(0x2D82F0, ecx=self.teams[i], budget=50_000_000) for i in cpu}
+            rec["clubs"] = clubs = [max(cpu, key=lambda i: room[i] if room[i] < 1 << 31 else -1), self.user[0]]
+            for c in clubs:
+                for p in [p for p in roster(self.teams[c]) if pos(p) in (0, 1)]:
+                    m.call(0xC3EB0, ecx=self.teams[c], edx=p, budget=5_000_000)
+            day = []
+            wish = lambda uc, a, n, _: day.append((m.reg("EAX"), m.get(m.reg("ESP") + 4)))    # 0x324180(player, team)
+            hook = m.uc.hook_add(unicorn.UC_HOOK_CODE, wish, begin=0x324180, end=0x324180)
+            menu = self.PROBE + 0xC00
+            for _ in range(days):
+                m.uc.mem_write(menu, bytes(0x400))
+                day.clear()
+                m.call(0x324600, ecx=menu, budget=6_000_000_000)
+                rec["wishes"].append(list(day))
+            rec["signed"] = {c: [p for p in roster(self.teams[c]) if pos(p) in (0, 1)] for c in clubs}
+            rec["healthy"] = {p: healthy(p) for c in clubs for p in rec["signed"][c]}
+            return rec
+        finally:
+            if hook is not None:
+                m.uc.hook_del(hook)
+            for va, data in code_bytes.items():          # the wish body (with its jump) and the wish-scan call
+                m.uc.mem_write(va, data)
+            m.uc.ctl_flush_tb()
+            _restore_ram(type(self))
+
+    def _check_path(self, path, cpu_signs):
+        if not self.user or not self.m.get(0xE6013C):
+            self.skipTest("the image has no person's club with CPU signings on")
+        rec = self._days(path, True, self.DAYS)
+        cpu, person = (self.teams[c] for c in rec["clubs"])
+        hurt = set(rec["hurt"].values())
+        self.assertEqual([w for day in rec["wishes"] for w in day if w[0] in hurt], [])
+        pos = lambda p: self.m.uc.mem_read(p + 0x35, 1)[0]
+        first = rec["wishes"][0]
+        for team, wanted in ((cpu, (1,)), (person, (0, 1))):
+            at = {x: [p for p, t in first if t == team and pos(p) == x] for x in (0, 1)}
+            for x in wanted:
+                self.assertTrue(at[x], (path, team, NAMES[x]))
+            for x in (0, 1):
+                self.assertEqual(set(at[x]) - {rec["best"][x]}, set(), (path, team, NAMES[x]))
+        self.assertTrue(all(rec["healthy"].values()), rec)
+        self.assertTrue(rec["signed"][rec["clubs"][1]], (path, "the person's club"))
+        if cpu_signs:
+            self.assertTrue([p for p in rec["signed"][rec["clubs"][0]] if pos(p) == 1], (path, "the CPU club's kicker"))
+        control = self._days(path, False, self.CONTROL_DAYS)
+        for day in control["wishes"]:
+            self.assertTrue([w for w in day if w[0] in set(control["hurt"].values())], path)
+        self.assertEqual(control["signed"], {c: [] for c in control["clubs"]}, path)
+
+    def test_team_building_on(self):
+        self._check_path("tb", cpu_signs=True)
+
+    def test_team_building_off_with_the_draft_ai(self):
+        self._check_path("draft", cpu_signs=False)
+
+    def test_team_building_and_the_draft_ai_off(self):
+        self._check_path("retail", cpu_signs=True)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn required")
 class SpecialistPolicy(unittest.TestCase):
     """Review S5 (T10): the draft AI's kicker and punter policy with the owner installed, in b780's native worst-case
     draft (the signed franchise, no club with a K or P, five K and five P prospects made outliers; and the same with

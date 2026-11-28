@@ -454,6 +454,33 @@ class FloorOwnerTests(unittest.TestCase):
         self.assertEqual(room.apply(floor, "realistic")[0], room.apply(empty, "realistic")[0])  # Studio record wins
         self.assertEqual(room.status(self._changed(floor, 0x3B9F60, b"\xc3")), "foreign")
 
+    def test_49_the_current_page_reads_beside_the_economys_health_test(self):
+        """b81 #49 (the re-check's item 3): the current page's signings mirror the economy's revision-12 health test
+        (pick_at, the floor's choose, the trades page's free_agent), so a page with the signing or floor stages reads as
+        current only when every part of that test (PICKER_PARTS: two windows and three calls) holds what the economy
+        writes. Each part put back to retail, or one byte changed, reads foreign and names it; a page without those
+        stages (D1 alone) still reads applied."""
+        from mod_editor.core import nfl2k5_injured_reserve as ir, nfl2k5_franchise_economy as economy
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        room, code = self.room, self.code
+        upgraded, _ = ir.apply(self.slice1, "modern", standard_guard=True)
+        floor, _ = room.install_stages(upgraded, code.STAGE_D1 | room.STAGE_FLOOR)
+        d1, _ = room.install_stages(upgraded, code.STAGE_D1)
+        self.assertEqual((room.status(floor), room.status(d1)), ("applied", "applied"))
+        retail = XbeImage(retail_bytes())
+        parts = [site for site in economy.sites() if site.va in economy.PICKER_PARTS]
+        for site in parts:
+            original = retail.read(site.va, len(site.patched))
+            self.assertNotEqual(original, site.patched)
+            changed = site.patched[:-1] + bytes([site.patched[-1] ^ 1])
+            for how, data in (("retail", original), ("not recognized", changed)):
+                with self.subTest(part=hex(site.va), how=how):
+                    settings = room.read_settings(room._patch(floor, [(site.va, site.patched, data)]))  # sealed
+                    self.assertEqual(settings["status"], "foreign")
+                    self.assertIn(f"health test (revision 12): its code at {site.va:#x} is {how}", settings["reason"])
+                    self.assertEqual(room.status(room._patch(d1, [(site.va, site.patched, data)])), "applied")
+        self.assertEqual({site.va for site in parts}, {0x3E9340, 0x322BE4, 0x322C59, 0x324730, 0x324321})
+
     def test_a_floor_page_installs_the_signing_site_and_retail_restores_everything(self):
         room, code = self.room, self.code
         if not hasattr(code, "STAGE_FLOOR"):
@@ -523,17 +550,21 @@ class PreviousRevisionTests(unittest.TestCase):
     # 0x322BE4 / 0x322C59): re-pinned; every rebuild differs from its 0a81b94d4 rebuild only in those five places and the
     # section digests (each rebuild with revision 11's two windows put back and the three new parts retail has the old
     # hash). The 0a81b94d4 values were FLOOR 827f1eab, FLOOR_EMPTY 2cb5341b, STAGE_3A ef49e73a, STAGE_3A_EMPTY 0ade5b38, D1D2 c99e7013, REVIEW_67 9dddcdd5, REVIEW_64 61c65c9a, HANDOVER_67 85fe7b26, HANDOVER_64 74a13710.
-    D1D2_SHA = "a561fae84776d98d02b9ef52c7c95c0382acd2152d3e653c0bd233fc48db6810"
-    REVIEW_67_SHA = "0da5ce3d7cd53695c3e50caf558bae6f1537eaa8be8b5968867bf782f31522b4"
-    REVIEW_64_SHA = "9095d4ab1c1da73414a2a39da5a40669eb41d83f40b11b6416cbb16dbcf19e35"
-    FLOOR_SHA = "81440ffa15f13d7f650bdd8bf051a4945dbf15b7f1d6ef8285834179ad2cc0ee"
-    FLOOR_EMPTY_SHA = "cf7adbb1cd55f3fa69737d944d876f824704fde75ec046bb206ec1c0f955c5ea"
-    STAGE_3A_SHA = "eb3bf6c349def8ffd87bae6c21d14cebcd71abf590035d24740e76212a430b01"
-    STAGE_3A_EMPTY_SHA = "ebfce896d83f381d8b7fac84e87bd41a2b96bc60bcbbd83f03badce0d82cf8bb"
+    # b81 #49 re-check (revision 12's wish scan: the call 0x324321 and its window 0x324730): re-pinned; every rebuild
+    # differs from its 6e5e4c0db rebuild only in those two places and the section digests (each with them put back to
+    # retail has the 6e5e4c0db hash). The 6e5e4c0db values were FLOOR 81440ffa, FLOOR_EMPTY cf7adbb1, STAGE_3A eb3bf6c3,
+    # STAGE_3A_EMPTY ebfce896, D1D2 a561fae8, REVIEW_67 0da5ce3d, REVIEW_64 9095d4ab, HANDOVER_67 d1d0873e, HANDOVER_64 8e11abca.
+    D1D2_SHA = "682fd429b34c88cca2ddd5f46335d077f09ba2c9967f5069ec48857ffe828396"
+    REVIEW_67_SHA = "23b3429c470610bfa3fb4b994290f186ab92e887231f1b27b1ba68d099683dde"
+    REVIEW_64_SHA = "ea7d6e2c25e2953c12daec3d7188641e717a08d683002dc5d8257c5b4dc67517"
+    FLOOR_SHA = "fc5c4f3b1d57f039954cda83ea4791fd99d03b9164ac78f2ec07ce27c02008c8"
+    FLOOR_EMPTY_SHA = "1b04e4eb2c6d99fdc0a75bb9a0bf72195ef43f01902c4e0ec02153762cde0b1b"
+    STAGE_3A_SHA = "04f67e20197f4a8b29dbf73ec9a34ea77c3202b6aae82cc2986d59ab2dcfc4d0"
+    STAGE_3A_EMPTY_SHA = "282fb2d509e72803e3b6691db9763faf7458617ae8ec58f4fd7b883b349e18c8"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "d1d0873efaca53e8e8b2a1c3cd2e2485ee676714e73ee789d3211b6d1037aac1"
-    HANDOVER_64_SHA = "8e11abca9516a37981338c0cffb656fd390a1b9d76812ea8a1046c7fda92f3aa"
+    HANDOVER_67_SHA = "db6085907fc9fb8f03da938030d6b21771ab8840407c190a803a7ca66632bf0c"
+    HANDOVER_64_SHA = "84bb8b2c2255ddde669d7f284fee1206498c2d0e403a70da3fb6c1f86bfbb109"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

@@ -255,6 +255,47 @@ class Install(unittest.TestCase):
         self.assertEqual((tb.status(upgraded), receipt.get("upgraded_from")), ("applied", "previous"))
         self.assertEqual(upgraded, tb.apply(x)[0])
 
+    def test_the_45_template_reads_previous_and_upgrades(self):
+        """b81 #49 (the re-check's item 1): an image the template of #45 wrote (0a81b94d4, before a free-agent candidate
+        had to be fully healthy): its windows, both branches, the pace page and the page's day calls. It reads
+        "previous", the draft AI still reads applied under it, and apply upgrades it in place to a fresh install."""
+        import hashlib
+        import subprocess as sp
+        from mod_editor.core import nfl2k5_team_building as tb, nfl2k5_draft_ai as draft
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+        try:
+            old = {}
+            exec(sp.check_output(["git", "show", "0a81b94d4:mod_editor/core/nfl2k5_team_building_code.py"], cwd=ROOT,
+                                 text=True, stderr=sp.DEVNULL), old)
+        except (sp.CalledProcessError, OSError):
+            self.skipTest("git history unavailable")
+        x = self._ready()
+        if tb.status(x) != "retail" or not tb.needs_met(x):
+            self.skipTest("the fixture is not a retail team-building image with its needs")
+        fresh = tb.apply(x)[0]
+        self.assertEqual(old["PAGE"], tb._code().PAGE)                    # #49 leaves the pace page as #45 wrote it
+        buf = bytearray(fresh)
+        for va, blob in old["WINDOWS"].items():
+            at = tb._offset(fresh, va)
+            buf[at:at + len(blob)] = blob
+        for va, op, name in ((tb.HEAD_CALL_VA, 0xE8, "tb_order"), (tb.WISH_JUMP_VA, 0xE9, "tb_wish_entry")):
+            at = tb._offset(fresh, va)
+            buf[at:at + 5] = tb._branch(va, op, old["SYMBOLS"][name])
+        for section in _sections(bytes(buf)):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(buf), section)
+        previous = bytes(buf)
+        digest = lambda data: hashlib.sha256(data).hexdigest()                  # (no byte dumps on a failure)
+        self.assertNotEqual(digest(previous), digest(fresh))
+        self.assertEqual(tb.status(previous), "previous")
+        self.assertEqual(draft.status(tb.as_draft_ai(previous)), "applied")
+        upgraded, receipt = tb.apply(previous)
+        self.assertEqual((tb.status(upgraded), receipt.get("upgraded_from")), ("applied", "previous"))
+        self.assertEqual(digest(upgraded), digest(fresh))
+        buf[tb._offset(previous, 0x256540)] ^= 0xFF                           # anything else is still foreign
+        for section in _sections(bytes(buf)):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(buf), section)
+        self.assertEqual(tb.status(bytes(buf)), "foreign")
+
 
 # ---- the code in Unicorn on a kept league ---------------------------------------------------------------------------
 

@@ -73,9 +73,11 @@ R10_WINDOWS = {"r10_5de10": (0x5de10, 84),
                "kp_pick": (0x256120, 93),
                "kp_min": (0x28dc10, 91),
                "kp_deal": (0x357960, 91),
-               # b81 #49 (revision 12): the native signing's health test (picker calls, offer gate) in one more
-               # unreferenced retail function (kp-cover's free list; dead_code.references 0)
-               "r12_picker": (0x3e9340, 93)}
+               # b81 #49 (revision 12): the native signing's health test (picker calls, offer gate) in three small
+               # unreferenced retail routines (0x3E9340..0x3E939C: two adjustor thunks and a getter, each wholly inside
+               # the window; kp-cover's free list; dead_code.references 0), and the wish scan's (economy_best_at, the
+               # re-check) in one unreferenced retail function (0x324730..0x324784, a 3-vector cross product)
+               "r12_picker": (0x3e9340, 93), "r12_best": (0x324730, 84)}
 # the input sections each window takes (value: economy_value's own bytes, placed before economy_floor's pin below)
 R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_87dc0': ['r10_rank'],
@@ -129,7 +131,8 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'roster_v': ['r10_holefirst'],
                 'kp_spare': ['kp_fa'],
                 'kp_deal': ['kp_keep'],
-                'r12_picker': ['r12_picker_code']}
+                'r12_picker': ['r12_picker_code'],
+                'r12_best': ['r12_best_code']}
 WINDOWS = {"value": (0x2BD440, 1082), "contracts": (0x3228A0, 215),
            "rookie": (0x322980, 280), "picks": (0x2BAB20, 403),
            "money": (0x31E580, 198), "reconcile": (0x2BFBE0, 370),
@@ -166,7 +169,9 @@ NATIVE = {"n_rating": 0x246D80, "n_recount": 0xC3F00, "n_human": 0x13EC30, "n_te
           "n_fa_remove": 0x2425C0, "n_fa_add": 0x242560, "n_append": 0xC3EE0, "n_remove": 0xC3EB0,
           "n_ir_return": 0x246F90, "n_next_class": 0x2BF8B0,
           # b81 #49 (revision 12): the two calls of the native signing 0x322BB0's scans that economy_picker_* replace
-          "n_fa_at": 0x242500, "n_offer_counted": 0x322BA0}
+          "n_fa_at": 0x242500, "n_offer_counted": 0x322BA0,
+          # b81 #49 (revision 12, the re-check): the i-th free agent at a position, the call economy_best_at replaces
+          "n_fa_pos": 0x242520}
 # b81 (revision 8): the practice squad's fixed ABI entries (its pinned caves; the roster arena bridges them).
 from mod_editor.core.nfl2k5_practice_squad_runtime import SYMBOLS as _SQUAD  # noqa: E402
 NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"],

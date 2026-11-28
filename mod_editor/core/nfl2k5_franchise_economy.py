@@ -452,18 +452,27 @@ REVISION = 12
 # is stopped by, a man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
 # - The native CPU signing 0x322BB0 (every CPU caller: the weekly fill, upkeep and camp fills, the K/P cover, the
 #   prove-it deal, the native fill 0x322F50, the quarterback room's E1/E2 and floor) passes such men by: two of its own
-#   calls, 0x322BE4 and 0x322C59, point into the new window r12_picker (0x3E9340, an unreferenced retail function).
+#   calls, 0x322BE4 and 0x322C59, point into the new window r12_picker (0x3E9340..0x3E939C: three small unreferenced
+#   retail routines, two adjustor thunks and a getter, each wholly inside the window).
 # - The offer gate (CPU offers on free-agency days, the wishes) asks economy_offer_fit first (window contracts).
 # - The prove-it deal in economy_week (window week) skips such a man by the same test: it names its man only through the
 #   budget (his ask + 1), so the signing would otherwise take another man at his position (76004, 2034, week 17: the
 #   Rams re-signed hurt 1255 under revision 11).
-# An image with the two windows as revision 11 wrote them and the new window and calls retail reads as the same image
+# - The wishes' targets (the re-check): the retail wish routine 0x3242C0's scan for the best free agent at each position,
+#   best[17], which retail's passes, the draft AI's cave and team building's wishes all take, keeps the best fully
+#   healthy man (its call 0x324321 points into the new window r12_best, 0x324730..0x324784, one unreferenced retail
+#   function, a 3-vector cross product: economy_best_at), so a hurt man rated
+#   best no longer takes a club's wish at his position (the gate refused him, and the club bid on no one there).
+# An image with the two windows as revision 11 wrote them and the new windows and calls retail reads as the same image
 # with revision 12's, but "legacy" where that reads "applied", so apply() rewrites them in place.
 PICKER_WINDOW, PICKER_LIST_SITE, PICKER_OFFER_SITE = 0x3E9340, 0x322BE4, 0x322C59
 PINS[PICKER_WINDOW] = "5540b2be42df0157ef5f330777f89d4af3db1abdd01fa61c220bf132e4278b77"     # retail (unreferenced)
 PINS[PICKER_LIST_SITE] = hashlib.sha256(bytes.fromhex("e817f9f1ff")).hexdigest()        # call 0x242500
 PINS[PICKER_OFFER_SITE] = hashlib.sha256(bytes.fromhex("e842ffffff")).hexdigest()       # call 0x322BA0
-REVISION_12_NEW = frozenset({PICKER_WINDOW, PICKER_LIST_SITE, PICKER_OFFER_SITE})
+BEST_WINDOW, BEST_SITE = 0x324730, 0x324321
+PINS[BEST_WINDOW] = "a416917f31c92569edf3815ddf7ca6b45072b946cb4fc26c6350573d715c6b77"       # retail (unreferenced)
+PINS[BEST_SITE] = hashlib.sha256(bytes.fromhex("e8fae1f1ff")).hexdigest()         # call 0x242520
+REVISION_12_NEW = frozenset({PICKER_WINDOW, PICKER_LIST_SITE, PICKER_OFFER_SITE, BEST_WINDOW, BEST_SITE})
 PICKER_PARTS = REVISION_12_NEW                                     # tests install these on fixtures built before them
 PREVIOUS_REVISION_11 = {
     0x323870: "0a15880d0c068c969899d601b617cc4c48233815263b6d530f5846dcc8aa594c",   # week (the prove-it deal took hurt men)
@@ -594,8 +603,9 @@ def sites(revision: int = REVISION) -> tuple[Site, ...]:
         replacements[OFFER_JITTER] = OFFER_JITTER_PATCHED
         replacements[RESIGN_STAGE] = b"\xe8" + struct.pack("<i", SYMBOLS["economy_resign_stage"] - RESIGN_STAGE - 5)
         replacements[STAGE9_SIM] = b"\xe8" + struct.pack("<i", SYMBOLS["economy_stage9"] - STAGE9_SIM - 5)   # b81 #46
-    if revision >= 12:                                     # b81 #49: the native signing's two scan calls
-        for address, symbol in ((PICKER_LIST_SITE, "economy_picker_list"), (PICKER_OFFER_SITE, "economy_picker_offer")):
+    if revision >= 12:                                     # b81 #49: the native signing's two scan calls, the wish scan's
+        for address, symbol in ((PICKER_LIST_SITE, "economy_picker_list"), (PICKER_OFFER_SITE, "economy_picker_offer"),
+                                (BEST_SITE, "economy_best_at")):
             replacements[address] = b"\xe8" + struct.pack("<i", SYMBOLS[symbol] - address - 5)
     if revision >= 8:
         replacements[SQUAD_GATE] = b"\xe8" + struct.pack("<i", SYMBOLS["economy_squad_gate"] - SQUAD_GATE - 5)
