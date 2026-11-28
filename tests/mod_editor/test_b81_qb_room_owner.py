@@ -353,10 +353,12 @@ class FloorOwnerTests(unittest.TestCase):
         labels = {label: at for label, at, _o, _p in room._sites(0x1529000, code.STAGE_D1)}
         # Floor review step 2: 0x24807A enters end_entry (room_entry's pass, then the end-of-advance floor) and the
         # floor adds the stage advance's 0x248687.
-        self.assertEqual(labels, {"pregame_entry": 0x247DCA, "end_entry": 0x24807A})
+        # #49: the native picker's two scan calls with every set.
+        picker = {"picker_list": 0x322BE4, "picker_offer": 0x322C59}
+        self.assertEqual(labels, {"pregame_entry": 0x247DCA, "end_entry": 0x24807A, **picker})
         self.assertEqual({label: at for label, at, *_ in room._sites(0x1529000, room.STAGE_FLOOR)},
                          {"pregame_entry": 0x247DCA, "end_entry": 0x24807A, "sign_entry": 0x248010,
-                          "stage_entry": 0x248687})
+                          "stage_entry": 0x248687, **picker})
         self.assertEqual(room._site_stages(room.STAGE_FLOOR) & code.STAGE_SIGN, code.STAGE_SIGN)
         self.assertEqual(room._site_stages(code.STAGE_D1), code.STAGE_D1)
         self.assertFalse(room.REALISTIC_STAGES & room.STAGE_FLOOR)  # set only at the floor handover, by the lead
@@ -447,7 +449,7 @@ class FloorOwnerTests(unittest.TestCase):
         floor, receipt = room.install_stages(upgraded, stages)
         settings = room.read_settings(floor)
         self.assertEqual((settings["status"], settings["stages"], settings["shadow"]), ("applied", stages, False))
-        self.assertEqual(receipt["sites"], ["0x247dca", "0x24807a", "0x248010", "0x248687"])
+        self.assertEqual(receipt["sites"], ["0x247dca", "0x24807a", "0x248010", "0x248687", "0x322be4", "0x322c59"])   # #49
         empty = space.extend_scaleout(upgraded, room.REQUESTS)[0]
         self.assertEqual(room.apply(floor, "retail")[0], empty)
         self.assertEqual(room.install_stages(empty, stages)[0], floor)
@@ -519,17 +521,20 @@ class PreviousRevisionTests(unittest.TestCase):
     # #46's exactly there and in the section digests (3 runs, 67 bytes; the room's pages and sites unchanged). #46's values
     # were D1D2 c45f5ae1, REVIEW_67 dbbf1994, REVIEW_64 d037908f, FLOOR 2bba2ade, FLOOR_EMPTY 07a4e865, STAGE_3A 9bb3a549,
     # STAGE_3A_EMPTY 9f1dd439, HANDOVER_67 30e484cf, HANDOVER_64 d2a0f3b6.
-    D1D2_SHA = "c99e7013e4ef389dd107acf6744359e08cec7756f38dcf504288f443962e9048"
-    REVIEW_67_SHA = "9dddcdd5cfd3d3d1cb0fe6089d07d59cf0b2ea308ea531bf094a4fdd41d78aad"
-    REVIEW_64_SHA = "61c65c9a7cec256b8a53ce45b7fa689b7a90ec8b109ac8e6eaa0c57f8d553ed8"
-    FLOOR_SHA = "827f1eab79acf1af5c0b9c4da532e6318029ce51ee13c068738d9ca9b7c82ae8"
-    FLOOR_EMPTY_SHA = "2cb5341bbd4e241e6e94c28342ceed170d406cc36033f7dc1d49261c12d7b33c"
-    STAGE_3A_SHA = "ef49e73a633d013844544207982628d073761d34b6d925f905d49b9b66468936"
-    STAGE_3A_EMPTY_SHA = "0ade5b38b2df8c0b771319327d09e3e868a70ce22b882028a3e76fcca690e275"
+    # b81 #49 (economy revision 12: the prove-it deal's week window 0x323870): re-pinned; every rebuild differs from its
+    # 0a81b94d4 rebuild only in that window and its section digest (each rebuild with revision 11's window put back has the
+    # old hash). The 0a81b94d4 values were FLOOR 827f1eab, FLOOR_EMPTY 2cb5341b, STAGE_3A ef49e73a, STAGE_3A_EMPTY 0ade5b38, D1D2 c99e7013, REVIEW_67 9dddcdd5, REVIEW_64 61c65c9a, HANDOVER_67 85fe7b26, HANDOVER_64 74a13710.
+    D1D2_SHA = "e32101b2bedd07bad4c678791af3a412ca029ad3e95caa04c1c130cd37b58840"
+    REVIEW_67_SHA = "71077eb6bcb9b7e8bf7a96d724fdc9ddc0e1c686b1b6e8ad72a82c815bb5161f"
+    REVIEW_64_SHA = "250edfbc69ee7eee6ba113e16941d25a0faed189806ec445e5f0388341f95c3d"
+    FLOOR_SHA = "336cbcd1df161cff74d6c0b68d5f611d3365e1e32b7db376c1b41a7e58e82db3"
+    FLOOR_EMPTY_SHA = "aadb751a28737b2fb4083ad7fac960dd357ceccf6c24dfa5d52a02289f8a3eb1"
+    STAGE_3A_SHA = "4130b6ef3fd11bfc24fea0af817b9b723d43f7bf01643329b338112a4bdc6aff"
+    STAGE_3A_EMPTY_SHA = "fcf1f2a84cbfe09477594739a7b0185f070e454f09386b64a4217e0911a1e038"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "85fe7b26226ae675a5663de32e7944850747a5704c9314634ffa7cb850fc423a"
-    HANDOVER_64_SHA = "74a1371002a656cc60de7ed7c4a089b1c90844e3d7b15d6f6c67a6347e313b6b"
+    HANDOVER_67_SHA = "0f7bf506d7174d6af7840e859f11ccc549ea4e390f5501a7eeab1c3654839356"
+    HANDOVER_64_SHA = "05b54e0f3ad97961d4404e9553fb83fc904e8d1b8e3f3f01977b0de699d8c408"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with
@@ -681,7 +686,8 @@ class PreviousRevisionTests(unittest.TestCase):
                 written = {at: p for _l, at, _o, p in old.sites(room.VA, site_stages)}
                 edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(stages), ir_store_va=link),
                           old.page_bytes(room.VA, old.settings_record(stages), ir_store_va=link))]
-                edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, site_stages)]
+                # #49's picker calls are the current template's own: that Studio left them retail.
+                edits += [(at, p, written.get(at, o)) for _l, at, o, p in new.sites(room.VA, site_stages)]
                 payload = room._patch(fresh, edits)
                 self.assertNotEqual(payload, fresh)
                 settings = room.read_settings(payload)
