@@ -101,7 +101,22 @@ The changes:
   blocking club, a free kick from the punting club's 20). 2.14 such touchdowns a season in the same panels (0.39 in
   games won by 1-6).
 
-The Retail setting of Simulated season realism leaves the simulator as the original game has it, these two bugs
+* **Onside kick recovered by the kicking club** (revision 2; ``0x1074D4``, the ``call 0x102120`` in the next play's
+  setup after an onside kick, the post-play handler's case for state 8): the play log (``0xE53800``: [+0] the open
+  drive's index, [+4] the records, a 128-entry drive summary at +0x3C74 whose bits 8-20 give each drive's first record)
+  gets a drive at the kick (``0x1072E2``, first record = the kick's) and the kick's record is tagged with it
+  (``0x102230``, bits 7-13). When the kicking club recovers, the handler opens the recovering club's drive at the next
+  record (``0x1073A7``/``0x1073B1``), and the next play's setup (``0x1074D4``, ``0x102120`` with records - 1) moved that
+  drive's first record back onto the kick's record: the kick's drive was left empty with its record tagged to it outside
+  its range. The postgame merge's stat walker (``0x1EB7E0``) skips the other club's drives by jumping to their end and
+  stops for good when that end is not past the record (``0x1EB87B``): for the club that did not recover, none of its
+  later plays in that game counted in its players' stats (box score and season), though the scoreboard had them. Found
+  from the harness's strict totals (a club's season touchdowns or punts one short of the plays it made). The setup now
+  leaves a drive whose first record is the next record (the one the recovery opened) as it is; any other drive (every
+  kick the receiving club recovers) gets retail's call. The drive count, sides and field positions are retail's;
+  the kick's drive keeps the kick's record.
+
+The Retail setting of Simulated season realism leaves the simulator as the original game has it, these three bugs
 included.
 
 One fixed page at ``SIM_OUTCOMES_VA`` (``nfl2k5_xbe_space``), placed like the quarterback pages; every site is pinned
@@ -125,8 +140,9 @@ HELP_TEXT = (
     "in simulated games as in played ones, ties are possible in every season, not only the first (with the overtime "
     "option's 10-minute simulated overtime), a game decided on the last play of regulation ends there instead of going "
     "on into an overtime, runs from the goal line score about as often as in the NFL, a kickoff after a two-point try "
-    "leaves from the usual spot, and a punt blocked behind the goal line is a safety or a touchdown for the blocking "
-    "club (the original game gave it the ball inside that end zone). This also applies to the rest "
+    "leaves from the usual spot, a punt blocked behind the goal line is a safety or a touchdown for the blocking "
+    "club (the original game gave it the ball inside that end zone), and after an onside kick the kicking club "
+    "recovers, the other club's plays still count in its players' stats. This also applies to the rest "
     "of a played game you choose to simulate from the pause menu. Ratings and rosters are unchanged.")
 CODE_SIZE = 0x1000
 PLACEHOLDER_VA = 0x1534000      # nfl2k5_xbe_space.SIM_OUTCOMES_VA (checked in apply)
@@ -191,6 +207,8 @@ BLOCK_SITE = 0x0010A2C7
 BLOCK_RETAIL = bytes.fromhex("5bc705b871a90003000000")      # pop ebx ; mov dword [next state], 3
 BLOCK_GAIN_SITE = 0x0010A674
 BLOCK_GAIN_RETAIL = bytes.fromhex("c705b871a90002000000")   # mov dword [next state], 2 (st0 = the return's gain)
+FN_DRIVE_START = 0x00102120     # eax = first record: the open drive's summary (first record, side, field position)
+ONSIDE_SETUP_SITE = 0x001074D4  # `call 0x102120` after an onside kick (eax = records - 1)
 FN_POSSESSION = 0x001048D0       # state 3: the other club takes the ball (line flipped, down and to-go reset)
 SIM_RETURNER, SIM_TACKLER, SIM_PUNT_DISTANCE = 0x00A971A4, 0x00A971A8, 0x00A971B0
 SIM_DOWN, SIM_TO_GO, SIM_KICK_CLEAR = 0x00A971E8, 0x00A971FC, 0x00A971CC
@@ -209,7 +227,7 @@ SIM_STATE = 0x00A971B8
 
 # ---- page layout --------------------------------------------------------------------------------------------------------
 COMMIT_OFF, TRY_OFF, TIES_OFF, REG_OFF, GOAL_OFF = 0x000, 0x200, 0x300, 0x380, 0x480
-KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF = 0x800, 0x840, 0x980      # revision 2
+KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x980, 0xA00     # revision 2
 DATA_OFF = 0xE00
 MARK = b"SIMOUT2\0"
 D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20
@@ -223,6 +241,7 @@ S_DEFERRED, S_FINAL, S_OVERTIME = 0x20, 0x24, 0x28   # counters: deferred regula
 S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and stopped at the 1
 # revision 2: the recovering defender, a pending block return, blocks drawn, safeties, touchdowns, try kickoffs
 S_BLOCK_PLAYER, S_BLOCK_PENDING, S_BLOCK_SEEN, S_BLOCK_SAFETIES, S_BLOCK_TDS, S_TRY_KICKOFFS = 0x34, 0x38, 0x3C, 0x40, 0x44, 0x48
+S_ONSIDE_KEPT = 0x4C            # onside recoveries whose drive start the setup kept
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -698,6 +717,26 @@ def _block_gain_code(a: _Asm, page: int) -> None:
     a.b("c3")
 
 
+def _onside_code(a: _Asm, page: int) -> None:
+    state = page + STATE_OFF
+    # onside_setup: called at 0x1074D4 in place of `call 0x102120` (eax = records - 1, the kick's record). The open
+    # drive's first record equal to the record count means the recovery path opened it (0x1073B1, eax = records): keep
+    # it. Anything else (the kick's own drive, when the receiving club recovered) gets retail's call.
+    a.label("onside_setup")
+    a.b("8b0d" + _u32(SIM_RECORD))                  # mov ecx, [play log]
+    a.b("8b11")                                     # mov edx, [ecx]  (the open drive)
+    a.b("83e27f")                                   # and edx, 0x7F
+    a.b("8b9491743c0000")                           # mov edx, [ecx+edx*4+0x3C74]  (its summary)
+    a.b("c1ea08")                                   # shr edx, 8
+    a.b("81e2ff1f0000")                             # and edx, 0x1FFF  (its first record)
+    a.b("3b5104")                                   # cmp edx, [ecx+4]  (the records)
+    a.j8("74", "os_keep")
+    a.jmp_abs(FN_DRIVE_START)
+    a.label("os_keep")
+    a.b("ff05" + _u32(state + S_ONSIDE_KEPT))
+    a.b("c3")
+
+
 _LABELS: dict[str, int] = {}
 
 
@@ -707,14 +746,17 @@ def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
                             (TIES_OFF, lambda a: _ties_code(a, page)), (REG_OFF, lambda a: _regulation_code(a, page)),
                             (GOAL_OFF, lambda a: _goal_line_code(a, page)), (KICK_OFF, lambda a: _kick_code(a, page)),
                             (BLOCK_OFF, lambda a: _block_code(a, page)),
-                            (BLOCK_GAIN_OFF, lambda a: _block_gain_code(a, page))):
+                            (BLOCK_GAIN_OFF, lambda a: _block_gain_code(a, page)),
+                            (ONSIDE_OFF, lambda a: _onside_code(a, page))):
         a = _Asm(page + offset)
         builder(a)
         blocks.append((offset, a))
     out = bytearray(b"\xcc" * DATA_OFF)
     labels = {}
-    for offset, a in blocks:
+    limits = sorted(offset for offset, _a in blocks)[1:] + [DATA_OFF]
+    for (offset, a), limit in zip(sorted(blocks, key=lambda row: row[0]), limits):
         code = a.assemble()
+        _require(offset + len(code) <= limit, f"page block at {offset:#x} overruns {limit:#x}")
         out[offset:offset + len(code)] = code
         labels.update({name: offset + at for name, at in a.labels.items()})
     return bytes(out), labels
@@ -724,7 +766,7 @@ def _labels() -> dict[str, int]:
     """Label offsets inside the page (they do not depend on the page address)."""
     if not _LABELS:
         _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0,
-                        "try_kickoff": 0, "block_exit": 0, "block_gain": 0})
+                        "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0})
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 1: sizes and offsets
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 2: the calls resolved
     return dict(_LABELS)
@@ -788,6 +830,8 @@ def sites(page_va: int) -> list[tuple[str, int, bytes, bytes]]:
         ("blocked_punt", BLOCK_SITE, BLOCK_RETAIL, rel(0xE8, BLOCK_SITE, page_va + lab["block_exit"]) + b"\x90" * 6),
         ("blocked_punt_return", BLOCK_GAIN_SITE, BLOCK_GAIN_RETAIL,
          rel(0xE8, BLOCK_GAIN_SITE, page_va + lab["block_gain"]) + b"\x90" * 5),
+        ("onside_recovery_drive", ONSIDE_SETUP_SITE, rel(0xE8, ONSIDE_SETUP_SITE, FN_DRIVE_START),
+         rel(0xE8, ONSIDE_SETUP_SITE, page_va + lab["onside_setup"])),
     ]
 
 
@@ -979,5 +1023,5 @@ __all__ = ["OWNER", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "HOME_EDGE", "FOR
            "COMMIT_SITE", "TRY_SITE", "TIES_SITE", "REG_SITE", "STEP_SITE", "SimOutcomesError", "TWO_POINT_THRESHOLDS",
            "two_point_thresholds", "code_for", "labels",
            "sites", "allocation", "status", "read_settings", "reservations", "apply", "remove",
-           "TRY_KICKOFF_SITES", "BLOCK_SITE", "BLOCK_GAIN_SITE", "BLOCKED_PUNT_TD_SHARE", "BLOCKED_PUNT_TDS",
+           "TRY_KICKOFF_SITES", "BLOCK_SITE", "BLOCK_GAIN_SITE", "ONSIDE_SETUP_SITE", "BLOCKED_PUNT_TD_SHARE", "BLOCKED_PUNT_TDS",
            "BLOCKED_PUNT_SAFETIES"]
