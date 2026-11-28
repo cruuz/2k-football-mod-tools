@@ -61,5 +61,21 @@ class ReleasedV09HistoryScreen(unittest.TestCase):
             hist.install(self.xbe)
 
 
+class ReleasedV09Sentence(unittest.TestCase):
+    """b81 owner pass F2: the Build page's sentence on a v0.9 disc names every update the v0.9 route offers. CPU team
+    building joined V09_UPDATE_CHOICES on 11/25 but not the sentence, so a v0.9 user was never told he could add it."""
+
+    NAMES = {"save_list_type_guard": "boot save-list repair", "modern_injured_reserve": "modern injured reserve",
+             "backfield_cards": "starting backfield cards", "gadget_play": "gadget player on gadget plays",
+             "team_building": "CPU team building"}
+
+    def test_every_v09_update_choice_is_named(self):
+        from mod_editor.gui.build_panel_qt import rebuild_only_reason
+        self.assertEqual(set(self.NAMES), set(mod_build.V09_UPDATE_CHOICES))   # a new choice needs its words here too
+        sentence = rebuild_only_reason({"v09_standard_update": True})
+        self.assertEqual([name for name in self.NAMES.values() if name not in sentence], [])
+        self.assertIn("simulated injuries", sentence)
+
+
 if __name__ == "__main__":
     unittest.main()
