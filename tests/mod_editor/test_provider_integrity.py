@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [633, 10, 8, 9, 8, 9]
+            [634, 10, 8, 9, 8, 9]
+            # b81 strict totals: 634 = 633 + the frozen simulated-outcomes page, revision 1, nfl2k5_sim_outcomes_b81_r1
+            # (pages built before the kickoff and blocked-punt fixes read "previous").
             # b81 integration (#40 merge): 633 = 632 + 1 (that lane counted 610 = 609 + 1).
             # b81 integration (#35 merge): 632 = 630 + 2 (that lane counted 611 = 609 + 2).
             # b81 integration (#38 merge): 630 = 628 + 2 (that lane counted 611 = 609 + 2).
