@@ -969,12 +969,13 @@ class HurtFreeAgentAhead(FloorLeague):
     and a punter started the next game. The hurt man stayed on the market and stopped every later act.
     On this fixture every free agent rated below about 60 asks the minimum for his service: 303 for two years, 320 for
     three, 338 for four. So a hurt 57 with two years stands in front of healthy men rated 51 to 56. #49's fix is at the
-    native picker (the room page's picker_list and picker_offer calls in its scans; pick_at mirrors them), so the same
-    shape is checked for the picker itself, E1 and the floor. Each case fails on 0a81b94d4's page (QB_ROOM_TEST_MODULE;
-    evidence in the lane folder qb-floor-f1)."""
+    native picker (the franchise economy's revision 12: its two calls in the picker's scans, which the fixture installs
+    with the page; pick_at mirrors them), so the same shape is checked for the picker itself, E1 and the floor. Each
+    case fails before #49 (the room cases on 0a81b94d4's page through QB_ROOM_TEST_MODULE, the picker and fill cases on
+    an economy without the calls; evidence in the lane folder qb-floor-f1)."""
 
-    def hidden_left(self):
-        """Every position byte still a position (0..16): nothing the fix touches leaves a record changed."""
+    def foreign_positions(self):
+        """Players whose position byte is not a position (0..16): the stand-in record is never a player's."""
         return [q.ovr for q in self.players if self.uc.mem_read(q.address + 0x35, 1)[0] not in range(17)]
 
     def blocker(self, *, on_list=True):
@@ -1013,19 +1014,21 @@ class HurtFreeAgentAhead(FloorLeague):
                 self.call(0x322BB0, stack=(self.team(), 0, 0xFFFF, MENU))
                 self.assertEqual([p for p in self.club_list() if p not in before], [fas[0].address])
                 self.assertTrue(self.value(q) <= min(self.value(f) for f in fas) and q.ovr > fas[0].ovr)
-                self.assertEqual(self.hidden_left(), [])
+                self.assertEqual(self.foreign_positions(), [])
 
     def test_the_picker_calls_keep_every_healthy_man_and_every_entry_test(self):
-        # The two calls alone: a healthy man comes back as himself and a counted entry with a healthy player stays counted
-        # (the offer signing path itself needs club records this fixture leaves out); a hurt one is the stand-in or not
-        # counted; an entry the picker's own +8 test refuses comes back counted, as 0x322BA0 left it.
-        if "picker_list" not in room.LABELS:
-            self.skipTest("this template has no picker calls")
+        # The economy's two picker routines alone: a healthy man comes back as himself and a counted entry with a healthy
+        # player stays counted (F1Offers drives a whole offer-table signing on a kept image); a hurt one is the stand-in
+        # or not counted; an entry the picker's own +8 test refuses comes back counted, as 0x322BA0 left it.
+        from mod_editor.core import nfl2k5_franchise_economy as economy
+        if not hasattr(economy, "PICKER_PARTS"):
+            self.skipTest("this economy has no picker calls")
+        sym = economy.SYMBOLS
         healthy, hurt_man = QB(58, years=2), QB(57, years=2, injury=hurt(2))
         self.free_agents([healthy, hurt_man])
         lst = base.ROOT + 0x38
         for index, man in enumerate((healthy, hurt_man)):
-            got = self.call(VA + room.LABELS["picker_list"], ecx=lst, edx=index)
+            got = self.call(sym["economy_picker_list"], ecx=lst, edx=index)
             if man is healthy:
                 self.assertEqual(got, healthy.address)
             else:
@@ -1035,7 +1038,7 @@ class HurtFreeAgentAhead(FloorLeague):
         for man, flags, want in ((healthy, 0x0D000000, 1), (hurt_man, 0x0D000000, 0), (hurt_man, 0x01000000, 1),
                                  (healthy, 0, 0)):
             self.uc.mem_write(entry, struct.pack("<IIII", man.address, 0, flags, 0))
-            self.assertEqual(self.call(VA + room.LABELS["picker_offer"], ecx=entry), want)
+            self.assertEqual(self.call(sym["economy_picker_offer"], ecx=entry), want)
             self.assertEqual(self.uc.reg_read(self.x.UC_X86_REG_ECX), entry)            # ECX kept for the picker's next test
 
     def test_e1_signs_the_healthy_man_behind_a_hurt_one(self):
@@ -1074,7 +1077,7 @@ class HurtFreeAgentAhead(FloorLeague):
         rest = [q for q in fas[1:] if q.address in self.fa_list()]
         self.assertTrue(all(blocker.ovr > q.ovr for q in rest))
         self.assertTrue(all(self.value(blocker) <= self.value(q) for q in rest), [self.value(q) for q in rest])
-        self.assertEqual(self.hidden_left(), [])                             # every position byte put back
+        self.assertEqual(self.foreign_positions(), [])
 
     def test_every_quarterback_hurt_the_swap_releases_the_better_one_first(self):
         # The panel's week 15 shape at both points the floor acts after a game: the pre-game call (it seats the new man)
@@ -1120,9 +1123,9 @@ class HurtFreeAgentAhead(FloorLeague):
                 self.assertEqual(self.chart(signed)[0][0], 0)
                 self.assertEqual(self.uc.mem_read(blocker.address + 0x35, 1)[0], 0)
                 self.assertTrue(self.value(blocker) <= min(self.value(q) for q in fas[1:]) and blocker.ovr > fas[0].ovr)
-                self.assertEqual(self.hidden_left(), [])
+                self.assertEqual(self.foreign_positions(), [])
 
-PLAYOFFS =Path(os.environ.get("QB_ROOM_PLAYOFF_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/validator/"
+PLAYOFFS = Path(os.environ.get("QB_ROOM_PLAYOFF_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/validator/"
                                                           "playoffs-2508-2026-w19.b81mem.gz"))
 PLAYOFFS_SHA = "7a3ac0eca31be817a3a29b9b0b800082a507dcd2e1a80d43de108350f4c001aa"
 
@@ -1379,7 +1382,51 @@ class F1Image(unittest.TestCase):
         self.assertEqual([i for i in range(count) if position(i) > 16], [])
 
 
-P2A = Path(os.environ.get("QB_ROOM_P2A_REPLAY","/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/p2a-replay"))
+@unittest.skipUnless(base.HAVE_UC, "Unicorn is required")
+class F1Offers(unittest.TestCase):
+    """The independent review's finding 8: a whole signing through the native picker's offer-table path, on the kept F1
+    image (real clubs, so the offer path's accept routine 0x322AA0 runs; only its on-screen message 0x14E520 is stubbed, as
+    the K/P cover tests do). The best healthy free-agent
+    quarterback, 1347, is taken off the list and put in a counted offer entry (+8 bits 26-28 = 3, byte +0xB & 3); the
+    Rams' native signing 0x322BB0 (budget 0xFFFF; the economy gate caps it at room - 10) signs him through that path. The
+    same man hurt is passed by (economy revision 12's picker_offer), and the best healthy man on the list, 3844, signs
+    instead; without revision 12's calls the hurt man signs."""
+
+    def setUp(self):
+        for path, digest in ((F1_IMAGE, F1_IMAGE_SHA), F1_XBE):
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise unittest.SkipTest(f"{path.name} is absent or differs")
+
+    def run_offer(self, hurt):
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        m = Machine(F1_XBE[0].read_bytes(), trace_writes=False)
+        for lo, data in fi.load_memory(F1_IMAGE).regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        base.install_picker_sites(m.uc)
+        m.leaf(0x14E520, lambda: m.ret(), reason="the offer path's on-screen message only")   # as the K/P cover tests
+        m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
+        root = m.get(0xB72918)
+        table, team = m.get(root + 4), m.get(root + 0x1C) + 500 * F1_RAMS
+        man = table + 0x54 * F1_SIGNED
+        m.call(0x2425C0, ecx=root + 0x38, edx=man, budget=5_000_000)        # off the free-agent list
+        free = [m.get(m.get(root + 0x3C) + 4 * i) for i in range(m.get(root + 0x38))]
+        self.assertNotIn(man, free)
+        m.uc.mem_write(0xE3C600, struct.pack("<IIII", man, 0, 0x0D000000, 0))
+        if hurt:
+            m.put(man + 0x20, m.get(man + 0x20) | 0x80000000 | 3 << 22)
+        before = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+        signed = m.call(0x322BB0, args=(team, 0, 0xFFFF, m.ARENA + 0x1A0000), budget=2_000_000_000)
+        after = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+        return signed, [(p - table) // 0x54 for p in after if p not in before]
+
+    def test_the_offer_path_signs_a_healthy_man_and_passes_a_hurt_one_by(self):
+        self.assertEqual(self.run_offer(False), (1, [F1_SIGNED]))
+        self.assertEqual(self.run_offer(True), (1, [3844]))
+
+
+P2A = Path(os.environ.get("QB_ROOM_P2A_REPLAY", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/p2a-replay"))
 P2A_IMAGE = ("00-sign_after-y1-st7-w2-ENTER.b81mem.gz", "c76828e9931eaebdfebd837b5cbe5bf3cf36adb8070618f1f247cdb9d518cd8e")
 P2A_XBE = ("p2-candidate-9edd1353.xbe", "9edd1353bedfbca6b4ce35faa2acc3cb68b8a74521d3313e3b1873e6b12c7c3d")
 

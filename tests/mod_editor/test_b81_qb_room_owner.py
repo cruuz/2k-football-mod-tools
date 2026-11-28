@@ -353,12 +353,10 @@ class FloorOwnerTests(unittest.TestCase):
         labels = {label: at for label, at, _o, _p in room._sites(0x1529000, code.STAGE_D1)}
         # Floor review step 2: 0x24807A enters end_entry (room_entry's pass, then the end-of-advance floor) and the
         # floor adds the stage advance's 0x248687.
-        # #49: the native picker's two scan calls with every set.
-        picker = {"picker_list": 0x322BE4, "picker_offer": 0x322C59}
-        self.assertEqual(labels, {"pregame_entry": 0x247DCA, "end_entry": 0x24807A, **picker})
+        self.assertEqual(labels, {"pregame_entry": 0x247DCA, "end_entry": 0x24807A})
         self.assertEqual({label: at for label, at, *_ in room._sites(0x1529000, room.STAGE_FLOOR)},
                          {"pregame_entry": 0x247DCA, "end_entry": 0x24807A, "sign_entry": 0x248010,
-                          "stage_entry": 0x248687, **picker})
+                          "stage_entry": 0x248687})
         self.assertEqual(room._site_stages(room.STAGE_FLOOR) & code.STAGE_SIGN, code.STAGE_SIGN)
         self.assertEqual(room._site_stages(code.STAGE_D1), code.STAGE_D1)
         self.assertFalse(room.REALISTIC_STAGES & room.STAGE_FLOOR)  # set only at the floor handover, by the lead
@@ -449,7 +447,7 @@ class FloorOwnerTests(unittest.TestCase):
         floor, receipt = room.install_stages(upgraded, stages)
         settings = room.read_settings(floor)
         self.assertEqual((settings["status"], settings["stages"], settings["shadow"]), ("applied", stages, False))
-        self.assertEqual(receipt["sites"], ["0x247dca", "0x24807a", "0x248010", "0x248687", "0x322be4", "0x322c59"])   # #49
+        self.assertEqual(receipt["sites"], ["0x247dca", "0x24807a", "0x248010", "0x248687"])
         empty = space.extend_scaleout(upgraded, room.REQUESTS)[0]
         self.assertEqual(room.apply(floor, "retail")[0], empty)
         self.assertEqual(room.install_stages(empty, stages)[0], floor)
@@ -521,20 +519,21 @@ class PreviousRevisionTests(unittest.TestCase):
     # #46's exactly there and in the section digests (3 runs, 67 bytes; the room's pages and sites unchanged). #46's values
     # were D1D2 c45f5ae1, REVIEW_67 dbbf1994, REVIEW_64 d037908f, FLOOR 2bba2ade, FLOOR_EMPTY 07a4e865, STAGE_3A 9bb3a549,
     # STAGE_3A_EMPTY 9f1dd439, HANDOVER_67 30e484cf, HANDOVER_64 d2a0f3b6.
-    # b81 #49 (economy revision 12: the prove-it deal's week window 0x323870): re-pinned; every rebuild differs from its
-    # 0a81b94d4 rebuild only in that window and its section digest (each rebuild with revision 11's window put back has the
-    # old hash). The 0a81b94d4 values were FLOOR 827f1eab, FLOOR_EMPTY 2cb5341b, STAGE_3A ef49e73a, STAGE_3A_EMPTY 0ade5b38, D1D2 c99e7013, REVIEW_67 9dddcdd5, REVIEW_64 61c65c9a, HANDOVER_67 85fe7b26, HANDOVER_64 74a13710.
-    D1D2_SHA = "e32101b2bedd07bad4c678791af3a412ca029ad3e95caa04c1c130cd37b58840"
-    REVIEW_67_SHA = "71077eb6bcb9b7e8bf7a96d724fdc9ddc0e1c686b1b6e8ad72a82c815bb5161f"
-    REVIEW_64_SHA = "250edfbc69ee7eee6ba113e16941d25a0faed189806ec445e5f0388341f95c3d"
-    FLOOR_SHA = "336cbcd1df161cff74d6c0b68d5f611d3365e1e32b7db376c1b41a7e58e82db3"
-    FLOOR_EMPTY_SHA = "aadb751a28737b2fb4083ad7fac960dd357ceccf6c24dfa5d52a02289f8a3eb1"
-    STAGE_3A_SHA = "4130b6ef3fd11bfc24fea0af817b9b723d43f7bf01643329b338112a4bdc6aff"
-    STAGE_3A_EMPTY_SHA = "fcf1f2a84cbfe09477594739a7b0185f070e454f09386b64a4217e0911a1e038"
+    # b81 #49 (economy revision 12: the week and contracts windows, the picker window 0x3E9340 and the picker's two calls
+    # 0x322BE4 / 0x322C59): re-pinned; every rebuild differs from its 0a81b94d4 rebuild only in those five places and the
+    # section digests (each rebuild with revision 11's two windows put back and the three new parts retail has the old
+    # hash). The 0a81b94d4 values were FLOOR 827f1eab, FLOOR_EMPTY 2cb5341b, STAGE_3A ef49e73a, STAGE_3A_EMPTY 0ade5b38, D1D2 c99e7013, REVIEW_67 9dddcdd5, REVIEW_64 61c65c9a, HANDOVER_67 85fe7b26, HANDOVER_64 74a13710.
+    D1D2_SHA = "a561fae84776d98d02b9ef52c7c95c0382acd2152d3e653c0bd233fc48db6810"
+    REVIEW_67_SHA = "0da5ce3d7cd53695c3e50caf558bae6f1537eaa8be8b5968867bf782f31522b4"
+    REVIEW_64_SHA = "9095d4ab1c1da73414a2a39da5a40669eb41d83f40b11b6416cbb16dbcf19e35"
+    FLOOR_SHA = "81440ffa15f13d7f650bdd8bf051a4945dbf15b7f1d6ef8285834179ad2cc0ee"
+    FLOOR_EMPTY_SHA = "cf7adbb1cd55f3fa69737d944d876f824704fde75ec046bb206ec1c0f955c5ea"
+    STAGE_3A_SHA = "eb3bf6c349def8ffd87bae6c21d14cebcd71abf590035d24740e76212a430b01"
+    STAGE_3A_EMPTY_SHA = "ebfce896d83f381d8b7fac84e87bd41a2b96bc60bcbbd83f03badce0d82cf8bb"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "0f7bf506d7174d6af7840e859f11ccc549ea4e390f5501a7eeab1c3654839356"
-    HANDOVER_64_SHA = "05b54e0f3ad97961d4404e9553fb83fc904e8d1b8e3f3f01977b0de699d8c408"
+    HANDOVER_67_SHA = "d1d0873efaca53e8e8b2a1c3cd2e2485ee676714e73ee789d3211b6d1037aac1"
+    HANDOVER_64_SHA = "8e11abca9516a37981338c0cffb656fd390a1b9d76812ea8a1046c7fda92f3aa"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with
@@ -686,8 +685,7 @@ class PreviousRevisionTests(unittest.TestCase):
                 written = {at: p for _l, at, _o, p in old.sites(room.VA, site_stages)}
                 edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(stages), ir_store_va=link),
                           old.page_bytes(room.VA, old.settings_record(stages), ir_store_va=link))]
-                # #49's picker calls are the current template's own: that Studio left them retail.
-                edits += [(at, p, written.get(at, o)) for _l, at, o, p in new.sites(room.VA, site_stages)]
+                edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, site_stages)]
                 payload = room._patch(fresh, edits)
                 self.assertNotEqual(payload, fresh)
                 settings = room.read_settings(payload)
@@ -698,6 +696,37 @@ class PreviousRevisionTests(unittest.TestCase):
                 self.assertEqual(upgraded, fresh)
                 self.assertEqual(receipt["upgraded_from"], "b81 room before the floor's F1 fix")
                 self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
+
+    def test_a_383_executable_built_before_49_upgrades_in_place(self):
+        # The independent review's finding 6, the field case: what every 0a81b94d4-built executable with 4b's needs holds,
+        # the trades-era room page at 383 together with C24's trades page (nfl2k5_qb_trades_code_b81_c24, its site
+        # unchanged). It reads previous with the trades page previous too, upgrades in place to exactly a fresh install
+        # and Retail restores what Retail restores on the fresh one.
+        import importlib
+        room = self.room
+        old = importlib.import_module("mod_editor.core.nfl2k5_qb_room_code_b81_383")
+        old_trades = importlib.import_module("mod_editor.core.nfl2k5_qb_trades_code_b81_c24")
+        from mod_editor.core import nfl2k5_qb_room_code as new, nfl2k5_qb_trades as trades
+        fresh, _ = room.apply(self.base, "realistic")
+        self.assertEqual(room.read_settings(fresh)["stages"], 383)
+        link = room._ir_store_va(fresh, 383)
+        written = {at: p for _l, at, _o, p in old.sites(room.VA, 383)}
+        edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(383), ir_store_va=link),
+                  old.page_bytes(room.VA, old.settings_record(383), ir_store_va=link))]
+        edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, 383)]
+        tlink = room._trades_link(fresh)
+        edits.append((trades.VA, trades.page(tlink), old_trades.page_bytes(trades.VA, room.VA, ir_store_va=tlink)))
+        at, original, patched = trades._code().site(trades.VA)
+        self.assertEqual(old_trades.site(trades.VA), (at, original, patched))           # C24's site is today's
+        payload = room._patch(fresh, edits)
+        settings = room.read_settings(payload)
+        self.assertEqual((settings["status"], settings.get("revision"), settings["stages"], settings["trades"]),
+                         ("previous", "b81 room before the floor's F1 fix", 383, "previous"))
+        self.assertEqual(trades.revision(payload)[0], "b81 4b trades C24")
+        upgraded, receipt = room.apply(payload, "realistic")
+        self.assertEqual(upgraded, fresh)
+        self.assertEqual(receipt["upgraded_from"], "b81 room before the floor's F1 fix")
+        self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
 
     def test_retail_restores_the_floor_page(self):
         restored, receipt = self.room.apply(self.floor, "retail")

@@ -5,8 +5,9 @@ Three pages: code and read-only tables at 0x0000..0x1FFF (0xCC after the last by
 reserved for code at 0x21E0..0x23FF (zero until used; C23 moved its start down from 0x2200), the event ring at
 0x2400, its cursor at 0x2E00, the 4a menu slot at 0x2E04 and a second code piece at 0x2E10 (CODE_TAIL, up to 0x2FFF). The file holds zeros in the counters,
 ring, cursor and slot; they change only in RAM. Code-hash checks cover both code pieces. Two whole 5-byte calls of
-the weekly advance enter the page, and with stage bit 8 or 64 a third (0x248010, the weekly signings); #49 adds two
-calls inside the native CPU signing 0x322BB0's scans (with every set), so it never takes a man who is not fully healthy. The byte
+the weekly advance enter the page, and with stage bit 8 or 64 a third (0x248010, the weekly signings). Since #49 the
+native CPU signing 0x322BB0 passes every man who is not fully healthy by (the franchise economy's revision 12, which the
+floor and E1 require), and moves.c's pick_at mirrors it. The byte
 interface is fixed by .b77-scratch/b81/qb34/INTERFACE.md; the rules are DESIGN.md section 2. The template,
 relocations, labels and counter names are generated from tools/qb_room by build.py.
 """
@@ -60,10 +61,6 @@ HOOKS = (
     (0x24807A, bytes.fromhex("e8016b0300"), "end_entry", 0),
     (0x248010, bytes.fromhex("e85bb80d00"), "sign_entry", STAGE_SIGN | STAGE_FLOOR),
     (0x248687, bytes.fromhex("e864670300"), "stage_entry", STAGE_FLOOR),
-    # #49: two calls inside the native CPU signing 0x322BB0's scans (entry.S picker_list, picker_offer), with every set:
-    # the picker never takes, or stops at, a man who is not fully healthy; pick_at (moves.c) mirrors it.
-    (0x322BE4, bytes.fromhex("e817f9f1ff"), "picker_list", 0),
-    (0x322C59, bytes.fromhex("e842ffffff"), "picker_offer", 0),
 )
 # Retired with the over-cap rung (floor review F1): the page no longer enters the native signing past its gates.
 UNGATED_SIGNING = 0x322BB6
@@ -146,7 +143,7 @@ def events(page: bytes) -> list[tuple]:
 
 
 # Generated from tools/qb_room by build.py.
-CODE_BYTES = 0x1fdb
+CODE_BYTES = 0x1f8f
 PIECE3_BYTES = 0xf1c             # piece 3's main part (the entries, room.c's code and tables)
 CODE_TAIL = (0x2e10, 0x1e9)             # (page offset, bytes): the second code piece
 CODE_MID = (0x21e0, 0x218)              # (page offset, bytes): the third piece
@@ -354,10 +351,8 @@ _TEMPLATE = b''.join((
     bytes.fromhex('3832009c60fc6a00ff3500000000e8fcffffff83c408619de9118024009c60fce8fcfffffff6050c'),
     bytes.fromhex('000000407507619de91ce02b00619de81ce02b009c60fc6a0155e8fcffffff83c408619dc39c60fc'),
     bytes.fromhex('e8fcffffff619de87ceb27009c60fcf6050c0000004074106a02ff3500000000e8fcffffff83c408'),
-    bytes.fromhex('619dc3e8eced27009c60fcf6050c0000004074106a03ff3500000000e8fcffffff83c408619dc3e8'),
-    bytes.fromhex('fc24240089c2e82e0000007405b8a51f0000c3e89c2b320085c0741c8b510881e20000001c81fa00'),
-    bytes.fromhex('00000c750b8b11e805000000740231c0c3f742200000c0bf7507f7422400000070c3ff'),
-    b'\xcc' * 37,
+    bytes.fromhex('619dc3e8eced27009c60fcf6050c0000004074106a03ff3500000000e8fcffffff83c408619dc3'),
+    b'\xcc' * 113,
     bytes(480),
     bytes.fromhex('5557565383ec2489c389d783c0386b53143401c231f639d0741f83782c00741483782800750e85f6'),
     bytes.fromhex('74088b4e24394824730289c683c034ebdda13800000040a33800000085f67512a13c00000040a33c'),
@@ -561,9 +556,6 @@ _RELOCATIONS = (
     (0x1f75, False, 'page', 0x200c),
     (0x1f80, False, 'page', 0x2e04),
     (0x1f85, True, 'page', 0x1514),
-    (0x1f90, True, 'stock', 0x2424fc),
-    (0x1f9e, False, 'page', 0x1fa5),
-    (0x1fa4, True, 'stock', 0x322b9c),
     (0x221a, False, 'page', 0x2078),
     (0x2220, False, 'page', 0x2078),
     (0x2229, False, 'page', 0x207c),
@@ -605,8 +597,6 @@ LABELS = {
     'floor_seat': 0x1476,
     'opening_entry': 0x0,
     'opening_pass': 0xee2,
-    'picker_list': 0x1f8f,
-    'picker_offer': 0x1fa3,
     'pregame_entry': 0x1f0d,
     'protected_release': 0x1154,
     'room_entry': 0xf,

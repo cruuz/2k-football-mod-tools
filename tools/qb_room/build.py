@@ -34,8 +34,7 @@ DATA = {"qb_settings": 0x2000, "qb_link_ir_store": 0x2020, "qb_counters": 0x2040
 COUNTERS_LIMIT = RESERVED_CODE[0]
 EXPORTED = ("opening_entry", "room_entry", "opening_pass", "room_pass", "emergency_pass", "sign_entry", "sign_after",
             "pregame_entry", "floor_seat", "end_entry", "stage_entry",
-            "protected_release",             # C21: the harness snapshots the club at its release call (PR1)
-            "picker_list", "picker_offer")   # #49: the native picker's two scan calls
+            "protected_release")             # C21: the harness snapshots the club at its release call (PR1)
 
 
 def counter_names():

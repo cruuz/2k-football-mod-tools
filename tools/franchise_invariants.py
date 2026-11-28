@@ -138,6 +138,12 @@ I11 every club the CPU signs for (not human, or auto sign/cut 0xE6013C on; a man
     blocker).
 W7  the same test in stage 7 (the preseason, kick-off or boundary): a WARNING of its own, "preseason club without a
     healthy quarterback" (coordinator 11/20: the preseason gap is accepted and reported, never folded into I11).
+I12 (b81 #49, the independent review's finding 3) one health test: no player on a list (active, practice squad, IR,
+    free agency) has weeks out in +0x20 or status bits in +0x24 & 0x70000000 without the injured bit. The native
+    signing (economy revision 12) and the room's and trades page's scans pass by a man with any of the three; the
+    economy's HEALTHY (the trim, the gate, the K/P cover's pick, the practice squad's best) reads the injured bit only.
+    Such a record would make them disagree (a prove-it or K/P signing that names a man the signing then refuses) --
+    failure. None in 22 kept images (57,344 records and more).
 W12 (DESIGN addendum 2, R2 and TD10; scope by the coordinator's ruling of 11/20) from YEAR INDEX 1 on, on a club
     whose depth chart the CPU manages (not human, or "CPU manages my depth chart" 0xE60140 on): a healthy quarterback
     (no injury bit, no weeks, no status) who is rank-locked (bit 0 of +0x52) on a row below 0 while he leads the row 0
@@ -1086,7 +1092,7 @@ def check(view: LeagueView, *, previous: LeagueView | None = None, allowed_kinds
     "T1" skips every named check under it."""
     skip = set(skip)
     if kickoff:
-        skip |= {"I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "W12", "T1"}
+        skip |= {"I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I12", "W12", "T1"}
     if boundary is None:
         boundary = view.source == "memory"
     skipped = lambda name: name in skip or name.split(".")[0] in skip
@@ -1433,6 +1439,16 @@ def check(view: LeagueView, *, previous: LeagueView | None = None, allowed_kinds
                     hurt=[{"index": i, "injured": bool(_u32(view.record(i), 0x20) & INJURED),
                            "weeks": (_u32(view.record(i), 0x20) >> 22) & 0xFF,
                            "status": (_u32(view.record(i), 0x24) >> 28) & 7} for i in qbs])
+
+    # I12 -----------------------------------------------------------------------------------------------------------
+    if "I12" not in skip:
+        for i in sorted(holders):
+            record = view.record(i)
+            medical, status = _u32(record, 0x20), _u32(record, 0x24) & STATUS_MASK
+            if (medical & WEEKS_MASK or status) and not medical & INJURED:
+                add("I12", FAIL, "weeks out or a status without the injured bit (the two health tests disagree)",
+                    player=i, weeks=(medical >> 22) & 0xFF, status=status >> 28,
+                    lists=sorted({h.kind for h in holders[i]}))
 
     # W12 -----------------------------------------------------------------------------------------------------------
     if "W12" not in skip:

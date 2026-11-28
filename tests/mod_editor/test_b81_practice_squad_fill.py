@@ -140,7 +140,9 @@ class SiteTests(unittest.TestCase):
         allowed = [(image.offset(s.va, len(s.patched)), image.offset(s.va, len(s.patched)) + len(s.patched))
                    for s in economy.sites() if s.va in economy.REVISION_8_NEW | economy.REVISION_9_NEW
                    # b81: revision 10's new and rewritten sites and the class window (9 -> 4 kickers and punters) too
-                   or s.va in economy.REVISION_10_NEW or s.va in economy.PREVIOUS_REVISION_9 or s.va == economy.CLASS_WINDOW]
+                   or s.va in economy.REVISION_10_NEW or s.va in economy.PREVIOUS_REVISION_9 or s.va == economy.CLASS_WINDOW
+                   # b81 #49: revision 12's picker window and the picker's two calls
+                   or s.va in getattr(economy, "REVISION_12_NEW", ())]
         allowed += [(s.header_offset + 36, s.header_offset + 56) for s in _sections(v09)]
         stray = [i for i in range(len(v09)) if v09[i] != upgraded[i] and not any(a <= i < b for a, b in allowed)]
         self.assertEqual(stray, [])

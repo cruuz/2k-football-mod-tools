@@ -1,8 +1,9 @@
 """Reversible quarterback room owner for the standard 128 MiB franchise (beta 81 pieces 3 and 4, owner nfl2k5_qb_room).
 
 Three fixed pages at 0x1529000 (nfl2k5_xbe_space.QB_ROOM_*) hold the native code, the QBROOMv1 settings record, the
-counters and the event ring; whole 5-byte calls of the weekly advance enter them (nfl2k5_qb_room_code.HOOKS), and since
-#49 two calls inside the native CPU signing 0x322BB0's scans, so no CPU signing takes a man who is not fully healthy. The
+counters and the event ring; whole 5-byte calls of the weekly advance enter them (nfl2k5_qb_room_code.HOOKS). Its
+candidate scans assume the native CPU signing 0x322BB0 passes every man who is not fully healthy by: the franchise
+economy's revision 12 does that, and E1 and the floor require the economy (#49). The
 installer authenticates every hook site and the whole page against the exact bytes it expects and refuses anything
 else. Retail restores the sites and fills the pages with 0xCC; the reservation stays, so Realistic then Retail is the
 source plus an empty reservation, byte for byte. A page an earlier revision's Studio wrote (the frozen templates

@@ -676,6 +676,26 @@ class HandBrokenTests(unittest.TestCase):
         on_save = b.report()                            # a save at a stage 8 or 9 week: the hard failure (F9)
         self.assertEqual(failing(on_save), {"I11"})
 
+    def test_weeks_out_or_a_status_without_the_injured_bit_fails_I12(self):
+        # b81 #49 (the independent review's finding 3): the native signing passes by a man with the injured bit, weeks
+        # out or a status; the economy's HEALTHY reads the injured bit only. A record with weeks or a status but no
+        # injured bit makes the two disagree: I12 fails it (a free agent and a rostered man), and a man with the bit and
+        # his weeks is fine. Kick-off checks stay I11 alone.
+        b, v = self.fresh(), self.view
+        club = next(c for c in v.clubs if not c.human)
+        man = club.active[-1]
+        free = v.free_agents[0]
+        b.set_word(man, 0x20, (b.word(man, 0x20) & ~(fi.INJURED | fi.WEEKS_MASK)) | 2 << 22)    # two weeks, no bit
+        b.set_word(free, 0x24, b.word(free, 0x24) | 1 << 28)                                     # a status, no bit
+        report = b.report()
+        self.assertEqual(failing(report), {"I12"})
+        self.assertEqual(sorted(r["player_index"] for r in report.violations if r["invariant"] == "I12"),
+                         sorted([man, free]))
+        self.assertEqual(failing(fi.check(fi.view_from_save(b.payload()), kickoff=True)), set())
+        b.set_word(man, 0x20, b.word(man, 0x20) | fi.INJURED)
+        b.set_word(free, 0x24, b.word(free, 0x24) & ~fi.STATUS_MASK)
+        self.assertEqual(failing(b.report()), set())
+
     def test_a_preseason_club_with_every_quarterback_hurt_is_the_W7_warning_not_I11(self):
         b, v = self.fresh(), self.view
         club = next(c for c in v.clubs if not c.human and sum(b.position(i) == fi.QB for i in c.active) >= 2)

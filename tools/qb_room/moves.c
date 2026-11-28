@@ -16,7 +16,7 @@
    The candidate F: the best-rated healthy free-agent quarterback such that the native picker 0x322BB0, given
    budget = value(F) + 1, takes F and nobody else (simulated exactly over both of its pools, below), and cap room
    minus 10 (the economy gate's cap on the budget) is above value(F); else the next healthy one down; else nothing.
-   (#49: the picker and the scan below pass every man who is not fully healthy by, so F is the best healthy one.)
+   (#49: the picker (economy revision 12) and the scan below pass every man who is not fully healthy by.)
    Acts, only once F is known and not in shadow: at exactly 53 (stage 8 only, so 53 is the most it can be) one
    protected release (C21: protected_release below; never a star, a row 0 man, a QB, K or P, or a man his position
    needs; nobody eligible: no signing this week, sign_skip_protected), then the recount, the pool collected again and
@@ -152,7 +152,7 @@ static __attribute__((noinline)) u32 pick_at(struct pick *out, u32 budget) {
         u32 offer = i >= count, entry = OFFERS + 16 * (i - count), p;
         if (offer && (!(B(entry + 0xB) & 3) || (D(entry + 8) & 0x1C000000u) != 0x0C000000u)) continue;
         p = offer ? D(entry) : D(list + 4 * i);
-        if (!p || B(p + 0x35) != 0 || !fully_healthy(p)) continue;   /* #49: the picker (entry.S) passes hurt men by */
+        if (!p || B(p + 0x35) != 0 || !fully_healthy(p)) continue;   /* #49: the picker passes them by (economy r12) */
         u32 key = rating_key(p);
         if (have && key <= out->key) continue;
         u32 value = VALUE(p, 0, 0, 1, 0) & 0xFFFFu;
@@ -168,7 +168,8 @@ static __attribute__((noinline)) u32 pick_at(struct pick *out, u32 budget) {
 
 /* The candidate (DESIGN 4.1, F3 step 4): the best-rated healthy free agent on the list whom the picker takes at his
    value + 1 and nobody else, valued below room minus 10. #49 (the floor's F1, coordinator 11/28): the native picker
-   no longer sees a man who is not fully healthy (entry.S, picker_list and picker_offer), and pick_at mirrors it, so the
+   no longer sees a man who is not fully healthy (the franchise economy's revision 12, which E1 and the floor require:
+   its calls at 0x322BE4 and 0x322C59), and pick_at mirrors it, so the
    picker's own man at budget room - 10 is the best healthy one unless he is on the offer table; then ask again at his
    value (the budget falls strictly, so the asks end). Before #49 a hurt man rated above every healthy one and valued at
    the market's lowest price left no budget at which the picker took a healthy man (root 76004, 2034: the Rams signed
@@ -343,29 +344,26 @@ log:
    active list (H = 0) gets one. Pre-game (pregame_entry, after the IR pass 0x2BE020 returns, stages 7 to 9, every club)
    and post-game (this pass, after E1, when A <= 2). F3's steps, in order:
     1 no healthy free-agent quarterback the picker would take at its top budget: stop, count, sign nobody;
-    2 pre-game only, while A >= 3: release the lowest-rated (injured) quarterback with the native release
-      0x2BD900(club, p, 1, 1); if he is still listed, stop: never a fourth;
-    3 at exactly 53 active: the smart cut 0x2BF9A0(club, 52), one player;
-    4 the candidate rule of E1 (best healthy man the picker takes within room minus 10): the gated signing;
-    5 else the target T: the cheapest healthy prove-it free agent (no contract years, 2+ unsigned weeks; ties to the
-      higher rating), else the cheapest healthy one, that the picker takes at value(T) + 1;
-    6 while room minus 10 is not above value(T), up to 3: restructure the contract with the largest dry-run saving
-      above 250 (economy_restructure 0x3B9F60, as restructure_best) and recount;
-    7 while still short and 51+ active, up to 2: 0x2BF9A0(club, count - 1) and recount;
-    8 (C11) recount, collect again, step 4's rule on the fresh pool: the gated signing of that man (rung 2); else
-      the target chosen again on the fresh pool and, with 52 or fewer active and bit 128 set, the native signing
-      entered past its gates (sign_ungated: sub esp,0x114; jmp 0x322BB6), result code 5 "signed over the cap".
-      Steps 4 and 5 also run on a pool collected after step 3's cut;
-    9 pre-game only: seat him (floor_seat);
+    2 in season, while A >= 2: release the lowest-rated (injured) quarterback with the native release
+      0x2BD900(club, p, 1, 1); if he is still listed, stop (F1(c): the new man is one of two, which the trim keeps);
+    3 at exactly 53 active: one release (release_one, the lowest-valued man above the position minimums);
+    4 recount, then the candidate rule of E1 on the pool as it stands (C11: the best healthy man the picker takes
+      within room minus 10; since #49 the picker passes every man who is not fully healthy by): the gated signing;
+    5 while no candidate fits: up to 3 restructures (the contract with the largest dry-run saving above 250,
+      economy_restructure 0x3B9F60), then releases by release_one (bounded by the minimums), each followed by step 4;
+      nobody left to release: ring result 6 (NO_FIT, the named failure), nothing further (floor review F1(b): no
+      over-cap rung; stage bit 128 and the entry past the gates are retired);
+    6 the man signed gets the one-year prove-it contract (F3);
+    9 pre-game and end points only: seat him (floor_seat);
    10 H >= 1, else floor_failed.
    Stage 7 (camp; the coordinator's rule, 2026-11-20): steps 1, 4, 9 and 10 only. No release of any kind (no swap, no
    cut, no release rung), no restructure, no over-cap signing; with no candidate within room minus 10, floor_no_room
    and stop. The gates decide the plain signing (the economy gate refuses at 54+ active, the practice-squad guard at
    65 minus the reserves); the native cut to 53 then runs and the first stage 8 pre-game call does the full floor.
    P2a 2502/2027: 61472f79c cut at >= 53, so a camp roster went down to 52 in one call and the signing still failed.
-   Ring row: decision 7, a = the injured man released (step 2), b = the man signed (or T), d = restructures,
-   g = releases, rating10 = room at the start (clamped 0..65535), gap = rung (1 candidate, 2 gated after 6-7,
-   3 over the cap), coach = swaps, threshold = value(F or T). */
+   Ring row: decision 7, a = the injured man released (step 2), b = the man signed, d = restructures, g = releases,
+   rating10 = room at the start (clamped 0..65535), gap = rung (1 candidate, 2 after restructures or releases),
+   coach = swaps, threshold = value(F). */
 static u32 restructure_once(u32 team) {
     u32 best = 0;
     i32 most = 250;

@@ -228,22 +228,19 @@ class PageInterface(unittest.TestCase):
             with self.subTest(args=bad), self.assertRaises(ValueError):
                 room.page_bytes(*bad)
         listed = list(room.sites(VA, 7))
-        # #49: the native picker's two scan calls (0x322BE4 call 0x242500, 0x322C59 call 0x322BA0) with every set.
-        picker = [("picker_list", 0x322BE4, bytes.fromhex("e817f9f1ff")), ("picker_offer", 0x322C59, bytes.fromhex("e842ffffff"))]
         self.assertEqual([(name, at, old) for name, at, old, _ in listed],
                          [("pregame_entry", OPENING_SITE, bytes.fromhex("e851620700")),
-                          ("end_entry", ROOM_SITE, bytes.fromhex("e8016b0300")), *picker])
+                          ("end_entry", ROOM_SITE, bytes.fromhex("e8016b0300"))])
         for name, at, old, new in listed:
             self.assertEqual(new[0], 0xE8)
             self.assertEqual(at + 5 + struct.unpack("<i", new[1:])[0], VA + room.LABELS[name])
         self.assertEqual(list(room.sites(VA, 0)), listed)
         signing = list(room.sites(VA, room.STAGE_SIGN))
         floor = list(room.sites(VA, room.STAGE_FLOOR))
-        self.assertEqual(floor[:3], signing[:3])
-        self.assertEqual(floor[4:], signing[3:])
-        self.assertEqual([(name, at, old) for name, at, old, _ in floor[3:4]],
+        self.assertEqual(floor[:3], signing)
+        self.assertEqual([(name, at, old) for name, at, old, _ in floor[3:]],
                          [("stage_entry", 0x248687, bytes.fromhex("e864670300"))])   # floor review F2
-        self.assertEqual(signing[:2] + signing[3:], listed)
+        self.assertEqual(signing[:2], listed)
         name, at, old, new = signing[2]
         self.assertEqual((name, at, old), ("sign_entry", 0x248010, bytes.fromhex("e85bb80d00")))
         self.assertEqual(at + 5 + struct.unpack("<i", new[1:])[0], VA + room.LABELS["sign_entry"])
@@ -393,16 +390,19 @@ class QB:
         self.address = self.index = None
 
 
-PICKER_LABELS = ("picker_list", "picker_offer")
-
-
 def install_picker_sites(uc):
-    """#49: the native picker's two scan calls (0x322BE4, 0x322C59) point into the page whenever the page is installed
-    (every stage set, as the owner writes them). A template without them (QB_ROOM_TEST_MODULE at an older head) leaves
-    the retail calls, so its cases run on the picker as it was."""
-    for label, at, _original, patched in room.sites(VA, 0):
-        if label in PICKER_LABELS:
-            uc.mem_write(at, patched)
+    """#49: the franchise economy's revision 12 makes the native signing 0x322BB0 pass every man who is not fully healthy
+    by (its window 0x3E9340 and the picker's two calls 0x322BE4, 0x322C59); the room's E1 and floor require that economy.
+    The fixtures here carry an earlier economy, so those three parts are written in as the economy writes them (only over
+    their retail bytes). An economy without them (a checkout before #49) leaves the picker as it was."""
+    import hashlib
+    from mod_editor.core import nfl2k5_franchise_economy as economy
+    for site in economy.sites() if hasattr(economy, "PICKER_PARTS") else ():
+        if site.va in economy.PICKER_PARTS:
+            now = bytes(uc.mem_read(site.va, len(site.patched)))
+            if now != site.patched and hashlib.sha256(now).hexdigest() != site.digest:
+                raise AssertionError(f"{site.va:#x} is neither retail nor the economy's picker part")
+            uc.mem_write(site.va, site.patched)
     uc.ctl_flush_tb()
 
 
@@ -1853,9 +1853,10 @@ class Signings(SignLeague):
         self.assertIs(expected, young)
         self.enter_sign()
         roster = self.club_list()
-        # #49: the picker passes the injured veteran by (the room page's picker calls), so E1 signs prime, the best
+        # #49: the picker passes the injured veteran by (the economy's revision 12 calls), so E1 signs prime, the best
         # healthy man within the room; before #49 it signed young.
-        signed, other = (prime, young) if "picker_list" in room.LABELS else (young, prime)
+        from mod_editor.core import nfl2k5_franchise_economy as economy
+        signed, other = (prime, young) if hasattr(economy, "PICKER_PARTS") else (young, prime)
         self.assertIn(signed.address, roster)
         self.assertNotIn(veteran.address, roster)
         self.assertNotIn(other.address, roster)

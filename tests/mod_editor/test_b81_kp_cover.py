@@ -250,33 +250,17 @@ class Cover(CoverMachine, unittest.TestCase):
         got = self.cover(m, team)
         self.assertEqual((len(got["healthy_k"]), got["signed_pos"], got["released"]), (1, [K], []))
 
-    @staticmethod
-    def install_room_picker(m):
-        """The quarterback room's page (stage set 64) and its two calls in the native picker 0x322BB0, written into this
-        economy-only executable's memory as the Studio installs them with quarterback injuries above zero (#49)."""
-        from mod_editor.core import nfl2k5_qb_room_code as room
-        va = 0x1529000
-        try:
-            m.uc.mem_map(va, room.PAGE_SIZE)
-        except Exception:
-            pass                                                # already mapped
-        m.uc.mem_write(va, room.page_bytes(va, room.settings_record(64)))
-        for label, at, _original, patched in room.sites(va, 64):
-            if label.startswith("picker_"):
-                m.uc.mem_write(at, patched)
-        m.uc.ctl_flush_tb()
-
-    def test_49_with_the_room_installed_the_cover_never_signs_a_hurt_kicker(self):
-        """#49 (b), the #46 review's R1: kp_min signs through 0x322BB0 with the cap lifted, which takes the best-rated
-        kicker, hurt or not. The pool's best kicker hurt (3 weeks): with the quarterback room's picker calls installed the
-        cover signs the best healthy one (0a81b94d4's room page has no such calls: the hurt man signs)."""
+    def test_49_the_cover_never_signs_a_hurt_kicker(self):
+        """#49 (b), the #46 review's R1: kp_min signs through 0x322BB0 with the cap lifted, which took the best-rated kicker,
+        hurt or not. The pool's best kicker hurt (3 weeks): the economy alone (no quarterback room on this executable:
+        the independent review's finding 2) now makes the picker pass him by, and the cover signs the best healthy one.
+        Revision 11 signed the hurt man."""
         m, team = self.league(kicker="gone")
         pool = sorted((p for p in self.free(m) if m.uc.mem_read(p + 0x35, 1)[0] == K and not self.hurt(m, p)),
                       key=lambda p: -self.rating(m, p))
         top, second = pool[0], pool[1]
         m.put(top + 0x20, (m.get(top + 0x20) & 0x003FFFFF) | 0x80000000 | (3 << 22))
         self.assertGreater(self.rating(m, top), self.rating(m, second))        # still first to the picker's rating
-        self.install_room_picker(m)
         got = self.cover(m, team)
         self.assertEqual((got["signed"], got["healthy_k"], got["released"]), ([second], [second], []))
 

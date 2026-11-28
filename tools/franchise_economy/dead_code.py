@@ -123,6 +123,7 @@ WINDOWS = {  # start: (size, sha256 of the retail bytes)
     0x256120: (93, "c419dd535afc52556e039486fe8550086d9336f55fbbad17665311120e0e7902"),   # kp_pick (#46 review)
     0x28DC10: (91, "82fe6e8994f32d3141bc93b0123e8e900d895958e0c10a5efe6ae75c1ebb3d57"),   # kp_min (#46 review)
     0x357960: (91, "20f03f798baf9489d32685f6bc3115606680117bdb9729e6745a760bfa50b228"),   # kp_deal + kp_keep (#46 review)
+    0x3E9340: (93, "5540b2be42df0157ef5f330777f89d4af3db1abdd01fa61c220bf132e4278b77"),   # r12_picker (#49)
 }
 
 

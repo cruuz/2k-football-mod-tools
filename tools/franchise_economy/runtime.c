@@ -260,10 +260,13 @@ SECTION(".txn_years") __attribute__((naked)) void economy_txn_years(void) {
             "1: movl %edx, 0x14(%esp)\nret\n");
 }
 
-/* b780 econ3 (revision 7, Q33): the gate asks economy_offer_both (roster_o): no bid from a computer club already at its
+/* b81 #49 (revision 12): the gate asks economy_offer_fit (r12_picker): no bid for a man who is not fully healthy, then
+ * economy_offer_both as before. (The gate serves computer-run offers only: retail 0x323B60 sends a person's offer around
+ * it unless "CPU signs and cuts for my club" is on.)
+ * b780 econ3 (revision 7, Q33): the gate asks economy_offer_both (roster_o): no bid from a computer club already at its
  * modern maximum at the player's position, then the room test as before. Same size, so no symbol moves. */
 SECTION(".offer_gate") __attribute__((naked)) void economy_offer_gate(void) {
-    __asm__("mov %edi, %ecx\ncall economy_offer_both\ntest %eax, %eax\n"
+    __asm__("mov %edi, %ecx\ncall economy_offer_fit\ntest %eax, %eax\n"
             "jz 0x323cbd\nmov 0xb72918, %ecx\njmp 0x323bb9\n");
 }
 
@@ -484,11 +487,13 @@ SECTION(".week") void FAST economy_week(void *menu, unsigned unused, float low, 
     unsigned limit = *(u32 *)0xe576a4 >= 8 ? 53 : 64;
     for (unsigned i = list[0]; i-- > 0;) {
         u8 *p = ((u8 **)list[1])[i], *club = 0;
-        /* b81 #49 (revision 12): never a hurt man (the injured bit, as HEALTHY, the trim and the gate read it; in 14 kept images, 57,344
-         * records, every man out for weeks or with +0x24 bits 28-30 also has the injured bit). The quarterback room's
-         * native signing passes hurt men by, so it would sign another man at his position in his place; before, it
-         * signed him hurt (the Rams re-signed hurt 1255 here, 76004, 2034, week 17). */
-        if (!PROVE_IT_FREE_AGENT(p) || p[0x35] >= 17 || (p[0x23] & 0x80) || !(n_rating(p, 1) > PROVE_IT)) continue;
+        /* b81 #49 (revision 12): never a man who is not fully healthy, by the native signing's own test (economy_unfit:
+         * no injured bit, no weeks out, none of +0x24's bits 28-30). The signing passes such men by, so it would sign
+         * another man at his position in his place; before, it signed him hurt (the Rams re-signed hurt 1255 here,
+         * 76004, 2034, week 17). */
+        _Bool unfit;
+        __asm__("call economy_unfit" : "=@ccnz"(unfit) : "d"(p) : "memory");   /* the picker's own test (#49) */
+        if (!PROVE_IT_FREE_AGENT(p) || p[0x35] >= 17 || unfit || !(n_rating(p, 1) > PROVE_IT)) continue;
         unsigned ask = economy_value(p, 0, 0, 1, 1);
         if (!(club = economy_prove_club(p, ask))) continue;   /* b81 r10: best room, then a hole club first */
         /* b780 b4-economy (D10): economy_best_room no longer offers a full club, so this cut never runs now. */
@@ -1765,3 +1770,37 @@ SECTION(".roster_h_tail") KP void FAST economy_cover_all(void *menu) {
 SECTION(".roster_h_tail") __attribute__((naked)) void economy_stage9(void) {
     __asm__("call 0xc7cb0\nmov %ebp, %ecx\njmp economy_cover_all\n");
 }
+
+/* ---------------------------------------------------------------------------
+ * b81 #49 (revision 12; the quarterback floor's F1, coordinator 11/28): no CPU signing takes, or is stopped by, a
+ * man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
+ * The native CPU signing 0x322BB0 keeps the best 0x246D80(p, 1) below its budget at the position and has no injury
+ * test, so a hurt man rated above every healthy one went to the club or, cheapest on the market, left no budget at
+ * which it took a healthy man (76004, 2034: the Rams' floor signed nobody from week 15 on). Two of its own calls point
+ * here, so its scans never see such a man:
+ * - 0x322BE4 `call 0x242500` (the free-agent list's element; ECX the list, EDX the index) -> economy_picker_list: such a
+ *   man comes back as a stand-in whose position byte is 0xFF, so the picker's own position test passes him by (the
+ *   chosen man is re-read through the unhooked 0x242500 at 0x322D10);
+ * - 0x322C59 `call 0x322BA0` (is the offer entry ECX counted) -> economy_picker_offer: a counted entry that the picker's
+ *   own next test (+8 bits 26-28 = 3) would take reads as not counted when its player is such a man.
+ * Each keeps ECX and the stack as the call it replaces; EDX is reloaded by the picker before its next use. Every CPU
+ * caller goes through them: the weekly fill, upkeep and camp fills, the K/P cover, the prove-it deal, the native fill
+ * 0x322F50 and the quarterback room's signings; a person's own signing screens never call 0x322BB0. The CPU's offers
+ * on free-agency days (0x324180, the draft AI's and team building's wishes) do not use it: the offer gate asks
+ * economy_offer_fit first. One window (93 bytes, used to the byte). */
+/* One file-scope block (a naked C function would add a ud2 after each body; the window is 93 bytes, used to the byte):
+ * economy_picker_list (20 bytes), economy_picker_offer (38), economy_unfit (17: EDX = the man, ZF set when he is fully
+ * healthy; EDX and ECX kept), economy_offer_fit (17: the offer gate's test, fastcall ECX = the offer, [ECX] the man: not
+ * fully healthy, no bid; else economy_offer_both) and the stand-in's position byte 0xFF (no position). */
+__asm__(".section .r12_picker_code,\"ax\",@progbits\n"
+        ".globl economy_picker_list, economy_picker_offer, economy_unfit, economy_offer_fit, economy_stand_in\n"
+        "economy_picker_list:\n\tcall n_fa_at\n\tmov %eax, %edx\n\tcall economy_unfit\n\tjz 1f\n\t"
+        "mov $economy_stand_in - 0x35, %eax\n1:\tret\n"
+        "economy_picker_offer:\n\tcall n_offer_counted\n\ttest %eax, %eax\n\tjz 2f\n\tmov 8(%ecx), %edx\n\t"
+        "and $0x1c000000, %edx\n\tcmp $0x0c000000, %edx\n\tjne 2f\n\tmov (%ecx), %edx\n\tcall economy_unfit\n\t"
+        "jz 2f\n\txor %eax, %eax\n2:\tret\n"
+        "economy_unfit:\n\ttestl $0xbfc00000, 0x20(%edx)\n\tjnz 3f\n\ttestl $0x70000000, 0x24(%edx)\n3:\tret\n"
+        "economy_offer_fit:\n\tmov (%ecx), %edx\n\tcall economy_unfit\n\tjnz 4f\n\tjmp economy_offer_both\n"
+        "4:\txor %eax, %eax\n\tret\n"
+        "economy_stand_in:\n\t.byte 0xff\n"
+        ".previous\n");
