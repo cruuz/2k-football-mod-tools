@@ -1007,7 +1007,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice3.py": "ec6737ce9bab5695714c7956c932272af6fe33a63b8f4411cbe1f8de6497aff3",  # b81 stability: frozen slice 3 bank, read to reverse a QBMEDv3 install
         "mod_editor/core/nfl2k5_qb_room.py": "d196f65f8a23e4edf8b2931a018dbe74fa490641619794ae5415ad55b3f9e49f",  # b81 qb34: mod_build loads it by name
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_v4.py": "0083482b02da5f50dcd361a0faa48a47a98aba1a90046e624d31655941a3b474",  # b81 game outcomes: frozen revision 4 bank, read to upgrade a QBMEDv4 install
-        "mod_editor/core/nfl2k5_qb_room_code.py": "f4beb936955b748d938bbd24700ce62c7dbd9d5335f268c037f6314afb5762b7",  # b81 qb34: its generated page template
+        "mod_editor/core/nfl2k5_qb_room_code.py": "9fd1e0bb990a9efffa2f0a11be2a823fc9cfbf1abac1a71640f4c8f648284cec",  # b81 qb34: its generated page template
         "mod_editor/core/nfl2k5_qb_room_code_b81_floor.py": "fca60cc8cb3b41a8dbb6756110d33ee0ef1ef70581420b7ecf73dbb0c91cbca4",  # b81 qb34: frozen floor handover template ("previous")
         "mod_editor/core/nfl2k5_qb_room_code_b81_3a.py": "892a6ba85e94f55151423b4842825d521b85e54c9dcf7162d41b9344bee513f8",  # b81 qb34: frozen stage 0 + 3a template ("previous")
         "mod_editor/core/nfl2k5_qb_room_code_b81_d1d2.py": "f01e39ac2a6fbf29595a28d7092d7dcc8fa7060081430f88d6295e9c5ac2ef32",  # b81 qb34: frozen D1 + D2 template ("previous")

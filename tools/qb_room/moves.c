@@ -16,6 +16,7 @@
    The candidate F: the best-rated healthy free-agent quarterback such that the native picker 0x322BB0, given
    budget = value(F) + 1, takes F and nobody else (simulated exactly over both of its pools, below), and cap room
    minus 10 (the economy gate's cap on the budget) is above value(F); else the next healthy one down; else nothing.
+   (The floor asks with the hurt men on the list hidden from the picker while it acts: choose, below, F1.)
    Acts, only once F is known and not in shadow: at exactly 53 (stage 8 only, so 53 is the most it can be) one
    protected release (C21: protected_release below; never a star, a row 0 man, a QB, K or P, or a man his position
    needs; nobody eligible: no signing this week, sign_skip_protected), then the recount, the pool collected again and
@@ -68,6 +69,7 @@ extern u32 qb_seen_healthy;                            /* page + 0x2E08 (RAM onl
 #define E2 6u
 #define FLOOR_EVENT 7u
 #define NO_FIT 6u                    /* ring result: no free agent fits after every restructure and release */
+#define HIDDEN 0xFFu                 /* choose's `hide`: a hurt free agent's position byte while the floor acts */
 #define LOST_SINCE 0x10u             /* floor ring decision bit: the club had a healthy QB earlier in this advance */
 #define IR_MAGIC 0x52493236u         /* "62IR", struct store in tools/injured_reserve/runtime.c */
 #define IR_CLUBS 0x40u               /* offset of store.c[] */
@@ -85,19 +87,16 @@ static int fully_healthy(u32 p) {
 }
 
 /* The rating as the picker compares it (a float in 0..1 compared on its bits: for non-negative floats the order of
-   the bits is the order of the values; -0.0 equals 0.0), and the whole-point overall of room.c. */
-static u32 rating_key(u32 p) {
+   the bits is the order of the values; -0.0 equals 0.0), and the whole-point overall of room.c. rating_key is
+   0x246D80(p, 1); unhurt_key is 0x246D80(p, 0), the rating without the injury discount flag 1 applies (C21: the
+   protected release; E2's L; healthy men rate the same under both flags). One function serves both (F1: code size). */
+static __attribute__((noinline)) u32 key_of(u32 p, u32 flag) {
     union { float f; u32 u; } v;
-    v.f = RATING(p, 1);
+    v.f = RATING(p, flag);
     return v.u >> 31 ? 0 : v.u;
 }
-
-/* 0x246D80(p, 0): the rating without the injury discount flag 1 applies (C21: the protected release; E2's L). */
-static __attribute__((noinline)) u32 unhurt_key(u32 p) {
-    union { float f; u32 u; } v;
-    v.f = RATING(p, 0);                             /* flag 0: no injury discount (healthy men: equal to flag 1) */
-    return v.u >> 31 ? 0 : v.u;
-}
+#define rating_key(p) key_of(p, 1)
+#define unhurt_key(p) key_of(p, 0)
 
 static __attribute__((section(".text.mid"))) i32 overall_of(u32 key) {   /* C21: moved to the middle piece */
     u32 e = (key >> 23) & 255;
@@ -172,15 +171,33 @@ static __attribute__((noinline)) u32 pick_at(struct pick *out, u32 budget) {
    value + 1 and nobody else, valued below room minus 10. The picker's own man at budget room - 10 is the best such
    man unless he is hurt or on the offer table; any other must be valued below him (else the picker would prefer him),
    so ask again at his value. The budget falls strictly, so the asks end. Exactly what choosing over the whole pool
-   gave, for a list of any length. */
-static __attribute__((noinline)) u32 choose(struct pick *out, i32 room) {
+   gave, for a list of any length.
+   With `hide` (the floor, F1 of the ten-season panel): a hurt man on the list is taken off the market instead (his
+   position byte HIDDEN until unhide), so the budget stays at room minus 10. The picker has no injury test and keeps
+   the best rating below the budget, so a hurt quarterback rated above every healthy one and valued at the market's
+   lowest price (a starter the floor's own swap had just released) left no budget at which it takes a healthy man:
+   root 76004, 2034, the Rams signed nobody from week 15 to the end. Each ask hides one man or lowers the budget, so
+   the asks end; the man returned is the best-rated healthy one on the list the picker takes with the hurt ones
+   hidden (an offer-table man still lowers the budget). The floor signs before it unhides. */
+static __attribute__((noinline)) u32 choose(struct pick *out, i32 room, u32 hide) {
     if (room <= 10) return 0;
     u32 budget = room - 10 > 0xFFFF ? 0xFFFFu : (u32)(room - 10);
     while (pick_at(out, budget)) {
         if (!out->pool && fully_healthy(out->p)) return 1;
-        budget = out->value;
+        if (hide && !out->pool) B(out->p + 0x35) = HIDDEN;
+        else budget = out->value;
     }
     return 0;
+}
+
+/* Put every hidden man back at quarterback (choose's `hide`): the whole player table ([root]: count, [root + 4]: the
+   records), so it does not matter which list a hidden man is on by now. No record holds HIDDEN otherwise (positions
+   are 0 to 16). */
+static __attribute__((noinline)) void unhide(void) {
+    u32 root = D(LEAGUE_ROOT), n = D(root);
+    u8 *at = (u8 *)D(root + 4) + 0x35;
+    for (; n; n--, at += PLAYER_SIZE)
+        if (*at == HIDDEN) ++*at;                      /* 0xFF + 1: back to 0 */
 }
 
 /* Is any free agent on the list a healthy quarterback (F3 step 1)? */
@@ -235,7 +252,8 @@ static __attribute__((noinline, section(".text.tail"))) void put(u32 index, u32 
 
 /* The fewest a club keeps at each position (the economy's cut_min, 2024 53-man rosters): QB 2, K 1, P 1, WR 5,
    CB 5, FS 2, SS 2, HB 3, FB 0, TE 3, OLB and ILB 5 together (either scheme), C 2, G 3, T 3, DT 3, DE 4. */
-static const u8 floor_min[17] = {2, 1, 1, 5, 5, 2, 2, 3, 0, 3, 0, 5, 2, 3, 3, 3, 4};
+static const u8 floor_min[17] __attribute__((section(".tail_rodata")))   /* in the tail piece (F1: size) */
+    = {2, 1, 1, 5, 5, 2, 2, 3, 0, 3, 0, 5, 2, 3, 3, 3, 4};
 
 /* C21 (coordinator's ruling, 11/20): E1's and E2's make-room release. The man released must be, all at once, (a) one
    of the club's ten lowest-rated players leaving out QB, K and P (fewer than ten of them rate strictly lower), (b)
@@ -296,7 +314,7 @@ static void club_signing(u32 menu, u32 shadow, u32 index, u32 stages) {
     if (!decision) return;
     struct pick fp;
     if (!shadow) RECOUNT(team);                     /* the gate recounts before its room test; so does this */
-    const struct pick *f = choose(&fp, room_of(team, index)) ? &fp : 0;
+    const struct pick *f = choose(&fp, room_of(team, index), 0) ? &fp : 0;
     u32 w = WINS(team), l = LOSSES(team), t = TIES(team), threshold = decision == E1 ? 100000u : 50000u;
     u32 d = l - w, g = w + l + t, gap = f ? (u32)(overall_of(f->key) - starter_ovr) : 0, result = KEPT;
     if (decision == E2) {
@@ -331,7 +349,7 @@ static void club_signing(u32 menu, u32 shadow, u32 index, u32 stages) {
         }
         qb_counters.sign_cuts++;
         RECOUNT(team);                              /* C11: the cut reprices the market; choose again */
-        if (!choose(&fp, room_of(team, index))) {
+        if (!choose(&fp, room_of(team, index), 0)) {
             f = 0;
             qb_counters.sign_room_lost++;
             goto log;
@@ -355,7 +373,8 @@ log:
     2 pre-game only, while A >= 3: release the lowest-rated (injured) quarterback with the native release
       0x2BD900(club, p, 1, 1); if he is still listed, stop: never a fourth;
     3 at exactly 53 active: the smart cut 0x2BF9A0(club, 52), one player;
-    4 the candidate rule of E1 (best healthy man the picker takes within room minus 10): the gated signing;
+    4 the candidate rule of E1 (best healthy man the picker takes within room minus 10), with every hurt man on
+      the list the picker would prefer hidden from it until the act ends (F1): the gated signing;
     5 else the target T: the cheapest healthy prove-it free agent (no contract years, 2+ unsigned weeks; ties to the
       higher rating), else the cheapest healthy one, that the picker takes at value(T) + 1;
     6 while room minus 10 is not above value(T), up to 3: restructure the contract with the largest dry-run saving
@@ -517,7 +536,7 @@ static void floor_club(u32 shadow, u32 stages, u32 index, u32 point, u32 menu) {
     if (stages && B(team + 0x11C) == 53 && release_one(team, 0)) qb_counters.floor_cuts++;       /* 3 */
     for (;;) {                          /* C11 and F1(b): choose on the pool as it stands; make room until he fits */
         RECOUNT(team);
-        if (choose(&fp, room_of(team, index))) {                     /* 4: the gated signing fits */
+        if (choose(&fp, room_of(team, index), 1)) {                  /* 4: the gated signing fits */
             f = &fp;
             break;
         }
@@ -554,6 +573,7 @@ static void floor_club(u32 shadow, u32 stages, u32 index, u32 point, u32 menu) {
         qb_counters.floor_sign_failed++;
     }
 done:
+    unhide();                                                         /* F1: the hurt men back */
     scan(team, &h, &s, &k);                                           /* 10 */
     if (!h) qb_counters.floor_failed++;
 log:

@@ -941,7 +941,93 @@ class PregameSkip(FloorLeague):
         self.assertEqual(self.locks([rookie]), [0])
         self.assertEqual(self.counters()["skip_opening_injured"], 0)
 
-PLAYOFFS = Path(os.environ.get("QB_ROOM_PLAYOFF_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/validator/"
+
+@unittest.skipUnless(base.HAVE_UC, "Unicorn is required")
+class HurtFreeAgentAhead(FloorLeague):
+    """F1 of the ten-season panel (#47b, root 76004, 2034, the Rams, weeks 15 to 18). All three of the club's
+    quarterbacks were hurt. The floor's swap released two of them. The better one, still hurt, was then the best-rated
+    quarterback on the market, and he asked the lowest price there was (the minimum for his years of service, which
+    healthy free agents asked too). The native signing 0x322BB0 has no injury test and takes the best rating below its
+    budget, so no budget made it take a healthy man. The candidate rule lowered the budget to the hurt man's price and
+    found nobody; the floor then released nine players for room that was never short, signed nobody (ring result 6),
+    and a punter started the next game. The hurt man stayed on the market and stopped every later act.
+    On this fixture every free agent rated below about 60 asks the minimum for his service: 303 for two years, 320 for
+    three, 338 for four. So a hurt 57 with two years stands in front of healthy men rated 51 to 56. Each case fails on
+    0a81b94d4's page (QB_ROOM_TEST_MODULE; evidence in the lane folder qb-floor-f1)."""
+
+    def hidden_left(self):
+        return [q.ovr for q in self.players if self.uc.mem_read(q.address + 0x35, 1)[0] not in range(17)]
+
+    def market(self):
+        return self.free_market(56, 54, 51)              # healthy, two to four years of service: 303, 320, 338
+
+    def check(self, blocker, fas, before, *, seat):
+        signed = [p for p in self.club_list() if p not in before]
+        self.assertEqual(signed, [fas[0].address])                           # the best healthy man, rung 1
+        self.assertTrue(self.healthy(signed[0]))
+        events = [e for e in self.events() if e[2] == SIGN_CLUB and e[3] & 0x0F == 7]
+        self.assertEqual((events[-1][4], events[-1][6], events[-1][10]), (1, fas[0].index, 1))
+        counts = self.counters()
+        self.assertEqual((counts["floor_releases"], counts["floor_restructures"], counts["floor_no_fit"],
+                          counts["floor_failed"]), (0, 0, 0, 0))
+        if seat:
+            self.assertEqual(self.chart(signed)[0][0], 0)                    # row 0 for the next game
+        # The F1 shape held: the hurt man is on the market, rated above every healthy man there and no dearer.
+        self.assertIn(blocker.address, self.fa_list())
+        self.assertFalse(self.healthy(blocker.address))
+        self.assertEqual(self.uc.mem_read(blocker.address + 0x35, 1)[0], 0)  # a quarterback again
+        rest = [q for q in fas[1:] if q.address in self.fa_list()]
+        self.assertTrue(all(blocker.ovr > q.ovr for q in rest))
+        self.assertTrue(all(self.value(blocker) <= self.value(q) for q in rest), [self.value(q) for q in rest])
+        self.assertEqual(self.hidden_left(), [])                             # every position byte put back
+
+    def test_every_quarterback_hurt_the_swap_releases_the_better_one_first(self):
+        # The panel's week 15 shape at both points the floor acts after a game: the pre-game call (it seats the new man)
+        # and the post-game signing call 0x248010 (E1 passes: three on the list).
+        for point in ("pregame", "postgame"):
+            with self.subTest(point=point):
+                self.setUp()
+                qbs = [QB(59, 0, injury=hurt(3)), QB(57, 1, injury=hurt(3), years=2), QB(50, 2, injury=hurt(2))]
+                self.squad(qbs, 50)
+                fas = self.market()
+                self.give_room(20000)
+                before = set(self.club_list())
+                if point == "pregame":
+                    self.enter_pregame()
+                else:
+                    self.site(0x248010)
+                    self.enter_sign()
+                self.assertEqual(self.counters()["floor_swaps"], 2)
+                self.assertNotIn(qbs[1].address, self.club_list())
+                self.check(qbs[1], fas, before, seat=point == "pregame")
+
+    def test_a_hurt_free_agent_already_ahead_on_the_market(self):
+        # Weeks 16 to 18: the hurt man is already a free agent and the club's one quarterback is hurt. With room short
+        # of every price the floor releases one player (its make-room rung), then the hurt man must not stop it.
+        for room_left in (20000, 300):
+            with self.subTest(room=room_left):
+                self.setUp()
+                self.squad([QB(59, 0, injury=hurt(3))], 50)
+                blocker = self.free_market(57, injured=(0,))[0]
+                blocker.years = 2
+                self.write_player(blocker)
+                self.uc.mem_write(blocker.address + 0x24, struct.pack("<I", 2 << 8 | 2 << 13))   # prove-it, 2 years
+                fas = self.market()
+                self.give_room(room_left)
+                before = set(self.club_list())
+                self.enter_pregame()
+                signed = [p for p in self.club_list() if p not in before]
+                self.assertEqual(signed, [fas[0].address])
+                self.assertGreaterEqual(self.room_now(), 0)                   # never over the cap
+                counts = self.counters()
+                self.assertEqual((counts["floor_releases"], counts["floor_no_fit"], counts["floor_failed"]),
+                                 (0 if room_left == 20000 else 1, 0, 0))
+                self.assertEqual(self.chart(signed)[0][0], 0)
+                self.assertEqual(self.uc.mem_read(blocker.address + 0x35, 1)[0], 0)
+                self.assertTrue(self.value(blocker) <= min(self.value(q) for q in fas[1:]) and blocker.ovr > fas[0].ovr)
+                self.assertEqual(self.hidden_left(), [])
+
+PLAYOFFS =Path(os.environ.get("QB_ROOM_PLAYOFF_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/validator/"
                                                           "playoffs-2508-2026-w19.b81mem.gz"))
 PLAYOFFS_SHA = "7a3ac0eca31be817a3a29b9b0b800082a507dcd2e1a80d43de108350f4c001aa"
 
@@ -1129,7 +1215,76 @@ class P5Image(unittest.TestCase):
         counts = room.counters(bytes(m.uc.mem_read(VA, room.PAGE_SIZE)))
         self.assertEqual(counts.get("floor_pool_overflow", 0) - before.get("floor_pool_overflow", 0), 0)
 
-P2A = Path(os.environ.get("QB_ROOM_P2A_REPLAY", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/p2a-replay"))
+F1_IMAGE = Path(os.environ.get("QB_ROOM_F1_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb-floor-f1/evidence/"
+                                                  "f1-76004-2034-games17-kickoff.b81mem.gz"))   # fix47b FAIL-...-kickoff
+F1_IMAGE_SHA = "f13bfd246082348d1a5dfc33bf78a8e7c4afcee40833e1089bd3441e6a62e2f0"
+F1_XBE = (Path(os.environ.get("QB_ROOM_F1_XBE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb-floor-f1/evidence/"
+                                                "f1-candidate-a34e4183.xbe")),   # the panel's executable (it maps the image)
+          "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a")
+F1_RAMS, F1_HURT_AHEAD, F1_SIGNED = 23, 1255, 1347
+
+
+@unittest.skipUnless(base.HAVE_UC, "Unicorn is required")
+class F1Image(unittest.TestCase):
+    """The kept image of the panel's F1 (#47b candidate root 76004, 2034, stage 8 week 16, the Rams' 17th game at its
+    kick-off 0x247DCF): the Rams' one quarterback on the list hurt, 1,293 free agents with 133 healthy quarterbacks, room
+    23,933. Player 1255, hurt (the starter the floor's own swap released in week 15), rates 0.7332 to the native signing
+    and asks 297, the market's lowest price; the best healthy man, 1347, rates 0.7295 at 297. 0a81b94d4's floor
+    gave ring result 6 here at every point from week 15 on, and a punter started this game. The page under test is
+    installed over the image's code (the image's settings kept) and the pre-game floor runs."""
+
+    def test_the_rams_get_a_healthy_quarterback_on_row_0(self):
+        xbe = F1_XBE[0]
+        for path, digest in ((F1_IMAGE, F1_IMAGE_SHA), F1_XBE):
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise unittest.SkipTest(f"{path.name} is absent or differs")
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        memory = fi.load_memory(F1_IMAGE)
+        m = Machine(xbe.read_bytes(), trace_writes=False)
+        for lo, data in memory.regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        settings = bytes(m.uc.mem_read(VA + room.SETTINGS_OFFSET, room.SETTINGS.size))
+        page = room.page_bytes(VA, settings, ir_store_va=m.get(VA + room.LINK_IR_STORE))
+        m.uc.mem_write(VA, page[:room.CODE_LIMIT])
+        for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
+            m.uc.mem_write(VA + start, page[start:start + size])
+        m.uc.ctl_flush_tb()
+        root = m.get(0xB72918)
+        table, count, team = m.get(root + 4), m.get(root), m.get(root + 0x1C) + 500 * F1_RAMS
+
+        def position(index):
+            return m.uc.mem_read(table + 0x54 * index + 0x35, 1)[0]
+
+        def quarterbacks():
+            players = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+            return [p for p in players if m.uc.mem_read(p + 0x35, 1)[0] == 0]
+
+        def healthy(p):
+            return not m.get(p + 0x20) & 0xBFC00000 and not m.get(p + 0x24) & 0x70000000
+
+        self.assertEqual([healthy(p) for p in quarterbacks()], [False])
+        free = [m.get(m.get(root + 0x3C) + 4 * i) for i in range(m.get(root + 0x38))]
+        ahead = table + 0x54 * F1_HURT_AHEAD
+        self.assertIn(ahead, free)
+        self.assertFalse(healthy(ahead))
+        cursor = m.get(VA + room.RING_CURSOR)
+        m.uc.mem_write(m.STACK, struct.pack("<III", m.STOP, m.ARENA + 0x1A0000, 1))
+        m.reg("ESP", m.STACK)
+        m.uc.emu_start(VA + room.LABELS["emergency_pass"], m.STOP, count=3_000_000_000)
+        self.assertEqual(m.reg("EIP"), m.STOP)
+        new = room.events(bytes(m.uc.mem_read(VA, room.PAGE_SIZE)))[-(m.get(VA + room.RING_CURSOR) - cursor):]
+        mine = [e for e in new if e[2] == F1_RAMS and e[3] & 0x0F == 7]
+        self.assertEqual([(e[4], e[6], e[7], e[8]) for e in mine], [(1, F1_SIGNED, 0, 0)])   # applied, no releases
+        signed = [p for p in quarterbacks() if healthy(p)]
+        self.assertEqual([(p - table) // 0x54 for p in signed], [F1_SIGNED])
+        self.assertEqual((struct.unpack("<H", m.uc.mem_read(signed[0] + 0x28, 2))[0] >> 10) & 7, 0)   # row 0
+        self.assertEqual(position(F1_HURT_AHEAD), 0)                       # hidden for the act, a quarterback again
+        self.assertEqual([i for i in range(count) if position(i) > 16], [])
+
+
+P2A = Path(os.environ.get("QB_ROOM_P2A_REPLAY","/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/p2a-replay"))
 P2A_IMAGE = ("00-sign_after-y1-st7-w2-ENTER.b81mem.gz", "c76828e9931eaebdfebd837b5cbe5bf3cf36adb8070618f1f247cdb9d518cd8e")
 P2A_XBE = ("p2-candidate-9edd1353.xbe", "9edd1353bedfbca6b4ce35faa2acc3cb68b8a74521d3313e3b1873e6b12c7c3d")
 
