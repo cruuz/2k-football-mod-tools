@@ -1634,8 +1634,10 @@ class TradesPreviousRevision(unittest.TestCase):
         fresh = room.apply(room.apply(source, "retail")[0], "realistic")[0]   # b81 #49: the room page upgrades too
         self.assertEqual(hashlib.sha256(out).hexdigest(), hashlib.sha256(fresh).hexdigest())
         self.assertNotEqual(self.room_bytes(out)[0], self.room_bytes(source)[0])
-        self.assertEqual(space.layout(out)["allocations"], space.layout(self.previous)["allocations"])
-        self.assertEqual(len(out), len(self.previous))
+        # every allocation row untouched (against the executable room.apply was handed: the route's upgrades of the
+        # needs add their own rows before it)
+        self.assertEqual(space.layout(out)["allocations"], space.layout(source)["allocations"])
+        self.assertEqual(len(out), len(source))
         again, receipt = room.apply(out, "realistic")                                 # readback
         self.assertEqual((again, receipt["status"]), (out, "already_applied"))
 
