@@ -1027,6 +1027,24 @@ def v09_disc_update(source, target, *, save_list_type_guard=False, modern_injure
                               cpu_trades=cpu_trades)
 
 
+def released_disc_name(source, executable: bytes | None = None) -> str | None:
+    """b81 owner pass W1 (coordinator 11/28): the name of the published SOFTDRINK release this exact disc image is
+    (data/nfl2k5_released_discs.json: image size and default.xbe hash), or None. The Build page says a part that reads
+    foreign on such a disc is kept as released; on any other disc it stays "changed by another tool"."""
+    from .nfl2k5_disc_check import load_releases
+    import hashlib
+    try:
+        size = Path(source).stat().st_size
+        candidates = [entry for entry in load_releases() if entry.get("image_size") == size]
+        if not candidates:
+            return None
+        digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(Path(source))).hexdigest()
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return None
+    return next((entry["name"] for entry in candidates
+                 if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest), None)
+
+
 def _v09_reference(source, executable):
     from .nfl2k5_disc_check import load_releases
     import hashlib
@@ -6082,6 +6100,7 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     custom_intro = _core_module("nfl2k5_custom_intro")
     out["custom_intro"] = (custom_intro.image_status(source)
                            if custom_intro is not None and report.get("container") == "xiso" else "requires image")
+    out["softdrink_release"] = released_disc_name(source) if out.get("container") == "xiso" else None  # b81 owner pass W1
     out["v09_standard_update"] = bool(
         out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
         and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")

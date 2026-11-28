@@ -429,6 +429,24 @@ LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "
                        "pass_protection": "pass protection"}
 
 
+# b81 owner pass W1 (coordinator 11/28): on a recognised SOFTDRINK release disc (the v0.9 update route, or any image
+# data/nfl2k5_released_discs.json names) a part that reads foreign is one that release composed (its venues, art, play
+# books and plans) or an earlier revision this release has no reader for. No other tool changed it: it is kept as
+# released, and a rebuild from the retail disc changes it. Any other disc keeps the "changed by another tool" words.
+KEPT_AS_RELEASED_BADGE = "Kept as released"
+KEPT_AS_RELEASED_TIP = ("Kept as released: this Studio reads this part only on discs it builds now. "
+                        "Rebuild from your retail disc to change it.")
+KEPT_AS_RELEASED_SUMMARY = ("Kept as released (this Studio reads these only on discs it builds now; "
+                            "rebuild from your retail disc to change them): ")
+KEPT_ROWS_TIP = ("Kept as released: the position groups, scheme names or playbook roles these rows depend on are the "
+                 "released disc's. Rebuild from your retail disc to change them.")
+
+
+def released_softdrink_disc(state: Mapping[str, object]) -> bool:
+    """b81 owner pass W1: True on a published SOFTDRINK release disc (inspect's softdrink_release, or the v0.9 route)."""
+    return bool(state.get("softdrink_release") or state.get("v09_standard_update"))
+
+
 def rebuild_only_reason(state: Mapping[str, object]) -> str:
     """Why this release cannot build on top of the disc the state describes, in plain words, or "" when it can try.
 
@@ -2593,7 +2611,8 @@ class BuildPanel(QWidget):
         parts.append("Already on this disc: " + ", ".join(applied) + "." if applied
                      else "No recognized patches found; everything the options list is original.")
         if foreign:
-            parts.append("Not recognized (changed by another tool): " + ", ".join(foreign) + ".")
+            parts.append((KEPT_AS_RELEASED_SUMMARY if released_softdrink_disc(state)
+                          else "Not recognized (changed by another tool): ") + ", ".join(foreign) + ".")
         self.source_status.setText(" ".join(parts))
         self.source_status.setToolTip("Full read-back: " + "; ".join(bits))
         # a patch already applied cannot be re-applied; a foreign site disables the toggle; the
@@ -3151,6 +3170,7 @@ class BuildPanel(QWidget):
         if state.get("v09_standard_update") and self._v09_source_choices is None:
             self._v09_source_choices = self._v09_companion_choices(self.plan())
         self._refresh()
+        self._word_kept_as_released(state)
         if keep_selection and self.qb_injury_mode.currentData() in ("realistic", "custom"):
             self._sim_qb_injury_mode_changed()
         if not self._sim_qb_other_choice and self._sim_qb_source_choices is None:
@@ -3169,6 +3189,24 @@ class BuildPanel(QWidget):
                     "before Make my disc.")
             existing = self.preset_note.text().strip()
             self.preset_note.setText((existing + " " if existing else "") + note)
+
+    def _word_kept_as_released(self, state: Mapping[str, object]) -> None:
+        """b81 owner pass W1: on a recognised SOFTDRINK release disc, every part that reads foreign says it is kept as
+        released (badge and tooltip), whichever gate worded it ("Unrecognized source data", a venue's "packages
+        unavailable", the raw state). The boxes stay as their gates left them; only the words change."""
+        if not released_softdrink_disc(state):
+            return
+        boxes = self._boxes()
+        for key in self._badges:
+            if state.get(key) == "foreign":
+                self._set_badge(key, KEPT_AS_RELEASED_BADGE)
+                box = boxes.get(key)
+                if box is not None and not box.isEnabled():
+                    box.setToolTip(KEPT_AS_RELEASED_TIP)
+        if (any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles"))
+                and not self.depth_chart_rows_check.isEnabled()):
+            self.depth_chart_rows_check.setToolTip(KEPT_ROWS_TIP)
+            self._set_badge("depth_chart_rows", KEPT_AS_RELEASED_BADGE)
 
     def apply_preset_if_fresh(self, name: str) -> bool:
         """Tick a preset only when nothing is ticked yet; customised choices stay (BS-15)."""
@@ -3343,7 +3381,8 @@ class BuildPanel(QWidget):
         if state == "applied":
             return "already installed"
         if state == "foreign":
-            return "unrecognized source data"
+            return ("kept as released; rebuild from your retail disc to change it"
+                    if released_softdrink_disc(self._state or {}) else "unrecognized source data")
         if state == "previous":                 # b780 studio1: it said "full disc required" about a full disc
             version = "earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "beta 79"
             return f"the {version} version is installed; rebuild from retail to update it"
