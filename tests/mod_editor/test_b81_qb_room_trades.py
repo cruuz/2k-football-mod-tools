@@ -1097,16 +1097,16 @@ class TradesImage(unittest.TestCase):
 class TradesPage(unittest.TestCase):
     def test_the_room_page_is_byte_for_byte_the_room_branchs(self):
         """C20: 4b does not change the room page (only counter names were appended to room.h). The room's own head is
-        16867edce (job/b81-qb-floor-f1: the floor's F1 fix); before, 665b04995 (the C23 follow-up), b1d283e79,
-        a3c8ff69c and b2672e398."""
+        205f81d42 (job/b81-qb-floor-f1: #49's picker fix); before, 16867edce (#49's first F1 fix), 665b04995 (the C23
+        follow-up), b1d283e79, a3c8ff69c and b2672e398."""
         try:
-            old = subprocess.run(["git", "-C", str(ROOT), "show", "16867edce:mod_editor/core/nfl2k5_qb_room_code.py"],
+            old = subprocess.run(["git", "-C", str(ROOT), "show", "205f81d42:mod_editor/core/nfl2k5_qb_room_code.py"],
                                  check=True, capture_output=True).stdout
         except (OSError, subprocess.CalledProcessError):
             raise unittest.SkipTest("git history is not available")
-        spec = importlib.util.spec_from_loader("room_16867edce", loader=None)
+        spec = importlib.util.spec_from_loader("room_205f81d42", loader=None)
         module = importlib.util.module_from_spec(spec)
-        exec(compile(old, "room_16867edce", "exec"), module.__dict__)
+        exec(compile(old, "room_205f81d42", "exec"), module.__dict__)
         room = _room_code()
         self.assertEqual(room._TEMPLATE, module._TEMPLATE)
         self.assertEqual(room._RELOCATIONS, module._RELOCATIONS)
