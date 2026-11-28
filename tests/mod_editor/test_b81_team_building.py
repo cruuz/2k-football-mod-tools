@@ -289,7 +289,7 @@ class Owner(unittest.TestCase):
         """A revision-8 economy reads legacy and upgrades in place by its one new window; team building needs it."""
         from mod_editor.core import nfl2k5_franchise_economy as economy
         old = _fixture(STANDARD_XBE)
-        self.assertIn(economy.REVISION, (9, 10, 11))   # revisions 10 and 11 (#45) keep economy_room_for_signing
+        self.assertIn(economy.REVISION, (9, 10, 11, 12))   # revisions 10, 11 (#45) and 12 (#49) keep economy_room_for_signing
         if economy.status(old) == "legacy":
             self.assertFalse(self.tb.needs_met(old))
             with self.assertRaises(self.tb.TeamBuildingError):

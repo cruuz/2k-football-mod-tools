@@ -447,7 +447,16 @@ PREVIOUS_REVISION_9 = {             # the sites revision 10 rewrites, as revisio
     0x3E9740: "569b2f5f0a7f1525246dd3aa3c8acb121fe1398affde306eac2bb68bfd370bb6",   # roster_k, the smart cut's pick as revisions 4-9 installed it (b81 #46c: healthy rating, no hurt starter)
     0x3E9A90: "0ccb3d08078a4b6f3959263383d321c3077c0ac1420e0d9b25c1e75d84722ff4",   # roster_s, squad expiry as revisions 8-9 installed it (b81 #46: its club walk now calls the economy's n_teams)
 }
-REVISION = 11
+REVISION = 12
+# b81 #49 (the quarterback floor's F1; coordinator 11/28), revision 12: the prove-it deal in economy_week (window 0x323870)
+# skips a hurt man (the injured bit, as HEALTHY reads it). The quarterback room's page now makes the native signing
+# 0x322BB0 pass hurt men by, so the deal, which names its man only through the budget (his ask + 1), would sign another
+# man at his position in his place; before, it signed him hurt (76004, 2034, week 17: the Rams re-signed hurt 1255). Only
+# that window changes. An image with it as revision 11 wrote it reads as the same image with the current window, but
+# "legacy" where that reads "applied", so apply() rewrites it in place.
+PREVIOUS_REVISION_11 = {
+    0x323870: "0a15880d0c068c969899d601b617cc4c48233815263b6d530f5846dcc8aa594c",   # week (the prove-it deal took hurt men)
+}
 # b81 #45 (sim speed), revision 11: the price's rank (price_of, value window) is counted through economy_rank_any (in window
 # r10_15e9d0's spare bytes), which is rank_twice unless the team-building owner's pace page is installed (the day call at
 # 0x24849A reads `call 0x1535010`, in every stage); then every price goes to the page, which calls rank_twice back outside
@@ -466,13 +475,14 @@ PREVIOUS_REVISION_10 = {
 PREVIOUS_CLASS_WINDOW = "9f5f9e856f8e57d304273a4ecdc8211bf41df14715d3d65cde8a8b49198e65cb"
 
 
-def with_current_rank_windows(payload: bytes) -> bytes | None:
+def with_current_rank_windows(payload: bytes, previous: dict | None = None) -> bytes | None:
     """b81 #45: the image with its two revision-10 rank windows replaced by revision 11's, or None when it does not carry
-    both of them as revision 10 wrote them."""
+    both of them as revision 10 wrote them. ``previous`` names other windows the same way (b81 #49: revision 11's week
+    window, PREVIOUS_REVISION_11)."""
     image = XbeImage(payload)
     out = bytearray(payload)
     touched = []
-    for va, digest in PREVIOUS_REVISION_10.items():
+    for va, digest in (PREVIOUS_REVISION_10 if previous is None else previous).items():
         window = WINDOWS[va]
         at = image.offset(va, len(window))
         if hashlib.sha256(payload[at:at + len(window)]).hexdigest() != digest:
@@ -512,7 +522,7 @@ class Site:
 
 
 def sites(revision: int = REVISION) -> tuple[Site, ...]:
-    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
         raise EconomyError("unknown economy revision")
     windows = {va: code for va, code in WINDOWS.items()
                if (revision >= 3 or va not in REVISION_3_SITES) and (revision >= 4 or va not in REVISION_4_SITES)
@@ -590,6 +600,13 @@ def _standalone_status(payload: bytes) -> str:
         return "legacy" if state == "applied" else state
     try:                                                    # b81 #45: revision 10's rank windows
         swapped = with_current_rank_windows(payload)
+    except (ValueError, struct.error, IndexError):
+        return "foreign"
+    if swapped is not None:
+        state = _standalone_status(swapped)
+        return "legacy" if state == "applied" else state
+    try:                                                    # b81 #49: revision 11's week window
+        swapped = with_current_rank_windows(payload, PREVIOUS_REVISION_11)
     except (ValueError, struct.error, IndexError):
         return "foreign"
     if swapped is not None:

@@ -127,4 +127,48 @@ stage_entry:
     popad
     popfd
     ret
+/* #49 (the floor's F1; coordinator 11/28: no CPU signing takes, or is stopped by, a hurt free agent). The native CPU
+   signing 0x322BB0 keeps the best 0x246D80(p, 1) below its budget at the position and has no injury test, so a hurt man
+   rated above every healthy one either went to the club or, cheapest on the market, left no budget at which it took a
+   healthy man. Two of its own calls point here, so its scans never see a man who is not fully healthy (moves.c's
+   fully_healthy: no injured bit, no weeks out, none of +0x24's bits 28-30):
+   - 0x322BE4 `call 0x242500` (the free-agent list's element; ECX the list, EDX the index) -> picker_list: a hurt man
+     comes back as a stand-in whose position byte is 0xFF, so the picker's own position test passes him by;
+   - 0x322C59 `call 0x322BA0` (is the offer entry ECX counted) -> picker_offer: a counted entry that the picker's own
+     next test (+8 bits 26-28 = 3) would take reads as not counted when its player is hurt.
+   Each keeps ECX and the stack as the call it replaces; EDX is free at both (the picker loads it before its next use).
+   Every CPU caller of 0x322BB0 goes through them (the economy's weekly fill, upkeep and camp fills, the K/P cover, the
+   prove-it deal, the native fill 0x322F50 and this page's own signings); the user's screens never call it. */
+.section .text.floor
+.global picker_list, picker_offer
+picker_list:
+    call 0x242500
+    mov edx, eax
+    call unfit
+    jz 1f
+    mov eax, OFFSET picker_stand_in - 0x35
+1:
+    ret
+picker_offer:
+    call 0x322ba0
+    test eax, eax
+    jz 1f
+    mov edx, [ecx + 8]
+    and edx, 0x1c000000
+    cmp edx, 0x0c000000
+    jne 1f
+    mov edx, [ecx]
+    call unfit
+    jz 1f
+    xor eax, eax
+1:
+    ret
+unfit:                          /* EDX = the player: ZF set when he is fully healthy */
+    test dword ptr [edx + 0x20], 0xbfc00000
+    jnz 1f
+    test dword ptr [edx + 0x24], 0x70000000
+1:
+    ret
+picker_stand_in:
+    .byte 0xff                  /* no position: the picker's position test refuses the stand-in */
 .section .note.GNU-stack,"",@progbits

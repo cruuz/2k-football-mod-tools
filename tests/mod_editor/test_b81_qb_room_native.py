@@ -228,19 +228,22 @@ class PageInterface(unittest.TestCase):
             with self.subTest(args=bad), self.assertRaises(ValueError):
                 room.page_bytes(*bad)
         listed = list(room.sites(VA, 7))
+        # #49: the native picker's two scan calls (0x322BE4 call 0x242500, 0x322C59 call 0x322BA0) with every set.
+        picker = [("picker_list", 0x322BE4, bytes.fromhex("e817f9f1ff")), ("picker_offer", 0x322C59, bytes.fromhex("e842ffffff"))]
         self.assertEqual([(name, at, old) for name, at, old, _ in listed],
                          [("pregame_entry", OPENING_SITE, bytes.fromhex("e851620700")),
-                          ("end_entry", ROOM_SITE, bytes.fromhex("e8016b0300"))])
+                          ("end_entry", ROOM_SITE, bytes.fromhex("e8016b0300")), *picker])
         for name, at, old, new in listed:
             self.assertEqual(new[0], 0xE8)
             self.assertEqual(at + 5 + struct.unpack("<i", new[1:])[0], VA + room.LABELS[name])
         self.assertEqual(list(room.sites(VA, 0)), listed)
         signing = list(room.sites(VA, room.STAGE_SIGN))
         floor = list(room.sites(VA, room.STAGE_FLOOR))
-        self.assertEqual(floor[:3], signing)
-        self.assertEqual([(name, at, old) for name, at, old, _ in floor[3:]],
+        self.assertEqual(floor[:3], signing[:3])
+        self.assertEqual(floor[4:], signing[3:])
+        self.assertEqual([(name, at, old) for name, at, old, _ in floor[3:4]],
                          [("stage_entry", 0x248687, bytes.fromhex("e864670300"))])   # floor review F2
-        self.assertEqual(signing[:2], listed)
+        self.assertEqual(signing[:2] + signing[3:], listed)
         name, at, old, new = signing[2]
         self.assertEqual((name, at, old), ("sign_entry", 0x248010, bytes.fromhex("e85bb80d00")))
         self.assertEqual(at + 5 + struct.unpack("<i", new[1:])[0], VA + room.LABELS["sign_entry"])
@@ -390,6 +393,19 @@ class QB:
         self.address = self.index = None
 
 
+PICKER_LABELS = ("picker_list", "picker_offer")
+
+
+def install_picker_sites(uc):
+    """#49: the native picker's two scan calls (0x322BE4, 0x322C59) point into the page whenever the page is installed
+    (every stage set, as the owner writes them). A template without them (QB_ROOM_TEST_MODULE at an older head) leaves
+    the retail calls, so its cases run on the picker as it was."""
+    for label, at, _original, patched in room.sites(VA, 0):
+        if label in PICKER_LABELS:
+            uc.mem_write(at, patched)
+    uc.ctl_flush_tb()
+
+
 def stub_record_getter(table):
     # mov eax,ecx; sub eax,CLUBS; xor edx,edx; mov ecx,500; div ecx; mov eax,[eax*4+table]; ret
     return (b"\x8b\xc1\x2d" + struct.pack("<I", CLUBS) + b"\x33\xd2\xb9\xf4\x01\x00\x00\xf7\xf1\x8b\x04\x85"
@@ -468,6 +484,8 @@ class League(unittest.TestCase):
 
     def install(self, settings, *, ir_store_va=0):
         self.uc.mem_write(VA, room.page_bytes(VA, settings, ir_store_va=ir_store_va))
+        install_picker_sites(self.uc)
+
 
     def settings(self, stages, **kwargs):
         self.uc.mem_write(VA + room.SETTINGS_OFFSET, room.settings_record(stages, **kwargs))
@@ -1826,7 +1844,8 @@ class Signings(SignLeague):
         values = {q.address: self.value(q) for q in (veteran, prime, young)}
         pool = [(q.address, q.ovr, values[q.address]) for q in self.free]
         self.assertLess(values[veteran.address], values[prime.address])
-        # The old way to ask (economy_cover's budget 0xFFFF, or value(prime) + 1) takes the injured veteran.
+        # The picker before #49 (picker_choice: no injury test) took the injured veteran at any budget that reached prime
+        # (economy_cover's 0xFFFF, or value(prime) + 1), so the candidate rule stepped down to young.
         self.assertEqual(picker_choice(pool, 0xFFFF), veteran.address)
         self.assertEqual(picker_choice(pool, values[prime.address] + 1), veteran.address)
         expected = next(q for q in sorted((prime, young), key=lambda q: -q.ovr)
@@ -1834,9 +1853,12 @@ class Signings(SignLeague):
         self.assertIs(expected, young)
         self.enter_sign()
         roster = self.club_list()
-        self.assertIn(young.address, roster)
+        # #49: the picker passes the injured veteran by (the room page's picker calls), so E1 signs prime, the best
+        # healthy man within the room; before #49 it signed young.
+        signed, other = (prime, young) if "picker_list" in room.LABELS else (young, prime)
+        self.assertIn(signed.address, roster)
         self.assertNotIn(veteran.address, roster)
-        self.assertNotIn(prime.address, roster)
+        self.assertNotIn(other.address, roster)
 
     def test_t8_a_human_club_is_untouched_with_auto_sign_on_or_off(self):
         # C21 rule 5 (coordinator 11/20): E1/E2 never act on a user's club, auto sign/cut or not (the floor keeps F4).

@@ -177,7 +177,9 @@ static u32 evaluate(u32 *offer) {
 /* C24 F5: E2's candidate F for a club with cap room `room` (tools/qb_room/moves.c pick_at and choose, the same scan):
    the man the picker 0x322BB0 takes at budget room - 10 (its scan order: the free-agent list [root + 0x38], then the
    counted entries of the offer table; the first strictly higher 0x246D80(p, 1) whose value is below the budget); if he
-   is on the offer table or not fully healthy, ask again at his value. Returns F's rating, 0 when nobody. */
+   is on the offer table, ask again at his value. Returns F's rating, 0 when nobody. #49: the room's page makes the
+   picker pass by every man who is not fully healthy (tools/qb_room/entry.S), so this scan passes them by too; before,
+   a hurt man ahead at the lowest price hid every healthy one. */
 static i32 free_agent(i32 room) {
     if (room <= 10) return 0;
     u32 budget = room - 10 > 0xFFFF ? 0xFFFFu : (u32)(room - 10), root = D(LEAGUE_ROOT), count = D(root + 0x38);
@@ -188,7 +190,7 @@ static i32 free_agent(i32 room) {
             u32 offer = i >= count, entry = OFFERS + 16 * (i - count), p;
             if (offer && (!(B(entry + 0xB) & 3) || (D(entry + 8) & 0x1C000000u) != 0x0C000000u)) continue;
             p = offer ? D(entry) : D(list + 4 * i);
-            if (!p || B(p + 0x35) != 0) continue;
+            if (!p || B(p + 0x35) != 0 || !healthy(p)) continue;
             union { float f; u32 u; } v;
             v.f = RATING(p, 1);
             u32 k = v.u >> 31 ? 0 : v.u;
@@ -198,7 +200,7 @@ static i32 free_agent(i32 room) {
             best = p, key = k, value = x, pool = offer, have = 1;
         }
         if (!have) return 0;
-        if (!pool && healthy(best)) return ovr(best);
+        if (!pool) return ovr(best);
         budget = value;
     }
 }

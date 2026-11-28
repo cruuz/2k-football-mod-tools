@@ -917,8 +917,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_preseason.py": "5e18c2bba83005798237cc3c85b0e10ee9f7dd8f4e179f52a430f46ed02c951b",
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
-        "mod_editor/core/nfl2k5_franchise_economy.py": "a574d0796a5c5e6fd0ee397e881866eea2ddc32f3dd351700cec5adc9ac968f2",
-        "mod_editor/core/nfl2k5_franchise_economy_code.py": "84da8b160b04b474cb301f7dfecae55b3670e6296bee9049a6334b48f6ad130e",
+        "mod_editor/core/nfl2k5_franchise_economy.py": "9503b605b4412b5ca4d6cbce9825172d24f2fe8a157f1f66bc0bfe4cfc58c9dc",
+        "mod_editor/core/nfl2k5_franchise_economy_code.py": "0f61f8085aa6fb41a8070cea7c1065988ca0526ce3f36be84ee4d416599d096a",
         "mod_editor/core/nfl2k5_progression.py": "8b0bac30d498c7ecd3f34615c07f3046342fd5ca1bd354100224b090d46ffdef",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
@@ -1005,18 +1005,19 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice1.py": "bb25da81abf8bd62c615d1cc676401a5050f4ab0f982fff243dea14af53cdfd0",  # b81 slice 2: frozen slice 1 bank, read to reverse a QBMEDv1 install
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice2.py": "a893ed713c2a16ec9a4fbf33d8e3cdc330d6f80578cd3d3eefe04dd9ee211873",  # b81 slice 3: frozen slice 2 bank, read to reverse a QBMEDv2 install
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice3.py": "ec6737ce9bab5695714c7956c932272af6fe33a63b8f4411cbe1f8de6497aff3",  # b81 stability: frozen slice 3 bank, read to reverse a QBMEDv3 install
-        "mod_editor/core/nfl2k5_qb_room.py": "a267055b48eb2d8fe7693598207240884c846745783022a8bab610e3ef0be2ea",  # b81 qb34: mod_build loads it by name
+        "mod_editor/core/nfl2k5_qb_room.py": "0f2df00387f40c1d163ff12f986d8d89cb3fad9f46d9660ea0387f39daabf23d",  # b81 qb34: mod_build loads it by name
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_v4.py": "0083482b02da5f50dcd361a0faa48a47a98aba1a90046e624d31655941a3b474",  # b81 game outcomes: frozen revision 4 bank, read to upgrade a QBMEDv4 install
-        "mod_editor/core/nfl2k5_qb_room_code.py": "9fd1e0bb990a9efffa2f0a11be2a823fc9cfbf1abac1a71640f4c8f648284cec",  # b81 qb34: its generated page template
+        "mod_editor/core/nfl2k5_qb_room_code.py": "7f1cd028c10fb228effb881b1ad5e9770b59e20b750e62a3322a7f49d54627b2",  # b81 qb34: its generated page template
         "mod_editor/core/nfl2k5_qb_room_code_b81_floor.py": "fca60cc8cb3b41a8dbb6756110d33ee0ef1ef70581420b7ecf73dbb0c91cbca4",  # b81 qb34: frozen floor handover template ("previous")
         "mod_editor/core/nfl2k5_qb_room_code_b81_3a.py": "892a6ba85e94f55151423b4842825d521b85e54c9dcf7162d41b9344bee513f8",  # b81 qb34: frozen stage 0 + 3a template ("previous")
         "mod_editor/core/nfl2k5_qb_room_code_b81_d1d2.py": "f01e39ac2a6fbf29595a28d7092d7dcc8fa7060081430f88d6295e9c5ac2ef32",  # b81 qb34: frozen D1 + D2 template ("previous")
         "mod_editor/core/nfl2k5_qb_room_code_b81_floor_review.py": "1c95004a4f47f2fd83d3235644c061a336a7ffec5d662604b47c31e1996be8f0",  # b81 qb34: frozen floor review template ("previous")
         "mod_editor/core/nfl2k5_qb_room_code_b81_handover.py": "8c1df5fc0d2eadd433f3558c334c07275284f43a1ec283842d3901eab4e8162a",  # b81 qb34: frozen floor + D1 + D2 hand-over template (b2672e398; "previous" since C21)
         "mod_editor/core/nfl2k5_qb_room_code_b81_383.py": "8d77a1cf2874f3bc4edfb4fd7a937351a38872ae007d7dac47e4a7cf1ad62c66",  # b81 #49: frozen trades-era template (0a81b94d4; "previous" since the floor's F1 fix)
-        "mod_editor/core/nfl2k5_qb_trades.py": "eb077a4143157c25045d5eb01526f2b430e9c3dd6cead72710b8561afd91db97",  # b81 qb34 4b (C20): the room owner loads it with bit 16
-        "mod_editor/core/nfl2k5_qb_trades_code.py": "6060bc35957410b91ec5e2242e87836b15591e1430996cd2dcb598ea18b5996a",  # b81 qb34 4b: its generated page template
+        "mod_editor/core/nfl2k5_qb_trades.py": "1fa159815c1abb558f31a4835f891be6b4bba8fc806bea72963772a877ea8ded",  # b81 qb34 4b (C20): the room owner loads it with bit 16
+        "mod_editor/core/nfl2k5_qb_trades_code.py": "dc131f229c326c3544bd36627b89da5f471e0ab31dbee353887195f36dd6a1b3",  # b81 qb34 4b: its generated page template
         "mod_editor/core/nfl2k5_qb_trades_code_b81_383.py": "36d9ac7d5e7e7368f3d9b650f0bde1065960cb0f61e21aa2c94d57c68ac2b492",  # b81 4b revision (M1/N6): frozen 383 trades template ("previous")
+        "mod_editor/core/nfl2k5_qb_trades_code_b81_c24.py": "defde11b7bc58f737e69f56ded79e5c364e97f3643c165cda771fb67d320f753",  # b81 #49: frozen C24 trades template (0a81b94d4; "previous" since #49)
         "mod_editor/core/nfl2k5_cpu_trades.py": "3a7e29d2c495ad3d9bcbdd863afe6b9bcc3cedbe73e72029bd35773e6f0dd5a2",  # b81 trades-all (R6): mod_build loads it by name, right after the room
         "mod_editor/core/nfl2k5_cpu_trades_code.py": "c4e1fc41244e493d437fe0556f0447f259997981f89225d6d41efda2f1835525",  # b81 trades-all: its generated page template
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "c10876d8ef2c26740f3559706d8678de673730a7e260285ddc35eaafec9e6069",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)

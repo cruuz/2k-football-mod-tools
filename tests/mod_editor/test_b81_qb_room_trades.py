@@ -990,6 +990,30 @@ class TradesImage(unittest.TestCase):
                 c = self.counters()
                 self.assertEqual((c["trades_posted"], c.get("trade_free_agent", 0)), (posted, 1 - posted))
 
+    def test_49_a_hurt_free_agent_ahead_at_the_same_price_does_not_hide_the_healthy_one(self):
+        """#49 (the floor's F1, coordinator 11/28): the best free agent at 85 (Mariota's overall) and, ahead of him on the
+        list, a hurt man with his record (so the same rating and the same price). The native picker passes the hurt man
+        by now, and so does free_agent(): no trade, E1/E2 would sign the healthy man. 0a81b94d4's free_agent() took the
+        hurt man, lowered the budget to his price, found nobody strictly below it, and the trade was made."""
+        x, m = self.x, self.x.m
+        root = m.get(0xB72918)
+        listing = [m.get(m.get(root + 0x3C) + 4 * i) for i in range(m.get(root + 0x38))]
+        best = self.set_overall(self.best_free_agent(), 85)
+        ahead = listing[:listing.index(best)]
+        if not ahead:
+            self.skipTest("the best free agent is first on the list")
+        twin = ahead[0]
+        m.uc.mem_write(twin, bytes(m.uc.mem_read(best, 0x54)))
+        m.put(twin + 0x20, m.get(twin + 0x20) | 0x80000000 | 3 << 22)
+        value = lambda p: m.call(0x2BD440, ecx=p, edx=0, args=(0, 1, 0), budget=5_000_000) & 0xFFFF
+        self.assertEqual((x.ovr(twin), value(twin)), (x.ovr(best), value(best)))
+        mariota = next(p for p in x.qbs(25) if x.row(p) == 1)
+        self.post_for(mariota)
+        self.without_native_pass()
+        self.enter()
+        c = self.counters()
+        self.assertEqual((c["trades_posted"], c.get("trade_free_agent", 0)), (0, 1))
+
     def test_c24_f6_no_trade_after_an_emergency_signing_this_week_or_last(self):
         """An applied E1 row (decision 5, result 1) for the buyer logged with this week's number or the previous one
         keeps it out; two weeks back it is a buyer again (the review's mutation MS deletes this guard)."""

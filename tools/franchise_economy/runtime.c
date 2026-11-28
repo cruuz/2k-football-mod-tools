@@ -457,8 +457,8 @@ SECTION(".roster_c") unsigned FAST economy_best_room(u8 *p, u8 **club) {
  * 2. Every free agent counts the weeks he has gone unsigned (player +0x25 bits
  *    5-7, the retail offer-days field; new offers no longer seed from it).
  * 3. Each CPU club gets cap compliance and the 50-player floor.
- * 4. A free agent above PROVE_IT unsigned for two weeks takes the best offer on
- *    the table (economy_value now asks no more than it): the club with the most
+ * 4. A free agent above PROVE_IT unsigned for two weeks (and fit to play, b81 #49)
+ *    takes the best offer on the table (economy_value now asks no more than it): the club with the most
  *    room that would start him signs him through 0x322BB0 to a one-year deal
  *    (economy_contract), one such deal per club a week. In season a full club
  *    first cuts one player (0x2BF9A0). */
@@ -484,7 +484,11 @@ SECTION(".week") void FAST economy_week(void *menu, unsigned unused, float low, 
     unsigned limit = *(u32 *)0xe576a4 >= 8 ? 53 : 64;
     for (unsigned i = list[0]; i-- > 0;) {
         u8 *p = ((u8 **)list[1])[i], *club = 0;
-        if (!PROVE_IT_FREE_AGENT(p) || p[0x35] >= 17 || !(n_rating(p, 1) > PROVE_IT)) continue;
+        /* b81 #49 (revision 12): never a hurt man (the injured bit, as HEALTHY, the trim and the gate read it; in 14 kept images, 57,344
+         * records, every man out for weeks or with +0x24 bits 28-30 also has the injured bit). The quarterback room's
+         * native signing passes hurt men by, so it would sign another man at his position in his place; before, it
+         * signed him hurt (the Rams re-signed hurt 1255 here, 76004, 2034, week 17). */
+        if (!PROVE_IT_FREE_AGENT(p) || p[0x35] >= 17 || (p[0x23] & 0x80) || !(n_rating(p, 1) > PROVE_IT)) continue;
         unsigned ask = economy_value(p, 0, 0, 1, 1);
         if (!(club = economy_prove_club(p, ask))) continue;   /* b81 r10: best room, then a hole club first */
         /* b780 b4-economy (D10): economy_best_room no longer offers a full club, so this cut never runs now. */

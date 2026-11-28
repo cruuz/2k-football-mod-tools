@@ -188,7 +188,7 @@ class Install(unittest.TestCase):
         self.assertEqual(economy.status(legacy), "legacy")
         upgraded, receipt = economy.apply(legacy)
         self.assertEqual((economy.status(upgraded), receipt.get("upgraded_from"), receipt["revision"]),
-                         ("applied", "legacy", 11))
+                         ("applied", "legacy", economy.REVISION))   # 11 at #45; 12 since #49
 
     def test_install_restore_and_previous(self):
         from mod_editor.core import nfl2k5_team_building as tb, nfl2k5_xbe_space as space

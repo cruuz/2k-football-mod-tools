@@ -58,9 +58,10 @@ def allocation(payload):
 def previous_revisions():
     """(name, frozen template) for each earlier revision whose page a Studio wrote: stage 4b at stage set 383 as merged
     at ff6ae30b2 (b1b547a16's template), whose cap test charged the buyer the base salary before the trade (the trades
-    review's 1.3, coordinator ruling M1/N6)."""
-    from . import nfl2k5_qb_trades_code_b81_383 as b81_383
-    return (("b81 4b trades 383", b81_383),)
+    review's 1.3, coordinator ruling M1/N6), and C24's page (0a81b94d4; every executable built from 11/21 until #49),
+    whose E2 candidate scan stopped at a hurt free agent ahead of the healthy ones."""
+    from . import nfl2k5_qb_trades_code_b81_383 as b81_383, nfl2k5_qb_trades_code_b81_c24 as b81_c24
+    return (("b81 4b trades C24", b81_c24), ("b81 4b trades 383", b81_383))
 
 
 def page(ir_store_va, shadow=False):
