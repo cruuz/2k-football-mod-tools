@@ -111,10 +111,10 @@ class StaticTests(unittest.TestCase):
 
     def test_47c_rules_and_ceiling(self):
         """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
-        linebackers step in their rookie season only; every other class keeps #47's rule."""
+        linebackers step through years pro 2 (#47d); every other class keeps #47's rule."""
         self.assertEqual((wp.STEP_CEILING, wp.PREVIOUS_STEP_CEILING), (95, 100))
         self.assertEqual(wp.RULES["QB"][2:5], (105, 45, 3))
-        self.assertEqual((wp.RULES["OL"][4], wp.RULES["LB"][4]), (1, 1))
+        self.assertEqual((wp.RULES["OL"][4], wp.RULES["LB"][4]), (2, 2))                    # #47d
         for cls in set(wp.RULES) - {"QB", "OL", "LB"}:
             self.assertEqual(wp.RULES[cls], wp.RULES_47[cls], cls)
         body = wp.code_for(0x1500000)

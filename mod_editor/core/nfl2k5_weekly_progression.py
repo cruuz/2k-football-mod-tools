@@ -69,8 +69,9 @@ PREVIOUS_YOUNG_STEP = 1               # b778 pg1 .. b81 integration: read as leg
 # accuracy, reads and composure each time: CPU starting QBs' accuracy 88 -> 95 in ten seasons, the 4,000-yard passers
 # 7.5 -> 13 a year while defences no longer inflate), and young linebackers climbed +3.6 a year. Now the step stops at
 # STEP_CEILING (95; the offseason can still take a man to 100), a quarterback's good game is AY/A 10.5 (11 % of starts)
-# and only through years pro 3, and linemen and linebackers step in their rookie season only. Every other class keeps
-# its rule (Matthew Golden's receivers included).
+# and only through years pro 3, and linemen and linebackers step through years pro 2 (#47d: the rookie season alone left
+# linebackers -3.3 and their coverage flat, so passing rose, and sacks at 2.73). Every other class keeps its rule
+# (Matthew Golden's receivers included).
 STEP_CEILING = 95
 PREVIOUS_STEP_CEILING = 100
 QB_MIN_ATTEMPTS = 15
@@ -94,8 +95,8 @@ RULES_47 = {
 }
 RULES = {**RULES_47,                  # b81 #47c: (fields, kind, good, poor, young max years pro, old from, keys)
          "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
-         "LB": ((18, 19), KIND_SUM, 8, 2, 1, 10, (0x40, 0x49, 0x3E)),
-         "OL": ((), KIND_PLAYED, 1, -1, 1, 12, (0x45, 0x46))}
+         "LB": ((18, 19), KIND_SUM, 8, 2, 2, 10, (0x40, 0x49, 0x3E)),
+         "OL": ((), KIND_PLAYED, 1, -1, 2, 12, (0x45, 0x46))}
 ROW = 14
 _ERRORS = (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError)
 
