@@ -168,7 +168,10 @@ def _sites(va, stages, code=None):
 
 def _previous_revisions():
     """(name, frozen page template, the stage sets that revision's Studio wrote) for each earlier template whose pages a
-    disc may hold ([validator]'s finding at c8683ea7e): the floor + D1 + D2 hand-over's (c7067bacabf4, pinned at
+    disc may hold ([validator]'s finding at c8683ea7e): the trades-era template's (f4beb9369557, pinned at 0a81b94d4,
+    the same page since 665b04995; every executable built from 11/21 to the floor's F1 fix: 383 with 4b's needs, else
+    367, 64 for the floor alone and 263 for Custom 0; with bit 16 its trades page is the current one or the frozen 383),
+    the floor + D1 + D2 hand-over's (c7067bacabf4, pinned at
     b2672e398, the P5 and P6-5ff candidates' page; C21 replaced its E1/E2 smart cut; its Studio wrote 67, 64 where piece
     3's needs were missing, 3 for Custom 0, and the D3/D4 hand-over's Studio at 9c7f38657 wrote the same page at 327
     and 263 for Custom 0: the E1/E2 review's F1), the floor review's (420fbe089764, pinned at 66d8a7e1b; 67, 64, 3), the
@@ -176,8 +179,9 @@ def _previous_revisions():
     c16934bee and f34553b06; 192) and the reviewed stage 0 + 3a page's (b1372b645e46 at 78d3633d3; 1)."""
     from . import nfl2k5_qb_room_code_b81_3a as stage_3a, nfl2k5_qb_room_code_b81_d1d2 as d1d2
     from . import nfl2k5_qb_room_code_b81_floor as floor, nfl2k5_qb_room_code_b81_floor_review as floor_review
-    from . import nfl2k5_qb_room_code_b81_handover as handover
-    return (("b81 floor + D1 + D2 hand-over", handover, (67, 64, 3, 327, 263)),
+    from . import nfl2k5_qb_room_code_b81_handover as handover, nfl2k5_qb_room_code_b81_383 as trades_era
+    return (("b81 room before the floor's F1 fix", trades_era, (383, 367, 263, 64)),
+            ("b81 floor + D1 + D2 hand-over", handover, (67, 64, 3, 327, 263)),
             ("b81 floor review", floor_review, (67, 64, 3)),
             ("b81 D1 + D2 handover", d1d2, (195, 192, 3)), ("b81 floor handover", floor, (192,)),
             ("b81 stage 3a", stage_3a, (1,)))
@@ -264,8 +268,9 @@ def _state(payload):
             continue
         written = module.parse_settings(module.settings_record(settings["stages"]))  # that Studio's own record
         if settings["stages"] in stage_sets and settings == written:
-            _trades_check(payload, 0)
-            return "previous", settings, allocation, (name, module, None)
+            # Bit 16 only in the trades-era sets: its trades page is the current template or the frozen 383 one.
+            trades = _trades_check(payload, settings["stages"])
+            return "previous", settings, allocation, (name, module, trades[1] if trades is not None else None)
     raise current_error
 
 
@@ -310,7 +315,7 @@ def read_settings(payload):
         # with the current meaning of the bits, which matches for the sets those Studios wrote (192 and 1).
         out["revision"] = revision[0]
         if revision[2] is not None:
-            out["trades"] = "previous"                  # the room page is current; the trades page is the earlier one
+            out["trades"] = "previous"                  # the trades page is an earlier revision's (the room's may be too)
     return out
 
 

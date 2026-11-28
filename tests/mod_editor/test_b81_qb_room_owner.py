@@ -662,6 +662,37 @@ class PreviousRevisionTests(unittest.TestCase):
                 self.assertEqual(self._rows(upgraded), self._rows(payload))
                 self.assertEqual(room.apply(payload, "retail")[0], self.floor_empty)
 
+    def test_the_trades_era_page_at_every_set_its_studio_wrote(self):
+        # #49 (the floor's F1 fix) changed the page; every executable built from 11/21 until then holds 0a81b94d4's
+        # (the same bytes since 665b04995): 383 where 4b's needs are installed (its trades page the current one), 367
+        # elsewhere, 64 for the floor alone and 263 for Custom 0. That Studio's bytes are rebuilt here from a fresh
+        # install by putting the frozen template's page and calls in place of the current ones (the trades page and every
+        # other byte are what both Studios write). Each reads previous, upgrades in place to exactly a fresh install of
+        # the same set, and Retail restores what Retail restores on the fresh one.
+        import importlib
+        room = self.room
+        old = importlib.import_module("mod_editor.core.nfl2k5_qb_room_code_b81_383")
+        from mod_editor.core import nfl2k5_qb_room_code as new
+        for stages in (383, 367, 263, 64):
+            with self.subTest(stages=stages):
+                fresh, _ = room.apply(self.base, "realistic", stages=stages)
+                link = room._ir_store_va(fresh, stages)
+                site_stages = stages | 8 if stages & 64 else stages
+                written = {at: p for _l, at, _o, p in old.sites(room.VA, site_stages)}
+                edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(stages), ir_store_va=link),
+                          old.page_bytes(room.VA, old.settings_record(stages), ir_store_va=link))]
+                edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, site_stages)]
+                payload = room._patch(fresh, edits)
+                self.assertNotEqual(payload, fresh)
+                settings = room.read_settings(payload)
+                self.assertEqual((settings["status"], settings.get("revision"), settings.get("stages")),
+                                 ("previous", "b81 room before the floor's F1 fix", stages))
+                self.assertEqual(settings["trades"], "applied" if stages & 16 else "retail")
+                upgraded, receipt = room.apply(payload, "realistic", stages=stages)
+                self.assertEqual(upgraded, fresh)
+                self.assertEqual(receipt["upgraded_from"], "b81 room before the floor's F1 fix")
+                self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
+
     def test_retail_restores_the_floor_page(self):
         restored, receipt = self.room.apply(self.floor, "retail")
         self.assertEqual(restored, self.floor_empty)
