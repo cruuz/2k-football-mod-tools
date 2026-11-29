@@ -242,7 +242,7 @@ CODE_A = bytes.fromhex(
 # overall) was +0.75..+0.92, the real roster's +0.05..+0.20); three bytes differ from CODE_C_GRADE, nothing moves.
 # CODE_C_GRADE is the league-aging merge's region C (240a670b4 .. the #43/#44 integration): it reads applied (revision
 # "grade") and upgrade_xbe moves region C in place, like "faces".
-# b81 #47g (Noah 11/29, "we fix"): composure and consistency follow the grade too (the capped loop keeps only
+# b81 #47g (the owner 11/29, "we fix"): composure and consistency follow the grade too (the capped loop keeps only
 # aggressiveness and Durability: push 1 and the cofs order 0x51, 0x4E, 0x50); on the real 2026 roster consistency
 # couples with overall at +0.62..+0.84 and composure at +0.44..+0.71, the own draw gave generated rookies
 # +0.11..+0.36. Three bytes against CODE_C_DUR (#47 .. #47g2), which reads applied (revision "dur") and is upgraded in
