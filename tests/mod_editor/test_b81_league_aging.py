@@ -789,7 +789,10 @@ class ClassTemplates47Tests(unittest.TestCase):
         self.assertLessEqual(tops["C"], 85)
         hb = rf.POSITIONS.index("HB")
         self.assertGreaterEqual(min(self.overall(4 * hb + 2 + k) for k in range(2)), 26)
-        self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 80)       # #47b: -5 in all at the top
+        self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 76)       # #47b -5, #47g -6 in all
+        # #47g (club men 90+ 192 -> 222 a league, guards 24 -> 35): G and DE high templates 2 lower, together
+        self.assertLessEqual(max(self.overall(4 * rf.POSITIONS.index("G") + k) for k in range(2)), 73)
+        self.assertLessEqual(max(self.overall(4 * rf.POSITIONS.index("DE") + k) for k in range(2)), 79)
 
 
 class ClassTemplates47eTests(unittest.TestCase):
@@ -799,7 +802,7 @@ class ClassTemplates47eTests(unittest.TestCase):
 
     def test_durability_centres(self):
         by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
-        for name, centre in (("HB", 74.5), ("SS", 73.9), ("FS", 71.3)):        # #47f: HB back at #47d's pair
+        for name, centre in (("HB", 83.0), ("SS", 73.9), ("FS", 71.3)):        # #47g: HB at the real young HBs
             pos = rf.POSITIONS.index(name)
             for k in range(2):
                 mid = (by[4 * pos + k]["durability"] + by[4 * pos + 2 + k]["durability"]) / 2
