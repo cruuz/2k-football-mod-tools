@@ -213,10 +213,25 @@ def code_for(code_va, young_step=None, rules=None, ceiling=None):
 
 
 # earlier releases' bodies (young step, rules, ceiling), read as legacy and upgraded in place in the same allocation
-RULES_47C = {**RULES, "LB": RULES["LB"][:4] + (1,) + RULES["LB"][5:], "OL": RULES["OL"][:4] + (1,) + RULES["OL"][5:]}
-PREVIOUS_BODIES = ((PREVIOUS_YOUNG_STEP, RULES_47, PREVIOUS_STEP_CEILING),   # b778 pg1 .. b81 integration (v0.9)
-                   (YOUNG_STEP, RULES_47, PREVIOUS_STEP_CEILING),            # b81 league-aging .. #47 (07be9fc13, RC1)
-                   (YOUNG_STEP, RULES_47C, STEP_CEILING))                    # #47c (841dddeb0 candidate discs; review 47d #8)
+# #47c's rules (the 841dddeb0 candidate discs), written out: an earlier body must not follow later edits of RULES
+RULES_47C = {
+    "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
+    "KP": ((), KIND_NONE, 0, 0, 0, 31, ()),
+    "WR": ((13,), KIND_SUM, 80, 15, 3, 10, (0x44, 0x3F, 0x47)),
+    "CB": ((18, 20), KIND_SUM, 6, 1, 3, 9, (0x3E, 0x43, 0x40)),
+    "S": ((18, 20), KIND_SUM, 8, 1, 3, 10, (0x3E, 0x49, 0x40)),
+    "RB": ((2, 13), KIND_SUM, 100, 30, 3, 7, (0x41, 0x47, 0x37)),
+    "FB": ((2, 13), KIND_SUM, 40, 0, 3, 8, (0x45, 0x41)),
+    "TE": ((13,), KIND_SUM, 60, 10, 3, 11, (0x44, 0x3F, 0x45)),
+    "LB": ((18, 19), KIND_SUM, 8, 2, 1, 10, (0x40, 0x49, 0x3E)),
+    "OL": ((), KIND_PLAYED, 1, -1, 1, 12, (0x45, 0x46)),
+    "DL": ((19, 18), KIND_SUM, 6, 1, 3, 11, (0x48, 0x40)),
+}
+# (young step, rules, ceiling) of each earlier release's body, all literal (review 47e): sha256 pinned by
+# test_nfl2k5_weekly_progression.StaticTests.test_earlier_bodies_are_pinned
+PREVIOUS_BODIES = ((1, RULES_47, 100),                # b778 pg1 .. b81 integration (v0.9)
+                   (2, RULES_47, 100),                # b81 league-aging .. #47 (07be9fc13, RC1)
+                   (2, RULES_47C, 95))                # #47c (841dddeb0 candidate discs; review 47d #8)
 
 
 def _previous_body(payload, code_va):
