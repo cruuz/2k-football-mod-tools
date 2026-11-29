@@ -362,8 +362,8 @@ class RevisionPins(unittest.TestCase):
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
     # Revision 2 (b81 strict totals: the try paths' kickoff and the blocked punt). Revision 1 (0a81b94d4, which the
     # integration and panel builds carried) is frozen in nfl2k5_sim_outcomes_b81_r1 with its own pins (FrozenRevision1).
-    PAGE = {(0.045, 0.08): "6c5f83947af7da625e79e738dc5d1617a23d9da4057c02c1cf638df95297d88b",
-            (0.07, 0.12): "34307d3483a01586ede3a236187939c288f3282ad16b53cdf44ec8286e7833ec"}
+    PAGE = {(0.045, 0.08): "b29c1e2948bcd4250d563a52dcfc2b5e7ecf95d041fd8948699e8fa340450557",
+            (0.07, 0.12): "ac99d2bad57657993cc69d2178661bfd1a86ae9083299e58f00b02c7a774f4a5"}
     SITES = "e5979335299693dc15060283d2aa42087f5ae4b14e2f08a28bbda13f18da2fba"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
@@ -804,6 +804,7 @@ class EndZoneTouchbacks(unittest.TestCase):
         team = 0x00E5F800
         for family, gain, line, start, word, distance, count_off in (
                 (13, -1.0, 103.0, 102.0, 0x00000008, 56, 0x80), (14, -0.6, 107.7, 106.7, 0x00000047, 49, 0x83),
+                (14, -0.4, 106.6, 106.2, 0x00000047, 46, 0x83),         # a .8 fraction: 19.8 truncates to 19
                 (16, 0.0, 101.0, 101.0, 0x00000001, 0, None)):
             with self.subTest(family=family):
                 m = _Machine(so.code_for(PAGE_VA))
@@ -832,8 +833,22 @@ class EndZoneTouchbacks(unittest.TestCase):
                 self.assertEqual(m.get_u32(record), word | 0x08000000)
                 self.assertEqual(m.get_u32(st + so.S_TB_RECORD), record)
                 self.assertEqual(counts, [2, 0, 0, 2] if family == 13 else [3, 0, 0, 1])
-                net = distance + round(80.0 - start) if family == 14 else distance
+                net = int(struct.unpack("<f", struct.pack("<f", f32(80.0 - f32(start)) + distance))[0]) if family == 14 \
+                    else distance                                   # truncated, as 0x107657 (re-check 2, L1)
                 self.assertEqual(bytes(m.uc.mem_read(record + 4, 1))[0], net)
+
+    def test_a_new_game_starts_with_no_held_record(self):
+        """Re-check 2: a new fixture (fx_new) zeroes the held-record pointer with the draw counters."""
+        m = _Machine(so.code_for(PAGE_VA))
+        _fixture(m)
+        st = PAGE_VA + so.STATE_OFF
+        for off, value in ((so.S_TB_RECORD, 0x00E5F900), (so.S_GOAL_SEEN, 7), (so.S_BLOCK_SEEN, 3), (so.S_KEY, 0x12345)):
+            m.u32(st + off, value)
+        m.reg("ESP", STACK - 4)
+        m.u32(STACK - 4, RETURN)
+        self.assertEqual(m.run(PAGE_VA + so.labels()["fixture"], [RETURN]), RETURN)
+        self.assertEqual([m.get_u32(st + off) for off in (so.S_TB_RECORD, so.S_GOAL_SEEN, so.S_BLOCK_SEEN)], [0, 0, 0])
+        self.assertNotEqual(m.get_u32(st + so.S_KEY), 0x12345)
 
     def test_the_next_state_step_clears_the_held_returns_returner(self):
         m = _Machine(so.code_for(PAGE_VA))

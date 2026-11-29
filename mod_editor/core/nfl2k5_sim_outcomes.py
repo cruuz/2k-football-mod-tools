@@ -387,6 +387,7 @@ def _commit_code(a: _Asm, page: int) -> None:
     # runs and blocks are a function of that game alone (revision 1 counted on across a whole run)
     a.b("c705" + _u32(state + S_GOAL_SEEN) + _u32(0))
     a.b("c705" + _u32(state + S_BLOCK_SEEN) + _u32(0))
+    a.b("c705" + _u32(state + S_TB_RECORD) + _u32(0))   # re-check 2: no held record carries into a new game
     a.b("3305" + _u32(MATCH_WORDS[0]))              # read, never draw
     a.call(page + _LABELS["mix32"])
     a.b("3305" + _u32(MATCH_WORDS[1]))
@@ -872,13 +873,17 @@ def _end_zone_code(a: _Asm, page: int) -> None:
     a.j32("e9", "ez_touchback")
     a.label("ez_punt")
     a.b("fe8a83000000")                             # dec byte [edx+0x83]  (punt returns)
+    # the net distance as 0x107657 computes it: 80 - the line + the distance, truncated (re-check 2, L1: 0x100F00)
+    a.b("50")                                       # push eax  (the record)
     a.b("d905" + _u32(page + DATA_OFF + D_C80))     # fld dword [80.0]
-    a.b("d8642410")                                 # fsub dword [esp+0x10]  (the line it came down at)
+    a.b("d8642414")                                 # fsub dword [esp+0x14]  (the commit's [esp+0x10]: the line)
     a.b("0fbe5004")                                 # movsx edx, byte [eax+4]  (the punt's distance)
     a.b("52")                                       # push edx
     a.b("da0424")                                   # fiadd dword [esp]
-    a.b("db1c24")                                   # fistp dword [esp]
-    a.b("5a")                                       # pop edx
+    a.b("d91c24")                                   # fstp dword [esp]  (the float argument)
+    a.call(FN_FLOAT_TO_INT)                         # eax = truncated (cvttss2si; ret 4 pops the argument)
+    a.b("89c2")                                     # mov edx, eax
+    a.b("58")                                       # pop eax  (the record)
     a.b("885004")                                   # mov [eax+4], dl
     a.label("ez_touchback")
     a.b("5f")                                       # pop edi
@@ -1171,8 +1176,8 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
 
 
 def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
-    """Retail: the sites (revision 1's or revision 2's) back to their retail bytes and the page back to its int3 fill (the
-    reservation stays; nothing moves)."""
+    """Retail: the sites (revision 1's or revision 2's) back to their retail bytes and the page back to its int3 fill
+    (the reservation stays; nothing moves)."""
     from . import nfl2k5_rdata_sites as rdata
     from .nfl2k5_cave_oracle import XbeImage
     space = _space()
@@ -1196,5 +1201,6 @@ __all__ = ["OWNER", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "HOME_EDGE", "FOR
            "COMMIT_SITE", "TRY_SITE", "TIES_SITE", "REG_SITE", "STEP_SITE", "SimOutcomesError", "TWO_POINT_THRESHOLDS",
            "two_point_thresholds", "code_for", "labels",
            "sites", "allocation", "status", "read_settings", "reservations", "apply", "remove",
-           "TRY_KICKOFF_SITES", "BLOCK_SITE", "BLOCK_GAIN_SITE", "ONSIDE_SETUP_SITE", "FAIR_CATCH_SITE", "END_ZONE_SITE", "BLOCKED_PUNT_TD_SHARE", "BLOCKED_PUNT_TDS",
+           "TRY_KICKOFF_SITES", "BLOCK_SITE", "BLOCK_GAIN_SITE", "ONSIDE_SETUP_SITE", "FAIR_CATCH_SITE",
+           "END_ZONE_SITE", "BLOCKED_PUNT_TD_SHARE", "BLOCKED_PUNT_TDS",
            "BLOCKED_PUNT_SAFETIES"]
