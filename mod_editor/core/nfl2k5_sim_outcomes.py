@@ -111,7 +111,8 @@ The changes:
   its range. The postgame merge's stat walker (``0x1EB7E0``) skips the other club's drives by jumping to their end and
   stops for good when that end is not past the record (``0x1EB87B``): for the club that did not recover, none of its
   later plays in that game counted in its players' stats (box score and season), though the scoreboard had them. Found
-  from the harness's strict totals (a club's season touchdowns or punts one short of the plays it made). The setup now
+  from the harness's strict totals (a club's season touchdowns or punts one short of the plays it made: all 15 such
+  club-seasons in the beta 81 panels had a recovered onside kick before the missing play). The setup now
   leaves a drive whose first record is the next record (the one the recovery opened) as it is; any other drive (every
   kick the receiving club recovers) gets retail's call. The drive count, sides and field positions are retail's;
   the kick's drive keeps the kick's record.

@@ -844,11 +844,14 @@ class BlockedPunt(unittest.TestCase):
 # punting from its 7, club 24 blocking); and on the 47c candidate a6ad0589 (revision 1), the same root's week 11 before
 # club 25's late touchdown, two-point try and onside kick, which club 25 recovers (club 7 then punts and runs: in the
 # 47c panel those plays are missing from club 7's stats, the record's group 3). NFL2K5_B81_STRICT_STATES names the
-# folder (the three images and the two executables).
+# folder (the three images and the two executables). And the 47b panel's root 47002, 2027 week 9 (its second season),
+# before club 3's late touchdown: club 30 returns the kickoff for a touchdown, kicks the PAT and recovers its onside
+# kick; club 3's last touchdown run is missing from its stats in the panel (rush TDs 21 played, 20 credited).
 STATES = Path(os.environ.get("NFL2K5_B81_STRICT_STATES", "") or "/nonexistent")
 STATE_FILES = {"default-7f13bf3f5.xbe": "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a",
                "default-841dddeb0.xbe": "a6ad0589351269010f8adba3319c97ac4230f1b9ca4e2f1f622a0bf090413dda",
                "onsidedrive-76003-2026-w11.b81mem.gz": "3f0bd7dfd4cc30df605e979799e8515ed9b1ba45546656232cb90717ea0c89f7",
+               "kickoff-47002-2027-w9.b81mem.gz": "feb78ad0bf29e04c489ac8e21755e1da7d6107b37c9e3d82939882b152a925af",
                "onside-76003-2026-w6.b81mem.gz": "9700f421cf2ca19cf901adf48b91863f904adef7780c17d5eeb6d2eafba804ec",
                "block-76003-2026-w2.b81mem.gz": "4de258b129b5316c0a737cac8f4b9c0ba0c89aacff89db392f5dc6c9961f1396"}
 
@@ -982,7 +985,8 @@ class KeptStates(unittest.TestCase):
     @staticmethod
     def _merge_against_the_log(m, team, side):
         """Run the native postgame merge 0x134DD0 for one club (eax = the club, ecx = its index, the side pushed) and
-        return (rush attempts it credits, run records of that side's drives, punts it credits, punt records)."""
+        return (rush attempts it credits, run records of that side's drives, punts it credits, punt records, rushing
+        touchdowns it credits)."""
         log = 0xE53800
         drives, records = m.get(log), m.get(log + 4)
         word = lambda d: m.get(log + 0x3C74 + 4 * (d % 128))
@@ -1003,9 +1007,9 @@ class KeptStates(unittest.TestCase):
             value = sum(m.call(0x14EE40, ecx=p, edx=field, budget=5_000_000) & 0xFFFF for p in players)
             m.put(0xBD7F98, previous)
             return value
-        before = (total(1), total(32))
+        before = (total(1), total(32), total(3))
         m.call(0x134DD0, eax=club, ecx=team, args=(side, 0), budget=2_000_000_000)
-        return total(1) - before[0], runs, total(32) - before[1], punts
+        return total(1) - before[0], runs, total(32) - before[1], punts, total(3) - before[2]
 
     def test_the_other_club_keeps_its_stats_after_an_onside_recovery(self):
         """47c, root 76003 2026 week 11: club 25 (away) scores late, tries for two and recovers its onside kick; club 7
@@ -1017,19 +1021,35 @@ class KeptStates(unittest.TestCase):
         m = self._machine("onsidedrive-76003-2026-w11.b81mem.gz", 1, **args)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [161])
-        self.assertEqual(self._merge_against_the_log(m, 7, 0), (29, 32, 2, 3))
+        self.assertEqual(self._merge_against_the_log(m, 7, 0)[:4], (29, 32, 2, 3))
         m = self._machine("onsidedrive-76003-2026-w11.b81mem.gz", 2, without=("onside_recovery_drive",), **args)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [161])
-        credited, runs, _p, _q = self._merge_against_the_log(m, 7, 0)
+        credited, runs, _p, _q, _t = self._merge_against_the_log(m, 7, 0)
         self.assertLess(credited, runs)
         m = self._machine("onsidedrive-76003-2026-w11.b81mem.gz", 2, **args)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [])
         self.assertGreaterEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 1)
         for team, side in ((7, 0), (25, 1)):
-            credited, runs, punted, punts = self._merge_against_the_log(m, team, side)
+            credited, runs, punted, punts, _t = self._merge_against_the_log(m, team, side)
             self.assertEqual((credited, punted), (runs, punts), team)
+
+    def test_the_panel_row_whose_touchdown_was_lost(self):
+        """47b, root 47002, 2027 week 9 (the group-2 row "club 3 rush TD 21 vs 20"): club 30 returns club 3's kickoff
+        for a touchdown, kicks the PAT and recovers its onside kick; club 3 later scores on a run. The flow is the same in
+        both revisions (no try kickoff, no blocked punt). Revision 1: the onside kick's record (163) lies outside its drive
+        and the merge credits club 3 two rushing touchdowns, one run short. Revision 2: three, every run."""
+        m = self._machine("kickoff-47002-2027-w9.b81mem.gz", 1)
+        self._to_game_end(m)
+        self.assertEqual(self._records_outside_their_drive(m), [163])
+        self.assertEqual(self._merge_against_the_log(m, 3, 0), (25, 26, 4, 4, 2))
+        m = self._machine("kickoff-47002-2027-w9.b81mem.gz", 2)
+        self._to_game_end(m)
+        self.assertEqual(self._records_outside_their_drive(m), [])
+        self.assertEqual(self._merge_against_the_log(m, 3, 0), (26, 26, 4, 4, 3))
+        credited, runs, punted, punts, _t = self._merge_against_the_log(m, 30, 1)
+        self.assertEqual((credited, punted), (runs, punts))
 
     def test_a_punt_blocked_behind_the_goal_line_is_a_safety_or_a_touchdown(self):
         """Week 2, club 11 punts from its 7 (line 93.05) and the block puts the ball behind its goal line (101.31).
