@@ -380,7 +380,8 @@ class CurrentV09Update(unittest.TestCase):
     def test_every_owner_it_changes_reads_applied(self):
         changed = {key: self.after[key] for key in self.after
                    if key != "path" and isinstance(self.after[key], str) and self.after[key] != self.before.get(key)}
-        self.assertEqual({key: state for key, state in changed.items() if state != "applied"}, {})
+        # a revision report key (sim_realism_revision, #49) reads "current" for this release's revision
+        self.assertEqual({key: state for key, state in changed.items() if state not in ("applied", "current")}, {})
         written = ("save_list_type_guard", "modern_injured_reserve", "backfield_cards", "gadget_play", "team_building",
                    "franchise_economy", "sim_qb_injuries", "sim_realism", "qb_room", "cpu_trades", "history_pool",
                    "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "progression")
