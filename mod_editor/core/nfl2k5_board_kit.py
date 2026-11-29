@@ -131,8 +131,8 @@ def _help_text():
             "with the old boards and their frames taken out and the game clock and scores moved onto the new boards where "
             "the old boards carried them"
             + (f": {listed}" if listed else "") + ". The 2026 venue art and Modern colour keep their work on these "
-            "stadiums. A stadium the boards cannot be built on (Kansas City when Modern Arrowhead is on, or one another "
-            "tool changed) stays exactly as it is and is named when the disc is ready. "
+            "stadiums. A stadium the boards cannot be built on (Kansas City when Modern Arrowhead is on, or one this Studio "
+            "does not recognize) stays exactly as it is and is named when the disc is ready. "
             "Off in every preset; appearance in game is unwitnessed.")
 
 

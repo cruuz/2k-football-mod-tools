@@ -525,7 +525,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_allegiant_venue.py": "adf75beb901280fa9ddb2e5a0e88364fa178437bd39345598f02793b7b0ae4c1",
         "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
         "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
-        "mod_editor/core/nfl2k5_board_kit.py": "b5e93761e277fb52385c261ee918a6d80ab0d66f5601dc4ebf15d2d72d5975e0",
+        "mod_editor/core/nfl2k5_board_kit.py": "cbe5cdc3fbf4c4ca36fc7fd2ed6acce524f319d8970c0c152eaeab5d9528ad27",
         "mod_editor/core/nfl2k5_everbank_model.py": "bd276b34b476e433f351a456b8d53a8a0d155ee040551c72869cf588e61b8a24",
         "mod_editor/core/nfl2k5_everbank_venue.py": "c9800b21db596449d88efb36e3308db953ad8c8a840090e15ccfef4f98451a8c",
         "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "4870c5541453fb9c4eb8c3ecd5cc4db9b06e3c01d26129d9e8f5e2ee67fc801a",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "2ffb151b7be5814d542fff5035d6f8c6044c7492bd3ed0a90b07af64ec774b89",
+        "mod_editor/core/mod_build.py": "23dfbd027b6afe32132482331a1da4099c4ce95ec256713ee236f6049f63361a",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "fd57273cf397d47ce5d23d2deaadc7dbf631992e38a70fd13be6dadff098942c",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -643,7 +643,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_allegiant_venue.py": "adf75beb901280fa9ddb2e5a0e88364fa178437bd39345598f02793b7b0ae4c1",
         "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
         "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
-        "mod_editor/core/nfl2k5_board_kit.py": "b5e93761e277fb52385c261ee918a6d80ab0d66f5601dc4ebf15d2d72d5975e0",
+        "mod_editor/core/nfl2k5_board_kit.py": "cbe5cdc3fbf4c4ca36fc7fd2ed6acce524f319d8970c0c152eaeab5d9528ad27",
         "mod_editor/core/nfl2k5_everbank_model.py": "bd276b34b476e433f351a456b8d53a8a0d155ee040551c72869cf588e61b8a24",
         "mod_editor/core/nfl2k5_everbank_venue.py": "c9800b21db596449d88efb36e3308db953ad8c8a840090e15ccfef4f98451a8c",
         "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
@@ -724,7 +724,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_equipment_lz.py": "2804d1828097e90fc5038ea7dbed0b081a84073e5018145628079fee032e1796",
         "mod_editor/core/nfl2k5_digit_art.py": "87f0e80eb9312be8ea3491e843a42bd94f4ba4ac94bc2aaace508c1dd90c2806",
         "mod_editor/core/nfl2k5_digit_texture.py": "9b31dfbaf0ab7d2cb3d7b0a534d9ca5cb8b58ceb0b941aababfc43001c80b20a",
-        "mod_editor/core/nfl2k5_disc_identity.py": "ccfbd9a2209f4d2ce3f28ea85ac3e21577ac0816364a09c858648dc45772ef83",
+        "mod_editor/core/nfl2k5_disc_identity.py": "cecd1e9273e171e87cbd50505f24bacc9f05abb0c2e31446973e7c07809a7f4a",
         "mod_editor/core/nfl2k5_display_list_stability.py": "34649b364e65566cc798df8e0ad60410609f7178973358e95ee3691b2f6e6031",
         "mod_editor/core/nfl2k5_draft_ai.py": "1877897b5c5493845fbbe982d3a04f669eee7985d6bf8d6ac29e7f6f5ae32fbe",
         "mod_editor/core/nfl2k5_team_building.py": "744611daf318e42762a786abfdaeed5bc8317617fae9d82fe4896e668f9e9afb",  # b81 team building: the draft AI loads it
@@ -901,7 +901,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_edit_survival.py": "3fe60b03fa633bd967c529a6e25141cc1dfaadbf15203ddc2755055a43eed3ad",
         "mod_editor/core/nfl2k5_practice_field_model.py": "3b4ebdf0e9cfda0ea832e5544c50bd249faeb01a4ed9cf00860f0b773491772e",
         "mod_editor/core/nfl2k5_moment_scans.py": "99445768a0d0ff24576aab37c5cae3d9ffcb2816034f447cd93d3092d18c616c",
-        "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "639af055c4943c2578955885f4ccc9a7d65f0bd4c632487f56934bdcb1968e1c",
+        "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
         "mod_editor/core/nfl2k5_nyg_numbers.py": "812f042c6293db1e66567d940228af53acf0955ab9eeec0ff936f64bc243587b",
         "mod_editor/core/nfl2k5_kit_fixes_2026.py": "a329f12afdb8ae6a120424da790c1f44ba41f3b9c8147d53c3e048d29800a595",
         "mod_editor/core/nfl2k5_kit_rule_emblem.py": "5950b7fabb434f2aeaa59c7495db380593c600a1aa0d2c89af319a2903f268c8",
@@ -979,7 +979,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_franchise_footer.py": "b54b07f6c30a9a581820cdae216096fd6ddc41b0b556a51f1cd52bdb3e4f7b3a",  # b780 j23
         "mod_editor/core/nfl2k5_player_progress_screen_b779.py": "176720be40abf0887b496a4b056581c2cc65d31e93c58821137692c50cc2197f",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_franchise_footer_code.py": "af47806e13bb5e64eb3d6bc2feee0cc1369304f060f32f24c12b655c19a8c787",  # b780 j23
-        "mod_editor/core/nfl2k5_history_screen.py": "c913c8360f97220e651171ee2c4f2c9bea6172bf9e0ffe633b483ae97234a9ad",  # b780-int: j4, now reserved by the first space pass (imported by throw_tuning)
+        "mod_editor/core/nfl2k5_history_screen.py": "27cb9c6e28a637bbc8c3f6aad51677a83f79974e5565ae1267633662d45b967f",  # b780-int: j4, now reserved by the first space pass (imported by throw_tuning)
         "mod_editor/core/nfl2k5_history_screen_code.py": "f0832a12bad7ced75dc5128a079949063dccb44b51665ad30637ecdfab8320d1",  # b780-int: its generated runtime
         "mod_editor/core/nfl2k5_history_screen_code_b780.py": "fb6dc3c7a66c1d7b60887780b3ffeeb8240086d4267af50446a6eb49fba4aa0f",
         "mod_editor/core/nfl2k5_history.py": "31629561cefcd12f0badcc3c85201f110c7c8924c7d3267b500eb4ff0421534f",  # b780 j23

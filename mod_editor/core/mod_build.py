@@ -1027,6 +1027,36 @@ def v09_disc_update(source, target, *, save_list_type_guard=False, modern_injure
                               cpu_trades=cpu_trades)
 
 
+def released_disc_name(source, executable: bytes | None = None) -> str | None:
+    """b81 owner pass W1 (review): the published SOFTDRINK release this disc image is, or None. Named only when the WHOLE
+    image is that release: its size and default.xbe pick the candidates (no hashing for any other disc), then the image's
+    SHA-256 must equal the release's image_sha256 (data/nfl2k5_released_discs.json; the hash the v0.9 route checks
+    before it writes). A same-size copy with one member changed, or a disc the v0.9 update produced, is not a release.
+    Nothing is cached (review re-check: each inspection runs in its own process, and a size and timestamp cannot tell a
+    rewrite in place from the original). Only the Build page's label line reads it; it changes no box or state."""
+    from .nfl2k5_disc_check import load_releases
+    import hashlib
+    try:
+        path = Path(source)
+        stat = path.stat()
+        candidates = [entry for entry in load_releases()
+                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        name = None
+        if candidates:
+            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
+            candidates = [entry for entry in candidates
+                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
+        if candidates:
+            image = hashlib.sha256()
+            with open(path, "rb") as handle:
+                for block in iter(lambda: handle.read(8 << 20), b""):
+                    image.update(block)
+            name = next((entry["name"] for entry in candidates if entry["image_sha256"] == image.hexdigest()), None)
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return None
+    return name
+
+
 def _v09_reference(source, executable):
     from .nfl2k5_disc_check import load_releases
     import hashlib
@@ -2994,7 +3024,7 @@ def _sim_outcomes_with_realism(payload):
     if module is None or realism is None or realism.status(payload) != "applied":
         return payload, None
     if module.status(payload) == "foreign":
-        raise ValueError("The simulated game outcomes in this disc were changed by another tool." + _REBUILD_HINT)
+        raise ValueError("The simulated game outcomes on this disc are not recognized by this Studio." + _REBUILD_HINT)
     return module.apply(payload)                 # idempotent; a fixed page, so it moves nothing
 
 
@@ -3566,9 +3596,9 @@ def _team_building_edit_payload(original):
 TEAM_BUILDING_NEEDS_ECONOMY = ("CPU team building needs a disc built with the draft AI and the 2026 franchise economy. Build "
                                "a new disc with the franchise economy and CPU team building on (a released v0.9 disc takes "
                                "it through the v0.9 update).")
-TEAM_BUILDING_V09_USE_UPDATE = ("This is the released SOFTDRINK 2K28 v0.9 disc. Add CPU team building through the v0.9 "
-                                "update instead (update-v09 --team-building): it also brings the disc's CPU decisions, "
-                                "kick aim and history storage current, as a full build has them.")
+TEAM_BUILDING_V09_USE_UPDATE = ("This disc's game file (default.xbe) is the released SOFTDRINK 2K28 v0.9's. Add CPU team "
+                                "building through the v0.9 update instead (update-v09 --team-building): it also brings "
+                                "the disc's CPU decisions, kick aim and history storage current, as a full build has them.")
 TEAM_BUILDING_ECONOMY_NOTE = ("CPU team building needs the current 2026 franchise economy, so this copy's franchise "
                               "economy was brought up to date first, as a full build would have it.")
 
@@ -3647,8 +3677,8 @@ def _edit_installed_modern_numbers(plan, source, target, original, receipt, prog
                          "jersey numbers.")
     state = numbers.status(original)
     if state == "foreign":
-        raise ValueError("The jersey routine or the modern jersey numbers page in this disc was changed by another "
-                         "tool." + _REBUILD_HINT)
+        raise ValueError("The jersey routine or the modern jersey numbers page on this disc is not recognized by this "
+                         "Studio." + _REBUILD_HINT)
     patched, patch = numbers.set_mode(original, plan.modern_numbers)
     receipt["installed_modern_numbers_only"] = True
     receipt["modern_numbers_source_update"] = {"source_sha256": sha256(original).hexdigest(),
@@ -6084,10 +6114,14 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     custom_intro = _core_module("nfl2k5_custom_intro")
     out["custom_intro"] = (custom_intro.image_status(source)
                            if custom_intro is not None and report.get("container") == "xiso" else "requires image")
+    out["softdrink_release"] = released_disc_name(source) if out.get("container") == "xiso" else None  # b81 owner pass W1
+    # b81 owner pass (coordinator 11/28): the v0.9 update (and the Build page's "On this v0.9 standard disc ...") is
+    # offered only when the whole image is the released v0.9 disc, the rule the label uses; a same-size copy with one
+    # member changed keeps v0.9's executable, and the update would refuse it at its image check anyway
     out["v09_standard_update"] = bool(
         out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
         and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")
-        and _v09_reference(source, _xbe_bytes(source)))
+        and out.get("softdrink_release") == "SOFTDRINK 2K28 v0.9")
     return out
 
 
@@ -7475,8 +7509,8 @@ def _apply_modern_numbers(plan, target, receipt, progress):
     payload = _xbe_bytes(target)
     state = numbers.status(payload)
     if state == "foreign":
-        raise ValueError("The jersey routine or the modern jersey numbers page in this source was changed by another "
-                         "tool, so modern jersey numbers cannot be set here." + _REBUILD_HINT)
+        raise ValueError("The jersey routine or the modern jersey numbers page in this source is not recognized by this "
+                         "Studio, so modern jersey numbers cannot be set here." + _REBUILD_HINT)
     want = "applied" if level == "modern" else "retail"
     if state == want:
         receipt["result"]["modern_numbers"] = want

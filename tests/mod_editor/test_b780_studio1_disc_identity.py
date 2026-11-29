@@ -107,7 +107,8 @@ class StudioBuiltIdentityTests(unittest.TestCase):
         with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", return_value=[record]):
             found = identity.identify(path)
         self.assertEqual(found.kind, identity.KIND_STUDIO_BUILT)
-        self.assertEqual(found.headline, "SOFTDRINK 2K28 v9.9 (a released disc)")
+        self.assertEqual(found.headline, "disc built with 2K5 Mod Studio; its game file (default.xbe) matches the released "
+                                         "SOFTDRINK 2K28 v9.9")     # b81 owner pass: only the executable is hashed here
         with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", side_effect=OSError("no list in this build")):
             self.assertEqual(identity.identify(path).headline, identity.STUDIO_BUILT)       # unnamed, still described
 

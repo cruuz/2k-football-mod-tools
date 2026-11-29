@@ -209,7 +209,7 @@ class PresentationPanel(QWidget):
         text = {
             "retail": "Original scorebug: the ESPN bar can be written to a disc copy.",
             "applied": "Already installed: this disc carries the ESPN bar (mesh, placement, textures).",
-            "foreign": "Not recognised: the scorebug bytes are neither retail nor this layout (changed by another tool), so nothing will be written.",
+            "foreign": "Not recognized by this Studio: the scorebug bytes are neither retail nor this layout. Kept as they are on this disc, so nothing will be written; rebuild from your retail disc to change them.",
             "n/a": "Full disc required: this is not a disc image.",
         }[state]
         self.source_status.setText(text)

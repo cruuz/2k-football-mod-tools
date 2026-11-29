@@ -429,6 +429,18 @@ LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "
                        "pass_protection": "pass protection"}
 
 
+# b81 owner pass W1: the words for a part this Studio does not recognize (mod_editor/gui/ux_text.py)
+from mod_editor.gui.ux_text import (NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
+                                    NOT_RECOGNIZED_TIP)
+
+
+def _says_nothing_specific(badge: str) -> bool:
+    """b81 owner pass W1: a badge that only says a box cannot be used here (an availability line, the raw state), which
+    on a part that reads foreign is replaced by NOT_RECOGNIZED_BADGE. A badge that names its reason stays."""
+    return (not badge or badge in ("foreign", "Full supported disc required", NOT_RECOGNIZED_BADGE)
+            or badge.startswith(("Needs a supported USA disc image", "Choose a supported USA disc")))
+
+
 def rebuild_only_reason(state: Mapping[str, object]) -> str:
     """Why this release cannot build on top of the disc the state describes, in plain words, or "" when it can try.
 
@@ -442,7 +454,7 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
     offer Needs update boxes on such a disc and then let the engine refuse. Both Build and Game Fixes ask this one function."""
 
     if state.get("v09_standard_update"):
-        return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays or simulated injuries. "
+        return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or simulated injuries. "
                 "Choose the changes you want. Use your retail disc for other changes or a league project.")
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("modern_practice_field") not in ("applied", "retail"):
         # b81 relrev M1: this is also every SOFTDRINK standard disc this release builds (the facility is composed with the
@@ -2590,10 +2602,12 @@ class BuildPanel(QWidget):
         if isinstance(settings, tt.TuningSettings) and settings.max_deep_yards != tt.RETAIL_MAX_DEEP_YARDS:
             applied.insert(0, f"throw ceiling {settings.max_deep_yards:g} yd: applied")
         parts = [head]
+        if state.get("softdrink_release"):   # b81 owner pass W1: a label only; it changes no box
+            parts.append(f"This is the released {state['softdrink_release']} disc.")
         parts.append("Already on this disc: " + ", ".join(applied) + "." if applied
                      else "No recognized patches found; everything the options list is original.")
         if foreign:
-            parts.append("Not recognized (changed by another tool): " + ", ".join(foreign) + ".")
+            parts.append(NOT_RECOGNIZED_SUMMARY + ", ".join(foreign) + ".")
         self.source_status.setText(" ".join(parts))
         self.source_status.setToolTip("Full read-back: " + "; ".join(bits))
         # a patch already applied cannot be re-applied; a foreign site disables the toggle; the
@@ -2653,9 +2667,8 @@ class BuildPanel(QWidget):
                                "update it in place; build from your retail game to get this release's version.")
                 self._set_badge(key, version + " version: rebuild from retail")
             elif value == "foreign":
-                box.setToolTip("Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                               "(changed by another tool), so it can't be added here.")
-                self._set_badge(key, "Unrecognized source data")
+                box.setToolTip(NOT_RECOGNIZED_TIP)
+                self._set_badge(key, NOT_RECOGNIZED_BADGE)
             elif needs_image and not is_image:
                 box.setToolTip("Full disc required (not a bare default.xbe).")
                 self._set_badge(key, "Full disc required")
@@ -2696,7 +2709,7 @@ class BuildPanel(QWidget):
         elif not is_image:
             self._set_badge("custom_intro", "Full disc required")
         else:
-            self._set_badge("custom_intro", "Unrecognized source data (startup movies not retail)")
+            self._set_badge("custom_intro", NOT_RECOGNIZED_BADGE + " (startup movies not retail)")
         gate(self.flatter_deep_ball_check, "flatter_deep_ball")
         gate(self.chop_block_toggle_check, "chop_block_toggle")
         gate(self.draft_check, "draft_ai")
@@ -3039,9 +3052,10 @@ class BuildPanel(QWidget):
             self.espn25_plan_check.setToolTip("Full disc required (not a bare default.xbe).")
             self._set_badge("espn25_plan", "Full disc required")
         elif espn_state != "available":
-            self.espn25_plan_check.setToolTip("Not recognised: the Anniversary scenarios or historic rosters on this disc "
-                                              "are not the fixed retail layout, so a saved plan can't be applied here.")
-            self._set_badge("espn25_plan", "Unrecognized source data")
+            self.espn25_plan_check.setToolTip("Not recognized by this Studio: the Anniversary scenarios or historic rosters "
+                                              "on this disc are not the fixed retail layout, so a saved plan can't be "
+                                              "applied here. Kept as they are; rebuild from your retail disc to change them.")
+            self._set_badge("espn25_plan", NOT_RECOGNIZED_BADGE)
         else:
             self.espn25_plan_check.setToolTip(self.espn25_plan_check.accessibleDescription())
             self._set_badge("espn25_plan", self._static_badges.get("espn25_plan", ""))
@@ -3084,7 +3098,7 @@ class BuildPanel(QWidget):
         self.helmet_finish_check.setChecked(finish_state == "applied")
         self.helmet_finish_combo.setCurrentIndex(1 if finish_state == "applied" else 0)
         self._set_badge("helmet_finish", "ADVANCED / UNWITNESSED" if finish_enabled else
-                        "Unrecognized source data" if finish_available else "Not available in this release")
+                        NOT_RECOGNIZED_BADGE if finish_available else "Not available in this release")
         gate(self.kick_laces_check, "kick_laces")
         gate(self.punter_holder_check, "punter_holder")
         gate(self.franchise_practice_check, "franchise_practice")
@@ -3106,9 +3120,8 @@ class BuildPanel(QWidget):
         gate(self.depth_chart_rows_check, "depth_chart_rows", needs_image=True)
         if any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             self.depth_chart_rows_check.setEnabled(False)
-            self.depth_chart_rows_check.setToolTip("Not recognised: something these rows depend on (position groups, scheme names or playbook roles) "
-                                                   "is neither retail nor this patch, so they can't be added here.")
-            self._set_badge("depth_chart_rows", "Unrecognized source data")
+            self.depth_chart_rows_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
+            self._set_badge("depth_chart_rows", NOT_RECOGNIZED_BADGE)
         self.packs_add_button.setEnabled(is_image and self._available.get("playbook_packs", True))
         self.packs_add_button.setToolTip("" if is_image else "Full disc required.")
         self.refresh_book_set()
@@ -3151,6 +3164,7 @@ class BuildPanel(QWidget):
         if state.get("v09_standard_update") and self._v09_source_choices is None:
             self._v09_source_choices = self._v09_companion_choices(self.plan())
         self._refresh()
+        self._word_not_recognized(state)
         if keep_selection and self.qb_injury_mode.currentData() in ("realistic", "custom"):
             self._sim_qb_injury_mode_changed()
         if not self._sim_qb_other_choice and self._sim_qb_source_choices is None:
@@ -3169,6 +3183,19 @@ class BuildPanel(QWidget):
                     "before Make my disc.")
             existing = self.preset_note.text().strip()
             self.preset_note.setText((existing + " " if existing else "") + note)
+
+    def _word_not_recognized(self, state: Mapping[str, object]) -> None:
+        """b81 owner pass W1: every part that reads foreign says "Not recognized by this Studio" (badge and tooltip),
+        whichever gate worded it (a venue's "packages unavailable", the raw state). Only the words change; every box
+        keeps the state its gate gave it."""
+        boxes = self._boxes()
+        for key, badge in self._badges.items():
+            if state.get(key) != "foreign" or not _says_nothing_specific(badge.text()):
+                continue                       # a badge that names the reason (the board kit's scenes) stays
+            self._set_badge(key, NOT_RECOGNIZED_BADGE)
+            box = boxes.get(key)
+            if box is not None and not box.isEnabled():
+                box.setToolTip(NOT_RECOGNIZED_TIP)
 
     def apply_preset_if_fresh(self, name: str) -> bool:
         """Tick a preset only when nothing is ticked yet; customised choices stay (BS-15)."""
@@ -3343,7 +3370,7 @@ class BuildPanel(QWidget):
         if state == "applied":
             return "already installed"
         if state == "foreign":
-            return "unrecognized source data"
+            return "not recognized by this Studio; kept as it is on this disc"
         if state == "previous":                 # b780 studio1: it said "full disc required" about a full disc
             version = "earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "beta 79"
             return f"the {version} version is installed; rebuild from retail to update it"
