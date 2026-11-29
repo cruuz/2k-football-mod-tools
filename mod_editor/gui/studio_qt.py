@@ -9857,7 +9857,7 @@ class StudioMainWindow(QMainWindow):
         finally:
             combo.blockSignals(False)
         combo.setEnabled(build.helmet_finish_combo.isEnabled())
-        combo.setToolTip("" if combo.isEnabled() else "Open a recognised game disc first; a disc changed by another tool cannot take this change.")
+        combo.setToolTip("" if combo.isEnabled() else "Open a recognised game disc first; a disc this Studio does not recognise cannot take this change.")
 
     def _connect_gameplay_build(self):
         build = getattr(self, "_build_panel", None)

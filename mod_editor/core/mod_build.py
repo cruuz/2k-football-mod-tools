@@ -1027,22 +1027,41 @@ def v09_disc_update(source, target, *, save_list_type_guard=False, modern_injure
                               cpu_trades=cpu_trades)
 
 
+_RELEASE_LABELS: dict[tuple[str, int, int], str | None] = {}
+
+
 def released_disc_name(source, executable: bytes | None = None) -> str | None:
-    """b81 owner pass W1 (coordinator 11/28): the name of the published SOFTDRINK release this exact disc image is
-    (data/nfl2k5_released_discs.json: image size and default.xbe hash), or None. The Build page says a part that reads
-    foreign on such a disc is kept as released; on any other disc it stays "changed by another tool"."""
+    """b81 owner pass W1 (review): the published SOFTDRINK release this disc image is, or None. Named only when the WHOLE
+    image is that release: its size and default.xbe pick the candidates (no hashing for any other disc), then the image's
+    SHA-256 must equal the release's image_sha256 (data/nfl2k5_released_discs.json; the hash the v0.9 route checks
+    before it writes). A same-size copy with one member changed, or a disc the v0.9 update produced, is not a release.
+    The answer is cached by path, size and modification time. Only the Build page's label line reads it; it changes no
+    box or state."""
     from .nfl2k5_disc_check import load_releases
     import hashlib
     try:
-        size = Path(source).stat().st_size
-        candidates = [entry for entry in load_releases() if entry.get("image_size") == size]
-        if not candidates:
-            return None
-        digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(Path(source))).hexdigest()
+        path = Path(source)
+        stat = path.stat()
+        key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
+        if key in _RELEASE_LABELS:
+            return _RELEASE_LABELS[key]
+        candidates = [entry for entry in load_releases()
+                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        name = None
+        if candidates:
+            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
+            candidates = [entry for entry in candidates
+                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
+        if candidates:
+            image = hashlib.sha256()
+            with open(path, "rb") as handle:
+                for block in iter(lambda: handle.read(8 << 20), b""):
+                    image.update(block)
+            name = next((entry["name"] for entry in candidates if entry["image_sha256"] == image.hexdigest()), None)
     except (OSError, ValueError, KeyError, IndexError, struct.error):
         return None
-    return next((entry["name"] for entry in candidates
-                 if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest), None)
+    _RELEASE_LABELS[key] = name
+    return name
 
 
 def _v09_reference(source, executable):
@@ -3012,7 +3031,7 @@ def _sim_outcomes_with_realism(payload):
     if module is None or realism is None or realism.status(payload) != "applied":
         return payload, None
     if module.status(payload) == "foreign":
-        raise ValueError("The simulated game outcomes in this disc were changed by another tool." + _REBUILD_HINT)
+        raise ValueError("The simulated game outcomes on this disc are not recognized by this Studio." + _REBUILD_HINT)
     return module.apply(payload)                 # idempotent; a fixed page, so it moves nothing
 
 
@@ -3665,8 +3684,8 @@ def _edit_installed_modern_numbers(plan, source, target, original, receipt, prog
                          "jersey numbers.")
     state = numbers.status(original)
     if state == "foreign":
-        raise ValueError("The jersey routine or the modern jersey numbers page in this disc was changed by another "
-                         "tool." + _REBUILD_HINT)
+        raise ValueError("The jersey routine or the modern jersey numbers page on this disc is not recognized by this "
+                         "Studio." + _REBUILD_HINT)
     patched, patch = numbers.set_mode(original, plan.modern_numbers)
     receipt["installed_modern_numbers_only"] = True
     receipt["modern_numbers_source_update"] = {"source_sha256": sha256(original).hexdigest(),
@@ -7492,8 +7511,8 @@ def _apply_modern_numbers(plan, target, receipt, progress):
     payload = _xbe_bytes(target)
     state = numbers.status(payload)
     if state == "foreign":
-        raise ValueError("The jersey routine or the modern jersey numbers page in this source was changed by another "
-                         "tool, so modern jersey numbers cannot be set here." + _REBUILD_HINT)
+        raise ValueError("The jersey routine or the modern jersey numbers page in this source is not recognized by this "
+                         "Studio, so modern jersey numbers cannot be set here." + _REBUILD_HINT)
     want = "applied" if level == "modern" else "retail"
     if state == want:
         receipt["result"]["modern_numbers"] = want

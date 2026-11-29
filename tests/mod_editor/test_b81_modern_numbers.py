@@ -1191,7 +1191,7 @@ class StudioWiring(unittest.TestCase):
                 self.assertEqual(update["result_sha256"], hashlib.sha256(expected).hexdigest())
         plan = build.modern_numbers_disc_edit("in.iso", "out.iso")
         foreign = OwnerStates._patched(None, base, mn.SITE_VA, b"\x90" * 6)
-        with self.assertRaisesRegex(ValueError, "changed by another tool"):
+        with self.assertRaisesRegex(ValueError, "not recognized by this Studio"):
             build._edit_installed_modern_numbers(plan, plan.source, plan.target, foreign, {"steps": []},
                                                  lambda *_: None, preflight=True, consume=False, reference=None)
 
@@ -1259,7 +1259,7 @@ class StudioWiring(unittest.TestCase):
                 self.assertEqual(box.text().replace("&&", "&"), mn.BUILD_CAPTION)
                 for state, enabled, badge in (("retail", True, None), ("previous", True, "Needs update"),
                                               ("applied", False, "Already installed"),
-                                              ("foreign", False, "Unrecognized source data")):
+                                              ("foreign", False, "Not recognized by this Studio")):
                     values = {key: "retail" for key in panel._boxes()}
                     values.update(path=str(source), container="xiso", throw=None, speed_threshold="retail",
                                   modern_numbers=state)

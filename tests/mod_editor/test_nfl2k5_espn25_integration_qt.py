@@ -368,7 +368,7 @@ class PanelTests(unittest.TestCase):
                 panel.checks["draft_ai"].setChecked(True)
                 self.assertEqual(panel.plan().espn25_plan, "")
                 panel.apply_state({**mod_build.inspect(xbe), "container": "xiso", "espn25_plan": "foreign"})
-                self.assertEqual(panel.badges["espn25_plan"].text(), "Unrecognized source data")
+                self.assertEqual(panel.badges["espn25_plan"].text(), "Not recognized by this Studio")
             finally:
                 panel.deleteLater()
                 self.app.processEvents()
@@ -391,7 +391,7 @@ class PanelTests(unittest.TestCase):
             path, _plan = fixture.plan_file()
             panel.apply_state(mod_build.inspect(fixture.foreign_image()))
             self.assertFalse(panel.espn25_plan_check.isEnabled())
-            self.assertEqual(panel._badges["espn25_plan"].text(), "Unrecognized source data")
+            self.assertEqual(panel._badges["espn25_plan"].text(), "Not recognized by this Studio")
             panel.apply_state(mod_build.inspect(fixture.image))
             self.assertTrue(panel.espn25_plan_check.isEnabled())
             self.assertFalse(panel.espn25_plan_check.isChecked())

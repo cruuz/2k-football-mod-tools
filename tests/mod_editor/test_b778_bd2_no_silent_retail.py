@@ -132,7 +132,7 @@ class BuildTabNeverWritesARetailCopyTests(unittest.TestCase):
         note = panel.preset_note.text()
         self.assertIn("could not be kept", note)
         self.assertIn("Modern colour and lighting", note)
-        self.assertIn("unrecognized source data", note)
+        self.assertIn("not recognized by this Studio", note)
 
     def test_an_already_installed_tick_is_not_called_dropped(self) -> None:
         panel = self.panel

@@ -90,68 +90,178 @@ V09_FOREIGN = ("depth_roles", "espn25_plan", "espn25_rosters", "espn_marks_2026"
                "team_names_2026", "uniform_choice", "weather_plan")
 V08_FOREIGN = V09_FOREIGN + ("historic_stock_books", "history_screen", "playbook_pair", "practice_squad_screen",
                              "screen_timing")
-KEPT_SUMMARY = ("Kept as released (this Studio reads these only on discs it builds now; rebuild from your retail disc "
-                "to change them): ")
+NEUTRAL_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc to "
+                   "change them): ")
+NEUTRAL_TIP = "Not recognized by this Studio. Kept as it is on this disc; rebuild from your retail disc to change it."
+NEUTRAL_BADGE = "Not recognized by this Studio"
+V09_UPDATED_DISC = os.environ.get("NFL2K5_V09_UPDATED_DISC")            # a disc the Studio's v0.9 update produced
+ONE_MEMBER_COPY = os.environ.get("NFL2K5_RELEASE_ONE_MEMBER_COPY")       # a same-size v0.9 copy with one member changed
 
 
-class ReleasedDiscWording(unittest.TestCase):
-    """b81 owner pass W1 (coordinator 11/28): on a recognised SOFTDRINK release disc a part that reads foreign is one
-    that release composed, not "changed by another tool". The summary and each box say it is kept as released and
-    that a rebuild from the retail disc changes it. A disc that is not a recognised release keeps the old words."""
+def _sparse_same_size(folder: str, size: int) -> Path:
+    path = Path(folder) / "same-size.xiso.iso"
+    with open(path, "wb") as handle:
+        handle.truncate(size)
+    return path
 
+
+class ReleaseLabel(unittest.TestCase):
+    """b81 owner pass W1 (review, coordinator 11/28): a disc is named a release only when the whole image is that
+    release, not when its size and default.xbe match. The answer is cached by path, size and modification time."""
+
+    def test_the_released_discs_are_named(self):
+        for disc, name in ((V09_DISC, "SOFTDRINK 2K28 v0.9"), (V08_DISC, "SOFTDRINK 2K28 v0.8")):
+            with self.subTest(name):
+                if not disc.is_file():
+                    self.skipTest(f"{disc.name} is absent")
+                self.assertEqual(mod_build.released_disc_name(disc), name)
+
+    def test_a_same_size_image_with_the_release_executable_is_not_named(self):
+        """The reviewer's case: a 6,338,576,384-byte sparse file handed v0.9's executable."""
+        import tempfile
+        if not V09_DISC.is_file():
+            self.skipTest("the released v0.9 disc is absent")
+        executable = mod_build._xbe_bytes(V09_DISC)
+        with tempfile.TemporaryDirectory() as folder:
+            same = _sparse_same_size(folder, V09_DISC.stat().st_size)
+            self.assertIsNone(mod_build.released_disc_name(same, executable))
+
+    @unittest.skipUnless(ONE_MEMBER_COPY and Path(ONE_MEMBER_COPY).is_file(),
+                         "set NFL2K5_RELEASE_ONE_MEMBER_COPY to a same-size v0.9 copy with one member changed")
+    def test_a_copy_with_one_member_changed_is_not_named(self):
+        from mod_editor.core import nfl2k5_disc_check as check
+        result = check.check(ONE_MEMBER_COPY)
+        self.assertEqual((result["release"], len(result["differing"]), result["missing"], result["extra"]),
+                         ("SOFTDRINK 2K28 v0.9", 1, [], []))   # the fixture: exactly one member differs
+        self.assertEqual(Path(ONE_MEMBER_COPY).stat().st_size, V09_DISC.stat().st_size if V09_DISC.is_file() else 6338576384)
+        self.assertEqual(mod_build._xbe_bytes(ONE_MEMBER_COPY)[:4], b"XBEH")
+        self.assertIsNone(mod_build.released_disc_name(ONE_MEMBER_COPY))
+
+    def test_the_answer_is_cached_by_path_size_and_modification_time(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as folder:
+            same = _sparse_same_size(folder, 6338576384)
+            self.assertIsNone(mod_build.released_disc_name(same, b"XBEH"))
+            with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", side_effect=AssertionError("re-read")):
+                self.assertIsNone(mod_build.released_disc_name(same, b"XBEH"))            # cached
+                stat = same.stat()
+                os.utime(same, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+                with self.assertRaisesRegex(AssertionError, "re-read"):                     # a new mtime asks again
+                    mod_build.released_disc_name(same, b"XBEH")
+
+
+class _PanelCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from PyQt5.QtWidgets import QApplication
         cls.app = QApplication.instance() or QApplication([])
 
-    def panel(self, source: Path, foreign, **flags):
+    def panel(self, state):
         from mod_editor.gui.build_panel_qt import BuildPanel
         panel = BuildPanel()
         self.addCleanup(panel.deleteLater)
-        state = {key: "retail" for key in panel._boxes()}
-        state.update(path=str(source), container="xiso", throw=None, speed_threshold="retail",
-                     modern_practice_field_team_logo="applied", **dict.fromkeys(foreign, "foreign"), **flags)
         panel.apply_state(state)
         self.app.processEvents()
         return panel
 
-    def check_kept(self, disc: Path, name: str, foreign, **flags):
-        if not disc.is_file():
-            self.skipTest(f"{disc.name} is absent")
-        self.assertEqual(mod_build.released_disc_name(disc), name)
-        panel = self.panel(disc, foreign, softdrink_release=name, **flags)
+    def state(self, source, foreign, **extra):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        probe = BuildPanel()
+        self.addCleanup(probe.deleteLater)
+        state = {key: "retail" for key in probe._boxes()}
+        state.update(path=str(source), container="xiso", throw=None, speed_threshold="retail",
+                     modern_practice_field_team_logo="applied", **dict.fromkeys(foreign, "foreign"), **extra)
+        return state
+
+    def assert_neutral(self, panel, foreign):
         summary = panel.source_status.text()
-        self.assertIn(KEPT_SUMMARY, summary)
-        self.assertNotIn("changed by another tool", summary)
+        self.assertIn(NEUTRAL_SUMMARY, summary)
+        words = summary + "".join(badge.text() + str(badge.toolTip()) for badge in panel._badges.values())
+        words += "".join(box.toolTip() for box in panel._boxes().values())
+        self.assertNotIn("another tool", words)
+        self.assertNotIn("Unrecognized source data", words)
+        self.assertNotIn("\u2014", words)
         badges = {key: panel._badges[key].text() for key in foreign if key in panel._badges}
-        self.assertEqual({key: text for key, text in badges.items() if text != "Kept as released"}, {})
-        for key in ("uniform_choice", "flatter_deep_ball", "modern_lambeau", "depth_roles", "guardian_cap"):
-            self.assertIn("Rebuild from your retail disc to change it.", panel._boxes()[key].toolTip(), key)
-            self.assertFalse(panel._boxes()[key].isEnabled(), key)
-        self.assertEqual(panel._badges["depth_chart_rows"].text(), "Kept as released")
-        self.assertNotIn("\u2014", summary + "".join(badges.values()) + panel._boxes()["uniform_choice"].toolTip())
+        self.assertEqual({key: text for key, text in badges.items() if text != NEUTRAL_BADGE}, {})
+        disabled = [key for key in foreign if key in panel._boxes() and not panel._boxes()[key].isEnabled()]
+        self.assertIn("uniform_choice", disabled)
+        self.assertEqual({key: panel._boxes()[key].toolTip() for key in disabled
+                          if panel._boxes()[key].toolTip() != NEUTRAL_TIP}, {})
+        self.assertEqual(panel._badges["depth_chart_rows"].text(), NEUTRAL_BADGE)
 
-    def test_the_released_v09_disc_says_kept_as_released(self):
-        self.check_kept(V09_DISC, "SOFTDRINK 2K28 v0.9", V09_FOREIGN, v09_standard_update=True)
 
-    def test_the_released_v08_disc_says_kept_as_released(self):
-        self.check_kept(V08_DISC, "SOFTDRINK 2K28 v0.8", V08_FOREIGN)
+class NeutralWording(_PanelCase):
+    """b81 owner pass W1 (review ruling 1): the Studio cannot know who changed a part it does not recognise, so on
+    every disc it says only what is always true: not recognized by this Studio, kept as it is on this disc, and a
+    rebuild from the retail disc changes it. A released disc adds its label line and nothing else."""
 
-    def test_a_disc_that_is_not_a_release_keeps_the_foreign_wording(self):
+    def test_a_disc_that_is_not_a_release_gets_the_neutral_words(self):
         import tempfile
-        with tempfile.TemporaryDirectory() as tmp:
-            other = Path(tmp) / "modded.xiso.iso"
+        with tempfile.TemporaryDirectory() as folder:
+            other = Path(folder) / "modded.xiso.iso"
             other.write_bytes(b"x" * 4096)
-            self.assertIsNone(mod_build.released_disc_name(other))
-            panel = self.panel(other, V08_FOREIGN, softdrink_release=None)
-            summary = panel.source_status.text()
-            self.assertIn("Not recognized (changed by another tool): ", summary)
-            self.assertNotIn("Kept as released", summary)
-            for key in ("uniform_choice", "flatter_deep_ball", "depth_roles", "guardian_cap"):
-                self.assertEqual(panel._badges[key].text(), "Unrecognized source data", key)
-                self.assertIn("changed by another tool", panel._boxes()[key].toolTip(), key)
-            self.assertNotIn("Kept as released", "".join(badge.text() for badge in panel._badges.values()))
+            panel = self.panel(self.state(other, V08_FOREIGN, softdrink_release=mod_build.released_disc_name(other)))
+            self.assert_neutral(panel, V08_FOREIGN)
+            self.assertNotIn("This is the released", panel.source_status.text())
 
+    def test_a_same_size_copy_gets_no_label_and_the_neutral_words(self):
+        import tempfile
+        if not V09_DISC.is_file():
+            self.skipTest("the released v0.9 disc is absent")
+        with tempfile.TemporaryDirectory() as folder:
+            same = _sparse_same_size(folder, V09_DISC.stat().st_size)
+            label = mod_build.released_disc_name(same, mod_build._xbe_bytes(V09_DISC))
+            panel = self.panel(self.state(same, V09_FOREIGN, softdrink_release=label, v09_standard_update=True))
+            self.assert_neutral(panel, V09_FOREIGN)
+            self.assertNotIn("This is the released", panel.source_status.text())
+
+    def test_each_released_disc_gets_its_label_and_no_box_changes(self):
+        for disc, foreign, extra in ((V09_DISC, V09_FOREIGN, dict(v09_standard_update=True)), (V08_DISC, V08_FOREIGN, {})):
+            with self.subTest(disc.name):
+                if not disc.is_file():
+                    self.skipTest(f"{disc.name} is absent")
+                label = mod_build.released_disc_name(disc)
+                self.assertIsNotNone(label)
+                labelled = self.panel(self.state(disc, foreign, softdrink_release=label, **extra))
+                plain = self.panel(self.state(disc, foreign, softdrink_release=None, **extra))
+                self.assertIn(f"This is the released {label} disc.", labelled.source_status.text())
+                self.assert_neutral(labelled, foreign)
+                look = lambda p: {key: (box.isEnabled(), box.isChecked(), p._badges[key].text() if key in p._badges else None)
+                                  for key, box in p._boxes().items()}
+                self.assertEqual(look(labelled), look(plain))
+                self.assertEqual(labelled.source_status.text().replace(f"This is the released {label} disc. ", ""),
+                                 plain.source_status.text())
+
+
+@unittest.skipUnless(V09_UPDATED_DISC and Path(V09_UPDATED_DISC).is_file(),
+                     "set NFL2K5_V09_UPDATED_DISC to a disc the Studio's v0.9 update produced")
+class V09UpdateOutput(_PanelCase):
+    """b81 owner pass W1 (review ruling 3): a disc the Studio's own v0.9 update produced is no longer the release (its
+    executable changed), so it gets no label and the neutral words, and its states are the update's: the owners it
+    upgrades read applied, and every part it keeps reads as it did on v0.9."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.inspected = mod_build.inspect(V09_UPDATED_DISC)
+
+    def test_it_is_not_named_a_release(self):
+        self.assertIsNone(self.inspected.get("softdrink_release"))
+        self.assertIsNone(mod_build.released_disc_name(V09_UPDATED_DISC))
+        self.assertFalse(self.inspected.get("v09_standard_update"))
+
+    def test_its_states_are_the_update(self):
+        upgraded = ("franchise_economy", "modern_injured_reserve", "sim_qb_injuries", "sim_realism", "qb_room",
+                    "cpu_trades", "history_pool", "overtime", "rookie_faces", "progression", "cpu_kick_aim")
+        self.assertEqual({key: self.inspected.get(key) for key in upgraded if self.inspected.get(key) != "applied"}, {})
+        self.assertEqual({key: self.inspected.get(key) for key in V09_FOREIGN if self.inspected.get(key) != "foreign"}, {})
+        self.assertEqual((self.inspected.get("history_screen"), self.inspected.get("my_career")), ("previous", "previous"))
+
+    def test_its_page_uses_the_neutral_words(self):
+        panel = self.panel(dict(self.inspected))
+        self.assert_neutral(panel, V09_FOREIGN)
+        self.assertNotIn("This is the released", panel.source_status.text())
 
 if __name__ == "__main__":
     unittest.main()

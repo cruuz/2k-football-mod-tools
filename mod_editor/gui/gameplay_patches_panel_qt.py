@@ -32,6 +32,7 @@ from mod_editor.gui import beta62_options as r62_ui
 from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_depth_chart_rows as _special_rows
+from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY, NOT_RECOGNIZED_TIP  # b81 owner pass W1
 from mod_editor.gui.ux_text import NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
 
 SOURCE_FILTER = "NFL 2K5 default.xbe or disc image (default.xbe *.xbe *.xiso *.iso *.img);;All files (*)"
@@ -683,7 +684,7 @@ class GameplayPatchesPanel(QWidget):
             needs_image = key in NEEDS_IMAGE and not is_image
             if key in INFORMATIONAL:
                 # no toggle here: the badge says whether this source can take the saved plan at all
-                badge = ("Full disc required" if needs_image else "Unrecognized source data" if value == "foreign"
+                badge = ("Full disc required" if needs_image else NOT_RECOGNIZED_BADGE if value == "foreign"
                          else self._static_badges.get(key, ""))
                 self.badges[key].setText(badge)
                 self.badges[key].setVisible(bool(badge))
@@ -694,7 +695,7 @@ class GameplayPatchesPanel(QWidget):
                 check.setEnabled(enabled)
                 check.setChecked(value == "applied")
                 check.setToolTip(haze.HELP_TEXT if enabled else "Haze reader unavailable; choose a supported USA source")
-                self.badges[key].setText("EXPERIMENTAL / UNWITNESSED" if enabled else "Unrecognized source data")
+                self.badges[key].setText("EXPERIMENTAL / UNWITNESSED" if enabled else NOT_RECOGNIZED_BADGE)
                 continue
             if key == "helmet_finish":
                 enabled = value in ("retail", "applied")
@@ -702,9 +703,8 @@ class GameplayPatchesPanel(QWidget):
                 self.helmet_finish_combo.setEnabled(enabled)
                 check.setChecked(value == "applied")
                 self.helmet_finish_combo.setCurrentIndex(1 if value == "applied" else 0)
-                check.setToolTip(check.accessibleDescription() if enabled else "Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                                 "(changed by another tool), so it can't be added here.")
-                self.badges[key].setText("ADVANCED / UNWITNESSED" if enabled else "Unrecognized source data")
+                check.setToolTip(check.accessibleDescription() if enabled else NOT_RECOGNIZED_TIP)
+                self.badges[key].setText("ADVANCED / UNWITNESSED" if enabled else NOT_RECOGNIZED_BADGE)
                 self.badges[key].setVisible(True)
                 continue
             upgrade = key == "position_pools" and value == "needs_fix"
@@ -725,8 +725,7 @@ class GameplayPatchesPanel(QWidget):
             check.setChecked(locked_on and value == "previous")
             tip = {"applied": "Already installed on this source.",
                    "needs_fix": "Position pools are installed, but the CPU lineup exhaustion repair is missing. Select to upgrade.",
-                   "foreign": "Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                              "(changed by another tool), so it can't be added here.",
+                   "foreign": NOT_RECOGNIZED_TIP,
                    "partial": "Only one half of this change is on the source (executable or name pool), so it can't be added here.",
                    "legacy": "An earlier version of this change is on the source (beta 58-60, which never drew the star); build from the retail disc to upgrade it.",
                    "retail": ""}.get(value, "Unknown state.")
@@ -747,7 +746,7 @@ class GameplayPatchesPanel(QWidget):
                      "Older revision: rebuild from retail" if declined_reason else
                      "Needs update" if update else
                      previous_label + " version: rebuild from retail" if rebuild else
-                     {"applied": "Already installed", "foreign": "Unrecognized source data",
+                     {"applied": "Already installed", "foreign": NOT_RECOGNIZED_BADGE,
                       "needs_fix": "Needs CPU lineup fix",
                       "partial": "Unrecognized source data"}.get(value, self._static_badges.get(key, "")))
             self.badges[key].setText(badge)
@@ -755,14 +754,13 @@ class GameplayPatchesPanel(QWidget):
         row_check = self.checks.get("depth_chart_rows")
         if row_check is not None and any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             row_check.setEnabled(False)
-            row_check.setToolTip("Not recognised: something these rows depend on (position groups, scheme names or playbook roles) "
-                                 "is neither retail nor this patch, so they can't be added here.")
-            self.badges["depth_chart_rows"].setText("Unrecognized source data")
+            row_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
+            self.badges["depth_chart_rows"].setText(NOT_RECOGNIZED_BADGE)
             self.badges["depth_chart_rows"].setVisible(True)
         descriptions = []
         for states, prefix in ((("applied",), "Installed changes include "),
                                (("previous", "legacy", "needs_fix"), "Earlier revisions are installed for "),
-                               (("foreign", "partial"), "Unrecognized source data was found for ")):
+                               (("foreign", "partial"), NOT_RECOGNIZED_SUMMARY)):
             names = [label for key, label, _help in self._patches if state.get(key) in states]
             if names:
                 descriptions.append(prefix + ", ".join(names) + ".")

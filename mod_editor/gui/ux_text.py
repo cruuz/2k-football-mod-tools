@@ -44,6 +44,17 @@ XEMU_SETUP_STEPS = ("Before you play, once, in xemu: open Machine > Settings > S
 
 #: The qualifier next to a change nobody has watched in-game yet.
 NOT_TESTED = "Not yet tested in-game"
+# b81 owner pass W1 (coordinator 11/28, after review): a part whose bytes are neither retail nor this release's patch is
+# "not recognized by this Studio". The Studio cannot know who changed it (the release that composed it, an earlier
+# revision, or another tool), so the words say only what is always true: it is kept as it is on this disc, and a
+# rebuild from the retail disc changes it. The same words on every disc; a released disc only adds its label line.
+NOT_RECOGNIZED_BADGE = "Not recognized by this Studio"
+NOT_RECOGNIZED_TIP = ("Not recognized by this Studio. Kept as it is on this disc; rebuild from your retail disc to "
+                      "change it.")
+NOT_RECOGNIZED_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc "
+                          "to change them): ")
+NOT_RECOGNIZED_ROWS_TIP = ("Not recognized by this Studio: the position groups, scheme names or playbook roles these "
+                           "rows depend on. Kept as they are on this disc; rebuild from your retail disc to change them.")
 
 #: Where a lost first-timer should ask.  The Help menu carries the same link.
 DISCORD_HINT = f"Share that text on the Discord ({COMMUNITY_DISCORD}) if you need help."
