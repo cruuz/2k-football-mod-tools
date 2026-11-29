@@ -1027,24 +1027,18 @@ def v09_disc_update(source, target, *, save_list_type_guard=False, modern_injure
                               cpu_trades=cpu_trades)
 
 
-_RELEASE_LABELS: dict[tuple[str, int, int], str | None] = {}
-
-
 def released_disc_name(source, executable: bytes | None = None) -> str | None:
     """b81 owner pass W1 (review): the published SOFTDRINK release this disc image is, or None. Named only when the WHOLE
     image is that release: its size and default.xbe pick the candidates (no hashing for any other disc), then the image's
     SHA-256 must equal the release's image_sha256 (data/nfl2k5_released_discs.json; the hash the v0.9 route checks
     before it writes). A same-size copy with one member changed, or a disc the v0.9 update produced, is not a release.
-    The answer is cached by path, size and modification time. Only the Build page's label line reads it; it changes no
-    box or state."""
+    Nothing is cached (review re-check: each inspection runs in its own process, and a size and timestamp cannot tell a
+    rewrite in place from the original). Only the Build page's label line reads it; it changes no box or state."""
     from .nfl2k5_disc_check import load_releases
     import hashlib
     try:
         path = Path(source)
         stat = path.stat()
-        key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
-        if key in _RELEASE_LABELS:
-            return _RELEASE_LABELS[key]
         candidates = [entry for entry in load_releases()
                       if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
         name = None
@@ -1060,7 +1054,6 @@ def released_disc_name(source, executable: bytes | None = None) -> str | None:
             name = next((entry["name"] for entry in candidates if entry["image_sha256"] == image.hexdigest()), None)
     except (OSError, ValueError, KeyError, IndexError, struct.error):
         return None
-    _RELEASE_LABELS[key] = name
     return name
 
 

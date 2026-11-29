@@ -132,7 +132,7 @@ def _help_text():
             "the old boards carried them"
             + (f": {listed}" if listed else "") + ". The 2026 venue art and Modern colour keep their work on these "
             "stadiums. A stadium the boards cannot be built on (Kansas City when Modern Arrowhead is on, or one this Studio "
-            "does not recognise) stays exactly as it is and is named when the disc is ready. "
+            "does not recognize) stays exactly as it is and is named when the disc is ready. "
             "Off in every preset; appearance in game is unwitnessed.")
 
 

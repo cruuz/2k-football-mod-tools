@@ -137,18 +137,33 @@ class ReleaseLabel(unittest.TestCase):
         self.assertEqual(mod_build._xbe_bytes(ONE_MEMBER_COPY)[:4], b"XBEH")
         self.assertIsNone(mod_build.released_disc_name(ONE_MEMBER_COPY))
 
-    def test_the_answer_is_cached_by_path_size_and_modification_time(self):
-        import tempfile
+    def test_a_rewrite_that_keeps_the_size_and_timestamp_is_not_named(self):
+        """Review W1 re-check (b): no cache. A same-size rewrite in place with the modification time put back (NTFS keeps
+        100 ns, FAT32 2 s, exFAT 10 ms; some tools keep timestamps) must not keep the old name."""
+        import hashlib, tempfile
         from unittest import mock
+        executable = b"XBEH" + bytes(60)
         with tempfile.TemporaryDirectory() as folder:
-            same = _sparse_same_size(folder, 6338576384)
-            self.assertIsNone(mod_build.released_disc_name(same, b"XBEH"))
-            with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", side_effect=AssertionError("re-read")):
-                self.assertIsNone(mod_build.released_disc_name(same, b"XBEH"))            # cached
-                stat = same.stat()
-                os.utime(same, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
-                with self.assertRaisesRegex(AssertionError, "re-read"):                     # a new mtime asks again
-                    mod_build.released_disc_name(same, b"XBEH")
+            disc = Path(folder) / "fake.xiso.iso"
+            disc.write_bytes(b"R" * 4096)
+            release = dict(name="SOFTDRINK 2K28 fake", image_size=4096,
+                           image_sha256=hashlib.sha256(b"R" * 4096).hexdigest(),
+                           files={"default.xbe": dict(sha256=hashlib.sha256(executable).hexdigest())})
+            with mock.patch("mod_editor.core.nfl2k5_disc_check.load_releases", return_value=[release]):
+                self.assertEqual(mod_build.released_disc_name(disc, executable), "SOFTDRINK 2K28 fake")
+                stat = disc.stat()
+                with open(disc, "r+b") as handle:
+                    handle.write(b"M")                                  # one byte changed, same size
+                os.utime(disc, ns=(stat.st_atime_ns, stat.st_mtime_ns))  # the timestamp put back
+                self.assertIsNone(mod_build.released_disc_name(disc, executable))
+
+    def test_the_release_list_names_only_published_releases(self):
+        """Review W1 re-check: the list held a "SOFTDRINK 2K28 v0.10" entry from an 11/18 build, so a disc matching it would
+        read "This is the released SOFTDRINK 2K28 v0.10 disc." before v0.10 is released. The v0.10 release step adds the
+        final release's entry (and this list)."""
+        from mod_editor.core import nfl2k5_disc_check as check
+        self.assertEqual(sorted(entry["name"] for entry in check.load_releases()),
+                         ["SOFTDRINK 2K28 v0.8", "SOFTDRINK 2K28 v0.9", "SOFTDRINK 2K28 v0.9 (64 MB experimental)"])
 
 
 class _PanelCase(unittest.TestCase):
@@ -183,7 +198,10 @@ class _PanelCase(unittest.TestCase):
         self.assertNotIn("Unrecognized source data", words)
         self.assertNotIn("\u2014", words)
         badges = {key: panel._badges[key].text() for key in foreign if key in panel._badges}
-        self.assertEqual({key: text for key, text in badges.items() if text != NEUTRAL_BADGE}, {})
+        # a part this checkout does not ship (the scorebug without docs/scorebug_template) keeps its own badge
+        expected = {key: ("Not available in this release" if not panel._available.get(key, True) else NEUTRAL_BADGE)
+                    for key in badges}
+        self.assertEqual({key: text for key, text in badges.items() if text != expected[key]}, {})
         disabled = [key for key in foreign if key in panel._boxes() and not panel._boxes()[key].isEnabled()]
         self.assertIn("uniform_choice", disabled)
         self.assertEqual({key: panel._boxes()[key].toolTip() for key in disabled
@@ -234,6 +252,39 @@ class NeutralWording(_PanelCase):
                                  plain.source_status.text())
 
 
+class GameFixesHalfInstalled(unittest.TestCase):
+    """Review W1 re-check: Game Fixes badged a half-installed change "Unrecognized source data" while its tooltip says
+    only one half is on the source. The badge says "Half installed"."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_badge_matches_the_tooltip(self):
+        from mod_editor.gui.gameplay_patches_panel_qt import GameplayPatchesPanel
+        panel = GameplayPatchesPanel()
+        self.addCleanup(panel.deleteLater)
+        state = {key: "retail" for key in panel.checks}
+        state.update(path="disc.xiso.iso", container="xiso", throw=None, prospect_names="partial")
+        panel.apply_state(state)
+        self.assertEqual(panel.badges["prospect_names"].text(), "Half installed")
+        self.assertIn("Only one half of this change is on the source", panel.checks["prospect_names"].toolTip())
+
+
+class OneSpelling(unittest.TestCase):
+    """Review W1 re-check: the new words use one spelling, "recognized"."""
+
+    def test_the_owner_pass_strings_say_recognized(self):
+        from mod_editor.core import nfl2k5_board_kit as kit
+        root = Path(mod_build.__file__).resolve().parents[2]
+        studio = (root / "mod_editor/gui/studio_qt.py").read_text(encoding="utf-8")
+        line = next(text for text in studio.splitlines() if "game disc first;" in text)
+        board = (root / "mod_editor/core/nfl2k5_board_kit.py").read_text(encoding="utf-8")
+        self.assertNotRegex(line + board[board.index("A stadium the boards cannot be built on (Kansas City when"):][:200],
+                            "recognis")
+
+
 @unittest.skipUnless(V09_UPDATED_DISC and Path(V09_UPDATED_DISC).is_file(),
                      "set NFL2K5_V09_UPDATED_DISC to a disc the Studio's v0.9 update produced")
 class V09UpdateOutput(_PanelCase):
@@ -252,9 +303,13 @@ class V09UpdateOutput(_PanelCase):
         self.assertFalse(self.inspected.get("v09_standard_update"))
 
     def test_its_states_are_the_update(self):
+        """The owners the update wrote read as this Studio's revision, or as an earlier one it recognizes when a later
+        merge moved that owner on (the fixture was made by the 0a81b94d4 Studio; #49 moves the economy and the QB room
+        to new revisions): never retail and never foreign."""
         upgraded = ("franchise_economy", "modern_injured_reserve", "sim_qb_injuries", "sim_realism", "qb_room",
                     "cpu_trades", "history_pool", "overtime", "rookie_faces", "progression", "cpu_kick_aim")
-        self.assertEqual({key: self.inspected.get(key) for key in upgraded if self.inspected.get(key) != "applied"}, {})
+        self.assertEqual({key: self.inspected.get(key) for key in upgraded
+                          if self.inspected.get(key) not in ("applied", "previous", "legacy")}, {})
         self.assertEqual({key: self.inspected.get(key) for key in V09_FOREIGN if self.inspected.get(key) != "foreign"}, {})
         self.assertEqual((self.inspected.get("history_screen"), self.inspected.get("my_career")), ("previous", "previous"))
 

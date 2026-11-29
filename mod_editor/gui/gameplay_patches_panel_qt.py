@@ -748,7 +748,7 @@ class GameplayPatchesPanel(QWidget):
                      previous_label + " version: rebuild from retail" if rebuild else
                      {"applied": "Already installed", "foreign": NOT_RECOGNIZED_BADGE,
                       "needs_fix": "Needs CPU lineup fix",
-                      "partial": "Unrecognized source data"}.get(value, self._static_badges.get(key, "")))
+                      "partial": "Half installed"}.get(value, self._static_badges.get(key, "")))
             self.badges[key].setText(badge)
             self.badges[key].setVisible(bool(badge))
         row_check = self.checks.get("depth_chart_rows")

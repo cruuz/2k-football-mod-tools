@@ -429,7 +429,7 @@ LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "
                        "pass_protection": "pass protection"}
 
 
-# b81 owner pass W1: the words for a part this Studio does not recognise (mod_editor/gui/ux_text.py)
+# b81 owner pass W1: the words for a part this Studio does not recognize (mod_editor/gui/ux_text.py)
 from mod_editor.gui.ux_text import (NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
                                     NOT_RECOGNIZED_TIP)
 

@@ -525,7 +525,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_allegiant_venue.py": "adf75beb901280fa9ddb2e5a0e88364fa178437bd39345598f02793b7b0ae4c1",
         "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
         "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
-        "mod_editor/core/nfl2k5_board_kit.py": "6824357f4fc7531c20998c749b0b2a92be7a8dc30bcbb9a3a6f9e26ac32710f7",
+        "mod_editor/core/nfl2k5_board_kit.py": "cbe5cdc3fbf4c4ca36fc7fd2ed6acce524f319d8970c0c152eaeab5d9528ad27",
         "mod_editor/core/nfl2k5_everbank_model.py": "bd276b34b476e433f351a456b8d53a8a0d155ee040551c72869cf588e61b8a24",
         "mod_editor/core/nfl2k5_everbank_venue.py": "c9800b21db596449d88efb36e3308db953ad8c8a840090e15ccfef4f98451a8c",
         "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "4870c5541453fb9c4eb8c3ecd5cc4db9b06e3c01d26129d9e8f5e2ee67fc801a",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "b24a42ab7bf4defee09f30aba06c35e83f6ad0283620a11a67174b0ab03266e1",
+        "mod_editor/core/mod_build.py": "67a6ea5c70ddafa2d3b7ff4b6f293b92ec7feb0018e0e50b45d8cc05d8b59e89",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "fd57273cf397d47ce5d23d2deaadc7dbf631992e38a70fd13be6dadff098942c",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -643,7 +643,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_allegiant_venue.py": "adf75beb901280fa9ddb2e5a0e88364fa178437bd39345598f02793b7b0ae4c1",
         "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
         "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
-        "mod_editor/core/nfl2k5_board_kit.py": "6824357f4fc7531c20998c749b0b2a92be7a8dc30bcbb9a3a6f9e26ac32710f7",
+        "mod_editor/core/nfl2k5_board_kit.py": "cbe5cdc3fbf4c4ca36fc7fd2ed6acce524f319d8970c0c152eaeab5d9528ad27",
         "mod_editor/core/nfl2k5_everbank_model.py": "bd276b34b476e433f351a456b8d53a8a0d155ee040551c72869cf588e61b8a24",
         "mod_editor/core/nfl2k5_everbank_venue.py": "c9800b21db596449d88efb36e3308db953ad8c8a840090e15ccfef4f98451a8c",
         "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
