@@ -362,8 +362,8 @@ class RevisionPins(unittest.TestCase):
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
     # Revision 2 (b81 strict totals: the try paths' kickoff and the blocked punt). Revision 1 (0a81b94d4, which the
     # integration and panel builds carried) is frozen in nfl2k5_sim_outcomes_b81_r1 with its own pins (FrozenRevision1).
-    PAGE = {(0.045, 0.08): "91123a5a6a5eeda6e016150042e423119bfb54203020cf0f785476d76f7cdc11",
-            (0.07, 0.12): "5e80a8f087f1c2ed4d9cbf5c4b52a459813962b112a470ee31d02d94517377f0"}
+    PAGE = {(0.045, 0.08): "6c5f83947af7da625e79e738dc5d1617a23d9da4057c02c1cf638df95297d88b",
+            (0.07, 0.12): "34307d3483a01586ede3a236187939c288f3282ad16b53cdf44ec8286e7833ec"}
     SITES = "e5979335299693dc15060283d2aa42087f5ae4b14e2f08a28bbda13f18da2fba"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
@@ -728,10 +728,14 @@ class TryKickoff(unittest.TestCase):
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
 class OnsideSetup(unittest.TestCase):
-    """b81 strict totals (revision 2): the setup after an onside kick (0x1074D4) keeps a drive the recovery opened (its
-    first record is the next record) and gives any other drive retail's call of 0x102120."""
+    """b81 strict totals (revision 2, the re-check's option (c)): the setup after an onside kick (0x1074D4) always makes
+    the original call of 0x102120 (eax = records - 1), so the drive table is the original game's; when the open drive is
+    the one the recovery opened (its first record is the record count) it first retags the kick's record (esi; word0
+    bits 7-13) with that drive."""
 
-    def _run(self, first, records):
+    KICK = 0x00E53800 + 0x74 + 20 * 158
+
+    def _run(self, first, records, word=0x0B600A78):
         m = _Machine(so.code_for(PAGE_VA))
         m.map(so.FN_DRIVE_START, 1)
         m.map(LOG, 0x4000)
@@ -739,21 +743,25 @@ class OnsideSetup(unittest.TestCase):
         m.u32(LOG, 21)
         m.u32(LOG + 4, records)
         m.u32(LOG + 0x3C74 + 4 * 21, 0x00200039 | (first << 8))
+        m.u32(self.KICK, word)                              # the kick's record, written in drive 20
+        m.reg("ESI", self.KICK)
         m.reg("ESP", STACK - 4)
         m.u32(STACK - 4, RETURN)
         m.reg("EAX", records - 1)
         return m, m.run(PAGE_VA + so.labels()["onside_setup"], [RETURN, so.FN_DRIVE_START])
 
-    def test_the_recovering_clubs_drive_is_kept(self):
+    def test_the_recovery_retags_the_kick_and_makes_the_call(self):
         m, landed = self._run(first=159, records=159)
-        self.assertEqual((landed, m.reg("ESP")), (RETURN, STACK))
-        self.assertEqual(m.get_u32(LOG + 0x3C74 + 4 * 21) >> 8 & 0x1FFF, 159)
+        self.assertEqual((landed, m.reg("ESP"), m.reg("EAX"), m.reg("ESI")), (so.FN_DRIVE_START, STACK - 4, 158, self.KICK))
+        self.assertEqual(m.get_u32(self.KICK), (0x0B600A78 & 0xFFFFC07F) | (21 << 7))
+        self.assertEqual(m.get_u32(LOG + 0x3C74 + 4 * 21) >> 8 & 0x1FFF, 159)     # 0x102120 then moves it to 158
         self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 1)
 
-    def test_any_other_drive_gets_retails_call(self):
+    def test_any_other_drive_only_gets_the_call(self):
         m, landed = self._run(first=158, records=159)
         self.assertEqual((landed, m.reg("ESP"), m.reg("EAX")), (so.FN_DRIVE_START, STACK - 4, 158))
         self.assertEqual(m.get_u32(STACK - 4), RETURN)
+        self.assertEqual(m.get_u32(self.KICK), 0x0B600A78)
         self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 0)
 
 
@@ -789,17 +797,55 @@ class EndZoneTouchbacks(unittest.TestCase):
         m.put(RETURN, bytes.fromhex("d91d") + struct.pack("<I", self.OUT))
 
     def test_a_return_held_in_the_end_zone(self):
-        for family, gain, line, expected in ((13, -1.0, 103.0, (80.0, 0.0)), (14, -0.6, 107.7, (80.0, 0.0)),
-                                             (16, 0.0, 101.0, (80.0, 0.0))):
+        """A kick (13) or punt (14) return: the touchback at the 20 with no gain, and (re-check R1) no return booked: the
+        kick or punt record (the current one) gets the touchback flag, the team-line return count the return case adds
+        next (+0x80 kicks, +0x83 punts) is taken back, a punt's record gets its net distance to the receiving 20, and the
+        record is handed to the next state step (S_TB_RECORD) to clear the returner. A turnover return (16) only moves."""
+        team = 0x00E5F800
+        for family, gain, line, start, word, distance, count_off in (
+                (13, -1.0, 103.0, 102.0, 0x00000008, 56, 0x80), (14, -0.6, 107.7, 106.7, 0x00000047, 49, 0x83),
+                (16, 0.0, 101.0, 101.0, 0x00000001, 0, None)):
             with self.subTest(family=family):
                 m = _Machine(so.code_for(PAGE_VA))
                 self._commit_frame(m, gain)
+                m.f(STACK - 0x18 + 0x10, start)                 # the commit's [esp+0x10]: the play's starting line
+                m.map(LOG, 0x4000)
+                m.u32(so.SIM_RECORD, LOG)
+                m.u32(LOG + 4, 61)
+                record = LOG + 0x74 + 20 * 60
+                m.u32(record, word)
+                m.put(record + 4, bytes([distance]))
+                m.u32(so.SIM_OFFENSE, so.HOME_SIDE)
+                m.u32(so.HOME_SIDE + 0x314, team)
+                m.put(team + 0x80, bytes([3, 0, 0, 2]))         # +0x80 kick returns 3, +0x83 punt returns 2
                 m.f(so.SIM_LINE_TO_GOAL, line)
                 m.reg("ECX", family)
                 self.assertEqual(m.run(PAGE_VA + so.labels()["end_zone"], [RETURN + 6]), RETURN + 6)
                 self.assertEqual((m.reg("EDI"), m.reg("ESI"), m.reg("EBX"), m.reg("ESP")), (0x7777, 0x6666, 0x5555, STACK + 4))
-                self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_f(self.OUT)), expected)
-                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+                self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_f(self.OUT)), (80.0, 0.0))
+                st = PAGE_VA + so.STATE_OFF
+                self.assertEqual(m.get_u32(st + so.S_RETURN_TOUCHBACKS), 1)
+                counts = list(bytes(m.uc.mem_read(team + 0x80, 4)))
+                if count_off is None:
+                    self.assertEqual((m.get_u32(record), m.get_u32(st + so.S_TB_RECORD), counts), (word, 0, [3, 0, 0, 2]))
+                    continue
+                self.assertEqual(m.get_u32(record), word | 0x08000000)
+                self.assertEqual(m.get_u32(st + so.S_TB_RECORD), record)
+                self.assertEqual(counts, [2, 0, 0, 2] if family == 13 else [3, 0, 0, 1])
+                net = distance + round(80.0 - start) if family == 14 else distance
+                self.assertEqual(bytes(m.uc.mem_read(record + 4, 1))[0], net)
+
+    def test_the_next_state_step_clears_the_held_returns_returner(self):
+        m = _Machine(so.code_for(PAGE_VA))
+        record = 0x00E5F900
+        m.u32(record + 0xC, 0x3FC0AB07)                       # return bits 22-29 set, +0xD a returner
+        m.u32(PAGE_VA + so.STATE_OFF + so.S_TB_RECORD, record)
+        m.map(so.FN_DISPATCH, 1)
+        m.reg("ESP", STACK - 4)
+        m.u32(STACK - 4, RETURN)
+        self.assertEqual(m.run(PAGE_VA + so.labels()["step"], [so.FN_DISPATCH, RETURN]), so.FN_DISPATCH)
+        self.assertEqual(m.get_u32(record + 0xC), 0x00000007)
+        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_TB_RECORD), 0)
 
     def test_any_other_play_keeps_retail(self):
         m = _Machine(so.code_for(PAGE_VA))
@@ -1051,13 +1097,20 @@ class KeptStates(unittest.TestCase):
     def test_an_onside_recovery_leaves_every_record_inside_its_drive(self):
         """Week 6's onside kick after the try is recovered by the kicking club (club 11) in both revisions. Revision 1:
         the kick's record (158) is tagged with a drive left empty, the record the stat walker stops at for club 13.
-        Revision 2: one drive from the kick on, every record inside its drive."""
+        Revision 2: the kick's record is retagged with the recovering drive that holds it; every record inside its
+        drive."""
         m = self._machine("onside-76003-2026-w6.b81mem.gz", 1)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [158])
         m = self._machine("onside-76003-2026-w6.b81mem.gz", 2)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [])
+
+    @staticmethod
+    def _drive_table(m):
+        """The play log's drive count and every drive's summary word (the drive table)."""
+        log = 0xE53800
+        return [m.get(log)] + [m.get(log + 0x3C74 + 4 * d) for d in range(m.get(log) + 1)]
 
     @staticmethod
     def _merge_against_the_log(m, team, side):
@@ -1183,8 +1236,24 @@ class KeptStates(unittest.TestCase):
         m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 1)
         self.assertEqual(self._next_snap_after(m, None), (4, 0, 99.0))
         m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 2)
+        receiving = m.get(so.SIM_DEFENSE)
+        returns = bytes(m.uc.mem_read(m.get(receiving + 0x314) + 0x83, 1))[0]
         self.assertEqual(self._next_snap_after(m, None)[1:], (0, 80.0))
         self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+        # re-check R1: booked as the native touchback: no team punt return, the punt record flagged as a touchback with
+        # no returner and no return yards, its net distance to the 20, and the punter's touchback in the merge
+        self.assertEqual(bytes(m.uc.mem_read(m.get(receiving + 0x314) + 0x83, 1))[0], returns)
+        self._to_game_end(m)
+        log = 0xE53800
+        punts = [(m.get(log + 0x74 + 20 * i), bytes(m.uc.mem_read(log + 0x74 + 20 * i, 20))) for i in range(m.get(log + 4))
+                 if m.get(log + 0x74 + 20 * i) & 15 == 7]
+        held = [r for w, r in punts if w & 0x08000000 and r[0xD] == 0 and (struct.unpack_from("<I", r, 0xC)[0] >> 22) & 0xFF == 0]
+        self.assertGreaterEqual(len(held), 1)
+        root = m.get(0xB72918)
+        punting_team = 22
+        side = 0 if (m.get(so.HOME_SIDE) - m.get(root + 0x1C)) // 500 == punting_team else 1
+        deltas = self._merge_player_deltas(m, punting_team, side, (71,))
+        self.assertIn({71: 1}, list(deltas.values()), "the punter's touchback")
 
     def test_a_fair_catch_in_the_end_zone_is_a_touchback(self):
         """The same punt with the fair catch chosen (0x107704). Revision 1: club 26's first down inside its own end zone
@@ -1217,9 +1286,11 @@ class KeptStates(unittest.TestCase):
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [163])
         self.assertEqual(self._merge_against_the_log(m, 3, 0), (25, 26, 4, 4, 2))
+        table = self._drive_table(m)
         m = self._machine("kickoff-47002-2027-w9.b81mem.gz", 2)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [])
+        self.assertEqual(self._drive_table(m), table, "the drive table is the original game's byte for byte")
         self.assertEqual(self._merge_against_the_log(m, 3, 0), (26, 26, 4, 4, 3))
         credited, runs, punted, punts, _t = self._merge_against_the_log(m, 30, 1)
         self.assertEqual((credited, punted), (runs, punts))

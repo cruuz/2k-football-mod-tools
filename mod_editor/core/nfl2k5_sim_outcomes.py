@@ -116,10 +116,10 @@ The changes:
   stops for good when that end is not past the record (``0x1EB87B``): for the club that did not recover, none of its
   later plays in that game counted in its players' stats (box score and season), though the scoreboard had them. Found
   from the harness's strict totals (a club's season touchdowns or punts one short of the plays it made: all 15 such
-  club-seasons in the beta 81 panels had a recovered onside kick before the missing play). The setup now
-  leaves a drive whose first record is the next record (the one the recovery opened) as it is; any other drive (every
-  kick the receiving club recovers) gets retail's call. The drive count, sides and field positions are retail's;
-  the kick's drive keeps the kick's record.
+  club-seasons in the beta 81 panels had a recovered onside kick before the missing play). The setup still
+  makes the original call, so the drive table is the original game's byte for byte; when the open drive is the one
+  the recovery opened, it first retags the kick's record with that drive (the review's option (c)), so the record lies
+  inside the drive it names. A kick the receiving club recovers is left as it is.
 
 * **A punt or kick dead in the receiving end zone** (revision 2, the review's F3; ``0x10778D``, the post-punt fair
   catch's ``mov ecx, [line to goal]``, and ``0x1068D0``, the commit's branch for a play that starts and ends behind the
@@ -132,7 +132,9 @@ The changes:
   (``0x107657``: the punt's net distance and touchback flag, ``0x1032F0``, the new drive), and a return (states 13-16:
   kickoffs and free kicks, punts, turnovers) that starts and ends behind the goal line is a touchback at the 20, the
   spot every touchback in the simulator uses (``0x1032F0``: line 80; no owner changes the simulator's touchbacks), with
-  no return yards; any other play keeps the commit's rule. An onside kick (8 to 15 yards from the 30) cannot reach an
+  no return yards; for a kick or punt it books no return and marks the touchback as the native paths do (the record's
+  touchback flag, a punt's net distance to the 20, no returner: the kicker's or punter's touchback counts); any other
+  play keeps the commit's rule. An onside kick (8 to 15 yards from the 30) cannot reach an
   end zone.
 
 The Retail setting of Simulated season realism leaves the simulator as the original game has it, these four bugs
@@ -263,7 +265,7 @@ D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00
 D_THRESHOLDS = 0x24             # 33 bytes: margins -16..+16
 D_GOAL_BOUNDS, D_GOAL_KEEP = 0x48, 0x58   # 4 floats; 4 dwords (the keep chance x 65536)
 D_HALF = 0x68                   # 0.5: the commit's rounding (retail [0x4E4184])
-D_BLOCK_TD, D_C100 = 0x6C, 0x70                # revision 2: the touchdown threshold (x 65536) and 100.0
+D_BLOCK_TD, D_C100, D_C80 = 0x6C, 0x70, 0x74   # revision 2: the touchdown threshold (x 65536), 100.0 and 80.0
 STATE_OFF = 0xE80
 S_KEY, S_FACTORS, S_SEED, S_FIXTURES, S_SCALED, S_TMP, S_PENDING = 0x00, 0x04, 0x0C, 0x10, 0x14, 0x18, 0x1C
 S_DEFERRED, S_FINAL, S_OVERTIME = 0x20, 0x24, 0x28   # counters: deferred regulation ends, decided final, overtime
@@ -272,6 +274,7 @@ S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and 
 S_BLOCK_PLAYER, S_BLOCK_PENDING, S_BLOCK_SEEN, S_BLOCK_SAFETIES, S_BLOCK_TDS, S_TRY_KICKOFFS = 0x34, 0x38, 0x3C, 0x40, 0x44, 0x48
 S_ONSIDE_KEPT = 0x4C            # onside recoveries whose drive start the setup kept
 S_PUNT_TOUCHBACKS, S_RETURN_TOUCHBACKS = 0x50, 0x54   # punts dead behind the goal line, returns held there (F3)
+S_TB_RECORD = 0x58              # a held kick or punt return's record, cleaned at the next state step (re-check R1)
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -533,6 +536,16 @@ def _regulation_code(a: _Asm, page: int) -> None:
 
     # Called at 0x10B251 in place of `call 0x105020`, before every state handler.
     a.label("step")
+    # revision 2 (re-check R1): a kick or punt return held in the end zone and ruled a touchback (end_zone) leaves its
+    # record with the returner (+0xD) and the return bits (+0xC bits 22-29) the return case wrote after the commit;
+    # the touchback has no returner, as the native touchback paths leave it
+    a.b("a1" + _u32(state + S_TB_RECORD))           # mov eax, [held record]
+    a.b("85c0")                                     # test eax, eax
+    a.j8("74", "step_clean")
+    a.b("c6400d00")                                 # mov byte [eax+0xD], 0
+    a.b("81600cffff3fc0")                           # and dword [eax+0xC], 0xC03FFFFF
+    a.b("c705" + _u32(state + S_TB_RECORD) + _u32(0))
+    a.label("step_clean")
     a.b("803d" + _u32(state + S_PENDING) + "00")    # cmp byte [pending], 0
     a.j8("75", "step_decide")
     a.jmp_abs(FN_DISPATCH)
@@ -771,22 +784,31 @@ def _block_gain_code(a: _Asm, page: int) -> None:
 
 def _onside_code(a: _Asm, page: int) -> None:
     state = page + STATE_OFF
-    # onside_setup: called at 0x1074D4 in place of `call 0x102120` (eax = records - 1, the kick's record). The open
-    # drive's first record equal to the record count means the recovery path opened it (0x1073B1, eax = records): keep
-    # it. Anything else (the kick's own drive, when the receiving club recovered) gets retail's call.
+    # onside_setup: called at 0x1074D4 in place of `call 0x102120` (eax = records - 1, the kick's record; esi = that
+    # record, 0x1074A3). It always makes the original call, so the drive table is the original game's byte for byte (the
+    # recovering club's drive starts at the kick's record, the kick's own drive is left empty). When the open drive is
+    # the one the recovery opened (its first record equals the record count: 0x1073B1), it first retags the kick's
+    # record (word0 bits 7-13) with that drive, so the record lies inside the drive it names and the stat walkers stop
+    # nowhere (the re-check's option (c)). A kick the receiving club recovers keeps its tag (its drive holds it).
     a.label("onside_setup")
     a.b("8b0d" + _u32(SIM_RECORD))                  # mov ecx, [play log]
     a.b("8b11")                                     # mov edx, [ecx]  (the open drive)
     a.b("83e27f")                                   # and edx, 0x7F
+    a.b("52")                                       # push edx
     a.b("8b9491743c0000")                           # mov edx, [ecx+edx*4+0x3C74]  (its summary)
     a.b("c1ea08")                                   # shr edx, 8
     a.b("81e2ff1f0000")                             # and edx, 0x1FFF  (its first record)
     a.b("3b5104")                                   # cmp edx, [ecx+4]  (the records)
-    a.j8("74", "os_keep")
-    a.jmp_abs(FN_DRIVE_START)
-    a.label("os_keep")
+    a.b("5a")                                       # pop edx  (flags kept)
+    a.j8("75", "os_call")
+    a.b("c1e207")                                   # shl edx, 7
+    a.b("8b0e")                                     # mov ecx, [esi]
+    a.b("81e17fc0ffff")                             # and ecx, 0xFFFFC07F
+    a.b("09d1")                                     # or ecx, edx
+    a.b("890e")                                     # mov [esi], ecx
     a.b("ff05" + _u32(state + S_ONSIDE_KEPT))
-    a.b("c3")
+    a.label("os_call")
+    a.jmp_abs(FN_DRIVE_START)
 
 
 def _touchback_code(a: _Asm, page: int) -> None:
@@ -818,10 +840,47 @@ def _end_zone_code(a: _Asm, page: int) -> None:
     # instruction (the commit's frame: edi, esi, ebx pushed, 8 bytes of locals, the gain argument).
     a.label("end_zone")
     a.b("83f9" + "%02x" % RETURN_STATES[0])         # cmp ecx, 13
-    a.j8("7c", "ez_retail")
+    a.j32("0f8c", "ez_retail")
     a.b("83f9" + "%02x" % RETURN_STATES[1])         # cmp ecx, 16
-    a.j8("7f", "ez_retail")
+    a.j32("0f8f", "ez_retail")
     a.b("ff05" + _u32(state + S_RETURN_TOUCHBACKS))
+    # re-check R1, for a kick (13) or punt (14) return: book no return and mark the touchback as the native touchback
+    # paths do (0x10755D for kicks, 0x107657 for punts): the kick or punt record (the current one) gets the touchback
+    # flag 0x08000000; the team-line return count the return case adds after the commit (+0x80 kick returns at
+    # 0x10A93B, +0x83 punt returns at 0x10A7F5, on [[offense]+0x314]) is taken back first; a punt's record gets its net
+    # distance to the receiving 20 (+4: distance + 80 - the line it came down at, [esp+0x10], as 0x107657 computes); the
+    # returner and the return bits the return case writes are cleared at the next state step (S_TB_RECORD)
+    a.b("83f90e")                                   # cmp ecx, 14
+    a.j32("0f87", "ez_touchback")                   # ja: 15, 16 (turnovers) - nothing to mark
+    a.b("51")                                       # push ecx
+    a.b("8b0d" + _u32(SIM_RECORD))                  # mov ecx, [play log]
+    a.b("8b4104")                                   # mov eax, [ecx+4]  (records)
+    a.b("48")                                       # dec eax
+    a.b("99")                                       # cdq
+    a.b("be00030000")                               # mov esi, 0x300  (esi is restored by the epilogue's pop)
+    a.b("f7fe")                                     # idiv esi
+    a.b("8d0492")                                   # lea eax, [edx+edx*4]
+    a.b("8d448174")                                 # lea eax, [ecx+eax*4+0x74]  (the record)
+    a.b("59")                                       # pop ecx
+    a.b("810800000008")                             # or dword [eax], 0x08000000
+    a.b("a3" + _u32(state + S_TB_RECORD))           # mov [held record], eax
+    a.b("8b15" + _u32(SIM_OFFENSE))                 # mov edx, [offense]  (the receiving club)
+    a.b("8b9214030000")                             # mov edx, [edx+0x314]
+    a.b("83f90d")                                   # cmp ecx, 13
+    a.j8("75", "ez_punt")
+    a.b("fe8a80000000")                             # dec byte [edx+0x80]  (kick returns)
+    a.j32("e9", "ez_touchback")
+    a.label("ez_punt")
+    a.b("fe8a83000000")                             # dec byte [edx+0x83]  (punt returns)
+    a.b("d905" + _u32(page + DATA_OFF + D_C80))     # fld dword [80.0]
+    a.b("d8642410")                                 # fsub dword [esp+0x10]  (the line it came down at)
+    a.b("0fbe5004")                                 # movsx edx, byte [eax+4]  (the punt's distance)
+    a.b("52")                                       # push edx
+    a.b("da0424")                                   # fiadd dword [esp]
+    a.b("db1c24")                                   # fistp dword [esp]
+    a.b("5a")                                       # pop edx
+    a.b("885004")                                   # mov [eax+4], dl
+    a.label("ez_touchback")
     a.b("5f")                                       # pop edi
     a.b("5e")                                       # pop esi
     a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _f32(80.0).hex())
@@ -904,6 +963,7 @@ def data_bytes(*, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA, goal_line=GOAL_LIN
     out[D_HALF:D_HALF + 4] = _f32(0.5)
     out[D_BLOCK_TD:D_BLOCK_TD + 4] = struct.pack("<I", round(BLOCKED_PUNT_TD_SHARE * 65536))
     out[D_C100:D_C100 + 4] = _f32(100.0)
+    out[D_C80:D_C80 + 4] = _f32(80.0)
     return bytes(out)
 
 
