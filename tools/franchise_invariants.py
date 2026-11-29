@@ -80,7 +80,8 @@ T2  (b81 CPU trades, nfl2k5_cpu_trades) on every trade group of exactly one play
     in season, 65 in the preseason), T2.player (no rookie, no years left, in the preseason from year index 1 not in the first
     year of a 2+ year contract (b81 #46b), not star-tagged; health is the observer's TT.player at the call), T2.cap (the buyer within the cap after it, M1), T2.round (no
     1st, N3), T2.picks_paid (fewer than three own picks of the coming draft already paid, S3),
-    T2.seller_depth (the seller keeps its seats present and its cut minimum at the pool: nfl2k5_team_need), T2.load (neither club in
+    T2.seller_depth (the seller keeps its seats present and its cut minimum at the pool: nfl2k5_team_need; present at the
+    call = present at the previous boundary, out 1 week or less there, or present now), T2.load (neither club in
     three trade groups of the ledger rows the call surely saw: ledger_seen_at_call), T2.repeat (the man was not signed
     or traded in those rows),
     T2.pick (exactly that pick passes buyer to seller). All failures.
@@ -827,10 +828,11 @@ def _fully_healthy(record: bytes) -> bool:
 
 
 def _healed_by_the_call(record: bytes) -> bool:
-    """Fully healthy at the next trade call, judged at the previous boundary: healthy there, or out 1 week or less with
-    no status bits (the weekly advance counts the week down before its trade tick)."""
-    return _fully_healthy(record) or (not _u32(record, 0x24) & STATUS_MASK
-                                      and (_u32(record, 0x20) & WEEKS_MASK) >> 22 <= 1)
+    """Fully healthy at the next trade call, judged at the previous boundary: healthy there, or out 1 week or less (the
+    weekly advance counts the week down before its trade tick, and the status bits clear with the last week: on the
+    #47d panel's 47003 2026 week-8 advance all 34 rostered men out 1 week and not hurt again were fully healthy after
+    it, 26 of them with status bits at the boundary; b81 trades-validator)."""
+    return _fully_healthy(record) or (_u32(record, 0x20) & WEEKS_MASK) >> 22 <= 1
 
 
 def rank_lock_pairs(view: LeagueView) -> list[dict]:
@@ -999,7 +1001,10 @@ def _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes
     if 0 <= seller < CLUBS and pos < tn.POSITIONS and not skipped("T2.seller_depth"):
         pool = tn.POOL[pos]
         at_pool = [i for i in clubs[seller].active if tn.POOL[view.record(i)[0x35]] == pool]
-        present = [i for i in at_pool if tn.present(view.record(i)) or tn.present(previous.record(i))]
+        # present at the call: at the previous boundary, or healed by the advance before its trade tick, or still now
+        # (a man hurt in this week's games was hurt after the trade)
+        present = [i for i in at_pool if tn.present(view.record(i)) or tn.present(previous.record(i))
+                   or _healed_by_the_call(previous.record(i))]
         if len(present) < tn.SEATS[pool] or len(at_pool) < tn.CUT_MIN[pool]:
             add("T2.seller_depth", FAIL, "seller left below its seats or its cut minimum at the pool", club=seller,
                 player=player, pool=pool, present=len(present), count=len(at_pool), rows=rows)

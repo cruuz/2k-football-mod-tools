@@ -1131,6 +1131,17 @@ class TradeExecutionTests(unittest.TestCase):
         hurt(after)
         report, _ = self.judged(previous=previous, after=after)
         self.assertEqual(new_failures(report, fi.check(after.view())), set())
+        # the same with status bits at the boundary: they clear with the last week (b81 trades-validator: 26 of the 34
+        # men out 1 week on the #47d panel's 47003 2026 week-8 advance had them, and all 34 were healthy after it)
+        one_status = lambda ram: (one(ram), ram.put(ram.player(rourke) + 0x24,
+                                                    ram.get(ram.player(rourke) + 0x24) | 3 << 28))
+        before = Ram(self.image)
+        one_status(before)
+        previous = before.view()
+        after = Ram(self.after.regions)
+        hurt(after)
+        report, _ = self.judged(previous=previous, after=after)
+        self.assertEqual(new_failures(report, fi.check(after.view())), set())
 
     def test_a_buyer_above_three_quarterbacks_fails_T1_buyer_qbs(self):
         """C22 addendum (1): a buyer holds at most 2 active quarterbacks before the trade, never 4 after (the acting run's
