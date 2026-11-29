@@ -1,39 +1,56 @@
-"""Simulated-game scoring: field-goal accuracy by distance, long field-goal attempts and long breakaways (in place).
+"""Simulated-game scoring: field goals, fourth downs, red-zone completions, goal-line play calls, long breakaways and
+long runs (revision 2; in place, plus seven proven-unreferenced retail functions used as code windows).
 
 Part of the 128 MiB franchise simulator option ``sim_qb_injuries`` (Realistic and Custom install it, Retail restores
-the original bytes; see ``nfl2k5_sim_qb_injuries._edits``).  Both sites are inside the native scheduled simulator,
-so they act on every game the console simulates instead of playing it (franchise weeks, Gamecast, other season
-simulations).  Played-game physics, saves, rosters and allocations are untouched.  The bytes at both sites are
-identical in retail, released v0.9 and the beta 81 standard edition.
+the original bytes; see ``nfl2k5_sim_qb_injuries._edits``).  Every site is inside the native scheduled simulator (or a
+retail function nothing references), so it acts on every game the console simulates instead of playing it (franchise
+weeks, Gamecast, other season simulations).  Played-game physics, saves, rosters and allocations are untouched.
+
+Revision 1 (beta 81 scoring slice, unchanged here):
 
 **Field-goal chance (``0x109B5A..0x109BED``, 148 bytes, same length).**  The scheduled kick handler (dispatch entry 6,
 ``0x109A00``) keeps kick yards ``y = line-to-goal + 17`` at ``[esp+0x10]`` and the rating-adjusted distance
 ``adj = y + 50 x (defence composite - kicker rating)`` at ``[esp+0x28]``.  Stock: base 0.95 under 30 yards, 0.90 under
-40, 0.85 under 50, 0.75 from 50; ``p = base + 0.375 - 0.015 x adj``, capped at 0.98.  That made 54.9% from 40-49 and
-42.2% from 50+ in four signed standard seasons (NFL 2021-25: 79.8% and 68.4%).  The rewrite keeps the credited-distance
-write into the kick record, the stock base under 40, base 0.85 from 40 (no ten-point drop at 50), the stock arithmetic
-and constants in the stock order (so an extra point's chance is bit-identical), and for a field goal adds
-``GAIN_PER_YARD x y``, less ``TAIL_PER_YARD`` per yard past ``TAIL_START``.  Cap, force-make, conditional miss and
-the draw are unchanged.  This is the beta 81 E16 trial curve; its native mean chance at the NFL distance mix was
-97.9, 92.8, 79.6, 72.0, 64.2, 48.0 and 30.4% under 30, 30s, 40s, 50-54, 55-59, 60-64 and 65+ (NFL 98.0, 93.4, 79.8,
-73.4, 62.7, 47.2, 33.3).
+40, 0.85 under 50, 0.75 from 50; ``p = base + 0.375 - 0.015 x adj``, capped at 0.98.  The rewrite keeps the
+credited-distance write into the kick record, the stock base under 40, base 0.85 from 40 (no ten-point drop at 50),
+the stock arithmetic and constants in the stock order (so an extra point's chance is bit-identical), and for a field
+goal adds ``GAIN_PER_YARD x y``, less ``TAIL_PER_YARD`` per yard past ``TAIL_START``.  This is the beta 81 E16 trial
+curve (native mean chance 97.9, 92.8, 79.6, 72.0, 64.2, 48.0 and 30.4% under 30, 30s, 40s, 50-54, 55-59, 60-64 and 65+;
+NFL 98.0, 93.4, 79.8, 73.4, 62.7, 47.2, 33.3).
 
-**Long attempts (``0x106EC8..0x106F1F``, 88 bytes, 37 used, the rest int3).**  On fourth down in quarters 1 to 3, or
-leading in the 4th, the play selector ``0x106A30`` kicked a field goal under 33 yards to goal, punted beyond 37 and in
-between kicked only on a 1-in-256 to 1-in-576 draw, so a CPU club practically never tried a kick of 50 yards or more
-outside the late-game paths (0.074 a club-game against the NFL's 0.434).  The rewrite draws ``x`` uniformly between
-``RAMP_LOW`` and ``RAMP_HIGH`` with the game's own helper ``0x101960`` on the match generator and kicks when ``x`` is
-beyond the line to goal: always inside ``RAMP_LOW`` yards to goal, never beyond ``RAMP_HIGH``, linearly in between
-(NFL 2021-25, the same situations, field-goal share of kicks: 0.97 at 36, 0.82 at 37, 0.75 at 38, 0.48 at 39, 0.19
-at 40, 0.14 at 41, 0.04 at 42).  The fourth-quarter, overtime and end-of-half paths are unchanged.
+**Long attempts (``0x106EC8..0x106F1F``, 88 bytes, 37 used).**  On fourth down in quarters 1 to 3, or leading in the 4th,
+the play selector ``0x106A30`` kicks when a draw uniform between ``RAMP_LOW`` and ``RAMP_HIGH`` is beyond the line to
+goal: always inside 36 yards to goal, never beyond 41.5, linearly in between.
 
-**Long breakaways (``0x109446..0x10949E``, 89 bytes, same length).**  After a completion short of the goal line the
-receiver's trait value times 0.10 is the chance of a breakaway; every success used to become a touchdown from wherever
-the ball was caught.  Accurate kicking alone added about 0.7 points a club-game (0.9 for Week 1 starters, beyond the
-quarterback slice's band), because touchdowns stayed inflated.  The rewrite keeps the eligibility test (it no longer
-rolls for gains that already reach the goal line, which scored anyway), the trait chance and the single draw; a
-breakaway that starts more than ``BREAKAWAY_STOP_BEYOND`` yards from goal ends at the ``BREAKAWAY_STOP_AT`` and the
-drive continues, nearer ones still score.
+Revision 2 (beta 81 scoring2 lane: Noah's rulings SC4 and SC1):
+
+**Fourth-down decisions (``0x106D73``, 8 bytes, plus code windows).**  The retail selector never goes for it on fourth
+down in quarters 1 to 3 or when leading, and in the fourth quarter only in its hurry-up mode or inside the last 2:15
+(0.14 attempts a club-game against the NFL's 1.62 in 2025).  Every regulation fourth down now first draws a go-for-it
+decision: ``p = 1 - (1 - min(1, m x base)) x (1 - d)``, with ``base`` the NFL 2025 quarter 1-3 go rate by distance (1, 2,
+3, 4-5, 6-9, 10+) and field zone (1-9, 10-29, 30-39, 40-49, 50-59, 60-79, 80-99 yards to goal) and ``(m, d)`` by game
+state (quarters 1-3 leading by 9+, within 8, trailing by 9+; fourth quarter before the last five minutes leading, tied
+or trailing by up to 8, trailing by 9+; the last five minutes leading, tied, trailing), fitted so simulated attempts a
+club-game match the NFL's by game state.  A go is a run with the NFL's fourth-down run share for its distance (0.76 at
+4th and 1) and otherwise a pass, through the selector's own play-call tail ``0x106FC9`` (which counts the fourth-down
+attempt).  Without a go the retail decision runs unchanged (its late-game go branches included).  Overtime is retail.
+
+**Red-zone completions and long breakaways (``0x109446..0x10949E``, 89 bytes, same layout as revision 1).**  A completion
+snapped 11 to 20 yards from goal now scores with chance ``RED_ZONE_CHANCE`` (instead of the receiver-trait breakaway
+roll), because the simulator's red-zone pass gains are short (5.8% of such completions scored against the NFL's 23%).
+A breakaway or red-zone score inside the 20 is committed as line to goal + 20, so it stays a touchdown after the season
+realism owner's red-zone pass scale (0.64); the commit credits the distance to goal.  Breakaways from beyond
+``BREAKAWAY_STOP_BEYOND`` yards (default 48, was 68) end at the 10 instead of scoring: 45% of simulated passing
+touchdowns came from 41+ yards out (NFL 9%).
+
+**Goal-line play calls (``0x106F81`` and ``0x106F8D``, two 4-byte operands).**  The selector added 30 to its run draw
+inside the 2 (and beyond the own 10) and 10 inside the 5; simulated play calls inside the 2 were 7.6% passes (NFL 25%)
+and from the 2 to the 5 30% (NFL 47%).  The two adds now read ``GOAL_LINE_ONE`` and ``GOAL_LINE_FIVE``.
+
+**Long runs (``0x107CBF..0x107CFD``, 63 bytes).**  A scrimmage run snapped beyond the 5 with a positive gain short of the
+goal line breaks free with chance ``RUN_BREAK_CHANCE`` and gains an extra ``-RUN_BREAK_MEAN x ln(1 - u)`` yards (it scores
+if that reaches the goal line).  The simulator had almost no long runs: 3.83 yards a carry (NFL 4.53) and 88% of
+rushing touchdowns from inside the 5 (NFL 59%).  The clock runoff that follows is the retail one, written compactly.
 """
 from __future__ import annotations
 
@@ -43,6 +60,8 @@ from typing import Mapping
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = "nfl2k5_sim_scoring"
+REVISION = 2
+REVISION_1_STOP_DEFAULT = 68.0     # what a revision 1 install wrote unless the recipe chose another stop
 
 ACCURACY_VA = 0x00109B5A
 ACCURACY_SIZE = 0x94
@@ -83,7 +102,7 @@ BREAKAWAY_SIZE = 0x59
 RETAIL_BREAKAWAY = bytes.fromhex(
     "d9442418d81d80414e00dfe0f6c4417548d9442410d8250072a900d81d406d4e00dfe0f6c4057a316a0aba010000008bcee804d6"
     "1300d80d5c6d4e0051d91c24e8a58bffff85c07410d9050072a900d8059c414e00d95c2410")
-BREAKAWAY_STOP_BEYOND = 68.0      # combined calibration 2026-11-21: 72 -> 68 (pos3/COMBINED_PLAN.md section 12); was 72 (scoring/DESIGN.md section 9)
+BREAKAWAY_STOP_BEYOND = 48.0      # revision 2 (scoring2, SC1): 68 -> 48; 68 since the combined calibration 2026-11-21, 72 before
 FN_RATING = 0x00246A80             # thiscall(ecx=player, edx=1, [esp]=category) -> st0
 FN_CHANCE = 0x00102030             # stdcall(float p) -> eax = draw below p
 BREAKAWAY_SCALE = 0x004E6D5C       # 0.10
@@ -92,6 +111,104 @@ ONE = 0x004E419C                   # 1.0
 STOP_AT = {1.0: 0x004E419C, 2.0: 0x004E6084, 5.0: 0x004E63A8, 10.0: 0x004E41A8, 20.0: 0x004E6970}
 BREAKAWAY_STOP_AT = 10.0
 
+
+# ------------------------------------------------------------------------------------------------- revision 2 (scoring2)
+# Simulator state (scheduled simulator globals; the selector and the play routines read them).
+TO_GO = 0x00A971FC
+CLOCK = 0x00A971F8                 # fraction of the quarter left (1.0 at the start)
+OFFENSE = 0x00A9719C
+MATCH_RNG = 0x00E5FCA0
+FN_UNIFORM = 0x00048B90            # thiscall(ecx = generator) -> st0 = u in [0, 1)
+TWENTY = 0x004E6970                # 20.0 (retail read-only float)
+
+# Fourth down: the selector's fourth-down branch starts `cmp ebp, ebx ; jl 0x106EC8` (quarters 1 to 3 go to the ramp).
+FOURTH_VA = 0x00106D73
+RETAIL_FOURTH = bytes.fromhex("3beb0f8c4d010000")
+FOURTH_RESUME = 0x00106D7B         # retail `mov edi, [esp+0x18]` (score difference), the rest of the decision
+GO_PLAY = 0x00106FC9               # the selector's play-call tail: fourth-down attempt counter, then run (draw > T) or pass
+
+# Goal-line play calls: the run-draw adds of the selector's regular call (`fadd dword [imm32]` operands).
+GOAL_LINE_FIVE_VA = 0x00106F81     # 2 <= line to goal < 5: +10.0 (0x4E41A8)
+GOAL_LINE_ONE_VA = 0x00106F8D      # line to goal < 2 or > 90: +30.0 (0x4E693C)
+RETAIL_GOAL_LINE_FIVE = struct.pack("<I", 0x004E41A8)
+RETAIL_GOAL_LINE_ONE = struct.pack("<I", 0x004E693C)
+
+# Long runs: the run routine's clock runoff block before the season realism owner's run site (0x107CFE).
+RUN_VA = 0x00107CBF
+RUN_SIZE = 0x3F
+RETAIL_RUN = bytes.fromhex(
+    "392dc071a900c705b871a90002000000742dd9442410d81d80414e00dfe0f6c441751cd9050472a900d84c2410d80da0414e00d82df871a900"
+    "d91df871a900")
+RUN_DONE = 0x00107CFE
+
+# Code windows: proven-unreferenced retail functions (tools/sim_scoring/dead_code.py), claimed in coord/PAGES_AND_SEEDS.
+WINDOWS = {  # start: (size, sha256 of the retail bytes)
+    0x3D9E00: (91, "4758db48d789acb9005667dc6767b85cc2a3904679344aa54fbfc80e62438786"),
+    0x28A9B0: (88, "43a8193a0772b021f1e16c1b186164dbb1ccfacf268c292091a67d654eef4c9a"),
+    0x30D100: (88, "4e99ef036518c539fd632a2024000b1cb77977fee8690e8fe5faa32aac824c62"),
+    0x3D4620: (88, "a4f36aa9bf3d047b9fc11a1c781ab967839fdbd537e036a5aaa13f104ea9b860"),
+    0x132E50: (86, "94be30a9f00a55d349ec9e03b52386360ad838223a59a7c3317604c777235b4b"),
+    0x28CBD0: (86, "b15fe821a43987b2962adda58d8755a1b08f63f8f39ba857997b627b51ea373b"),
+    0x2DFA80: (86, "9131556ab5cef144df2f70946b7fa5e6d1bb54e94f3bb148c7b5515c40d5f589"),
+}
+
+WINDOW_RETAIL = {  # the windows' retail bytes (pinned by WINDOWS' digests), so Retail restores them byte for byte
+    0x3D9E00: bytes.fromhex(
+        "8b4c240883f9107c3e8b44240433d28a308a50016681fa0080752c33d28a70028a500383c20481f9008000007c1956578d7402fab9030000"
+        "00bf902fa60033c066f3a75f5e740333c0c38b44240c85c07403668910b801000000c3"),
+    0x28A9B0: bytes.fromhex(
+        "e93bfbffff909090909090909090909083ec10d940048b08d95c2404d94008894c2400d95c2408d9400cd95c240cd9442400d84c2400d944"
+        "2404d84c2404dec1d9442408d84c2408dec1d944240cd84c240cdec183c410c3"),
+    0x30D100: bytes.fromhex(
+        "e93bfeffff909090909090909090909083ec10d940048b08d95c2404d94008894c2400d95c2408d9400cd95c240cd9442400d84c2400d944"
+        "2404d84c2404dec1d9442408d84c2408dec1d944240cd84c240cdec183c410c3"),
+    0x3D4620: bytes.fromhex(
+        "568b74240885f67512687828a600e8bd8d000083c40483c8ff5ec38a46013c017c323c037f2e8b460450e8011d000083c40483e800741048"
+        "751a8b4e0c5e894c2404e989e9ffff8b56045e89542404e9bc1c000033c05ec3"),
+    0x132E50: bytes.fromhex(
+        "d9442404d81d80414e00d9442404dfe0f6c4057a17d82584414e00d95c24048b44240489442404e944f7ffffd80584414e00d95c24048b44"
+        "240489442404e92df7ffff909090909090909090909090908b48308b01c3"),
+    0x28CBD0: bytes.fromhex(
+        "83ec10d940048b08d95c2404d94008894c2400d95c2408d9400cd95c240cd9442400d84c2400d9442404d84c2404dec1d9442408d84c2408"
+        "dec1d944240cd84c240cdec1d95c240c8b54240c52e8fef2ffff83c410c3"),
+    0x2DFA80: bytes.fromhex(
+        "83ec10d940048b08d95c2404d94008894c2400d95c2408d9400cd95c240cd9442400d84c2400d9442404d84c2404dec1d9442408d84c2408"
+        "dec1d944240cd84c240cdec1d95c240c8b54240c52e8feefffff83c410c3"),
+}
+
+# Calibration levers (scoring2 DESIGN; NFL 2025 regular season from nflverse play by play).
+# Fourth-down go-for-it rate in quarters 1-3 by distance bucket (1, 2, 3, 4-5, 6-9, 10+) and field zone (yards to goal
+# 1-9, 10-29, 30-39, 40-49, 50-59, 60-79, 80-99): 3,793 NFL fourth downs, cell rates shrunk toward the distance row by two
+# pseudo-plays.
+GO_BASE = (
+    (0.974, 0.897, 0.828, 0.944, 0.839, 0.484, 0.220),
+    (0.624, 0.368, 0.655, 0.780, 0.280, 0.031, 0.056),
+    (0.378, 0.428, 0.467, 0.633, 0.204, 0.026, 0.037),
+    (0.178, 0.039, 0.378, 0.366, 0.069, 0.024, 0.015),
+    (0.001, 0.028, 0.140, 0.056, 0.035, 0.010, 0.001),
+    (0.011, 0.007, 0.000, 0.052, 0.024, 0.003, 0.000),
+)
+GO_TO_GO = (0, 0, 1, 2, 3, 3, 4, 4, 4, 4, 5)         # whole yards to go 0..10+ -> distance bucket
+GO_ZONE = (0, 1, 1, 2, 3, 4, 5, 5, 6, 6, 6)          # line to goal // 10 -> field zone (index 10: 100+ yards, a guard)
+# Game states: (lead threshold, trail threshold) per group; a state is lead (diff >= first), trail (diff <= second) or
+# between.  Groups: quarters 1-3; the fourth quarter before the last five minutes; the last five minutes.
+GO_GROUPS = ((9, -9), (1, -9), (1, -1))
+# (m, d) per state, in the order group x (lead, between, trail).
+GO_STATE = (
+    (0.66, 0.00), (0.77, 0.00), (1.88, 0.00),
+    (0.69, 0.00), (0.98, 0.00), (1.40, 0.50),
+    (1.68, 0.00), (1.05, 0.00), (0.85, 0.85),
+)
+GO_RUN = (0.76, 0.15, 0.08, 0.06, 0.07, 0.09)        # NFL 2025 fourth-down attempts that were runs, by distance bucket
+LATE = 1.0 / 3.0                                     # the last five minutes of a 15-minute quarter (clock fraction)
+RED_ZONE_CHANCE = 0.18
+GOAL_LINE_ONE = 13.0                                 # was 30.0
+GOAL_LINE_FIVE = -7.0                                # was 10.0
+RUN_BREAK_CHANCE = 0.03
+RUN_BREAK_MEAN = 23.0
+LEVERS = dict(go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN, red_zone_chance=RED_ZONE_CHANCE,
+              goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE, run_break_chance=RUN_BREAK_CHANCE,
+              run_break_mean=RUN_BREAK_MEAN)
 
 class SimScoringError(ValueError):
     """The simulated kicking sites hold bytes that are neither retail nor this version's."""
@@ -197,14 +314,341 @@ def breakaway_bytes(stop_beyond: float, stop_at: float = BREAKAWAY_STOP_AT) -> b
     return bytes(code)
 
 
+class _Program:
+    """A small two-pass assembler for code spread over fixed windows: labels resolve across windows, `at(va)` starts the
+    next window, and every window is padded to its size with int3."""
+
+    def __init__(self):
+        self.items = []
+
+    def at(self, va):
+        self.items.append(("at", va))
+
+    def b(self, hexs):
+        self.items.append(bytes.fromhex(hexs))
+
+    def raw(self, data):
+        self.items.append(bytes(data))
+
+    def label(self, name):
+        self.items.append(("label", name))
+
+    def j8(self, opcode, target):
+        self.items.append(("j8", bytes.fromhex(opcode), target))
+
+    def j32(self, opcode, target):              # opcode bytes then rel32 to a label or an absolute address
+        self.items.append(("j32", bytes.fromhex(opcode), target))
+
+    def addr(self, prefix, target, suffix=""):  # an instruction holding a label's absolute address (disp32 / imm32)
+        self.items.append(("addr", bytes.fromhex(prefix), target, bytes.fromhex(suffix)))
+
+    @staticmethod
+    def _size(item):
+        if isinstance(item, bytes):
+            return len(item)
+        return {"at": 0, "label": 0, "j8": 2}.get(item[0]) or (
+            len(item[1]) + 4 + (len(item[3]) if item[0] == "addr" else 0))
+
+    def assemble(self):
+        labels, va = {}, None
+        for item in self.items:
+            if isinstance(item, tuple) and item[0] == "at":
+                va = item[1]
+            elif isinstance(item, tuple) and item[0] == "label":
+                labels[item[1]] = va
+            if not (isinstance(item, tuple) and item[0] in ("at", "label")):
+                va += self._size(item)
+        resolve = lambda t: labels[t] if isinstance(t, str) else labels[t[0]] + t[1] if isinstance(t, tuple) else t
+        out, va, cur = {}, None, None
+        for item in self.items:
+            if isinstance(item, tuple) and item[0] == "at":
+                va = item[1]
+                cur = out.setdefault(va, bytearray())
+                continue
+            if isinstance(item, tuple) and item[0] == "label":
+                continue
+            here = va + len(cur)
+            if isinstance(item, bytes):
+                cur += item
+            elif item[0] == "j8":
+                rel = resolve(item[2]) - (here + 2)
+                _require(-128 <= rel <= 127, f"short jump out of range to {item[2]}")
+                cur += item[1] + struct.pack("<b", rel)
+            elif item[0] == "j32":
+                cur += item[1] + _rel32(here + len(item[1]) + 4, resolve(item[2]))
+            else:
+                cur += item[1] + struct.pack("<I", resolve(item[2])) + item[3]
+        for start, code in out.items():
+            size = WINDOWS[start][0] if start in WINDOWS else len(code)
+            _require(len(code) <= size, f"window {start:#x} overflows ({len(code)} > {size})")
+            code += b"\xcc" * (size - len(code))
+        return {start: bytes(code) for start, code in out.items()}, labels
+
+
+def _i16(value):
+    return struct.pack("<h", value)
+
+
+def _program(levers):
+    """The code windows (fourth-down decision, red-zone/breakaway helpers, long runs) and their data."""
+    lv = {**LEVERS, **levers}
+    base, state, run = lv["go_base"], lv["go_state"], lv["go_run"]
+    _require(len(base) == 6 and all(len(r) == 7 and all(0.0 <= v <= 1.0 for v in r) for r in base),
+             "the fourth-down base table is 6 x 7 probabilities")
+    _require(len(state) == 9 and all(0.0 <= m < 127.0 and 0.0 <= d <= 1.0 for m, d in state),
+             "the fourth-down game-state table is 9 (m, d) pairs")
+    _require(len(run) == 6 and all(0.0 <= r <= 1.0 for r in run), "the fourth-down run shares are 6 probabilities")
+    _require(0.0 <= lv["red_zone_chance"] <= 1.0 and 0.0 <= lv["run_break_chance"] <= 1.0
+             and 0.0 < lv["run_break_mean"] < 100.0, "a red-zone or long-run lever is out of range")
+    w = list(WINDOWS)
+    a = _Program()
+    # ---- fourth down (entered by `jmp go` at 0x106D73) ----------------------------------------------------------------
+    # In: ebx = down (3), ebp = quarter, ecx = the play-call mode, esi = offense, [esp+0x18] = score difference.
+    a.at(w[0])
+    a.label("go")
+    a.b("83fd03")                                   # cmp ebp, 3
+    a.j32("0f87", "fallback")                       # overtime: retail
+    a.b("51")                                       # push ecx (mode)
+    a.addr("f30f2c05", TO_GO)                       # cvttss2si eax, [to go]
+    a.b("83f80a")                                   # cmp eax, 10
+    a.j8("76", "go_tg")
+    a.b("b80a000000")                               # mov eax, 10
+    a.label("go_tg")
+    a.addr("0fb690", "t_to_go")                     # movzx edx, byte [eax + to-go table]  (bucket 0..5)
+    a.addr("f30f2c05", LINE_TO_GOAL)                # cvttss2si eax, [line to goal]
+    a.b("69c0cd000000")                             # imul eax, eax, 205
+    a.b("c1e80b")                                   # shr eax, 11  (line // 10 for 0..1023; the table guards 100+)
+    a.addr("0fb680", "t_zone")                      # movzx eax, byte [eax + zone table]
+    a.b("8d04d0")                                   # lea eax, [eax + edx*8]
+    a.b("29d0")                                     # sub eax, edx  (bucket * 7 + zone)
+    a.addr("0fb680", "t_base")                      # movzx eax, byte [eax + base table]
+    a.b("50")                                       # push eax
+    a.b("db0424")                                   # fild dword [esp]       st0 = base (0..255)
+    a.b("8b7c2420")                                 # mov edi, [esp+0x20]   score difference (two pushes)
+    a.j32("e9", "go_group")
+    a.at(w[1])
+    a.label("go_group")
+    a.b("31c9")                                     # xor ecx, ecx           group 0: quarters 1-3
+    a.b("83fd03")                                   # cmp ebp, 3
+    a.j8("72", "go_class")
+    a.b("b103")                                     # mov cl, 3              group 1: fourth quarter
+    a.b("813d" + struct.pack("<I", CLOCK).hex()) ; a.raw(_f32(LATE))       # cmp dword [clock], 1/3
+    a.j8("77", "go_class")
+    a.b("b106")                                     # mov cl, 6              group 2: the last five minutes
+    a.label("go_class")
+    a.addr("0fbe81", "t_groups")                    # movsx eax, byte [ecx + groups]  lead threshold
+    a.b("39c7")                                     # cmp edi, eax
+    a.j8("7d", "go_state")                          # lead
+    a.b("41")                                       # inc ecx
+    a.addr("0fbe81", "t_groups")                    # movsx eax, byte [ecx + groups]  trail threshold
+    a.b("39c7")                                     # cmp edi, eax
+    a.j8("7f", "go_state")                          # between
+    a.b("41")                                       # inc ecx                trail
+    a.label("go_state")
+    a.addr("de0c8d", "t_state")                     # fimul word [ecx*4 + state]    m x 256
+    a.addr("d80d", "k_base")                        # fmul dword [1 / (255 x 256)]
+    a.b("d9e8dbf1dbc1ddd9")                         # fld1 ; fcomi st, st1 ; fcmovnb st, st1 ; fstp st1  -> min(1, m base)
+    a.j32("e9", "go_prob")
+    a.at(w[2])
+    a.label("go_prob")
+    a.b("d9e8d8e1")                                 # fld1 ; fsub st, st1                                  -> 1 - p, p
+    a.addr("de0c8d", ("t_state", 2))                # fimul word [ecx*4 + state + 2]  d x 32767
+    a.addr("d80d", "k_unit")                        # fmul dword [1 / 32767]
+    a.b("dec1")                                     # faddp st1, st                    st0 = p + d (1 - p)
+    a.b("52")                                       # push edx (bucket)
+    a.b("b9" + struct.pack("<I", MATCH_RNG).hex())  # mov ecx, generator
+    a.j32("e8", FN_UNIFORM)                         # call uniform               st0 = u, st1 = p
+    a.b("5a")                                       # pop edx
+    a.b("dbf1")                                     # fcomi st, st1              u < p: go
+    a.j32("0f83", "go_no")
+    a.b("d9c9")                                     # fxch                       st0 = p, st1 = u
+    a.addr("de0c55", "t_run")                       # fimul word [edx*2 + run shares]
+    a.addr("d80d", "k_unit")                        # fmul dword [1 / 32767]     st0 = p x run share
+    a.b("dff1")                                     # fcomip st, st1             run when u < p x run share
+    a.b("ddd8")                                     # fstp st0
+    a.b("b8" + _f32(1e9).hex())                     # mov eax, +1e9  (a run: the draw beats any threshold)
+    a.j8("77", "go_play")
+    a.b("b8" + _f32(-1e9).hex())                    # mov eax, -1e9  (a pass)
+    a.label("go_play")
+    a.b("83c408")                                   # add esp, 8  (base, mode)
+    a.b("89442410")                                 # mov [esp+0x10], eax  (the run draw)
+    a.b("8b35" + struct.pack("<I", OFFENSE).hex())  # mov esi, [offense]
+    a.j32("e9", GO_PLAY)
+    a.at(w[3])
+    a.label("go_no")
+    a.b("ddd8ddd8")                                 # fstp st0 ; fstp st0
+    a.b("5859")                                     # pop eax ; pop ecx (mode)
+    a.b("8b35" + struct.pack("<I", OFFENSE).hex())  # mov esi, [offense]
+    a.label("fallback")
+    a.b("3beb")                                     # cmp ebp, ebx (retail)
+    a.j32("0f8c", RAMP_VA)                          # jl 0x106EC8 (retail)
+    a.j32("e9", FOURTH_RESUME)
+    a.label("t_groups")
+    for lead, trail in lv.get("go_groups", GO_GROUPS):
+        a.raw(struct.pack("<bbb", lead, trail, 0))
+    a.label("t_to_go")
+    a.raw(bytes(GO_TO_GO))
+    a.label("t_zone")
+    a.raw(bytes(GO_ZONE))
+    a.label("t_run")
+    a.raw(b"".join(_i16(round(r * 32767)) for r in run))
+    a.label("k_base")
+    a.raw(_f32(1.0 / (255 * 256)))
+    a.label("k_unit")
+    a.raw(_f32(1.0 / 32767))
+    a.at(w[6])
+    a.label("t_base")
+    a.raw(bytes(round(v * 255) for row in base for v in row))
+    a.label("t_state")
+    for m, d in state:
+        a.raw(_i16(round(m * 256)) + _i16(round(d * 32767)))
+    # ---- red-zone completion chance and score (called from the completion block 0x109446) ------------------------
+    a.at(w[4])
+    a.label("rz_chance")                            # eax = line to goal (bits), esi = the receiver; st0 = the chance
+    a.b("3d" + _f32(20.0).hex())                    # cmp eax, 20.0
+    a.j8("77", "rz_trait")
+    a.b("3d" + _f32(10.0).hex())                    # cmp eax, 10.0
+    a.j8("76", "rz_trait")
+    a.addr("d905", "k_red_zone")                    # fld dword [red-zone chance]
+    a.b("c3")
+    a.label("rz_trait")
+    a.b("6a0aba010000008bce")                       # push 10 ; mov edx, 1 ; mov ecx, esi
+    a.j32("e8", FN_RATING)                          # receiver trait
+    a.b("d80d" + struct.pack("<I", BREAKAWAY_SCALE).hex())   # fmul 0.10
+    a.b("c3")
+    a.label("rz_score")                             # st0 = line to goal: + 20 inside the 20, else + 1
+    a.b("813d" + struct.pack("<I", LINE_TO_GOAL).hex()); a.raw(_f32(20.0))   # cmp dword [line], 20.0
+    a.j8("77", "rz_far")
+    a.b("d805" + struct.pack("<I", TWENTY).hex())   # fadd 20.0
+    a.b("c3")
+    a.label("rz_far")
+    a.b("d805" + struct.pack("<I", ONE).hex())      # fadd 1.0
+    a.b("c3")
+    a.label("k_red_zone")
+    a.raw(_f32(lv["red_zone_chance"]))
+    a.label("k_goal_line_one")
+    a.raw(_f32(lv["goal_line_one"]))
+    a.label("k_goal_line_five")
+    a.raw(_f32(lv["goal_line_five"]))
+    # ---- long runs (called from 0x107CBF; [esp+0x14] = the run's gain) ------------------------------------------------
+    a.at(w[5])
+    a.label("run_break")
+    a.addr("a1", LINE_TO_GOAL)                      # mov eax, [line to goal]
+    a.b("3d" + _f32(5.0).hex())                     # cmp eax, 5.0
+    a.j8("76", "run_out")                           # inside the 5: the goal-line rule's domain
+    a.b("8b542414")                                 # mov edx, [esp+0x14]  gain
+    a.b("85d2")                                     # test edx, edx
+    a.j8("7e", "run_out")                           # no positive gain
+    a.b("39c2")                                     # cmp edx, eax
+    a.j8("7d", "run_out")                           # already reaches the goal line
+    a.b("68" + _f32(lv["run_break_chance"]).hex())  # push chance
+    a.j32("e8", FN_CHANCE)
+    a.b("85c0")                                     # test eax, eax
+    a.j8("74", "run_out")
+    a.b("b9" + struct.pack("<I", MATCH_RNG).hex())  # mov ecx, generator
+    a.j32("e8", FN_UNIFORM)                         # st0 = u
+    a.b("d9e8dee1")                                 # fld1 ; fsubrp st1, st     st0 = 1 - u in (0, 1]
+    a.b("d9edd9c9d9f1")                             # fldln2 ; fxch ; fyl2x     st0 = ln(1 - u) <= 0
+    a.addr("d80d", "k_run_mean")                    # fmul dword [-mean]          extra yards >= 0
+    a.b("d8442414d95c2414")                         # fadd [esp+0x14] ; fstp [esp+0x14]
+    a.label("run_out")
+    a.b("c3")
+    a.label("k_run_mean")
+    a.raw(_f32(-lv["run_break_mean"]))
+    return a.assemble()
+
+
+def completion_bytes(stop_beyond: float, stop_at: float = BREAKAWAY_STOP_AT, labels=None) -> bytes:
+    """The 89 bytes at ``BREAKAWAY_VA`` (revision 2): the revision 1 eligibility, then the chance from the window helper
+    (the red-zone chance 11 to 20 yards from goal, else the receiver trait x 0.10), the single draw at 0x109471 (so the
+    roll returns to 0x109476 as in revision 1), and on success a stop at ``stop_at`` beyond ``stop_beyond`` yards, else
+    a score (line to goal + 20 inside the 20, + 1 beyond it)."""
+    _require(20.0 <= stop_beyond < 100.0, "the breakaway stop distance must be between 20 and 100 yards to goal")
+    _require(stop_at in STOP_AT and stop_at < stop_beyond, "a stopped breakaway ends at the 1, 2, 5, 10 or 20")
+    labels = labels or _program({})[1]
+    here = BREAKAWAY_VA
+    code = bytearray()
+    code += b"\xa1" + struct.pack("<I", LINE_TO_GOAL)                              # mov eax, [line to goal]
+    code += bytes.fromhex("8b542410" "39c2") + b"\x7d\x00"                          # mov edx, gain ; cmp ; jge .done
+    fix = [len(code) - 1]
+    code += bytes.fromhex("837c241800") + b"\x7e\x00"                              # cmp [esp+0x18], 0 ; jle .done
+    fix.append(len(code) - 1)
+    code += b"\xe8" + _rel32(here + len(code) + 5, labels["rz_chance"])             # call chance
+    code += bytes.fromhex("51" "d91c24")                                          # push ecx ; fstp [esp]
+    code += b"\x90" * (0x109471 - here - len(code))
+    code += b"\xe8" + _rel32(here + len(code) + 5, FN_CHANCE)                     # the roll (returns to 0x109476)
+    code += bytes.fromhex("85c0") + b"\x74\x00"                                   # test eax, eax ; je .done
+    fix.append(len(code) - 1)
+    code += b"\xd9\x05" + struct.pack("<I", LINE_TO_GOAL)                         # fld line to goal
+    code += b"\x81\x3d" + struct.pack("<I", LINE_TO_GOAL) + _f32(stop_beyond)      # cmp [ltg], stop_beyond
+    code += b"\x76\x08"                                                            # jbe .score
+    code += b"\xd8\x25" + struct.pack("<I", STOP_AT[stop_at]) + b"\xeb\x05"       # fsub stop_at ; jmp .store
+    code += b"\xe8" + _rel32(here + len(code) + 5, labels["rz_score"])             # .score: call score
+    code += bytes.fromhex("d95c2410")                                            # .store: fstp [esp+0x10]
+    done = len(code)
+    code += b"\x90" * (BREAKAWAY_SIZE - len(code))
+    for at in fix:
+        code[at] = done - (at + 1)
+    _require(len(code) == BREAKAWAY_SIZE, "the completion rule does not fit its site")
+    return bytes(code)
+
+
+def run_bytes(labels=None) -> bytes:
+    """The 63 bytes at ``RUN_VA``: the long-run helper, then the retail clock runoff (same tests, same arithmetic)."""
+    labels = labels or _program({})[1]
+    code = bytearray(b"\xe8" + _rel32(RUN_VA + 5, labels["run_break"]))
+    code += bytes.fromhex("392dc071a900" "c705b871a90002000000") + b"\x74\x00"    # retail: cmp [kind], ebp ; mov ; je
+    fix = [len(code) - 1]
+    code += bytes.fromhex("837c241000") + b"\x7e\x00"                              # cmp dword [esp+0x10], 0 ; jle
+    fix.append(len(code) - 1)
+    code += bytes.fromhex("d9050472a900d84c2410d80da0414e00d82df871a900d91df871a900")   # retail runoff arithmetic
+    done = RUN_DONE - RUN_VA
+    for at in fix:
+        code[at] = done - (at + 1)
+    code += b"\x90" * (RUN_SIZE - len(code))
+    _require(len(code) == RUN_SIZE, "the long-run block does not fit its site")
+    return bytes(code)
+
+
+def _revision_2(stop_beyond, stop_at, levers):
+    windows, labels = _program(levers)
+    jump = b"\xe9" + _rel32(FOURTH_VA + 5, labels["go"]) + b"\xcc" * 3
+    out = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes()),
+           ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes()),
+           ("simulated breakaway stop", BREAKAWAY_VA, RETAIL_BREAKAWAY, completion_bytes(stop_beyond, stop_at, labels)),
+           ("simulated fourth-down decision", FOURTH_VA, RETAIL_FOURTH, jump),
+           ("simulated goal-line play calls (2 to 5)", GOAL_LINE_FIVE_VA, RETAIL_GOAL_LINE_FIVE,
+            struct.pack("<I", labels["k_goal_line_five"])),
+           ("simulated goal-line play calls (inside the 2)", GOAL_LINE_ONE_VA, RETAIL_GOAL_LINE_ONE,
+            struct.pack("<I", labels["k_goal_line_one"])),
+           ("simulated long runs", RUN_VA, RETAIL_RUN, run_bytes(labels)))
+    return out + tuple((f"simulated scoring window {va:#x}", va, WINDOW_RETAIL[va], code)
+                       for va, code in sorted(windows.items()))
+
+
+def windows_are_retail(payload: bytes) -> bool:
+    """Every code window holds its pinned retail bytes (the proof's digests)."""
+    import hashlib
+    image = XbeImage(payload)
+    return all(hashlib.sha256(image.read(va, size)).hexdigest() == digest for va, (size, digest) in WINDOWS.items())
+
+
 def edits(**parameters) -> tuple[tuple[str, int, bytes, bytes], ...]:
-    """(name, address, retail bytes, enabled bytes) for the simulator option's edit list."""
-    accuracy = {k: parameters[k] for k in ("gain", "tail_start", "tail_per_yard", "bases") if k in parameters}
-    ramp = {k: parameters[k] for k in ("low", "high") if k in parameters}
-    stop = parameters.get("breakaway_stop_beyond", BREAKAWAY_STOP_BEYOND)
-    stop_at = parameters.get("breakaway_stop_at", BREAKAWAY_STOP_AT)
-    _require(set(parameters) <= set(accuracy) | set(ramp) | {"breakaway_stop_beyond", "breakaway_stop_at"},
-             "unknown simulated scoring parameter")
+    """(name, address, original bytes, enabled bytes) for the simulator option's edit list.  ``revision`` 1 gives the
+    revision 1 sites (to recognise and restore an older install); levers other than the breakaway stop are for
+    calibration overlays only."""
+    revision = parameters.pop("revision", REVISION)
+    stop_default = REVISION_1_STOP_DEFAULT if revision == 1 else BREAKAWAY_STOP_BEYOND
+    stop = parameters.pop("breakaway_stop_beyond", stop_default)
+    stop_at = parameters.pop("breakaway_stop_at", BREAKAWAY_STOP_AT)
+    accuracy = {k: parameters.pop(k) for k in ("gain", "tail_start", "tail_per_yard", "bases") if k in parameters}
+    ramp = {k: parameters.pop(k) for k in ("low", "high") if k in parameters}
+    _require(revision in (1, 2), "unknown simulated scoring revision")
+    _require(revision == 2 or not parameters, "revision 1 has no other levers")
+    _require(set(parameters) <= set(LEVERS) | {"go_groups"}, "unknown simulated scoring parameter")
+    if revision == 2:
+        _require(not accuracy and not ramp, "revision 2 keeps the revision 1 kicking curve and ramp")
+        return _revision_2(stop, stop_at, parameters)
     result = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes(**accuracy)),
               ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes(**ramp)))
     if stop is not None:
@@ -233,28 +677,33 @@ def _installed_threshold(block: bytes):
 
 
 def installed(payload: bytes) -> tuple[str, dict[str, float] | None]:
-    """(``retail``, None), (``applied``, the installed parameters) or (``foreign``, None) for the three sites."""
+    """(``retail``, None), (``applied``, the installed parameters) or (``foreign``, None).  A revision 1 install reads as
+    applied with ``revision`` 1 in its parameters (the option restores it with those edits and writes revision 2)."""
     try:
         image = XbeImage(payload)
-        values = tuple(image.read(va, len(retail)) for _, va, retail, _ in edits())
+        current = edits()
+        values = {va: image.read(va, len(retail)) for _, va, retail, _ in current}
     except Exception:  # noqa: BLE001 - an unreadable image is foreign
         return "foreign", None
-    if values == (RETAIL_ACCURACY, RETAIL_RAMP, RETAIL_BREAKAWAY):
+    if all(values[va] == retail for _, va, retail, _ in current):
         return "retail", None
-    if values[0] != accuracy_bytes() or values[1] != ramp_bytes():
-        return "foreign", None
-    threshold = _installed_threshold(values[2])
+    threshold = _installed_threshold(values[BREAKAWAY_VA])
     try:
         kick = parameters(breakaway_stop_beyond=threshold)
     except SimScoringError:
         return "foreign", None
-    if values[2] != breakaway_bytes(kick["breakaway_stop_beyond"]):
-        return "foreign", None
-    return "applied", kick
+    if all(values[va] == enabled for _, va, _, enabled in edits(**kick)):
+        return "applied", kick
+    older = edits(revision=1, **kick)
+    rest = [(va, retail) for _, va, retail, _ in current if va not in {e[1] for e in older}]
+    if all(image.read(va, len(enabled)) == enabled for _, va, _, enabled in older) and \
+            all(values[va] == retail for va, retail in rest):
+        return "applied", {**kick, "revision": 1}
+    return "foreign", None
 
 
 def status(payload: bytes) -> str:
-    """``retail`` (every site retail), ``applied`` (this version at any allowed breakaway stop), else ``foreign``."""
+    """``retail`` (every site retail), ``applied`` (revision 1 or 2 at any allowed breakaway stop), else ``foreign``."""
     return installed(payload)[0]
 
 
@@ -262,17 +711,22 @@ def read_settings(payload: bytes) -> Mapping[str, object]:
     state, kick = installed(payload)
     if state != "applied":
         return {"status": state}
-    return {"status": state, "gain_per_yard": GAIN_PER_YARD, "tail_start": TAIL_START,
-            "tail_per_yard": TAIL_PER_YARD, "bases": list(BASES), "ramp_low": RAMP_LOW, "ramp_high": RAMP_HIGH,
-            "breakaway_stop_beyond": kick["breakaway_stop_beyond"], "breakaway_stop_at": BREAKAWAY_STOP_AT}
+    revision = kick.get("revision", REVISION)
+    out = {"status": state, "revision": revision, "gain_per_yard": GAIN_PER_YARD, "tail_start": TAIL_START,
+           "tail_per_yard": TAIL_PER_YARD, "bases": list(BASES), "ramp_low": RAMP_LOW, "ramp_high": RAMP_HIGH,
+           "breakaway_stop_beyond": kick["breakaway_stop_beyond"], "breakaway_stop_at": BREAKAWAY_STOP_AT}
+    if revision == 2:
+        out.update(red_zone_chance=RED_ZONE_CHANCE, goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE,
+                   run_break_chance=RUN_BREAK_CHANCE, run_break_mean=RUN_BREAK_MEAN)
+    return out
 
 
 def lab_overlay(**parameters) -> list[dict[str, str]]:
-    """The same edits as a guest-memory overlay for the offline season harness (calibration only)."""
+    """The same edits as a guest-memory overlay for offline calibration."""
     return [{"name": name, "va": f"0x{va:X}", "before": retail.hex(), "after": enabled.hex()}
             for name, va, retail, enabled in edits(**parameters)]
 
 
-__all__ = ["ACCURACY_SIZE", "ACCURACY_VA", "OWNER", "RAMP_SIZE", "RAMP_VA", "RETAIL_ACCURACY", "RETAIL_RAMP",
-           "SimScoringError", "accuracy_bytes", "breakaway_bytes", "edits", "installed", "lab_overlay", "parameters",
-           "ramp_bytes", "read_settings", "status"]
+__all__ = ["ACCURACY_SIZE", "ACCURACY_VA", "OWNER", "RAMP_SIZE", "RAMP_VA", "RETAIL_ACCURACY", "RETAIL_RAMP", "REVISION",
+           "SimScoringError", "WINDOWS", "WINDOW_RETAIL", "accuracy_bytes", "breakaway_bytes", "completion_bytes",
+           "edits", "installed", "lab_overlay", "parameters", "ramp_bytes", "read_settings", "run_bytes", "status", "windows_are_retail"]
