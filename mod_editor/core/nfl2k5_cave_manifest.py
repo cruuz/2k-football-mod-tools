@@ -157,7 +157,7 @@ class Recorder:
             from . import nfl2k5_modern_numbers as numbers
             for name, va, retail, _ in numbers.sites(numbers.PLACEHOLDER_VA):
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
-        if owner == "nfl2k5_sim_outcomes":  # b81 game outcomes: three pinned live sites (commit, two-point, tie roll)
+        if owner == "nfl2k5_sim_outcomes":  # b81 game outcomes: its pinned live sites (commit, two-point, ties, kickoffs, punts)
             from . import nfl2k5_sim_outcomes as outcomes
             for name, va, retail, _ in outcomes.sites(outcomes.PLACEHOLDER_VA):
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
