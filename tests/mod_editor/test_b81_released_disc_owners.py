@@ -198,10 +198,12 @@ class _PanelCase(unittest.TestCase):
         self.assertNotIn("Unrecognized source data", words)
         self.assertNotIn("\u2014", words)
         badges = {key: panel._badges[key].text() for key in foreign if key in panel._badges}
-        # a part this checkout does not ship (the scorebug without docs/scorebug_template) keeps its own badge
-        expected = {key: ("Not available in this release" if not panel._available.get(key, True) else NEUTRAL_BADGE)
-                    for key in badges}
-        self.assertEqual({key: text for key, text in badges.items() if text != expected[key]}, {})
+        # a badge that names its own reason stays (the scorebug without docs/scorebug_template: "Not available in this
+        # release"; a checkout without the private marks pack: "Official marks pack missing"); every generic one is
+        # replaced by the neutral words
+        from mod_editor.gui.build_panel_qt import _says_nothing_specific
+        self.assertEqual({key: text for key, text in badges.items()
+                          if text != NEUTRAL_BADGE and _says_nothing_specific(text)}, {})
         disabled = [key for key in foreign if key in panel._boxes() and not panel._boxes()[key].isEnabled()]
         self.assertIn("uniform_choice", disabled)
         self.assertEqual({key: panel._boxes()[key].toolTip() for key in disabled
