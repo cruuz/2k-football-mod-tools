@@ -978,8 +978,9 @@ def roster_at_the_call(view: LeagueView, previous: LeagueView, rows, group_slots
     """The club's active list as it stood right after the trade call that wrote ``group_slots`` (b81 trades-validator,
     the coordinator's follow-up on T2.counts / T2.seller_depth): its list after the advance with every later move the
     advance's ledger rows show undone, newest first: a release or IR placement by the club puts the man back, a signing
-    by the club takes him out (not a man the club already held at the previous boundary: a re-signing moves no one), a
-    later trade row reverses that trade. Moves the ledger does not show (IR activations) stay as they are, which can only
+    by the club takes him out (not a man on its active list or IR at the previous boundary: a re-signing moves no one;
+    a practice-squad man's signing is his promotion onto the active list, so it is undone too), a later trade row
+    reverses that trade. Moves the ledger does not show (IR activations) stay as they are, which can only
     add men. ``rows`` is trades_since()["rows"]; without them, or without the group in them, the list after the advance."""
     after = list(view.clubs[club].active)
     if not rows:
@@ -988,8 +989,7 @@ def roster_at_the_call(view: LeagueView, previous: LeagueView, rows, group_slots
     last = max((k for k, r in enumerate(rows) if r["slot"] in mine), default=None)
     if last is None:
         return after
-    held = set(previous.clubs[club].active) | set(previous.clubs[club].practice) \
-        | {i for i, _ in previous.ir.clubs[club] if i >= 0}
+    held = set(previous.clubs[club].active) | {i for i, _ in previous.ir.clubs[club] if i >= 0}
     members = set(after)
     for r in reversed(rows[last + 1:]):
         man, kind = r["player"], r["kind"]
