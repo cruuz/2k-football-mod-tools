@@ -196,6 +196,7 @@ CLUBS = 32
 SLOTS = 65
 TEAM_SIZE = 500
 PLAYER_SIZE = 0x54
+PLAYER_TABLE_LIMIT = 0x4000    # a memory view copies at most this many records (the league holds about 3,300)
 ACTIVE_COUNT = 0x11C
 PAYROLL = 0x124
 ABBREVIATION = 0x108
@@ -603,7 +604,9 @@ def view_from_memory(read: Callable[[int, int], bytes], *, root: int | None = No
                      deadline_week: int | None = None) -> LeagueView:
     """League view of live game memory (absolute pointers). ``read(address, size)`` reads emulated RAM; ``ir_store``
     is the IR owner's store VA (``nfl2k5_injured_reserve.store_va(xbe)``), found through ``search`` when omitted.
-    ``deadline_week`` defaults to the loaded executable's own byte 0x5151C5 (9 when that is unmapped)."""
+    ``deadline_week`` defaults to the loaded executable's own byte 0x5151C5 (9 when that is unmapped). Everything the
+    view holds is read here, the player records included: a view kept as the next check's ``previous`` shows the state
+    of its own moment, not the memory's later bytes (only the name strings are read when asked)."""
     u32 = lambda a: _u32(read(a, 4), 0)
     root = u32(LEAGUE_ROOT) if root is None else root
     count, table = u32(root), u32(root + 4)
@@ -614,7 +617,21 @@ def view_from_memory(read: Callable[[int, int], bytes], *, root: int | None = No
         slot, rem = divmod(pointer - table, PLAYER_SIZE)
         return slot if pointer and not rem and 0 <= slot < count else None
 
+    # The player table is copied here, once: the view keeps the records of its own moment. The season harness keeps the
+    # last weekly view as `previous` while the game runs on in the same memory, and every previous-view record test
+    # (T1.buyer_qbs, T1.seller_depth's healed QBs, T2.player, T2.seller_depth's "present in either snapshot") means the
+    # previous boundary. A live read here made them all read the state after the advance's games (b81 trades-validator,
+    # the #47d panel's four T2.seller_depth failures). An index outside the table is not a record; it is read as before.
+    player_table = None
+    if 0 < count <= PLAYER_TABLE_LIMIT:
+        try:
+            player_table = bytes(read(table, PLAYER_SIZE * count))
+        except ValueError:                                  # not one mapped span: copy record by record
+            player_table = b"".join(bytes(read(table + PLAYER_SIZE * i, PLAYER_SIZE)) for i in range(count))
+
     def record(i):
+        if player_table is not None and 0 <= i < count:
+            return player_table[PLAYER_SIZE * i:PLAYER_SIZE * (i + 1)]
         return read(table + PLAYER_SIZE * i, PLAYER_SIZE)
 
     def text(pointer):
@@ -634,8 +651,8 @@ def view_from_memory(read: Callable[[int, int], bytes], *, root: int | None = No
     def name(i):
         if not 0 <= i < count:
             return ""
-        base = table + PLAYER_SIZE * i
-        return f"{text(u32(base + 0x10))} {text(u32(base + 0x14))}".strip()
+        own = record(i)
+        return f"{text(_u32(own, 0x10))} {text(_u32(own, 0x14))}".strip()
 
     arena_size = u32(ARENA_SIZE_WORD)
     block = root + arena_size - RESERVE_BLOCK_TAIL

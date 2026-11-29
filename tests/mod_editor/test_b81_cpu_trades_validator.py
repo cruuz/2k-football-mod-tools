@@ -21,6 +21,24 @@ def t2(report):
     return {r["invariant"] for r in report.violations if r["invariant"].startswith("T2")}
 
 
+class LiveRam(Ram):
+    """One mutable memory whose views read it LIVE, as the season harness's WeeklyValidator reads emulated RAM
+    (``lambda address, size: bytes(m.uc.mem_read(address, size))``); Ram.view() reads a copy instead."""
+
+    def view(self, **kw):
+        def read(address, size):
+            data, k = self._at(address, size)
+            return bytes(data[k:k + size])
+        frozen = fi.Regions((a, bytes(b)) for a, b in self.regions)      # only for the IR store's magic search
+        return fi.view_from_memory(read, search=lambda n: frozen.find(n, 0x10000, 0x2000000), **kw)
+
+    def become(self, other):
+        """The same memory moves on to another state, in place (the next weekly advance)."""
+        for (start, data), (start2, new) in zip(self.regions, other.regions):
+            assert start == start2 and len(data) == len(new)
+            data[:] = new
+
+
 class CpuTradeValidatorTests(unittest.TestCase):
     BUYER = 5                            # CLE (52 active) pays its own fifth; the seller and man are found on the image
 
@@ -207,6 +225,64 @@ class CpuTradeValidatorTests(unittest.TestCase):
         after.put(fi.WEEK, prior.view().week + 1)
         report = fi.check(after.view(), previous=prior.view())
         self.assertIn("T2.seller_depth", t2(report))
+
+    def seller_pool_hurt(self, ram):
+        """Out 4 weeks with status bits (an injury in that week's games) on every man of the sold man's pool at the
+        seller, the sold man excepted (he is the buyer's now)."""
+        from mod_editor.core import nfl2k5_team_need as tn
+        view = ram.view()
+        pool = tn.POOL[view.record(self.man)[0x35]]
+        for i in view.clubs[self.SELLER].active:
+            if i != self.man and tn.POOL[view.record(i)[0x35]] == pool:
+                p = ram.player(i)
+                ram.put(p + 0x20, ram.get(p + 0x20) | 0x80000000 | 4 << 22)
+                ram.put(p + 0x24, ram.get(p + 0x24) | 4 << 28)
+
+    def test_one_live_memory_a_man_hurt_after_the_call_still_counts_at_the_seller(self):
+        """The season harness builds both views over ONE live memory: it keeps the last weekly view as `previous` while
+        the game runs the next advance in the same RAM. A man present at the previous boundary and hurt in that week's
+        games (after the call) still counts toward the seller's seats; only a man hurt in both views does not. Fails on
+        0a81b94d4: there the view read its records live, so the kept view's records were the post-game bytes (the #47d
+        panel's four T2.seller_depth failures, trades-validator REVIEW_ME)."""
+        live = LiveRam(self.image)
+        live.put(fi.WEEK, Ram(self.image).view().week - 1)
+        previous = live.view()                                # the boundary before the advance, kept
+        after = Ram(self.image)
+        after.post(self.SELLER, self.man, self.BUYER, self.word)
+        after = after.native_pending_scan()                   # the advance: the trade at its call ...
+        after.put(fi.WEEK, previous.week + 1)
+        self.seller_pool_hurt(after)                          # ... then that week's games hurt his old mates
+        live.become(after)
+        report = fi.check(live.view(), previous=previous)
+        self.assertIn(self.man, live.view().clubs[self.BUYER].active)
+        self.assertNotIn("T2.seller_depth", t2(report))
+        self.assertEqual(t2(report), set())
+
+    def test_a_memory_view_keeps_the_records_of_its_own_moment(self):
+        """A view over live memory still shows its own moment's records (and names) after the memory moves on; a new
+        view shows the change. Fails on 0a81b94d4 (records were read when asked)."""
+        live = LiveRam(self.image)
+        view = live.view()
+        before, name = view.record(self.man), view.name(self.man)
+        p = live.player(self.man)
+        live.put(p + 0x20, live.get(p + 0x20) ^ 0x80000000 | 7 << 22)
+        live.put(p + 0x10, 0)                                       # his first-name pointer
+        self.assertEqual(view.record(self.man), before)
+        self.assertEqual(view.name(self.man), name)
+        self.assertNotEqual(live.view().record(self.man), before)
+
+    def test_one_live_memory_a_man_hurt_in_both_views_does_not_count(self):
+        live = LiveRam(self.image)
+        live.put(fi.WEEK, Ram(self.image).view().week - 1)
+        self.seller_pool_hurt(live)                           # hurt already at the previous boundary
+        previous = live.view()
+        after = Ram(self.image)
+        after.post(self.SELLER, self.man, self.BUYER, self.word)
+        after = after.native_pending_scan()
+        after.put(fi.WEEK, previous.week + 1)
+        self.seller_pool_hurt(after)
+        live.become(after)
+        self.assertIn("T2.seller_depth", t2(fi.check(live.view(), previous=previous)))
 
     def test_a_pick_that_did_not_pass_fails_T2_pick(self):
         report, _v, _a = self.run_trade(after_edit=lambda ram: ram.put(PICK_ROW1 + 32 * 4 + self.BUYER, self.BUYER, 1))
