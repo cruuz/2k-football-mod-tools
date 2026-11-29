@@ -799,7 +799,7 @@ class ClassTemplates47eTests(unittest.TestCase):
 
     def test_durability_centres(self):
         by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
-        for name, centre in (("HB", 83.0), ("SS", 73.9), ("FS", 71.3)):
+        for name, centre in (("HB", 74.5), ("SS", 73.9), ("FS", 71.3)):        # #47f: HB back at #47d's pair
             pos = rf.POSITIONS.index(name)
             for k in range(2):
                 mid = (by[4 * pos + k]["durability"] + by[4 * pos + 2 + k]["durability"]) / 2
