@@ -1151,6 +1151,40 @@ class TradeExecutionTests(unittest.TestCase):
         hurt(after)
         report, _ = self.judged(previous=previous, after=after)
         self.assertEqual(new_failures(report, fi.check(after.view())), set())
+        # the same with status bits at the boundary: they clear with the last week (b81 trades-validator: 26 of the 34
+        # men out 1 week on the #47d panel's 47003 2026 week-8 advance had them, and all 34 were healthy after it)
+        one_status = lambda ram: (one(ram), ram.put(ram.player(rourke) + 0x24,
+                                                    ram.get(ram.player(rourke) + 0x24) | 3 << 28))
+        before = Ram(self.image)
+        one_status(before)
+        previous = before.view()
+        after = Ram(self.after.regions)
+        hurt(after)
+        report, _ = self.judged(previous=previous, after=after)
+        self.assertEqual(new_failures(report, fi.check(after.view())), set())
+
+    def test_releases_after_the_call_are_not_the_trades(self):
+        """One weekly advance apart, T1.counts and T1.seller_depth read the rosters as they stood right after the trade
+        call (roster_at_the_call): the seller (51 after the trade) releasing two men and one of its quarterbacks after the
+        call, each with its own kind-8 row after the trade's rows, is at 48 with one quarterback after the advance, which
+        is not the trade's doing. Fails on 0a81b94d4 (T1.counts and T1.seller_depth). b81 trades-validator."""
+        after = Ram(self.after.regions)
+        view = after.view()
+        qbs = [i for i in view.clubs[self.SELLER].active if view.record(i)[0x35] == fi.QB]
+        others = [i for i in view.clubs[self.SELLER].active if view.record(i)[0x35] not in (fi.QB, fi.K, fi.P)]
+        self.assertEqual((view.clubs[self.SELLER].count, len(qbs)), (51, 2))
+        men = others[-2:] + qbs[-1:]
+        for man in men:
+            cursor = after.get(fi.LEDGER_CURSOR)
+            at = fi.LEDGER + 12 * cursor
+            after.put(at, 8 | fi.LAST_IN_GROUP)
+            after.put(at + 4, after.player(man))
+            after.put(at + 8, after.team(self.SELLER))
+            after.put(fi.LEDGER_CURSOR, (cursor + 1) % fi.LEDGER_CAPACITY)
+        after.drop(self.SELLER, men)
+        report, view = self.judged(after=after)
+        self.assertEqual(view.clubs[self.SELLER].count, 48)
+        self.assertEqual(failing(report) & {"T1.counts", "T1.seller_depth"}, set())
 
     def test_a_buyer_above_three_quarterbacks_fails_T1_buyer_qbs(self):
         """C22 addendum (1): a buyer holds at most 2 active quarterbacks before the trade, never 4 after (the acting run's

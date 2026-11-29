@@ -77,10 +77,12 @@ T2  (b81 CPU trades, nfl2k5_cpu_trades) on every trade group of exactly one play
     pick (the native CPU trades are player swaps): T2.human and T2.position (no K or P) always; the rest only when the
     two views are one weekly advance apart (else the harness judges the trade at the call): T2.deadline (stage 8 at or past
     the deadline byte, whatever the option), T2.window (only stages 7 and 8), T2.counts (seller 50..65, buyer at most 53
-    in season, 65 in the preseason), T2.player (no rookie, no years left, in the preseason from year index 1 not in the first
+    in season, 65 in the preseason, at the call: roster_at_the_call), T2.player (no rookie, no years left, in the preseason from year index 1 not in the first
     year of a 2+ year contract (b81 #46b), not star-tagged; health is the observer's TT.player at the call), T2.cap (the buyer within the cap after it, M1), T2.round (no
     1st, N3), T2.picks_paid (fewer than three own picks of the coming draft already paid, S3),
-    T2.seller_depth (the seller keeps its seats present and its cut minimum at the pool: nfl2k5_team_need), T2.load (neither club in
+    T2.seller_depth (the seller keeps its seats present and its cut minimum at the pool: nfl2k5_team_need; on its list at
+    the call; present at the call = present at the previous boundary, out 1 week or less there, or present now), T2.load
+    (neither club in
     three trade groups of the ledger rows the call surely saw: ledger_seen_at_call), T2.repeat (the man was not signed
     or traded in those rows),
     T2.pick (exactly that pick passes buyer to seller). All failures.
@@ -100,10 +102,12 @@ T1  trades since ``previous`` (the view one weekly advance earlier): the ring ro
                    (stage_table[8].byte5, 0x5151C5), whatever the Trade Deadline option says (DESIGN_CHANGES C22 (c):
                    4b follows the real deadline even with the option off) -- failure; judged one weekly advance apart.
     T1.counts      after a quarterback-for-pick group the seller's or the buyer's active count outside 50..53 -- failure
-                   (the native evaluator lets side B finish at 44, 0x2BB161).
+                   (the native evaluator lets side B finish at 44, 0x2BB161). One weekly advance apart the counts, and
+                   the lists T1.buyer_qbs and T1.seller_depth read, are the rosters right after the trade call
+                   (roster_at_the_call: the advance's later signings and releases undone).
     T1.seller_depth after a quarterback-for-pick group the seller has fewer than 2 quarterbacks on its active list, or
                    fewer than 2 healthy ones (I11's healthy) -- failure. A quarterback counts as healthy when he is so in
-                   this view, or in ``previous``, or out 1 week or less there with no status bits: the trade runs before
+                   this view, or in ``previous``, or out 1 week or less there: the trade runs before
                    the week's games and after the advance counts injuries down, so a man hurt in this week's game, or
                    healed by this advance, was healthy when he was traded around (the CPU path checks no seller depth,
                    RISKS (a) 5).
@@ -202,6 +206,7 @@ CLUBS = 32
 SLOTS = 65
 TEAM_SIZE = 500
 PLAYER_SIZE = 0x54
+PLAYER_TABLE_LIMIT = 0x4000    # a memory view copies at most this many records (the league holds about 3,300)
 ACTIVE_COUNT = 0x11C
 PAYROLL = 0x124
 ABBREVIATION = 0x108
@@ -609,7 +614,9 @@ def view_from_memory(read: Callable[[int, int], bytes], *, root: int | None = No
                      deadline_week: int | None = None) -> LeagueView:
     """League view of live game memory (absolute pointers). ``read(address, size)`` reads emulated RAM; ``ir_store``
     is the IR owner's store VA (``nfl2k5_injured_reserve.store_va(xbe)``), found through ``search`` when omitted.
-    ``deadline_week`` defaults to the loaded executable's own byte 0x5151C5 (9 when that is unmapped)."""
+    ``deadline_week`` defaults to the loaded executable's own byte 0x5151C5 (9 when that is unmapped). Everything the
+    view holds is read here, the player records included: a view kept as the next check's ``previous`` shows the state
+    of its own moment, not the memory's later bytes (only the name strings are read when asked)."""
     u32 = lambda a: _u32(read(a, 4), 0)
     root = u32(LEAGUE_ROOT) if root is None else root
     count, table = u32(root), u32(root + 4)
@@ -620,7 +627,21 @@ def view_from_memory(read: Callable[[int, int], bytes], *, root: int | None = No
         slot, rem = divmod(pointer - table, PLAYER_SIZE)
         return slot if pointer and not rem and 0 <= slot < count else None
 
+    # The player table is copied here, once: the view keeps the records of its own moment. The season harness keeps the
+    # last weekly view as `previous` while the game runs on in the same memory, and every previous-view record test
+    # (T1.buyer_qbs, T1.seller_depth's healed QBs, T2.player, T2.seller_depth's "present in either snapshot") means the
+    # previous boundary. A live read here made them all read the state after the advance's games (b81 trades-validator,
+    # the #47d panel's four T2.seller_depth failures). An index outside the table is not a record; it is read as before.
+    player_table = None
+    if 0 < count <= PLAYER_TABLE_LIMIT:
+        try:
+            player_table = bytes(read(table, PLAYER_SIZE * count))
+        except ValueError:                                  # not one mapped span: copy record by record
+            player_table = b"".join(bytes(read(table + PLAYER_SIZE * i, PLAYER_SIZE)) for i in range(count))
+
     def record(i):
+        if player_table is not None and 0 <= i < count:
+            return player_table[PLAYER_SIZE * i:PLAYER_SIZE * (i + 1)]
         return read(table + PLAYER_SIZE * i, PLAYER_SIZE)
 
     def text(pointer):
@@ -640,8 +661,8 @@ def view_from_memory(read: Callable[[int, int], bytes], *, root: int | None = No
     def name(i):
         if not 0 <= i < count:
             return ""
-        base = table + PLAYER_SIZE * i
-        return f"{text(u32(base + 0x10))} {text(u32(base + 0x14))}".strip()
+        own = record(i)
+        return f"{text(_u32(own, 0x10))} {text(_u32(own, 0x14))}".strip()
 
     arena_size = u32(ARENA_SIZE_WORD)
     block = root + arena_size - RESERVE_BLOCK_TAIL
@@ -816,10 +837,14 @@ def _fully_healthy(record: bytes) -> bool:
 
 
 def _healed_by_the_call(record: bytes) -> bool:
-    """Fully healthy at the next trade call, judged at the previous boundary: healthy there, or out 1 week or less with
-    no status bits (the weekly advance counts the week down before its trade tick)."""
-    return _fully_healthy(record) or (not _u32(record, 0x24) & STATUS_MASK
-                                      and (_u32(record, 0x20) & WEEKS_MASK) >> 22 <= 1)
+    """Fully healthy at the next trade call, judged at the previous boundary: healthy there, or out 1 week or less (the
+    weekly advance counts the week down before its trade tick, and the status bits clear with the last week: on the
+    #47d panel's 47003 2026 week-8 advance all 34 rostered men out 1 week and not hurt again were fully healthy after
+    it, 26 of them with status bits at the boundary; b81 trades-validator). Exactly 1 week (status bits or not), or 0
+    weeks with no status bits: a status with no weeks left is not an injury the countdown clears (never seen at a
+    boundary; the review of 0c56f5d50, low item 1)."""
+    weeks = (_u32(record, 0x20) & WEEKS_MASK) >> 22
+    return _fully_healthy(record) or weeks == 1 or (weeks == 0 and not _u32(record, 0x24) & STATUS_MASK)
 
 
 def rank_lock_pairs(view: LeagueView) -> list[dict]:
@@ -941,9 +966,51 @@ def ledger_seen_at_call(previous: LeagueView, view: LeagueView):
     return SimpleNamespace(ledger_rows=rows, ledger_cursor=view.ledger_cursor)
 
 
-def _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes, add, skipped):
+# Ledger kinds that move a man on or off a club's active list after a trade call in the same weekly advance (every kind
+# written after the trade rows of an in-season advance in the #47d panel, 1,295 trades: 1 signing (0x322DD0), 8 and 9
+# releases (0x2BD900), 10 injury reports and 11 listings, which move no one; the IR pass's placements, kind 12, and its
+# activations come before the trade tick).
+ROSTER_JOIN = (1,)              # the club named signed the man
+ROSTER_LEAVE = (8, 9, 12)       # the club named released him, or placed him on its IR
+
+
+def roster_at_the_call(view: LeagueView, previous: LeagueView, rows, group_slots, club: int) -> list[int]:
+    """The club's active list as it stood right after the trade call that wrote ``group_slots`` (b81 trades-validator,
+    the coordinator's follow-up on T2.counts / T2.seller_depth): its list after the advance with every later move the
+    advance's ledger rows show undone, newest first: a release or IR placement by the club puts the man back, a signing
+    by the club takes him out (not a man the club already held at the previous boundary: a re-signing moves no one), a
+    later trade row reverses that trade. Moves the ledger does not show (IR activations) stay as they are, which can only
+    add men. ``rows`` is trades_since()["rows"]; without them, or without the group in them, the list after the advance."""
+    after = list(view.clubs[club].active)
+    if not rows:
+        return after
+    mine = set(group_slots)
+    last = max((k for k, r in enumerate(rows) if r["slot"] in mine), default=None)
+    if last is None:
+        return after
+    held = set(previous.clubs[club].active) | set(previous.clubs[club].practice) \
+        | {i for i, _ in previous.ir.clubs[club] if i >= 0}
+    members = set(after)
+    for r in reversed(rows[last + 1:]):
+        man, kind = r["player"], r["kind"]
+        if man is None:
+            continue
+        if r["club"] == club and kind in ROSTER_LEAVE:
+            members.add(man)
+        elif r["club"] == club and kind in ROSTER_JOIN:
+            if man not in held:
+                members.discard(man)
+        elif kind == 7:
+            if r["club"] == club:
+                members.add(man)
+            else:
+                members.discard(man)
+    return [i for i in after if i in members] + sorted(members.difference(after))
+
+
+def _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes, add, skipped, rows=None):
     """T2: the rules of the CPU trades owner on one player-for-pick group at a position other than QB."""
-    seller, buyer, player, pos, rows = q["seller"], q["buyer"], q["player"], q["position"], q["rows"]
+    seller, buyer, player, pos, rows, ledger = q["seller"], q["buyer"], q["player"], q["position"], q["rows"], rows
     if (human(seller) or human(buyer)) and not skipped("T2.human"):
         add("T2.human", FAIL, "player-for-pick trade with a human club", club=buyer if human(buyer) else seller,
             player=player, seller=seller, buyer=buyer, rows=rows)
@@ -960,12 +1027,19 @@ def _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes
     if previous.stage not in (7, 8) and not skipped("T2.window"):
         add("T2.window", FAIL, "player-for-pick trade outside the preseason and the regular season", club=buyer,
             player=player, stage=previous.stage, rows=rows)
+    # the rosters as they stood right after the call: other owners' moves later in the same advance (the post-game
+    # signings and releases) are not the trade's
+    at_call = {c: roster_at_the_call(view, previous, ledger, rows, c) for c in (seller, buyer) if 0 <= c < CLUBS}
     if not skipped("T2.counts"):
         top = 53 if previous.stage == 8 else 65
         for c, low, high in ((seller, 50, 65), (buyer, 0, top)):
-            if 0 <= c < CLUBS and not low <= clubs[c].count <= high:
+            if c not in at_call:
+                continue
+            count = clubs[c].count + len(at_call[c]) - len(clubs[c].active)
+            if not low <= count <= high:
                 add("T2.counts", FAIL, "active count outside its limits after a player-for-pick trade", club=c,
-                    count=clubs[c].count, role="seller" if c == seller else "buyer", rows=rows)
+                    count=count, count_after_the_advance=clubs[c].count, role="seller" if c == seller else "buyer",
+                    rows=rows)
     if 0 <= player < previous.player_count and not skipped("T2.player"):
         before = previous.record(player)
         reasons = []
@@ -987,11 +1061,16 @@ def _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes
     from mod_editor.core import nfl2k5_team_need as tn
     if 0 <= seller < CLUBS and pos < tn.POSITIONS and not skipped("T2.seller_depth"):
         pool = tn.POOL[pos]
-        at_pool = [i for i in clubs[seller].active if tn.POOL[view.record(i)[0x35]] == pool]
-        present = [i for i in at_pool if tn.present(view.record(i)) or tn.present(previous.record(i))]
+        at_pool = [i for i in at_call[seller] if tn.POOL[view.record(i)[0x35]] == pool]
+        # present at the call: at the previous boundary, or healed by the advance before its trade tick, or still now
+        # (a man hurt in this week's games was hurt after the trade)
+        present = [i for i in at_pool if tn.present(view.record(i)) or tn.present(previous.record(i))
+                   or _healed_by_the_call(previous.record(i))]
         if len(present) < tn.SEATS[pool] or len(at_pool) < tn.CUT_MIN[pool]:
             add("T2.seller_depth", FAIL, "seller left below its seats or its cut minimum at the pool", club=seller,
-                player=player, pool=pool, present=len(present), count=len(at_pool), rows=rows)
+                player=player, pool=pool, present=len(present), count=len(at_pool),
+                count_after_the_advance=sum(1 for i in clubs[seller].active if tn.POOL[view.record(i)[0x35]] == pool),
+                rows=rows)
     if 0 <= buyer < CLUBS and not skipped("T2.cap") and clubs[buyer].payroll > view.salary_cap:
         add("T2.cap", FAIL, "buyer over the salary cap after a player-for-pick trade (M1)", club=buyer,
             payroll=clubs[buyer].payroll, cap=view.salary_cap, rows=rows)
@@ -1026,7 +1105,8 @@ def trades_since(previous: LeagueView, view: LeagueView) -> dict:
     one row per OUTGOING player (club = his old club) and one per outgoing pick (no player, arg1 = round, arg2 = year,
     club = the club giving it). A quarterback-for-pick group is exactly a quarterback's row (seller) and a pick row
     (buyer). More than 600 new rows cannot be told from fewer: the count is taken modulo 600."""
-    out = {"new_rows": None, "groups": [], "qb_for_pick": [], "player_for_pick": [], "pick_changes": None, "notes": []}
+    out = {"new_rows": None, "groups": [], "qb_for_pick": [], "player_for_pick": [], "pick_changes": None, "notes": [],
+           "rows": None}
     if previous.ledger_rows is None or view.ledger_rows is None:
         out["notes"].append("a view has no ledger rows: trades not judged")
         return out
@@ -1046,6 +1126,7 @@ def trades_since(previous: LeagueView, view: LeagueView) -> dict:
         word, player, club = view.ledger_rows[slot]
         rows.append({"slot": slot, "kind": word & 31, "arg1": (word >> 5) & 0xFFFF, "arg2": (word >> 21) & 0x3FF,
                      "last": bool(word & LAST_IN_GROUP), "player": player, "club": club})
+    out["rows"] = rows
     group = []
     for r in rows:
         group.append(r)
@@ -1367,19 +1448,25 @@ def check(view: LeagueView, *, previous: LeagueView | None = None, allowed_kinds
                 add("T1.deadline", FAIL, "quarterback-for-pick trade at or after the deadline week (C22 (c))",
                     club=buyer, player=q["player"], seller=seller, week=previous.week,
                     deadline_week=previous.deadline_week, option=previous.trade_option, rows=q["rows"])
+            # one weekly advance apart: the rosters as they stood right after the call (roster_at_the_call); across a
+            # stage advance the lists after it, as before (the harness judges those trades at the call)
+            at_call = {c: (roster_at_the_call(view, previous, t1["rows"], q["rows"], c) if one_advance
+                           else list(clubs[c].active)) for c in (seller, buyer) if 0 <= c < CLUBS}
             if not skipped("T1.counts"):
                 for c in (seller, buyer):
-                    if 0 <= c < CLUBS and not 50 <= clubs[c].count <= 53:
+                    count = clubs[c].count + len(at_call[c]) - len(clubs[c].active) if c in at_call else None
+                    if count is not None and not 50 <= count <= 53:
                         add("T1.counts", FAIL, "active count outside 50..53 after a quarterback-for-pick trade",
-                            club=c, count=clubs[c].count, role="seller" if c == seller else "buyer", rows=q["rows"])
+                            club=c, count=count, count_after_the_advance=clubs[c].count,
+                            role="seller" if c == seller else "buyer", rows=q["rows"])
             if not skipped("T1.buyer_qbs") and 0 <= buyer < CLUBS:      # C22 addendum (1): at most 2 before, never 4 after
-                qbs = [i for i in clubs[buyer].active if view.record(i)[0x35] == QB]
+                qbs = [i for i in at_call[buyer] if view.record(i)[0x35] == QB]
                 if len(qbs) > 3:
                     before = [i for i in previous.clubs[buyer].active if previous.record(i)[0x35] == QB]
                     add("T1.buyer_qbs", FAIL, "buyer above 3 active quarterbacks after a quarterback-for-pick trade",
                         club=buyer, player=q["player"], quarterbacks=len(qbs), before=len(before), rows=q["rows"])
             if not skipped("T1.seller_depth") and 0 <= seller < CLUBS:
-                qbs = [i for i in clubs[seller].active if view.record(i)[0x35] == QB]
+                qbs = [i for i in at_call[seller] if view.record(i)[0x35] == QB]
                 # healthy at the call: healthy now, or at the previous boundary (a man hurt in this week's game was hurt
                 # after the trade), or out 1 week or less there with no status bits (the advance heals him before the
                 # trade tick; P1 2026 seed 71002 week 7: Burrow, out at the boundary, healthy at the call in the room
@@ -1396,7 +1483,7 @@ def check(view: LeagueView, *, previous: LeagueView | None = None, allowed_kinds
                         club=buyer, player=q["player"], round=q["round"], year=q["year"], seller=seller,
                         matching_changes=hits, rows=q["rows"])
         for q in t1["player_for_pick"]:
-            _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes, add, skipped)
+            _check_player_for_pick(q, view, previous, clubs, human, one_advance, changes, add, skipped, t1["rows"])
         if (changes is not None and previous.stage == stage == 8 and previous.year_index == view.year_index
                 and not skipped("T1.unexplained_pick")):        # within one regular season no draft roll moves picks
             pool = [(x["arg1"], x["arg2"], x["club"]) for g in t1["groups"] for x in g
