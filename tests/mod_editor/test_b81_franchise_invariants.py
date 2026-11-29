@@ -1143,6 +1143,29 @@ class TradeExecutionTests(unittest.TestCase):
         report, _ = self.judged(previous=previous, after=after)
         self.assertEqual(new_failures(report, fi.check(after.view())), set())
 
+    def test_releases_after_the_call_are_not_the_trades(self):
+        """One weekly advance apart, T1.counts and T1.seller_depth read the rosters as they stood right after the trade
+        call (roster_at_the_call): the seller (51 after the trade) releasing two men and one of its quarterbacks after the
+        call, each with its own kind-8 row after the trade's rows, is at 48 with one quarterback after the advance, which
+        is not the trade's doing. Fails on 0a81b94d4 (T1.counts and T1.seller_depth). b81 trades-validator."""
+        after = Ram(self.after.regions)
+        view = after.view()
+        qbs = [i for i in view.clubs[self.SELLER].active if view.record(i)[0x35] == fi.QB]
+        others = [i for i in view.clubs[self.SELLER].active if view.record(i)[0x35] not in (fi.QB, fi.K, fi.P)]
+        self.assertEqual((view.clubs[self.SELLER].count, len(qbs)), (51, 2))
+        men = others[-2:] + qbs[-1:]
+        for man in men:
+            cursor = after.get(fi.LEDGER_CURSOR)
+            at = fi.LEDGER + 12 * cursor
+            after.put(at, 8 | fi.LAST_IN_GROUP)
+            after.put(at + 4, after.player(man))
+            after.put(at + 8, after.team(self.SELLER))
+            after.put(fi.LEDGER_CURSOR, (cursor + 1) % fi.LEDGER_CAPACITY)
+        after.drop(self.SELLER, men)
+        report, view = self.judged(after=after)
+        self.assertEqual(view.clubs[self.SELLER].count, 48)
+        self.assertEqual(failing(report) & {"T1.counts", "T1.seller_depth"}, set())
+
     def test_a_buyer_above_three_quarterbacks_fails_T1_buyer_qbs(self):
         """C22 addendum (1): a buyer holds at most 2 active quarterbacks before the trade, never 4 after (the acting run's
         club 28 in 2503/2031). CLE given a third quarterback before the post (a non-quarterback re-listed as one) ends

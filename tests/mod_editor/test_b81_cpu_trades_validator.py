@@ -373,5 +373,110 @@ class KeptPanelStateTests(unittest.TestCase):
                 self.assertNotEqual([previous.record(i) for i in at_pool], [view.record(i) for i in at_pool])
 
 
+# Two more kept weekly advances (trades-validator replays of the stored #47d arm, 2026): 76004 week 8, where seller 21
+# (sold WR Romeo Doubs, 892) had put WR Kyle Williams (898) on IR in the same advance BEFORE the call (ring row 166, the
+# trade's rows 208-209) and signed K Graham Gano after it (row 265); 76001 week 7, where seller 31 (sold DT Jalen
+# Redmond, 800) released DT Tyrion Ingram-Dawkins (803) after the call (row 133, the trade's rows 75-76).
+AT_CALL_CASES = {
+    "76004 2026 week 8": ("76004-2026-st8-w8-before.b81mem.gz",
+                          "98b0750d8a896d27556d1249bdb3d479f7bd8ac511ab3fa575e17ebcd2dfe9f2",
+                          "76004-2026-st8-w8-after.b81mem.gz",
+                          "818b9f5c7673cb1c3f866cd48eb9943d9f2c6ab34d9031e38be6bf50066f3380"),
+    "76001 2026 week 7": ("76001-2026-st8-w7-before.b81mem.gz",
+                          "fc0b4b7800e234eb1e137dac3ba3277704f800c03c4fac752be227c2053c9803",
+                          "76001-2026-st8-w7-after.b81mem.gz",
+                          "020ee1f519edf2946f8fc7020e9be454a7546886f866749f141cc63cfd1c9bbd"),
+}
+RELEASED = 8                            # ledger kind of a release (0x2BD900), one row a group
+
+
+class RosterAtTheCallTests(unittest.TestCase):
+    """T2.counts and T2.seller_depth's cut minimum judge the seller's (and buyer's) roster as it stood right after the
+    trade call: the post-game signings and releases later in the same advance are other owners' moves. Fail on 0a81b94d4
+    and on 0c56f5d50 (both read the lists after the whole advance)."""
+
+    def states(self, label):
+        before, sha_b, after, sha_a = AT_CALL_CASES[label]
+        pinned(KEPT / before, sha_b)
+        pinned(KEPT / after, sha_a)
+        return Ram(fi.load_memory(KEPT / before).regions), Ram(fi.load_memory(KEPT / after).regions)
+
+    @staticmethod
+    def release_after_the_call(ram, club, men):
+        """The same advance releases these men after the call: one kind-8 row each at the ledger's cursor, and off the
+        club's active list."""
+        for man in men:
+            cursor = ram.get(fi.LEDGER_CURSOR)
+            at = fi.LEDGER + 12 * cursor
+            ram.put(at, RELEASED | fi.LAST_IN_GROUP)
+            ram.put(at + 4, ram.player(man))
+            ram.put(at + 8, ram.team(club))
+            ram.put(fi.LEDGER_CURSOR, (cursor + 1) % fi.LEDGER_CAPACITY)
+        ram.drop(club, men)
+
+    @staticmethod
+    def at_pool(view, club, position, but=()):
+        from mod_editor.core import nfl2k5_team_need as tn
+        return [i for i in view.clubs[club].active if tn.POOL[view.record(i)[0x35]] == tn.POOL[position] and i not in but]
+
+    def test_the_rosters_at_the_call_are_the_observers(self):
+        """On the kept advance, every trade's seller and buyer counts at the call equal the season observer's own
+        counts right after the call (cpu_trades.checks seller_after / buyer_after: 52 and 53 for all seven), while
+        after the advance every seller holds 53 again (the post-game signings)."""
+        before, after = self.states("76004 2026 week 8")
+        previous, view = before.view(), after.view()
+        t = fi.trades_since(previous, view)
+        self.assertEqual(len(t["player_for_pick"]), 7)
+        for q in t["player_for_pick"]:
+            got = [view.clubs[c].count + len(fi.roster_at_the_call(view, previous, t["rows"], q["rows"], c))
+                   - len(view.clubs[c].active) for c in (q["seller"], q["buyer"])]
+            self.assertEqual(got, [52, 53], q)
+            self.assertEqual(view.clubs[q["seller"]].count, 53)
+        self.assertEqual(t2(fi.check(view, previous=previous)), set())
+
+    def test_post_call_releases_do_not_count_against_the_seller(self):
+        """76004 week 8, seller 21: four men released after the call (two of them WRs, the sold man's pool) leave it at
+        49 active and 3 WRs after the advance, below 50 and the WR cut minimum 5. At the call it had 52 and 5."""
+        before, after = self.states("76004 2026 week 8")
+        view = after.view()
+        wrs = self.at_pool(view, 21, 3)
+        others = [i for i in view.clubs[21].active if i not in wrs and view.record(i)[0x35] not in (0, 1, 2)]
+        self.assertEqual(len(wrs), 5)
+        self.release_after_the_call(after, 21, wrs[-2:] + others[-2:])
+        report = fi.check(after.view(), previous=before.view())
+        self.assertEqual(after.view().clubs[21].count, 49)
+        self.assertNotIn("T2.counts", t2(report))
+        self.assertNotIn("T2.seller_depth", t2(report))
+
+    def test_a_move_before_the_call_still_counts(self):
+        """Teeth, same advance: Kyle Williams went on IR BEFORE the call, so he is not put back. With one more WR gone
+        from seller 21 in both views (no row: it never had him), it sold down to 4 WRs at the call, below 5: fails."""
+        before, after = self.states("76004 2026 week 8")
+        gone = self.at_pool(after.view(), 21, 3)[-1]
+        before.drop(21, [gone])
+        after.drop(21, [gone])
+        view = after.view()
+        self.assertNotIn(898, view.clubs[21].active)
+        self.assertIn("T2.seller_depth", t2(fi.check(view, previous=before.view())))
+
+    def test_a_real_post_call_release_at_the_sold_pool(self):
+        """76001 week 7, seller 31: its own release of DT 803 after the call. With two more DTs gone from it in both
+        views (as if it never had them) it sold to exactly the DT cut minimum, 3, at the call, and the real release then
+        leaves 2 after the advance: the call is legal, so no T2.seller_depth."""
+        before, after = self.states("76001 2026 week 7")
+        previous, view = before.view(), after.view()
+        t = fi.trades_since(previous, view)
+        q, = [q for q in t["player_for_pick"] if q["seller"] == 31]
+        self.assertEqual((q["player"], q["buyer"]), (800, 30))
+        late = [r for r in t["rows"] if r["slot"] > max(q["rows"]) and r["club"] == 31 and r["kind"] == RELEASED]
+        self.assertEqual([r["player"] for r in late], [803])
+        extra = self.at_pool(view, 31, 15, but=(803,))[-2:]
+        before.drop(31, extra)
+        after.drop(31, extra)
+        view = after.view()
+        self.assertEqual(len(self.at_pool(view, 31, 15)), 2)
+        self.assertNotIn("T2.seller_depth", t2(fi.check(view, previous=before.view())))
+
+
 if __name__ == "__main__":
     unittest.main()
