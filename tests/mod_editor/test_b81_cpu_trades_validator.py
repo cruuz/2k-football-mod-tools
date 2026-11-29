@@ -483,6 +483,37 @@ class RosterAtTheCallTests(unittest.TestCase):
         self.assertNotIn(898, view.clubs[21].active)
         self.assertIn("T2.seller_depth", t2(fi.check(view, previous=before.view())))
 
+    def test_a_practice_squad_promotion_after_the_call_is_undone(self):
+        """76004 week 8, seller 21 (52 active at the call, 53 after: K Graham Gano signed after the call). With three men
+        gone from it in both views (it never had them) it sold down to 49 at the call, below 50: a breach. A practice-
+        squad man (2934) promoted after the call, by a signing row onto the active list, refills it to 51 after the
+        advance. The promotion is a post-call move and is undone like any signing: T2.counts at 49. Fails on b2941ea19,
+        which kept a promoted practice-squad man as one the club already held (review re-check, low item)."""
+        before, after = self.states("76004 2026 week 8")
+        view = after.view()
+        self.assertEqual((view.clubs[21].count, view.clubs[21].practice[:1]), (53, [2934]))
+        gone = [i for i in view.clubs[21].active
+                if view.record(i)[0x35] not in (0, 1, 2, 3) and i != 2585][-3:]
+        before.drop(21, gone)
+        after.drop(21, gone)
+        cursor = after.get(fi.LEDGER_CURSOR)
+        at = fi.LEDGER + 12 * cursor
+        after.put(at, 1 | fi.LAST_IN_GROUP)                      # kind 1: the club signs him (his promotion)
+        after.put(at + 4, after.player(2934))
+        after.put(at + 8, after.team(21))
+        after.put(fi.LEDGER_CURSOR, (cursor + 1) % fi.LEDGER_CAPACITY)
+        team = after.team(21)                                    # the first practice-squad slot follows the active list
+        n, ps = after.get(team + fi.ACTIVE_COUNT, 1), after.get(team + fi.PS_COUNT, 1)
+        self.assertEqual(after.get(team + 4 * n), after.player(2934))
+        after.put(team + fi.ACTIVE_COUNT, n + 1, 1)
+        after.put(team + fi.PS_COUNT, ps - 1, 1)
+        view = after.view()
+        self.assertEqual(view.clubs[21].count, 51)
+        self.assertIn(2934, view.clubs[21].active)
+        rows = [r for r in fi.check(view, previous=before.view()).violations
+                if r["invariant"] == "T2.counts" and r["club"] == 21]
+        self.assertEqual([(r["values"]["count"], r["values"]["count_after_the_advance"]) for r in rows], [(49, 51)])
+
     def test_a_real_post_call_release_at_the_sold_pool(self):
         """76001 week 7, seller 31: its own release of DT 803 after the call. With two more DTs gone from it in both
         views (as if it never had them) it sold to exactly the DT cut minimum, 3, at the call, and the real release then
