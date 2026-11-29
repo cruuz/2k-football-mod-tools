@@ -73,7 +73,8 @@ The changes:
   reaching the goal line (the rounding above, after the factor) scores only with probability ``GOAL_LINE_KEEP`` for its
   distance (the 1, the 2, the 3, the 4-5; a two-point run from the 2 too).  Otherwise the ball stops at the 1 (from the
   1: no gain).  The other gain calls (``0x1085BD`` and ``0x10921A``, which season realism routes through its pass-yard
-  cave, and ``0x1094E4``, the QB bank's) are passes and never filtered. The draw is a private hash of the fixture's seed and a play counter, never the game's
+  cave, and ``0x1094E4``, the QB bank's) are passes and never filtered. The draw is a private hash of the fixture's seed
+  and a play counter (from revision 2 the counter starts at 0 with each fixture), never the game's
   generators. Measured before (40 stored seasons): 84/76/67% of runs scored from the 1/2/3 against the NFL's
   58/45/36%, and two-point tries converted 72% (47.5%).
 
@@ -94,12 +95,15 @@ The changes:
   line; the change of possession then gave the blocking club a first down inside that end zone, with no score, and the
   next snap scored 6. Now a block that leaves the ball behind the punter's goal line is a touchdown for the blocking
   club or a safety, by a private draw (the fixture's seed and a counter, as the goal-line runs): touchdown with chance
-  ``BLOCKED_PUNT_TD_SHARE`` (NFL 2010-2025: below). The touchdown is the simulator's own punt return (state 14) by the
-  defender the block branch picked second (the recoverer), from the ball's spot with a gain of at least 0: the return
-  handler scores it (6 points, the try to follow) and credits his punt return and its touchdown. The safety is the
-  commit's own safety block (``0x106852``..``0x1068CD``, the same writes: the play flagged as a safety, 2 points to the
-  blocking club, a free kick from the punting club's 20). 2.14 such touchdowns a season in the same panels (0.39 in
-  games won by 1-6).
+  ``BLOCKED_PUNT_TD_SHARE`` (NFL 2010-2025: below). The touchdown runs the simulator's return state (14) with the
+  defender the block branch picked second (the recoverer) as the returner, from the goal line with no gain: the return
+  handler scores it (6 points, the try to follow), and the postgame merge credits it to him through the block's own
+  record (type 0xC) as a blocked-punt return touchdown (the defensive touchdown field, 23, and his 6 points), with no
+  return yards. The team-line punt return and punt-return touchdown the return handler books (+0x83, +0x1AC, +0x85)
+  are taken back, so no team punt return appears that nobody made. The safety is the commit's own safety block
+  (``0x106852``..``0x1068CD``, the same writes: 2 points to the blocking club, the drive marked as a safety, a free kick
+  from the punting club's 20), with the punt's record (not the block's) flagged as the scoring play, so no player is
+  credited a touchdown. 2.14 such touchdowns a season in the same panels (0.39 in games won by 1-6).
 
 * **Onside kick recovered by the kicking club** (revision 2; ``0x1074D4``, the ``call 0x102120`` in the next play's
   setup after an onside kick, the post-play handler's case for state 8): the play log (``0xE53800``: [+0] the open
@@ -117,7 +121,21 @@ The changes:
   kick the receiving club recovers) gets retail's call. The drive count, sides and field positions are retail's;
   the kick's drive keeps the kick's record.
 
-The Retail setting of Simulated season realism leaves the simulator as the original game has it, these three bugs
+* **A punt or kick dead in the receiving end zone** (revision 2, the review's F3; ``0x10778D``, the post-punt fair
+  catch's ``mov ecx, [line to goal]``, and ``0x1068D0``, the commit's branch for a play that starts and ends behind the
+  goal line): a punt can come down up to 7 yards deep (the coffin-corner spread at ``0x10A3E0``..``0x10A449``); after
+  the change of possession the post-punt case (``0x107615``) rules a touchback only with chance line x 0.1 - 10 (0 to
+  70% at 100..107), and otherwise a fair catch (``0x10778D``) gave the receiving club a first down inside its own end
+  zone, or a return started there; kickoffs and free kicks landing 0 to 4 yards deep are always returned
+  (``0x1074E8``). A return that started and ended behind the goal line went to the commit's rule for such plays: the
+  ball at the 1 (line 99). Now a fair catch behind the goal line goes to the retail touchback block itself
+  (``0x107657``: the punt's net distance and touchback flag, ``0x1032F0``, the new drive), and a return (states 13-16:
+  kickoffs and free kicks, punts, turnovers) that starts and ends behind the goal line is a touchback at the 20, the
+  spot every touchback in the simulator uses (``0x1032F0``: line 80; no owner changes the simulator's touchbacks), with
+  no return yards; any other play keeps the commit's rule. An onside kick (8 to 15 yards from the 30) cannot reach an
+  end zone.
+
+The Retail setting of Simulated season realism leaves the simulator as the original game has it, these four bugs
 included.
 
 One fixed page at ``SIM_OUTCOMES_VA`` (``nfl2k5_xbe_space``), placed like the quarterback pages; every site is pinned
@@ -142,8 +160,9 @@ HELP_TEXT = (
     "option's 10-minute simulated overtime), a game decided on the last play of regulation ends there instead of going "
     "on into an overtime, runs from the goal line score about as often as in the NFL, a kickoff after a two-point try "
     "leaves from the usual spot, a punt blocked behind the goal line is a safety or a touchdown for the blocking "
-    "club (the original game gave it the ball inside that end zone), and after an onside kick the kicking club "
-    "recovers, the other club's plays still count in its players' stats. This also applies to the rest "
+    "club (the original game gave it the ball inside that end zone), after an onside kick the kicking club "
+    "recovers, the other club's plays still count in its players' stats, and a punt or kickoff that ends dead in the "
+    "receiving end zone is a touchback. This also applies to the rest "
     "of a played game you choose to simulate from the pause menu. Ratings and rosters are unchanged.")
 CODE_SIZE = 0x1000
 PLACEHOLDER_VA = 0x1534000      # nfl2k5_xbe_space.SIM_OUTCOMES_VA (checked in apply)
@@ -209,6 +228,14 @@ BLOCK_RETAIL = bytes.fromhex("5bc705b871a90003000000")      # pop ebx ; mov dwor
 BLOCK_GAIN_SITE = 0x0010A674
 BLOCK_GAIN_RETAIL = bytes.fromhex("c705b871a90002000000")   # mov dword [next state], 2 (st0 = the return's gain)
 FN_DRIVE_START = 0x00102120     # eax = first record: the open drive's summary (first record, side, field position)
+FAIR_CATCH_SITE = 0x0010778D    # after a punt: the fair catch's first down (mov ecx, [line to goal])
+FAIR_CATCH_RETAIL = bytes.fromhex("8b0d0072a900")
+PUNT_TOUCHBACK = 0x00107657     # after a punt: the retail touchback block (net distance, record flag, 0x1032F0, drive)
+FAIR_CATCH_RESUME = 0x00107793
+END_ZONE_SITE = 0x001068D0      # the commit: a play that starts and ends behind the goal line (fld [line to goal])
+END_ZONE_RETAIL = bytes.fromhex("d9050072a900")
+COMMIT_DEEP_CONST = 0x004F6B8C  # the retail constant that branch subtracts (99.0's rule)
+RETURN_STATES = (13, 16)        # kick, punt and other returns
 ONSIDE_SETUP_SITE = 0x001074D4  # `call 0x102120` after an onside kick (eax = records - 1)
 FN_POSSESSION = 0x001048D0       # state 3: the other club takes the ball (line flipped, down and to-go reset)
 SIM_RETURNER, SIM_TACKLER, SIM_PUNT_DISTANCE = 0x00A971A4, 0x00A971A8, 0x00A971B0
@@ -228,7 +255,8 @@ SIM_STATE = 0x00A971B8
 
 # ---- page layout --------------------------------------------------------------------------------------------------------
 COMMIT_OFF, TRY_OFF, TIES_OFF, REG_OFF, GOAL_OFF = 0x000, 0x200, 0x300, 0x380, 0x480
-KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x980, 0xA00     # revision 2
+KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x9C0, 0xA00     # revision 2
+FAIR_CATCH_OFF, END_ZONE_OFF = 0xA40, 0xA80                                       # revision 2 (review F3)
 DATA_OFF = 0xE00
 MARK = b"SIMOUT2\0"
 D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20
@@ -243,6 +271,7 @@ S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and 
 # revision 2: the recovering defender, a pending block return, blocks drawn, safeties, touchdowns, try kickoffs
 S_BLOCK_PLAYER, S_BLOCK_PENDING, S_BLOCK_SEEN, S_BLOCK_SAFETIES, S_BLOCK_TDS, S_TRY_KICKOFFS = 0x34, 0x38, 0x3C, 0x40, 0x44, 0x48
 S_ONSIDE_KEPT = 0x4C            # onside recoveries whose drive start the setup kept
+S_PUNT_TOUCHBACKS, S_RETURN_TOUCHBACKS = 0x50, 0x54   # punts dead behind the goal line, returns held there (F3)
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -351,6 +380,10 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.b("c3")
     a.label("fx_new")
     a.b("a3" + _u32(state + S_KEY))
+    # revision 2 (review I3): the private draws' counters start again with each fixture, so each game's goal-line
+    # runs and blocks are a function of that game alone (revision 1 counted on across a whole run)
+    a.b("c705" + _u32(state + S_GOAL_SEEN) + _u32(0))
+    a.b("c705" + _u32(state + S_BLOCK_SEEN) + _u32(0))
     a.b("3305" + _u32(MATCH_WORDS[0]))              # read, never draw
     a.call(page + _LABELS["mix32"])
     a.b("3305" + _u32(MATCH_WORDS[1]))
@@ -607,11 +640,16 @@ def _kick_code(a: _Asm, page: int) -> None:
     # try_kickoff: called in place of the try paths' `call 0x105800`. The PAT path's setup first (0x109E3E..0x109E56:
     # [0xA971C8] is already 0 on these paths), then 0x105800 itself (tail jump: it returns to the try path).
     a.label("try_kickoff")
+    # the count: once per kickoff (review I2: after a failed pass try both 0x109011 and 0x109788 run; the second finds
+    # the ball already at the kickoff spot)
+    a.b("813d" + _u32(SIM_LINE_TO_GOAL) + _f32(KICKOFF_LINE).hex())   # cmp dword [line to goal], 70.0
+    a.j8("74", "tk_counted")
+    a.b("ff05" + _u32(state + S_TRY_KICKOFFS))
+    a.label("tk_counted")
     a.b("c705" + _u32(SIM_KICK_CLEAR) + _u32(0))
     a.b("c705" + _u32(SIM_DOWN) + _u32(0))
     a.b("c705" + _u32(SIM_TO_GO) + _u32(0))
     a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _f32(KICKOFF_LINE).hex())
-    a.b("ff05" + _u32(state + S_TRY_KICKOFFS))
     a.jmp_abs(FN_KICKOFF_CHOICE)
 
 
@@ -641,15 +679,17 @@ def _block_code(a: _Asm, page: int) -> None:
     a.b("3b05" + _u32(data + D_BLOCK_TD))           # cmp eax, [touchdown threshold]
     a.j32("0f82", "bk_td")                          # jb: the blocking club recovers in the end zone
     # The safety: the writes of the commit's own safety block (0x106852..0x1068CD; calling the commit would also run
-    # its scramble and pressure branches on this state): the current play record (log + 0x74 + 20 x ((count - 1) mod
-    # 0x300)) flagged as scoring, its summary word (log + 0x3C74 + 4 x (plays mod 128)) marked as a safety, 2 points to
-    # the defending club in this period's column, and the punting club's free kick from its 20 (line 80, down and to-go
-    # 0, next state 7, the kickoff).
+    # its scramble and pressure branches on this state): the play's record flagged as scoring, the drive's summary word
+    # (log + 0x3C74 + 4 x (drive mod 128)) marked as a safety, 2 points to the defending club in this period's column,
+    # and the punting club's free kick from its 20 (line 80, down and to-go 0, next state 7, the kickoff). The flagged
+    # record is the punt's (records - 2, type 7; the block's own record, type 0xC, is the last): the postgame defensive
+    # walker (0x1EC043..0x1EC0C1) credits a touchdown to the player of a flagged block record whatever the drive's
+    # result (review F1), while the punt walkers credit one only on a touchdown drive.
     a.b("56")                                       # push esi
     a.b("57")                                       # push edi
     a.b("8b0d" + _u32(SIM_RECORD))                  # mov ecx, [play log]
     a.b("8b4104")                                   # mov eax, [ecx+4]  (records)
-    a.b("48")                                       # dec eax
+    a.b("83e802")                                   # sub eax, 2  (the punt's record)
     a.b("99")                                       # cdq
     a.b("be00030000")                               # mov esi, 0x300
     a.b("f7fe")                                     # idiv esi
@@ -658,7 +698,12 @@ def _block_code(a: _Asm, page: int) -> None:
     a.b("8b11")                                     # mov edx, [ecx]  (plays)
     a.b("83e27f")                                   # and edx, 0x7F
     a.b("8dbc91743c0000")                           # lea edi, [ecx+edx*4+0x3C74]
+    a.b("8b06")                                     # mov eax, [esi]
+    a.b("240f")                                     # and al, 0x0F
+    a.b("3c07")                                     # cmp al, 7  (a punt record)
+    a.j8("75", "bk_flagged")
     a.b("810e00000010")                             # or dword [esi], 0x10000000
+    a.label("bk_flagged")
     a.b("8b17")                                     # mov edx, [edi]
     a.b("81e2ffffbffe")                             # and edx, 0xFEBFFFFF
     a.b("81ca0000801e")                             # or edx, 0x1E800000
@@ -676,12 +721,21 @@ def _block_code(a: _Asm, page: int) -> None:
     a.b("c705" + _u32(SIM_KIND) + _u32(1))
     a.b("ff05" + _u32(state + S_BLOCK_SAFETIES))
     a.b("c3")
-    # The touchdown: the blocking club takes the ball (0x1048D0: the line flipped, <= 0) and its punt return (state 14)
-    # runs with the recovering defender as the returner, from where the ball lies: the return handler scores it and
-    # credits him (block_gain keeps its gain at 0 or more). Its tackler slot gets the punting club's first player
-    # (the regular path draws one; no draw here).
+    # The touchdown: the blocking club takes the ball (0x1048D0: the line flipped, <= 0) and the return state (14) runs
+    # with the recovering defender as the returner from the goal line (line 0: the return yards are 0, review F4; the
+    # block_gain stub keeps the gain at 0 or more, so the commit scores it). The postgame walkers credit him through the
+    # block record (type 0xC: his blocked-punt touchdown and its 6 points). The return handler also books a punt return
+    # and a punt-return touchdown on the club's team line (+0x83 at 0x10A7F5, +0x1AC and +0x85 at 0x10AB83/0x10AB95,
+    # byte counters): they are taken back here first, so the team line has no punt return that never happened (review
+    # F2). Its tackler slot gets the punting club's first player (the regular path draws one; no draw here).
     a.label("bk_td")
     a.call(FN_POSSESSION)
+    a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _u32(0))  # the goal line
+    a.b("a1" + _u32(SIM_OFFENSE))                   # mov eax, [offense]  (the blocking club, after the flip)
+    a.b("8b8014030000")                             # mov eax, [eax+0x314]  (its team line)
+    a.b("fe8883000000")                             # dec byte [eax+0x83]
+    a.b("fe88ac010000")                             # dec byte [eax+0x1AC]
+    a.b("fe8885000000")                             # dec byte [eax+0x85]
     a.b("a1" + _u32(state + S_BLOCK_PLAYER))
     a.b("a3" + _u32(SIM_RETURNER))                  # mov [returner], eax
     a.b("a1" + _u32(SIM_DEFENSE))                   # mov eax, [defending side]
@@ -701,16 +755,13 @@ def _block_gain_code(a: _Asm, page: int) -> None:
     state = page + STATE_OFF
     # block_gain: called at 0x10A674 in place of `mov [next state], 2` in the return handler, with st0 = the return's
     # gain (0x10A670) and the caller's [esp+0x10] the same gain (the commit's argument at 0x10A6A7). For a block return
-    # (pending) a negative gain becomes 0: the ball is already in the end zone, so the commit scores it.
+    # (pending) the gain becomes 0: the ball is recovered on the goal line (line 0), so the commit scores it and credits
+    # no return yards (the block record's return bits, the team line's +0x28: review F4).
     a.label("block_gain")
     a.b("c705" + _u32(SIM_STATE) + _u32(2))         # retail: mov dword [next state], 2
     a.b("833d" + _u32(state + S_BLOCK_PENDING) + "00")   # cmp dword [pending], 0
     a.j8("74", "bg_ret")
     a.b("c705" + _u32(state + S_BLOCK_PENDING) + _u32(0))
-    a.b("d9e4")                                     # ftst  (st0 = the gain)
-    a.b("dfe0")                                     # fnstsw ax
-    a.b("f6c401")                                   # test ah, 1: gain < 0 (or unordered)
-    a.j8("74", "bg_ret")
     a.b("ddd8")                                     # fstp st(0)
     a.b("d9ee")                                     # fldz
     a.b("c744241400000000")                         # mov dword [esp+0x14], 0  (the caller's [esp+0x10])
@@ -738,6 +789,60 @@ def _onside_code(a: _Asm, page: int) -> None:
     a.b("c3")
 
 
+def _touchback_code(a: _Asm, page: int) -> None:
+    data, state = page + DATA_OFF, page + STATE_OFF
+    # fair_catch: jumped to from 0x10778D, the post-play case after a punt choosing a fair catch (the receiving club's
+    # first down where the ball lies). Behind the receiving goal line (line to goal above 100: the punt came down in
+    # the end zone and the touchback draw at 0x107657 failed) it is a touchback: the retail touchback block itself
+    # (the punt's net distance and touchback flag in its record, 0x1032F0: first and 10 at the 20, the new drive).
+    a.label("fair_catch")
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # fld dword [line to goal]
+    a.b("d81d" + _u32(data + D_C100))               # fcomp dword [100.0]
+    a.b("dfe0")                                     # fnstsw ax
+    a.b("f6c441")                                   # test ah, 0x41: line <= 100 (or unordered)
+    a.j8("75", "fc_retail")
+    a.b("ff05" + _u32(state + S_PUNT_TOUCHBACKS))
+    a.jmp_abs(PUNT_TOUCHBACK)
+    a.label("fc_retail")
+    a.b("8b0d" + _u32(SIM_LINE_TO_GOAL))            # retail: mov ecx, [line to goal]
+    a.jmp_abs(FAIR_CATCH_RESUME)
+
+
+def _end_zone_code(a: _Asm, page: int) -> None:
+    state = page + STATE_OFF
+    # end_zone: jumped to from 0x1068D0, the commit's branch for a play that starts and ends behind the offense's goal
+    # line (retail: the ball to the 1, line 99, and an early return). ecx = the current state (0x106816). For a return
+    # (states 13-16: a kickoff or free kick, a punt, a turnover) the ball is dead in the receiving end zone: a
+    # touchback, at the 20 the simulator's touchbacks use (0x1032F0: line 80); the return handler then gives the
+    # first and 10 (0x10AD92) and the gain credited is 0. Anything else keeps retail's epilogue, instruction for
+    # instruction (the commit's frame: edi, esi, ebx pushed, 8 bytes of locals, the gain argument).
+    a.label("end_zone")
+    a.b("83f9" + "%02x" % RETURN_STATES[0])         # cmp ecx, 13
+    a.j8("7c", "ez_retail")
+    a.b("83f9" + "%02x" % RETURN_STATES[1])         # cmp ecx, 16
+    a.j8("7f", "ez_retail")
+    a.b("ff05" + _u32(state + S_RETURN_TOUCHBACKS))
+    a.b("5f")                                       # pop edi
+    a.b("5e")                                       # pop esi
+    a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _f32(80.0).hex())
+    a.b("5b")                                       # pop ebx
+    a.b("d9ee")                                     # fldz  (the gain credited)
+    a.b("83c408")                                   # add esp, 8
+    a.b("c20400")                                   # ret 4
+    a.label("ez_retail")
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # fld dword [line to goal]
+    a.b("5f")                                       # pop edi
+    a.b("d825" + _u32(COMMIT_DEEP_CONST))           # fsub dword [0x4F6B8C]
+    a.b("5e")                                       # pop esi
+    a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _f32(99.0).hex())
+    a.b("5b")                                       # pop ebx
+    a.b("d844240c")                                 # fadd dword [esp+0xC]
+    a.b("d95c240c")                                 # fstp dword [esp+0xC]
+    a.b("d944240c")                                 # fld dword [esp+0xC]
+    a.b("83c408")                                   # add esp, 8
+    a.b("c20400")                                   # ret 4
+
+
 _LABELS: dict[str, int] = {}
 
 
@@ -748,7 +853,9 @@ def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
                             (GOAL_OFF, lambda a: _goal_line_code(a, page)), (KICK_OFF, lambda a: _kick_code(a, page)),
                             (BLOCK_OFF, lambda a: _block_code(a, page)),
                             (BLOCK_GAIN_OFF, lambda a: _block_gain_code(a, page)),
-                            (ONSIDE_OFF, lambda a: _onside_code(a, page))):
+                            (ONSIDE_OFF, lambda a: _onside_code(a, page)),
+                            (FAIR_CATCH_OFF, lambda a: _touchback_code(a, page)),
+                            (END_ZONE_OFF, lambda a: _end_zone_code(a, page))):
         a = _Asm(page + offset)
         builder(a)
         blocks.append((offset, a))
@@ -767,7 +874,8 @@ def _labels() -> dict[str, int]:
     """Label offsets inside the page (they do not depend on the page address)."""
     if not _LABELS:
         _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0,
-                        "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0})
+                        "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0, "fair_catch": 0,
+                        "end_zone": 0})
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 1: sizes and offsets
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 2: the calls resolved
     return dict(_LABELS)
@@ -833,6 +941,10 @@ def sites(page_va: int) -> list[tuple[str, int, bytes, bytes]]:
          rel(0xE8, BLOCK_GAIN_SITE, page_va + lab["block_gain"]) + b"\x90" * 5),
         ("onside_recovery_drive", ONSIDE_SETUP_SITE, rel(0xE8, ONSIDE_SETUP_SITE, FN_DRIVE_START),
          rel(0xE8, ONSIDE_SETUP_SITE, page_va + lab["onside_setup"])),
+        ("punt_fair_catch_end_zone", FAIR_CATCH_SITE, FAIR_CATCH_RETAIL,
+         rel(0xE9, FAIR_CATCH_SITE, page_va + lab["fair_catch"]) + b"\x90"),
+        ("return_held_in_end_zone", END_ZONE_SITE, END_ZONE_RETAIL,
+         rel(0xE9, END_ZONE_SITE, page_va + lab["end_zone"]) + b"\x90"),
     ]
 
 
@@ -1024,5 +1136,5 @@ __all__ = ["OWNER", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "HOME_EDGE", "FOR
            "COMMIT_SITE", "TRY_SITE", "TIES_SITE", "REG_SITE", "STEP_SITE", "SimOutcomesError", "TWO_POINT_THRESHOLDS",
            "two_point_thresholds", "code_for", "labels",
            "sites", "allocation", "status", "read_settings", "reservations", "apply", "remove",
-           "TRY_KICKOFF_SITES", "BLOCK_SITE", "BLOCK_GAIN_SITE", "ONSIDE_SETUP_SITE", "BLOCKED_PUNT_TD_SHARE", "BLOCKED_PUNT_TDS",
+           "TRY_KICKOFF_SITES", "BLOCK_SITE", "BLOCK_GAIN_SITE", "ONSIDE_SETUP_SITE", "FAIR_CATCH_SITE", "END_ZONE_SITE", "BLOCKED_PUNT_TD_SHARE", "BLOCKED_PUNT_TDS",
            "BLOCKED_PUNT_SAFETIES"]

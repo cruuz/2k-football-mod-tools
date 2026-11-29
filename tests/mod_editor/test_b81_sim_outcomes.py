@@ -362,12 +362,12 @@ class RevisionPins(unittest.TestCase):
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
     # Revision 2 (b81 strict totals: the try paths' kickoff and the blocked punt). Revision 1 (0a81b94d4, which the
     # integration and panel builds carried) is frozen in nfl2k5_sim_outcomes_b81_r1 with its own pins (FrozenRevision1).
-    PAGE = {(0.045, 0.08): "efeda6ee06419cf08a7e03971f3bac610c8ce3af793612f68c5a4b4838e0304d",
-            (0.07, 0.12): "a06d4c6350a3d088952813a9c0aee3decbf73c967e94abfbb4f8fe9e7f2518b5"}
-    SITES = "d775bc5de6c7f4eb028b38e9642c88c62b0637fa637b6c9887485e700ea6e03f"
+    PAGE = {(0.045, 0.08): "91123a5a6a5eeda6e016150042e423119bfb54203020cf0f785476d76f7cdc11",
+            (0.07, 0.12): "5e80a8f087f1c2ed4d9cbf5c4b52a459813962b112a470ee31d02d94517377f0"}
+    SITES = "e5979335299693dc15060283d2aa42087f5ae4b14e2f08a28bbda13f18da2fba"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
-             "onside_recovery_drive"]
+             "onside_recovery_drive", "punt_fair_catch_end_zone", "return_held_in_end_zone"]
 
     def test_page_bytes_up_to_the_state_block(self):
         import hashlib
@@ -406,13 +406,14 @@ class FrozenRevision1(unittest.TestCase):
                           for name, va, retail, after in r1.sites(PAGE_VA))
         self.assertEqual(hashlib.sha256(joined).hexdigest(), self.SITES)
 
-    def test_revision_2_keeps_revision_1s_sites_and_adds_six(self):
+    def test_revision_2_keeps_revision_1s_sites_and_adds_eight(self):
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r1 as r1
         old = {va: (label, retail) for label, va, retail, _a in r1.sites(PAGE_VA)}
         new = {va: (label, retail) for label, va, retail, _a in so.sites(PAGE_VA)}
         self.assertEqual({va: new[va] for va in old}, old)
         self.assertEqual(sorted(set(new) - set(old)),
-                         sorted((*so.TRY_KICKOFF_SITES, so.BLOCK_SITE, so.BLOCK_GAIN_SITE, so.ONSIDE_SETUP_SITE)))
+                         sorted((*so.TRY_KICKOFF_SITES, so.BLOCK_SITE, so.BLOCK_GAIN_SITE, so.ONSIDE_SETUP_SITE,
+                                 so.FAIR_CATCH_SITE, so.END_ZONE_SITE)))
         page1, page2 = r1.code_for(PAGE_VA), so.code_for(PAGE_VA)
         self.assertEqual((page1[r1.DATA_OFF:r1.DATA_OFF + 8], page2[so.DATA_OFF:so.DATA_OFF + 8]),
                          (b"SIMOUT1\0", b"SIMOUT2\0"))
@@ -757,6 +758,63 @@ class OnsideSetup(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
+class EndZoneTouchbacks(unittest.TestCase):
+    """b81 strict totals (revision 2, review F3): a punt or kick that ends dead in the receiving end zone is a touchback.
+    fair_catch (0x10778D): a fair catch behind the goal line goes to the retail touchback block (0x107657); in front of
+    it, retail. end_zone (0x1068D0): a return (states 13-16) that starts and ends behind the goal line puts the ball at
+    the 20 (line 80) with no gain credited; any other play keeps retail's ball at the 1 (line 99)."""
+
+    def test_the_fair_catch(self):
+        for line, landed in ((106.7, so.PUNT_TOUCHBACK), (100.0, so.FAIR_CATCH_RESUME), (63.5, so.FAIR_CATCH_RESUME)):
+            with self.subTest(line=line):
+                m = _Machine(so.code_for(PAGE_VA))
+                m.map(so.PUNT_TOUCHBACK, 1)
+                m.map(so.FAIR_CATCH_RESUME, 1)
+                m.f(so.SIM_LINE_TO_GOAL, line)
+                self.assertEqual(m.run(PAGE_VA + so.labels()["fair_catch"], [so.PUNT_TOUCHBACK, so.FAIR_CATCH_RESUME]),
+                                 landed)
+                if landed == so.FAIR_CATCH_RESUME:
+                    self.assertEqual(m.reg("ECX"), struct.unpack("<I", struct.pack("<f", line))[0])
+                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_PUNT_TOUCHBACKS), int(line > 100))
+
+    OUT = STACK + 0x200
+
+    def _commit_frame(self, m, gain):
+        # the commit's frame at 0x1068D0: edi, esi, ebx pushed over 8 bytes of locals, the return address, the gain;
+        # the "caller" at RETURN stores the commit's st0 result (fstp dword [OUT]) and stops at RETURN + 6
+        m.reg("ESP", STACK - 0x18)
+        for at, value in ((0x00, 0x7777), (0x04, 0x6666), (0x08, 0x5555), (0x14, RETURN)):
+            m.u32(STACK - 0x18 + at, value)
+        m.f(STACK - 0x18 + 0x18, gain)
+        m.put(RETURN, bytes.fromhex("d91d") + struct.pack("<I", self.OUT))
+
+    def test_a_return_held_in_the_end_zone(self):
+        for family, gain, line, expected in ((13, -1.0, 103.0, (80.0, 0.0)), (14, -0.6, 107.7, (80.0, 0.0)),
+                                             (16, 0.0, 101.0, (80.0, 0.0))):
+            with self.subTest(family=family):
+                m = _Machine(so.code_for(PAGE_VA))
+                self._commit_frame(m, gain)
+                m.f(so.SIM_LINE_TO_GOAL, line)
+                m.reg("ECX", family)
+                self.assertEqual(m.run(PAGE_VA + so.labels()["end_zone"], [RETURN + 6]), RETURN + 6)
+                self.assertEqual((m.reg("EDI"), m.reg("ESI"), m.reg("EBX"), m.reg("ESP")), (0x7777, 0x6666, 0x5555, STACK + 4))
+                self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_f(self.OUT)), expected)
+                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+
+    def test_any_other_play_keeps_retail(self):
+        m = _Machine(so.code_for(PAGE_VA))
+        self._commit_frame(m, 2.0)
+        m.f(so.SIM_LINE_TO_GOAL, 103.0)
+        m.f(0x004F6B8C, 99.0)
+        m.reg("ECX", 5)                                     # a pass play
+        self.assertEqual(m.run(PAGE_VA + so.labels()["end_zone"], [RETURN + 6]), RETURN + 6)
+        self.assertEqual((m.reg("EDI"), m.reg("ESI"), m.reg("EBX"), m.reg("ESP")), (0x7777, 0x6666, 0x5555, STACK + 4))
+        self.assertEqual(m.get_f(so.SIM_LINE_TO_GOAL), 99.0)
+        self.assertEqual(m.get_f(self.OUT), (103.0 - 99.0) + 2.0)       # retail: line - [0x4F6B8C] + gain
+        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 0)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
 class BlockedPunt(unittest.TestCase):
     """b81 strict totals (revision 2): a blocked punt that leaves the ball behind the punter's goal line (his line to
     goal above 100) is a safety or a touchdown for the blocking club, by a private draw, at the NFL's rate; any other
@@ -776,27 +834,41 @@ class BlockedPunt(unittest.TestCase):
         self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_SEEN), 0)
 
     def test_the_safety(self):
-        m = _block_machine(threshold=0)
-        m.f(so.SIM_LINE_TO_GOAL, 101.31)
-        m.u32(LOG + 0x74 + 20 * 60, 0x0000000C)             # the current record (records - 1 = 60)
-        m.u32(LOG + 0x3C74 + 4 * 40, 0x01400000)            # its summary word (plays mod 128 = 40)
-        self.assertEqual(m.run(PAGE_VA + so.labels()["block_exit"], [RETURN]), RETURN)
-        self.assertEqual((m.reg("EBX"), m.reg("ESP")), (0x12345678, STACK))
-        self.assertEqual(m.get_u32(SIDE_AWAY_COLUMNS + 0x254 + 4), 9)       # 2 points to the blocking club
-        self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_u32(so.SIM_STATE), m.get_u32(so.SIM_KIND),
-                          m.get_u32(so.SIM_DOWN), m.get_f(so.SIM_TO_GO)), (80.0, 7, 1, 0, 0.0))
-        self.assertEqual(m.get_u32(LOG + 0x74 + 20 * 60), 0x1000000C)
-        self.assertEqual(m.get_u32(LOG + 0x3C74 + 4 * 40), (0x01400000 & 0xFEBFFFFF) | 0x1E800000)
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_SAFETIES), 1)
+        """The commit's safety writes, with the punt's record (records - 2, type 7) flagged as the scoring play and the
+        block's own record (type 0xC, the last) left alone: the postgame defensive walker would credit its player a
+        touchdown (review F1). A record before the block that is not a punt is not flagged either."""
+        for punt_word, flagged in ((0x00000047, 0x10000047), (0x00000041, 0x00000041)):
+            with self.subTest(punt_word=hex(punt_word)):
+                m = _block_machine(threshold=0)
+                m.f(so.SIM_LINE_TO_GOAL, 101.31)
+                m.u32(LOG + 0x74 + 20 * 59, punt_word)              # the punt's record (records - 2 = 59)
+                m.u32(LOG + 0x74 + 20 * 60, 0x0000000C)             # the block's record (records - 1 = 60)
+                m.u32(LOG + 0x3C74 + 4 * 40, 0x01400000)            # the drive's summary word (plays mod 128 = 40)
+                self.assertEqual(m.run(PAGE_VA + so.labels()["block_exit"], [RETURN]), RETURN)
+                self.assertEqual((m.reg("EBX"), m.reg("ESP")), (0x12345678, STACK))
+                self.assertEqual(m.get_u32(SIDE_AWAY_COLUMNS + 0x254 + 4), 9)       # 2 points to the blocking club
+                self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_u32(so.SIM_STATE), m.get_u32(so.SIM_KIND),
+                                  m.get_u32(so.SIM_DOWN), m.get_f(so.SIM_TO_GO)), (80.0, 7, 1, 0, 0.0))
+                self.assertEqual((m.get_u32(LOG + 0x74 + 20 * 59), m.get_u32(LOG + 0x74 + 20 * 60)),
+                                 (flagged, 0x0000000C))
+                self.assertEqual(m.get_u32(LOG + 0x3C74 + 4 * 40), (0x01400000 & 0xFEBFFFFF) | 0x1E800000)
+                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_SAFETIES), 1)
 
     def test_the_touchdown(self):
+        """The return from the goal line (line 0: no return yards, review F4) by the recovering defender, and the
+        team-line punt return and punt-return touchdown the return handler will book taken back first (review F2; the
+        possession stand-in here leaves the offense as it is, so the offense's line is the one checked)."""
         m = _block_machine(threshold=65536)
         m.f(so.SIM_LINE_TO_GOAL, 101.31)
+        for off, value in ((0x83, 5), (0x1AC, 1), (0x85, 1)):
+            m.put(SIDE_HOME_COLUMNS + off, bytes([value]))
         self.assertEqual(m.run(PAGE_VA + so.labels()["block_exit"], [RETURN]), RETURN)
         st = PAGE_VA + so.STATE_OFF
         self.assertEqual((m.get_u32(so.SIM_RETURNER), m.get_u32(so.SIM_TACKLER), m.get_f(so.SIM_PUNT_DISTANCE),
                           m.get_u32(so.SIM_STATE), m.get_u32(st + so.S_BLOCK_PENDING), m.get_u32(st + so.S_BLOCK_TDS)),
                          (0x00B30900, 0x00B30500, 0.0, so.PUNT_RETURN_STATE, 1, 1))
+        self.assertEqual(m.get_f(so.SIM_LINE_TO_GOAL), 0.0)
+        self.assertEqual([bytes(m.uc.mem_read(SIDE_HOME_COLUMNS + off, 1))[0] for off in (0x83, 0x1AC, 0x85)], [4, 0, 0])
         self.assertEqual((m.reg("EBX"), m.reg("ESP")), (0x12345678, STACK))
 
     def test_the_draw_is_the_page_hash_of_the_fixture_seed_and_a_counter(self):
@@ -815,8 +887,10 @@ class BlockedPunt(unittest.TestCase):
             tds += expect_td
         self.assertTrue(0 < tds < 24)
 
-    def test_the_return_keeps_its_gain_at_zero_or_more(self):
-        for pending, gain, expected in ((1, -2.5, 0.0), (1, 3.25, 3.25), (0, -2.5, -2.5)):
+    def test_the_block_return_gains_nothing(self):
+        """A block return (pending) gains exactly 0 (the ball is on the goal line; no return yards): st0 and the
+        commit's argument. Any other return keeps its gain."""
+        for pending, gain, expected in ((1, -2.5, 0.0), (1, 3.25, 0.0), (0, -2.5, -2.5), (0, 3.25, 3.25)):
             with self.subTest(pending=pending, gain=gain):
                 m = _Machine(so.code_for(PAGE_VA))
                 m.u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_PENDING, pending)
@@ -846,12 +920,15 @@ class BlockedPunt(unittest.TestCase):
 # 47c panel those plays are missing from club 7's stats, the record's group 3). NFL2K5_B81_STRICT_STATES names the
 # folder (the three images and the two executables). And the 47b panel's root 47002, 2027 week 9 (its second season),
 # before club 3's late touchdown: club 30 returns the kickoff for a touchdown, kicks the PAT and recovers its onside
-# kick; club 3's last touchdown run is missing from its stats in the panel (rush TDs 21 played, 20 credited).
+# kick; club 3's last touchdown run is missing from its stats in the panel (rush TDs 21 played, 20 credited). And
+# 76003 2026 week 2 on 47b before club 22's punt that comes down 6.7 yards deep in club 26's end zone (review F3).
 STATES = Path(os.environ.get("NFL2K5_B81_STRICT_STATES", "") or "/nonexistent")
 STATE_FILES = {"default-7f13bf3f5.xbe": "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a",
                "default-841dddeb0.xbe": "a6ad0589351269010f8adba3319c97ac4230f1b9ca4e2f1f622a0bf090413dda",
                "onsidedrive-76003-2026-w11.b81mem.gz": "3f0bd7dfd4cc30df605e979799e8515ed9b1ba45546656232cb90717ea0c89f7",
                "kickoff-47002-2027-w9.b81mem.gz": "feb78ad0bf29e04c489ac8e21755e1da7d6107b37c9e3d82939882b152a925af",
+               "endzone-punt-76003-2026-w2-6649.b81mem.gz":
+                   "8feb15c60b9ce790eb5777b78c6c241edf57039ccabda9ef3406c6b0e66052f2",
                "onside-76003-2026-w6.b81mem.gz": "9700f421cf2ca19cf901adf48b91863f904adef7780c17d5eeb6d2eafba804ec",
                "block-76003-2026-w2.b81mem.gz": "4de258b129b5316c0a737cac8f4b9c0ba0c89aacff89db392f5dc6c9961f1396"}
 
@@ -1011,6 +1088,25 @@ class KeptStates(unittest.TestCase):
         m.call(0x134DD0, eax=club, ecx=team, args=(side, 0), budget=2_000_000_000)
         return total(1) - before[0], runs, total(32) - before[1], punts, total(3) - before[2]
 
+    @staticmethod
+    def _merge_player_deltas(m, team, side, fields):
+        """Run the native postgame merge for one club; {roster player: {field: change}} for the players that changed."""
+        root = m.get(0xB72918)
+        club = m.get(root + 0x1C) + 500 * team
+        players = [p for p in (m.get(club + 4 * k) for k in range(m.uc.mem_read(club + 0x11C, 1)[0])) if p]
+
+        def read():
+            previous = m.get(0xBD7F98)
+            m.put(0xBD7F98, 0)
+            out = {p: {f: m.call(0x14EE40, ecx=p, edx=f, budget=5_000_000) & 0xFFFF for f in fields} for p in players}
+            m.put(0xBD7F98, previous)
+            return out
+        before = read()
+        m.call(0x134DD0, eax=club, ecx=team, args=(side, 0), budget=2_000_000_000)
+        after = read()
+        return {p: {f: after[p][f] - before[p][f] for f in fields if after[p][f] != before[p][f]}
+                for p in players if after[p] != before[p]}
+
     def test_the_other_club_keeps_its_stats_after_an_onside_recovery(self):
         """47c, root 76003 2026 week 11: club 25 (away) scores late, tries for two and recovers its onside kick; club 7
         (home) later runs and punts. Revision 1: the kick's record is left outside its drive and the merge credits club 7
@@ -1035,6 +1131,83 @@ class KeptStates(unittest.TestCase):
             credited, runs, punted, punts, _t = self._merge_against_the_log(m, team, side)
             self.assertEqual((credited, punted), (runs, punts), team)
 
+    @staticmethod
+    def _next_snap_after(m, force, steps=6):
+        """Step until the first snap (run, pass or kick state) after the forced event; returns (state, kind, line).
+        force: "fair" (the post-punt fair-catch decision 0x107704 made a fair catch while the ball is behind the
+        receiving goal line), "kick" (the ball of the next kickoff put down at the receiving 2, line 102, at the
+        post-play after the kick, under 104 so the simulator returns it, and the return's gain made -1 at the commit:
+        held in the end zone) or None (the game as it is, after the next punt)."""
+        import unicorn
+        done = {"forced": 0, "punted": False}
+        seen = []
+
+        def line():
+            return struct.unpack("<f", bytes(m.uc.mem_read(so.SIM_LINE_TO_GOAL, 4)))[0]
+
+        def dispatch(uc, a, n, _):
+            st = m.get(so.SIM_STATE)
+            if st == 9:
+                done["punted"] = True
+            if force == "kick" and st == 2 and m.get(0xA971B4) == 7 and not done["forced"]:
+                m.uc.mem_write(so.SIM_LINE_TO_GOAL, struct.pack("<f", 102.0))
+                done["forced"] = 1
+            ready = done["forced"] if force else done["punted"]
+            if st in (4, 5, 6, 9) and ready:
+                seen.append((st, m.get(so.SIM_KIND), round(line(), 2)))
+
+        def commit(uc, a, n, _):
+            if force == "kick" and done["forced"] == 1 and m.get(0xA971BC) == 13:
+                m.uc.mem_write(m.reg("ESP") + 4, struct.pack("<f", -1.0))
+                done["forced"] = 2
+
+        def fair(uc, a, n, _):
+            if force == "fair" and line() > 100 and not done["forced"]:
+                m.reg("EAX", 1)
+                done["forced"] = 1
+        m.uc.hook_add(unicorn.UC_HOOK_CODE, dispatch, begin=0x105020, end=0x105020)
+        m.uc.hook_add(unicorn.UC_HOOK_CODE, commit, begin=0x106480, end=0x106480)
+        m.uc.hook_add(unicorn.UC_HOOK_CODE, fair, begin=0x107704, end=0x107704)
+        for _ in range(steps):
+            m.call(0x10B250, budget=400_000_000)
+            snaps = [x for x in seen if x[0] != 9]
+            if snaps:
+                return snaps[0]
+        raise AssertionError("no snap after the event")
+
+    def test_a_punt_return_held_in_the_end_zone_is_a_touchback(self):
+        """Week 2, club 22 punts from its 39 and the ball comes down 6.7 yards deep in club 26's end zone; the touchback
+        draw fails and the return loses a yard (107.7). Revision 1: the commit's rule for a play that starts and ends
+        behind the goal line puts club 26's first down at the 1 (line 99). Revision 2: a touchback, first and 10 at the
+        20 (line 80)."""
+        m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 1)
+        self.assertEqual(self._next_snap_after(m, None), (4, 0, 99.0))
+        m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 2)
+        self.assertEqual(self._next_snap_after(m, None)[1:], (0, 80.0))
+        self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+
+    def test_a_fair_catch_in_the_end_zone_is_a_touchback(self):
+        """The same punt with the fair catch chosen (0x107704). Revision 1: club 26's first down inside its own end zone
+        (line 106.7). Revision 2: the retail touchback block, at the 20."""
+        m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 1)
+        self.assertEqual(self._next_snap_after(m, "fair")[1:], (0, 106.7))
+        m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 2)
+        self.assertEqual(self._next_snap_after(m, "fair")[1:], (0, 80.0))
+        self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_PUNT_TOUCHBACKS), 1)
+
+    def test_kickoff_and_free_kick_returns_held_in_the_end_zone_are_touchbacks(self):
+        """Week 2's block state, the next kick put down at the receiving 2 and its return held at the 3 behind the goal
+        line: revision 1 (its next kickoff, after club 24's field goal from the end zone) gives the receiving club a first
+        down at the 1; revision 2 a touchback at the 20, after the block touchdown's kickoff and after the safety's free
+        kick from the punting club's 20. An onside kick (8 to 15 yards from the 30) cannot reach an end zone."""
+        m = self._machine("block-76003-2026-w2.b81mem.gz", 1)
+        self.assertEqual(self._next_snap_after(m, "kick")[1:], (0, 99.0))
+        for threshold, what in ((65536, "kickoff after the touchdown"), (0, "free kick after the safety")):
+            with self.subTest(what=what):
+                m = self._machine("block-76003-2026-w2.b81mem.gz", 2, threshold)
+                self.assertEqual(self._next_snap_after(m, "kick")[1:], (0, 80.0))
+                self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+
     def test_the_panel_row_whose_touchdown_was_lost(self):
         """47b, root 47002, 2027 week 9 (the group-2 row "club 3 rush TD 21 vs 20"): club 30 returns club 3's kickoff
         for a touchdown, kicks the PAT and recovers its onside kick; club 3 later scores on a run. The flow is the same in
@@ -1054,9 +1227,11 @@ class KeptStates(unittest.TestCase):
     def test_a_punt_blocked_behind_the_goal_line_is_a_safety_or_a_touchdown(self):
         """Week 2, club 11 punts from its 7 (line 93.05) and the block puts the ball behind its goal line (101.31).
         Revision 1: club 24 gets a first down at -1.31 inside club 11's end zone (and kicked a field goal from there).
-        Revision 2, the draw forced each way: a safety (club 24 +2, club 11's free kick from its 20) or a touchdown (club
-        24's punt return from where the ball lay, credited to the recovering defender, +6, then the try); the draw as
-        installed gives this block a touchdown."""
+        Revision 2, the draw forced each way: a safety (club 24 +2, club 11's free kick from its 20) or a touchdown (the
+        recovering defender's blocked-punt return touchdown from the goal line, +6, then the try); the draw as installed
+        gives this block a touchdown. To the end of the game and through the native merge: the safety credits no
+        defensive touchdown (review F1), the touchdown exactly one, to one blocking-side player, with its 6 points, the
+        block record carries no return yards (F4) and the team line books no punt return (F2)."""
         m = self._machine("block-76003-2026-w2.b81mem.gz", 1)
         self._steps(m, 1)
         self.assertIn((24, 0, -1.31), [(c, k, round(v, 2)) for c, k, v in m.snaps])
@@ -1066,6 +1241,7 @@ class KeptStates(unittest.TestCase):
                 self.assertEqual((m.club(so.SIM_OFFENSE), m.club(so.SIM_DEFENSE)), (11, 24))
                 blocking, punting = m.get(so.SIM_DEFENSE), m.get(so.SIM_OFFENSE)
                 before, other = self._score(m, blocking), self._score(m, punting)
+                team_line = [bytes(m.uc.mem_read(m.get(blocking + 0x314) + off, 1))[0] for off in (0x83, 0x1AC, 0x85)]
                 self._steps(m, 1)
                 self.assertEqual(self._score(m, punting), other)
                 st = PAGE_VA + so.STATE_OFF
@@ -1076,13 +1252,28 @@ class KeptStates(unittest.TestCase):
                     self.assertGreaterEqual(self._score(m, blocking), before + 6)
                     defender = m.get(st + so.S_BLOCK_PLAYER)
                     self.assertIn(defender, [m.get(blocking + 8 + 4 * i) for i in range(64)])   # on the blocking side
-                    self.assertIn((defender, 0x41), m.credits)               # his punt return touchdown
-                    self.assertTrue(all(p == defender for p, _s in m.credits), "another returner credited")
                     self.assertEqual(m.get(st + so.S_BLOCK_TDS), 1)
                 self.assertTrue(all(0 < v < 100 for _c, _k, v in m.snaps), m.snaps)
+                line = m.get(blocking + 0x314)
+                self.assertEqual([bytes(m.uc.mem_read(line + off, 1))[0] for off in (0x83, 0x1AC, 0x85)], team_line,
+                                 "the block return booked a team punt return")
                 self._to_game_end(m)                         # and the play log stays whole to the end of the game
                 self.assertEqual(self._records_outside_their_drive(m), [])
                 self.assertTrue(all(0 < v < 100 for _c, _k, v in m.snaps), m.snaps)
+                log = 0xE53800
+                blocks = [m.get(log + 0x74 + 20 * i + 12) for i in range(m.get(log + 4))
+                          if m.get(log + 0x74 + 20 * i) & 15 == 0xC]
+                self.assertEqual([(w >> 22) & 0xFF for w in blocks], [0], "the block record's return yards")
+                # the merge (review F1, F2): defensive touchdowns (field 23) and points (69) for the blocking club
+                side = 0 if blocking == so.HOME_SIDE else 1
+                deltas = self._merge_player_deltas(m, 24, side, (23, 69))
+                scorers = {p: d for p, d in deltas.items() if d.get(23)}
+                if outcome == "safety":
+                    self.assertEqual(scorers, {}, "a defensive touchdown credited for a safety")
+                else:
+                    self.assertEqual(list(scorers.values()), [{23: 1, 69: 6}])
+                other = self._merge_player_deltas(m, 11, 1 - side, (23,))
+                self.assertEqual(other, {})
 
 
 def _built_xbe():
