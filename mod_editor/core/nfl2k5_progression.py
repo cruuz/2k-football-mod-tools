@@ -438,7 +438,7 @@ CLASS_OF = {"QB": "QB", "K": "KP", "P": "KP", "WR": "WR", "CB": "CB", "FS": "S",
             "TE": "TE", "OLB": "LB", "ILB": "LB", "C": "OL", "G": "OL", "T": "OL", "DT": "DL", "DE": "DL"}
 GROUPS = ("physical", "skill")   # speed/agility/stamina/durability; strength/jump/arm/kick power and the skills
 GROUP_OF_FAMILY = (0, 1, 0, 2, 2, 2, 2, 1, 1, 1)   # family byte 0..9 of a rating entry; 2 = untouched (mental)
-DD_FIRST_YEAR = 4                 # dd is zero before years pro 4 (age 24) for every class; stored from here
+DD_FIRST_YEAR = 4                 # dd is zero before years pro 4 (age 25 on the b81 clock) for every class; stored from here
 DD_BYTES = (CURVE_LEN - DD_FIRST_YEAR + 1) // 2   # 17 nibbles per class/group curve
 # The NFL-shaped MEAN change per year (rating points) by age a (the change from the season at age a to the next),
 # per class and group; before the first age the installed curves alone decide (growth years).  Age of the season

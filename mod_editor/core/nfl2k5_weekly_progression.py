@@ -15,8 +15,8 @@ fields and games played (``0x14EE40``), runs the retail merge, reads them again,
 Only in a franchise (league type 2) regular-season game (stage 8) and only for a healthy player it then moves a few
 ratings by one point:
 
-* a young player (years pro <= 3, QB <= 4) with a good game: +YOUNG_STEP (b81: 2) on his position's key ratings, every good
-  game;
+* a young player (years pro <= 3; b81 #47c/#47d: QB <= 3, linemen and linebackers <= 2) with a good game: +YOUNG_STEP
+  (b81: 2) on his position's key ratings, every good game, never past STEP_CEILING (95);
 * an older player (years pro >= the position's decline year) who sat out or had a poor game: -1 speed and -1 agility
   or stamina (a QB: speed only), one such week in four;
 * nothing else (poor or idle young players, average games, kickers and punters, injured players, other modes).
@@ -40,7 +40,7 @@ CODE_SIZE = 608
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Franchise: weekly player progression"
 HELP_TEXT = ("EXPERIMENTAL. After each franchise regular-season game, a young player with a good game gains two points "
-             "on his key ratings, and an older player who sat out or played poorly loses a point of "
+             "on his key ratings, never past 95, and an older player who sat out or played poorly loses a point of "
              "speed every few weeks. Injured players, playoffs and other modes are unchanged. Small next to the "
              "offseason changes.")
 HOOK = ("weekly_merge", 0x00134E05, bytes.fromhex("e8a6e6ffff"))            # call 0x1334B0 (per-player stat merge)
@@ -213,8 +213,10 @@ def code_for(code_va, young_step=None, rules=None, ceiling=None):
 
 
 # earlier releases' bodies (young step, rules, ceiling), read as legacy and upgraded in place in the same allocation
+RULES_47C = {**RULES, "LB": RULES["LB"][:4] + (1,) + RULES["LB"][5:], "OL": RULES["OL"][:4] + (1,) + RULES["OL"][5:]}
 PREVIOUS_BODIES = ((PREVIOUS_YOUNG_STEP, RULES_47, PREVIOUS_STEP_CEILING),   # b778 pg1 .. b81 integration (v0.9)
-                   (YOUNG_STEP, RULES_47, PREVIOUS_STEP_CEILING))            # b81 league-aging .. #47 (07be9fc13, RC1)
+                   (YOUNG_STEP, RULES_47, PREVIOUS_STEP_CEILING),            # b81 league-aging .. #47 (07be9fc13, RC1)
+                   (YOUNG_STEP, RULES_47C, STEP_CEILING))                    # #47c (841dddeb0 candidate discs; review 47d #8)
 
 
 def _previous_body(payload, code_va):

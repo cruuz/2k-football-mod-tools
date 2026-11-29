@@ -244,6 +244,60 @@ class RuleTests(unittest.TestCase):
             changed += got != bytes(rec)
         self.assertGreater(changed, 15)
 
+    def boundary(self, pos, years, rating, line, body=None):
+        """One good game for a healthy player of position ``pos`` at ``years`` pro whose key ratings all sit at
+        ``rating``, through the native body (``body``: another body in the same allocation). Returns the key ratings."""
+        from tests.mod_editor.test_nfl2k5_progression_careers import synthetic_player
+        m = self.emu()
+        if body is not None:
+            m.mem_write(self.code_va, body)
+        for va, value in ((0x00E576A0, wp.LEAGUE_FRANCHISE), (0x00E576A4, wp.STAGE_REGULAR), (0x00E576B4, 5)):
+            m.mem_write(va, struct.pack("<I", value))
+        rec = bytearray(synthetic_player(random.Random(pos * 100 + years), pos, self.profiles))
+        rec[0x23] &= 0x7F                                          # healthy
+        word = struct.unpack_from("<I", rec, 0x24)[0] & ~(31 << 8) | (years << 8)
+        struct.pack_into("<I", rec, 0x24, word)
+        keys = wp.RULES_47[prog.CLASS_OF[prog.POSITIONS[pos]]][6]
+        for k in keys:
+            rec[k] = rating
+        ptr = WORLD + 0x2000
+        m.mem_write(ptr, bytes(rec))
+        self.now = {(ptr, f): 0 for f in (0, 2, 6, 8, 9, 10, 13, 18, 19, 20)}
+        self.line = {ptr: line}
+        self.run_merge(m, ptr)
+        got = bytes(m.mem_read(ptr, 0x54))
+        return [got[k] for k in keys]
+
+    def boundary_trials(self, body=None):
+        """b81 #47c/#47d boundaries, with the expected values written out (not read from RULES): linemen and linebackers
+        step through years pro 2, quarterbacks through 3 and only at AY/A 10.5; the step stops at 95 (93 -> 95, 94 and 95
+        hold, 99 holds). Returns the list of mismatches."""
+        bad = []
+        good = {12: {0: 1}, 11: {0: 1, 18: 8}, 0: {0: 1, 6: 20, 8: 210}}        # C played, ILB 8 tackles, QB AY/A 10.5
+        last = {12: 2, 11: 2, 0: 3}
+        for pos, line in good.items():
+            for years in range(1, 6):
+                for rating in (50, 93, 94, 95, 99):
+                    steps = years <= last[pos] and rating <= 93
+                    want = rating + 2 if steps else rating
+                    got = self.boundary(pos, years, rating, line, body)
+                    if any(v != want for v in got):
+                        bad.append((pos, years, rating, got, want))
+        for yards, steps in ((210, True), (208, False), (170, False)):           # AY/A 10.5 / 10.4 / 8.5, years pro 1
+            got = self.boundary(0, 1, 50, {0: 1, 6: 20, 8: yards}, body)
+            if any(v != (52 if steps else 50) for v in got):
+                bad.append(("QB", yards, got))
+        return bad
+
+    def test_boundaries_of_the_47c_47d_rules(self):
+        """Review 47d finding 5: the rule test draws years pro 1-22 at random and rarely meets the moved boundaries. 78
+        fixed trials through the native body; #47's body (step 2, its rules, ceiling 100) in the same allocation fails
+        them."""
+        self.assertEqual(self.boundary_trials(), [])
+        self.assertEqual(wp.code_for(self.code_va)[-len(wp.rows()) - 64:].count(wp.rows()), 1)   # the body carries rows()
+        earlier = wp.code_for(self.code_va, wp.YOUNG_STEP, wp.RULES_47, wp.PREVIOUS_STEP_CEILING)
+        self.assertGreater(len(self.boundary_trials(earlier)), 10)
+
 
 if __name__ == "__main__":
     unittest.main()

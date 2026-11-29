@@ -792,6 +792,28 @@ class ClassTemplates47Tests(unittest.TestCase):
         self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 80)       # #47b: -5 in all at the top
 
 
+class ClassTemplates47eTests(unittest.TestCase):
+    """b81 #47e (review 47d findings 2 and 7): HB, SS and FS Durability pairs centred on the real 2026 roster's young
+    players (HB 83.0, SS 73.9, FS 71.3); HB's class moves only on the bytes of its overall formula, so no HB rating byte
+    has the low template above the high one."""
+
+    def test_durability_centres(self):
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        for name, centre in (("HB", 83.0), ("SS", 73.9), ("FS", 71.3)):
+            pos = rf.POSITIONS.index(name)
+            for k in range(2):
+                mid = (by[4 * pos + k]["durability"] + by[4 * pos + 2 + k]["durability"]) / 2
+                with self.subTest(position=name, tier=k):
+                    self.assertAlmostEqual(mid, centre, delta=0.6)
+
+    def test_halfback_templates_are_not_inverted(self):
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        hb = rf.POSITIONS.index("HB")
+        for k in range(2):
+            hi, lo = by[4 * hb + k], by[4 * hb + 2 + k]
+            self.assertEqual([nm for nm in hi if hi[nm] < lo[nm]], [], f"tier {k}")
+
+
 class KickerAgingTests(unittest.TestCase):
     """RR7 (combined judge, Panel A): kicker injury onsets rose from about 1.4 to 1.8 per 100 starter-games after
     season 5 (band 0.95-1.55) as the CPU starting kickers' Durability fell 86 -> 81: K and P sit outside the stability
