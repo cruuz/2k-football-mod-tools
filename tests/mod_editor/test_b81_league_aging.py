@@ -258,8 +258,8 @@ class AgingTests(unittest.TestCase):
             early_new, early_old = sum(new[(cls_, "skill")][1:4]), sum(old[(cls_, "skill")][1:4])
             self.assertLess(early_new, 0.75 * early_old, cls_)
             self.assertLessEqual(sum(new[(cls_, "skill")][4:7]), 1.6, cls_)        # capped from 25: 0 or +0.5 a year
-        # quarterbacks grow into starters at 25-28 (+1.5 a year on their skills)
-        self.assertGreater(sum(new[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 3.5)
+        # quarterbacks grow into starters at 25-28 (+1.0 a year on their skills since #47b; +1.5 before)
+        self.assertGreater(sum(new[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 1.5)
 
     def test_backs_keep_the_b780_years_pro_placement(self):
         # retune r1 (paired-r0): moving the backs' slide a year earlier on top of the new clock made CPU halfback starters
@@ -789,7 +789,29 @@ class ClassTemplates47Tests(unittest.TestCase):
         self.assertLessEqual(tops["C"], 85)
         hb = rf.POSITIONS.index("HB")
         self.assertGreaterEqual(min(self.overall(4 * hb + 2 + k) for k in range(2)), 26)
-        self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 82)
+        self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 80)       # #47b: -5 in all at the top
+
+
+class ClassTemplates47eTests(unittest.TestCase):
+    """b81 #47e (review 47d findings 2 and 7): HB, SS and FS Durability pairs centred on the real 2026 roster's young
+    players (HB 83.0, SS 73.9, FS 71.3); HB's class moves only on the bytes of its overall formula, so no HB rating byte
+    has the low template above the high one."""
+
+    def test_durability_centres(self):
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        for name, centre in (("HB", 83.0), ("SS", 73.9), ("FS", 71.3)):
+            pos = rf.POSITIONS.index(name)
+            for k in range(2):
+                mid = (by[4 * pos + k]["durability"] + by[4 * pos + 2 + k]["durability"]) / 2
+                with self.subTest(position=name, tier=k):
+                    self.assertAlmostEqual(mid, centre, delta=0.6)
+
+    def test_halfback_templates_are_not_inverted(self):
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        hb = rf.POSITIONS.index("HB")
+        for k in range(2):
+            hi, lo = by[4 * hb + k], by[4 * hb + 2 + k]
+            self.assertEqual([nm for nm in hi if hi[nm] < lo[nm]], [], f"tier {k}")
 
 
 class KickerAgingTests(unittest.TestCase):
@@ -820,6 +842,46 @@ class KickerAgingTests(unittest.TestCase):
 
     def test_the_earlier_b81_tables_read_legacy_and_upgrade(self):
         image = _write_version(self.retail, "b81_r2")
+        self.assertEqual(pg.status(image), "legacy")
+        upgraded, receipt = pg.apply(image)
+        self.assertTrue(receipt["upgraded_from_legacy"])
+        self.assertEqual(upgraded, pg.apply(self.retail)[0])
+
+
+class GrowthTargets47bTests(unittest.TestCase):
+    """b81 #47b (the #47 ten-season check): quarterbacks grow +1.0 a season at 25-28 (was +1.5) and slide from 33;
+    offensive linemen's skills hold at 25-27 and slide half a point a year earlier; linebackers' skills slide from 25.
+    #47's table ('b81_47', the RC1 executables) reads legacy and upgrades in place."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        cls.profiles = pg._profiles(cls.retail)
+
+    def skill(self, version, cls_):
+        v = pg._version(version)
+        curves, weights = pg.patched_tables(self.profiles, shape=v["shape"])
+        native = pg._native_means(curves, weights, self.profiles)
+        dd = pg.decline_tables(curves, weights, self.profiles, v["target"], v["age_at_year"])
+        ci = pg.CLASSES.index(cls_)
+        return [native[(ci, 1)][y] + dd[(cls_, "skill")][y] for y in range(pg.CURVE_LEN)]
+
+    def test_quarterbacks_grow_less_at_25_28(self):
+        new, old = self.skill("b81", "QB"), self.skill("b81_47", "QB")
+        self.assertAlmostEqual(sum(old[4:8]) - sum(new[4:8]), 2.0, delta=0.6)      # 4 seasons x 0.5
+        self.assertLess(new[12], old[12])                                           # the slide starts at 33
+        self.assertGreater(sum(new[4:8]), 3.0)                                      # they still grow into starters
+
+    def test_linemen_and_linebackers_plateau_earlier(self):
+        for cls_, delta in (("OL", 3.0), ("LB", 2.0)):
+            with self.subTest(cls=cls_):
+                new, old = self.skill("b81", cls_), self.skill("b81_47", cls_)
+                self.assertAlmostEqual(sum(old[4:13]) - sum(new[4:13]), delta, delta=0.6)
+                self.assertLessEqual(sum(new[4:7]), 0.5)                            # no growth at 25-27
+        self.assertEqual(pg.D_TARGET["DL"], pg.PREVIOUS_B81_47_D_TARGET["DL"])
+
+    def test_the_47_tables_read_legacy_and_upgrade(self):
+        image = _write_version(self.retail, "b81_47")
         self.assertEqual(pg.status(image), "legacy")
         upgraded, receipt = pg.apply(image)
         self.assertTrue(receipt["upgraded_from_legacy"])

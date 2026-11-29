@@ -62,8 +62,8 @@ def model(rec, ptr, week, line, played, *, league=2, stage=8):
     years = (struct.unpack_from("<I", rec, 0x24)[0] >> 8) & 31
     h = ((ptr >> 2) + week) & 0xFFFFFFFF
     if verdict == 1 and years <= young_max and not h & wp.GOOD_MASK:
-        for k in keys:                       # b81 league-aging: YOUNG_STEP (2) a good game, never past 100
-            if out[k] < 101 - wp.YOUNG_STEP:
+        for k in keys:                       # b81 league-aging: YOUNG_STEP (2) a good game; #47c: never past 95
+            if out[k] < wp.STEP_CEILING + 1 - wp.YOUNG_STEP:
                 out[k] += wp.YOUNG_STEP
     elif verdict == -1 and years >= old_from and not h & wp.OLD_MASK:
         if out[wp.SPEED]:
@@ -93,18 +93,47 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(len(wp.code_for(code_va).rstrip(b"\xcc")) <= wp.CODE_SIZE, True)
 
     def test_an_earlier_release_reads_legacy_and_upgrades_in_place(self):
-        """b81 league-aging: an executable with the b778 body (+1 a good game) reads legacy; apply rewrites only the
-        owner's allocation, same address, and the result equals a fresh install."""
+        """b81 league-aging: an executable with the b778 body (+1 a good game) reads legacy, and (#47c) so does #47's
+        body (+2, the earlier rules, never past 100); apply rewrites only the owner's allocation, same address, and the
+        result equals a fresh install."""
         from mod_editor.core import nfl2k5_xbe_space as space
         code_va = int(self.receipt["code_va"], 16)
-        old, _ = space.install_code(self.applied, wp.OWNER, wp.code_for(code_va, wp.PREVIOUS_YOUNG_STEP),
-                                    previous=wp.code_for(code_va))
-        self.assertEqual(wp.status(old), "legacy")
-        new, receipt = wp.apply(old)
-        self.assertTrue(receipt["upgraded_from_legacy"])
-        self.assertEqual(wp.status(new), "applied")
-        self.assertEqual(new, self.applied)
+        for step, rules, top in wp.PREVIOUS_BODIES:
+            with self.subTest(step=step, ceiling=top):
+                old, _ = space.install_code(self.applied, wp.OWNER, wp.code_for(code_va, step, rules, top),
+                                            previous=wp.code_for(code_va))
+                self.assertEqual(wp.status(old), "legacy")
+                new, receipt = wp.apply(old)
+                self.assertTrue(receipt["upgraded_from_legacy"])
+                self.assertEqual(wp.status(new), "applied")
+                self.assertEqual(new, self.applied)
         self.assertEqual(wp.YOUNG_STEP, 2)
+
+    def test_earlier_bodies_are_pinned(self):
+        """Review 47e: each earlier release's body is a fixed byte string (at a fixed address), whatever later edits do
+        to RULES, YOUNG_STEP or STEP_CEILING; a changed hash means discs of that release would read foreign."""
+        import hashlib
+        pins = {(1, 100): "1ff3ca386cc3658fb94d86c39be03deeb6db518d51654c28d847bae3aed0763c",    # b778 .. v0.9
+                (2, 100): "5f396a749bdc5dd084ccd0e5249596015d76744a0adeebf4d3e08290f6a04add",    # #47 (07be9fc13, RC1)
+                (2, 95): "037674ff1b0c256ef31c3123968e25b4e3d0910dbb3d3424ed40bce2544a3e1b"}     # #47c (841dddeb0)
+        self.assertEqual(len(wp.PREVIOUS_BODIES), len(pins))
+        for step, rules, top in wp.PREVIOUS_BODIES:
+            with self.subTest(step=step, ceiling=top):
+                self.assertEqual(hashlib.sha256(wp.code_for(0x1500000, step, rules, top)).hexdigest(), pins[(step, top)])
+        self.assertEqual(hashlib.sha256(wp.code_for(0x1500000)).hexdigest(),
+                         "e4eab04e54b333236941f8157d8ba607231fcb3d38c2f9031f371ab0364f895a")         # #47d / #47e
+
+    def test_47c_rules_and_ceiling(self):
+        """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
+        linebackers step through years pro 2 (#47d); every other class keeps #47's rule."""
+        self.assertEqual((wp.STEP_CEILING, wp.PREVIOUS_STEP_CEILING), (95, 100))
+        self.assertEqual(wp.RULES["QB"][2:5], (105, 45, 3))
+        self.assertEqual((wp.RULES["OL"][4], wp.RULES["LB"][4]), (2, 2))                    # #47d
+        for cls in set(wp.RULES) - {"QB", "OL", "LB"}:
+            self.assertEqual(wp.RULES[cls], wp.RULES_47[cls], cls)
+        body = wp.code_for(0x1500000)
+        self.assertIn(bytes.fromhex("803c16%02x" % (wp.STEP_CEILING + 1 - wp.YOUNG_STEP)), body)
+        self.assertNotIn(bytes.fromhex("803c16%02x" % (101 - wp.YOUNG_STEP)), body)
 
     def test_foreign_prerequisite_is_refused(self):
         bad = repin_edit(self.retail, 0x14EE45, b"\x90")
@@ -228,6 +257,60 @@ class RuleTests(unittest.TestCase):
             checked += 1
             changed += got != bytes(rec)
         self.assertGreater(changed, 15)
+
+    def boundary(self, pos, years, rating, line, body=None):
+        """One good game for a healthy player of position ``pos`` at ``years`` pro whose key ratings all sit at
+        ``rating``, through the native body (``body``: another body in the same allocation). Returns the key ratings."""
+        from tests.mod_editor.test_nfl2k5_progression_careers import synthetic_player
+        m = self.emu()
+        if body is not None:
+            m.mem_write(self.code_va, body)
+        for va, value in ((0x00E576A0, wp.LEAGUE_FRANCHISE), (0x00E576A4, wp.STAGE_REGULAR), (0x00E576B4, 5)):
+            m.mem_write(va, struct.pack("<I", value))
+        rec = bytearray(synthetic_player(random.Random(pos * 100 + years), pos, self.profiles))
+        rec[0x23] &= 0x7F                                          # healthy
+        word = struct.unpack_from("<I", rec, 0x24)[0] & ~(31 << 8) | (years << 8)
+        struct.pack_into("<I", rec, 0x24, word)
+        keys = wp.RULES_47[prog.CLASS_OF[prog.POSITIONS[pos]]][6]
+        for k in keys:
+            rec[k] = rating
+        ptr = WORLD + 0x2000
+        m.mem_write(ptr, bytes(rec))
+        self.now = {(ptr, f): 0 for f in (0, 2, 6, 8, 9, 10, 13, 18, 19, 20)}
+        self.line = {ptr: line}
+        self.run_merge(m, ptr)
+        got = bytes(m.mem_read(ptr, 0x54))
+        return [got[k] for k in keys]
+
+    def boundary_trials(self, body=None):
+        """b81 #47c/#47d boundaries, with the expected values written out (not read from RULES): linemen and linebackers
+        step through years pro 2, quarterbacks through 3 and only at AY/A 10.5; the step stops at 95 (93 -> 95, 94 and 95
+        hold, 99 holds). Returns the list of mismatches."""
+        bad = []
+        good = {12: {0: 1}, 11: {0: 1, 18: 8}, 0: {0: 1, 6: 20, 8: 210}}        # C played, ILB 8 tackles, QB AY/A 10.5
+        last = {12: 2, 11: 2, 0: 3}
+        for pos, line in good.items():
+            for years in range(1, 6):
+                for rating in (50, 93, 94, 95, 99):
+                    steps = years <= last[pos] and rating <= 93
+                    want = rating + 2 if steps else rating
+                    got = self.boundary(pos, years, rating, line, body)
+                    if any(v != want for v in got):
+                        bad.append((pos, years, rating, got, want))
+        for yards, steps in ((210, True), (208, False), (170, False)):           # AY/A 10.5 / 10.4 / 8.5, years pro 1
+            got = self.boundary(0, 1, 50, {0: 1, 6: 20, 8: yards}, body)
+            if any(v != (52 if steps else 50) for v in got):
+                bad.append(("QB", yards, got))
+        return bad
+
+    def test_boundaries_of_the_47c_47d_rules(self):
+        """Review 47d finding 5: the rule test draws years pro 1-22 at random and rarely meets the moved boundaries. 78
+        fixed trials through the native body; #47's body (step 2, its rules, ceiling 100) in the same allocation fails
+        them."""
+        self.assertEqual(self.boundary_trials(), [])
+        self.assertEqual(wp.code_for(self.code_va)[-len(wp.rows()) - 64:].count(wp.rows()), 1)   # the body carries rows()
+        earlier = wp.code_for(self.code_va, wp.YOUNG_STEP, wp.RULES_47, wp.PREVIOUS_STEP_CEILING)
+        self.assertGreater(len(self.boundary_trials(earlier)), 10)
 
 
 if __name__ == "__main__":

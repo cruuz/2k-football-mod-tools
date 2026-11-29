@@ -438,7 +438,7 @@ CLASS_OF = {"QB": "QB", "K": "KP", "P": "KP", "WR": "WR", "CB": "CB", "FS": "S",
             "TE": "TE", "OLB": "LB", "ILB": "LB", "C": "OL", "G": "OL", "T": "OL", "DT": "DL", "DE": "DL"}
 GROUPS = ("physical", "skill")   # speed/agility/stamina/durability; strength/jump/arm/kick power and the skills
 GROUP_OF_FAMILY = (0, 1, 0, 2, 2, 2, 2, 1, 1, 1)   # family byte 0..9 of a rating entry; 2 = untouched (mental)
-DD_FIRST_YEAR = 4                 # dd is zero before years pro 4 (age 24) for every class; stored from here
+DD_FIRST_YEAR = 4                 # dd is zero before years pro 4 (age 25 on the b81 clock) for every class; stored from here
 DD_BYTES = (CURVE_LEN - DD_FIRST_YEAR + 1) // 2   # 17 nibbles per class/group curve
 # The NFL-shaped MEAN change per year (rating points) by age a (the change from the season at age a to the next),
 # per class and group; before the first age the installed curves alone decide (growth years).  Age of the season
@@ -474,12 +474,25 @@ PREVIOUS_AGE_AT_YEAR = 20
 # ten seasons the CPU starting kickers' Durability fell 86 -> 81 (real ids 86 -> 77), and with it kicker injury onsets
 # rose 1.4 -> 1.8 per 100 starter-games (band 0.95-1.55, real NFL 1.52): K and P sit outside the stability factor, and
 # a kicker's injury weight follows his Durability. PREVIOUS_B81_D_TARGET is the table before #47 (read as legacy).
+# b81 #47b (the #47 ten-season check, 8 roots): late seasons still had 12.3 4,000-yard passers a year (band 6-10.5) and
+# 253 opening QB yards (232-248), with the league's top-32 QBs +1.7 by 2035 and +1.9 already by 2030, when only 4.6 of
+# them were generated: real quarterbacks' growth. Quarterbacks now grow +1.0 a season at 25-28 (was +1.5) and slide from
+# 33 (was 34). Offensive linemen still drifted +3.5 (sacks 2.18 against 2.23-2.53; centres and guards 28 of the 63 men
+# at 100 a league): their skills hold at 25-27 (was +0.5) and slide half a point a year earlier at every step (-0.5 from
+# 28, -1 from 30, -1.5 from 32, -2 from 33). Linebackers drifted +5.4 (ILB 8 of the men at 100): their skills slide from
+# 25 (-0.5, -1 from 27; was 0, then -1 from 28). Growth in years pro 1-3 is the shared curves' (dd starts at years pro 4).
+# PREVIOUS_B81_47_D_TARGET is #47's table (07be9fc13, the RC1 executables), read as legacy.
 PREVIOUS_B81_D_TARGET = {
     "QB": ({27: -1, 30: -2}, {25: 1.5, 29: 0, 34: -0.5, 36: -1, 37: -2, 38: -3}),
     "KP": ({29: -1}, {27: 0, 35: -0.5, 37: -1.5}),
 }
-D_TARGET = {
+PREVIOUS_B81_47_D_TARGET = {
     "QB": ({27: -1, 30: -2}, {25: 1.5, 29: 0, 34: -0.5, 36: -1, 37: -2, 38: -3}),
+    "LB": ({26: -1, 28: -2, 30: -3}, {25: 0, 28: -1, 30: -1.5, 31: -2}),
+    "OL": ({28: -1, 30: -1.5, 31: -2}, {25: 0.5, 27: 0, 29: -0.5, 31: -1, 33: -2}),
+}
+D_TARGET = {
+    "QB": ({27: -1, 30: -2}, {25: 1.0, 29: 0, 33: -0.5, 36: -1, 37: -2, 38: -3}),
     "KP": ({25: 0, 35: -0.5, 37: -1.5}, {27: 0, 35: -0.5, 37: -1.5}),
     "RB": ({25: -1, 27: -1.5, 28: -2, 29: -2.5, 30: -3, 32: -4}, {27: -0.5, 28: -1, 29: -1.5, 30: -2}),
     "FB": ({27: -1, 29: -2, 31: -3}, {29: -1}),
@@ -487,12 +500,14 @@ D_TARGET = {
     "CB": ({27: -1, 28: -1.5, 29: -2.5, 30: -3, 31: -4}, {25: 0.5, 27: 0, 29: -1, 31: -2}),
     "S": ({28: -1, 29: -1.5, 30: -2.5, 31: -3}, {25: 0.5, 27: 0, 30: -1, 32: -2}),
     "TE": ({28: -1, 30: -1.5, 32: -2.5}, {25: 0.5, 27: 0, 30: -0.5, 32: -1.5, 34: -2}),
-    "LB": ({26: -1, 28: -2, 30: -3}, {25: 0, 28: -1, 30: -1.5, 31: -2}),
-    "OL": ({28: -1, 30: -1.5, 31: -2}, {25: 0.5, 27: 0, 29: -0.5, 31: -1, 33: -2}),
+    "LB": ({26: -1, 28: -2, 30: -3}, {25: -0.5, 27: -1, 30: -1.5, 31: -2}),
+    "OL": ({28: -1, 30: -1.5, 31: -2}, {25: 0, 28: -0.5, 30: -1, 32: -1.5, 33: -2}),
     "DL": ({27: -1, 29: -1.5, 31: -2.5}, {25: 0.5, 26: 0, 29: -0.5, 31: -1.5, 33: -2}),
 }
 AGE_AT_YEAR = 21                  # the change applied at years pro y is the NFL change at age 21 + y
-PREVIOUS_B81_D_TARGET = {**D_TARGET, **PREVIOUS_B81_D_TARGET}
+PREVIOUS_B81_D_TARGET = {**D_TARGET, **PREVIOUS_B81_47_D_TARGET, **PREVIOUS_B81_D_TARGET}
+PREVIOUS_B81_47_D_TARGET = {**D_TARGET, **PREVIOUS_B81_47_D_TARGET}
+PREVIOUS_B81_TARGETS = {"b81_47": PREVIOUS_B81_47_D_TARGET, "b81_r2": PREVIOUS_B81_D_TARGET}
 # Rating table 0x4F4CB4 (29 x 20 bytes): (rating byte, curve table VA or 0, family byte). Read only.
 RATING_ENTRIES = (
     (0x36, 0x4F31D0, 0), (0x37, 0x4F31D0, 0), (0x3C, 0x4F3548, 1), (0x3D, 0x4F3548, 1), (0x39, 0x4F38A8, 2),
@@ -883,11 +898,12 @@ RETIRE_P_VA, RETIRE_Y_VA = 0xACEDB0, 0xACEE24
 
 
 def _version(name: str) -> dict:
-    """Every constant one release of this owner writes: 'b81' (current), 'b81_r2' (b81 league-aging before #47: the
-    kickers' and punters' physical decline from 26; the b81 integration from 240a670b4) or 'b780' (b780 .. the b81
-    integration before league aging, v0.9)."""
-    if name in ("b81", "b81_r2"):
-        return {"shape": SHAPE, "target": D_TARGET if name == "b81" else PREVIOUS_B81_D_TARGET, "age_at_year": AGE_AT_YEAR,
+    """Every constant one release of this owner writes: 'b81' (current), 'b81_47' (#47, 07be9fc13: the RC1 tables before
+    #47b's quarterback, line and linebacker targets), 'b81_r2' (b81 league-aging before #47: the kickers' and punters'
+    physical decline from 26; the b81 integration from 240a670b4) or 'b780' (b780 .. the b81 integration before league
+    aging, v0.9)."""
+    if name == "b81" or name in PREVIOUS_B81_TARGETS:
+        return {"shape": SHAPE, "target": D_TARGET if name == "b81" else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
                 "rb_shift": RB_PRODUCTION_SHIFT,
                 "base": NFL_RETIRE_BASE, "steps": RETIRE_OVERALL_STEP, "producing": RETIRE_PRODUCING_STEP,
                 "floor": RETIRE_FLOOR, "damping": False, "specialists": True, "chances": RETIRE_P}
@@ -1126,7 +1142,7 @@ def _rookie_birth_state(payload: bytes) -> str:
 def status(payload: bytes) -> str:
     """retail | legacy (an earlier release of this owner: the beta-77 curves and weights only, b778's layer with the
     retail retirement decision, the b780 constants (v0.9 and the b81 integration), every b81 site with the class
-    generator's earlier rookie birth base, or b81 league-aging before #47 ('b81_r2')) | applied | foreign."""
+    generator's earlier rookie birth base, or b81 league-aging before #47 / #47b ('b81_r2', 'b81_47')) | applied | foreign."""
 
     try:
         if not _guards_hold(payload):
@@ -1134,8 +1150,9 @@ def status(payload: bytes) -> str:
         current = _states(payload, "b81")
         if current == ({"applied"}, {"applied"}, {"applied"}):
             return "legacy" if _rookie_birth_state(payload) == "legacy" else "applied"
-        if _states(payload, "b81_r2") == ({"applied"}, {"applied"}, {"applied"}):
-            return "legacy"                   # b81 #47: the league-aging tables before the kickers' physical hold
+        for earlier in PREVIOUS_B81_TARGETS:   # b81 #47 / #47b: the league-aging tables before this one
+            if _states(payload, earlier) == ({"applied"}, {"applied"}, {"applied"}):
+                return "legacy"
         data, career, retire = _states(payload, "b780")
     except (ProgressionError, ValueError, struct.error, IndexError, KeyError):
         return "foreign"
