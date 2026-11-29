@@ -206,8 +206,10 @@ class _PanelCase(unittest.TestCase):
                           if text != NEUTRAL_BADGE and _says_nothing_specific(text)}, {})
         disabled = [key for key in foreign if key in panel._boxes() and not panel._boxes()[key].isEnabled()]
         self.assertIn("uniform_choice", disabled)
+        # the tooltip follows the badge: a box whose badge was replaced says the neutral sentence; one that names its own
+        # reason (the private marks pack missing in a hosted checkout) keeps its own tooltip too
         self.assertEqual({key: panel._boxes()[key].toolTip() for key in disabled
-                          if panel._boxes()[key].toolTip() != NEUTRAL_TIP}, {})
+                          if badges.get(key) == NEUTRAL_BADGE and panel._boxes()[key].toolTip() != NEUTRAL_TIP}, {})
         self.assertEqual(panel._badges["depth_chart_rows"].text(), NEUTRAL_BADGE)
 
 
