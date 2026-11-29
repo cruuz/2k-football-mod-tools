@@ -270,5 +270,140 @@ class RealDiscRevisionFour(unittest.TestCase):
         self.assertEqual(qb.apply(upgraded, 'retail')[0], qb.apply(self.disc, 'retail')[0])
 
 
+class RevisionFourBeforeTheLevers(unittest.TestCase):
+    """b81 #49 ruling (11/28, pre-existing): every integration head from 621b101f7 (11/20) until ebca567b9 (11/22), the
+    11/21 rehearsal disc bbf2235f7 included, wrote QBMEDv4 banks with the revision 4 template as it stood before the
+    combined calibration levers (89d9d23c9; frozen as nfl2k5_sim_qb_injuries_code_b81_v4a). The frozen revision 4 module
+    (bb5a408b1, after the levers) does not rebuild them, so they read foreign and the Studio disabled the quarterback
+    controls. Fixture-free: such an install reads as revision 4 with that template, keeps its references and kicking
+    through the in-place upgrade (the bytes of the current revision written fresh over the same physical executable with
+    the same references), and Retail restores the physical bytes. On 7ac5ee33b the owner has no template field and the
+    install reads foreign."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v4a as v4a
+        from mod_editor.core import nfl2k5_sim_scoring as scoring
+        base = RevisionFourUpgradesInPlace
+        base.setUpClass()
+        cls.blank, cls.reference, cls.kick = base.blank, base.reference, base.kick
+        bank = qb._bank_allocation(cls.blank)
+        templates = getattr(qb, 'TEMPLATES', {}).get(4, ())
+        cls.variant = 1 + templates.index('nfl2k5_sim_qb_injuries_code_b81_v4a') if templates else 1
+        # written as that template wrote it (its own bank_bytes and edits), whatever the owner under test knows
+        addresses = (bank['va'], *[r['va'] for r in simulator._allocations(cls.blank)], qb._lineup_va(cls.blank))
+        marker = qb.MARK.pack(b'QBMEDv4\0', 1, qb.REALISTIC_RATE, 0)
+        body = v4a.bank_bytes(XbeImage(cls.blank).read, *addresses, rate=qb.REALISTIC_RATE, marker=marker,
+                              reference=cls.reference)
+        edits = (*v4a.edits(*addresses, rate=qb.REALISTIC_RATE, rb_va=qb._running_back_va(cls.blank)),
+                 *scoring.edits(**cls.kick), ('simulated QB injury bank', bank['va'], b'\xcc' * bank['size'], body))
+        cls.v4a = qb._transform(cls.blank, edits, restoring=False)
+        cls.v4 = base.v4
+
+    def test_the_two_revision_four_templates_write_different_banks(self):
+        self.assertNotEqual(self.v4a, self.v4)
+
+    def test_it_reads_as_revision_four_with_its_template(self):
+        self.assertEqual(qb.read_settings(self.v4a), {'status': 'applied', 'mode': 'realistic', 'custom_rate': .31,
+                                                      'revision': 4, 'positions': True,
+                                                      'template': 'nfl2k5_sim_qb_injuries_code_b81_v4a'})
+        self.assertEqual(qb.installed_reference(self.v4a), self.reference)
+        self.assertEqual(qb.physical_view(self.v4a), self.blank)
+        self.assertEqual(simulator.status(self.v4a), 'applied')
+
+    def test_upgrade_in_place_is_a_fresh_install_and_retail_restores(self):
+        from mod_editor.core import nfl2k5_sim_scoring as scoring
+        upgraded, receipt = qb.apply(self.v4a, 'realistic', breakaway_stop=self.kick['breakaway_stop_beyond'])
+        self.assertEqual((receipt['status'], receipt['revision'], receipt['upgraded_from'],
+                          receipt['upgraded_from_template'], receipt['file_growth']),
+                         ('applied', qb.REVISION, 'slice4', 'nfl2k5_sim_qb_injuries_code_b81_v4a', 0))
+        self.assertEqual(qb.installed_reference(upgraded), self.reference)
+        self.assertEqual(scoring.installed(upgraded), ('applied', self.kick))
+        fresh, _ = qb.apply(self.blank, 'realistic', breakaway_stop=self.kick['breakaway_stop_beyond'],
+                            reference=self.reference)
+        self.assertEqual(upgraded, fresh)
+        back, receipt = qb.apply(self.v4a, 'retail')
+        self.assertEqual((back, receipt['status']), (self.blank, 'retail'))
+        self.assertEqual(qb.apply(upgraded, 'retail')[0], back)
+
+    def test_the_first_revision_four_template_writes_the_same(self):
+        """1839d9192's copy of the template (the first revision 4 on the integration line) writes the same bank and
+        edits as the frozen 89d9d23c9 copy (at the frozen references, the only ones it had)."""
+        import subprocess
+        import sys
+        import types
+        from pathlib import Path
+        from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v4a as v4a
+        try:
+            source = subprocess.check_output(["git", "show", "1839d9192:mod_editor/core/nfl2k5_sim_qb_injuries_code.py"],
+                                             cwd=Path(__file__).resolve().parents[2], text=True,
+                                             stderr=subprocess.DEVNULL)
+        except (subprocess.CalledProcessError, OSError):
+            self.skipTest("git history unavailable")
+        first = types.ModuleType("mod_editor.core._qb_1839d9192")
+        first.__package__ = "mod_editor.core"
+        sys.modules[first.__name__] = first
+        exec(compile(source, first.__name__, "exec"), first.__dict__)
+        bank = qb._bank_allocation(self.blank)
+        addresses = (bank['va'], *[r['va'] for r in simulator._allocations(self.blank)], qb._lineup_va(self.blank))
+        marker = qb.MARK.pack(b'QBMEDv4\0', 1, qb.REALISTIC_RATE, 0)
+        read = XbeImage(self.blank).read
+        for module in (first, v4a):
+            self.assertEqual(module.MARK_SIGNATURE, b'QBMEDv4\0')
+        # (1839d9192 predates the disc-measured references, a6a2e71e7: both at the frozen ones)
+        self.assertEqual(first.bank_bytes(read, *addresses, rate=qb.REALISTIC_RATE, marker=marker),
+                         v4a.bank_bytes(read, *addresses, rate=qb.REALISTIC_RATE, marker=marker))
+        self.assertEqual(first.edits(*addresses, rate=qb.REALISTIC_RATE, rb_va=qb._running_back_va(self.blank)),
+                         v4a.edits(*addresses, rate=qb.REALISTIC_RATE, rb_va=qb._running_back_va(self.blank)))
+
+
+REHEARSAL_XBE_SHA256 = "9ace65e8ee457427a93703624eec0bade40d6a6b4bea16e143d01cb2e2ab24f0"
+
+
+def rehearsal_executable():
+    """The 11/21 rehearsal disc bbf2235f7's default.xbe (read-only private fixture: NFL2K5_B81_REHEARSAL_DISC, the disc
+    image, or NFL2K5_B81_REHEARSAL_XBE, a copy of its executable); skips when absent or another file."""
+    import hashlib
+    import os
+    from pathlib import Path
+    from mod_editor.core import mod_build
+    for variable in ("NFL2K5_B81_REHEARSAL_XBE", "NFL2K5_B81_REHEARSAL_DISC"):
+        path = Path(os.environ.get(variable) or "/nonexistent")
+        if path.is_file():
+            payload = mod_build._xbe_bytes(path) if path.suffix == ".iso" else path.read_bytes()
+            if hashlib.sha256(payload).hexdigest() != REHEARSAL_XBE_SHA256:
+                raise unittest.SkipTest(f"{variable} is not the rehearsal bbf2235f7 disc")
+            return payload
+    raise unittest.SkipTest("the rehearsal bbf2235f7 disc is absent")
+
+
+class RehearsalDisc(unittest.TestCase):
+    """The rehearsal disc bbf2235f7 (11/21; Noah's private test disc, read only): its QB bank is revision 4 before the
+    levers. It reads as revision 4 (not foreign), season realism as the beta 81 revision before the fullback rule
+    ("legacy"), and the option upgrades in place to the current revision with its references and kicking kept (the bytes
+    of a fresh install over the same physical executable); Retail restores that physical executable."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.disc = rehearsal_executable()
+
+    def test_reads_as_revision_four_and_upgrades_in_place(self):
+        from mod_editor.core import nfl2k5_sim_scoring as scoring
+        settings = qb.read_settings(self.disc)
+        self.assertEqual((settings['status'], settings['mode'], settings['revision'], settings.get('template')),
+                         ('applied', 'realistic', 4, 'nfl2k5_sim_qb_injuries_code_b81_v4a'))
+        self.assertEqual(simulator.status(self.disc), 'legacy')
+        reference, kick = qb.installed_reference(self.disc), scoring.installed(self.disc)
+        self.assertIsNotNone(reference)
+        upgraded, receipt = qb.apply(self.disc, 'realistic', breakaway_stop=kick[1]['breakaway_stop_beyond'])
+        self.assertEqual((receipt['revision'], receipt['upgraded_from'], receipt['file_growth']), (qb.REVISION, 'slice4', 0))
+        self.assertEqual((qb.installed_reference(upgraded), scoring.installed(upgraded)), (reference, kick))
+        physical = qb.physical_view(self.disc)
+        fresh, _ = qb.apply(physical, 'realistic', breakaway_stop=kick[1]['breakaway_stop_beyond'], reference=reference)
+        self.assertEqual(upgraded, fresh)
+        back, receipt = qb.apply(self.disc, 'retail')
+        self.assertEqual((back, qb.status(back)), (physical, 'retail'))
+
+
 if __name__ == "__main__":
     unittest.main()

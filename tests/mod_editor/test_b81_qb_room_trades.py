@@ -990,6 +990,30 @@ class TradesImage(unittest.TestCase):
                 c = self.counters()
                 self.assertEqual((c["trades_posted"], c.get("trade_free_agent", 0)), (posted, 1 - posted))
 
+    def test_49_a_hurt_free_agent_ahead_at_the_same_price_does_not_hide_the_healthy_one(self):
+        """#49 (the floor's F1, coordinator 11/28): the best free agent at 85 (Mariota's overall) and, ahead of him on the
+        list, a hurt man with his record (so the same rating and the same price). The native picker passes the hurt man
+        by now, and so does free_agent(): no trade, E1/E2 would sign the healthy man. 0a81b94d4's free_agent() took the
+        hurt man, lowered the budget to his price, found nobody strictly below it, and the trade was made."""
+        x, m = self.x, self.x.m
+        root = m.get(0xB72918)
+        listing = [m.get(m.get(root + 0x3C) + 4 * i) for i in range(m.get(root + 0x38))]
+        best = self.set_overall(self.best_free_agent(), 85)
+        ahead = listing[:listing.index(best)]
+        if not ahead:
+            self.skipTest("the best free agent is first on the list")
+        twin = ahead[0]
+        m.uc.mem_write(twin, bytes(m.uc.mem_read(best, 0x54)))
+        m.put(twin + 0x20, m.get(twin + 0x20) | 0x80000000 | 3 << 22)
+        value = lambda p: m.call(0x2BD440, ecx=p, edx=0, args=(0, 1, 0), budget=5_000_000) & 0xFFFF
+        self.assertEqual((x.ovr(twin), value(twin)), (x.ovr(best), value(best)))
+        mariota = next(p for p in x.qbs(25) if x.row(p) == 1)
+        self.post_for(mariota)
+        self.without_native_pass()
+        self.enter()
+        c = self.counters()
+        self.assertEqual((c["trades_posted"], c.get("trade_free_agent", 0)), (0, 1))
+
     def test_c24_f6_no_trade_after_an_emergency_signing_this_week_or_last(self):
         """An applied E1 row (decision 5, result 1) for the buyer logged with this week's number or the previous one
         keeps it out; two weeks back it is a buyer again (the review's mutation MS deletes this guard)."""
@@ -1073,15 +1097,16 @@ class TradesImage(unittest.TestCase):
 class TradesPage(unittest.TestCase):
     def test_the_room_page_is_byte_for_byte_the_room_branchs(self):
         """C20: 4b does not change the room page (only counter names were appended to room.h). The room's own head is
-        665b04995 (job/b81-qb34-e, merged here: the C23 follow-up); before, b1d283e79, a3c8ff69c and b2672e398."""
+        9ad08024c (job/b81-qb-floor-f1: #49 with its review fixes); before, 205f81d42 and 16867edce (#49's earlier pages),
+        665b04995 (the C23 follow-up), b1d283e79, a3c8ff69c and b2672e398."""
         try:
-            old = subprocess.run(["git", "-C", str(ROOT), "show", "665b04995:mod_editor/core/nfl2k5_qb_room_code.py"],
+            old = subprocess.run(["git", "-C", str(ROOT), "show", "9ad08024c:mod_editor/core/nfl2k5_qb_room_code.py"],
                                  check=True, capture_output=True).stdout
         except (OSError, subprocess.CalledProcessError):
             raise unittest.SkipTest("git history is not available")
-        spec = importlib.util.spec_from_loader("room_665b04995", loader=None)
+        spec = importlib.util.spec_from_loader("room_9ad08024c", loader=None)
         module = importlib.util.module_from_spec(spec)
-        exec(compile(old, "room_665b04995", "exec"), module.__dict__)
+        exec(compile(old, "room_9ad08024c", "exec"), module.__dict__)
         room = _room_code()
         self.assertEqual(room._TEMPLATE, module._TEMPLATE)
         self.assertEqual(room._RELOCATIONS, module._RELOCATIONS)
@@ -1521,14 +1546,39 @@ class TradesCapSeasonOne(unittest.TestCase):
         self.assertEqual([x.charge_after(p) for p in men], [x.m.call(0xE6380, ecx=p) for p in men])
 
 
+def _studio_room_source(raw):
+    """b81 #49: the executable the Studio's in-place route (mod_build._edit_installed_sim_qb, Realistic, preflight) hands
+    to the room's Realistic: ``raw`` with the room's needs upgraded in place."""
+    from unittest import mock
+    from mod_editor.core import mod_build, nfl2k5_qb_room as room
+    calls, real = [], room.apply
+
+    def spy(payload, level="realistic", **kwargs):
+        calls.append((bytes(payload), level))
+        return real(payload, level, **kwargs)
+    with mock.patch.object(room, "apply", spy):
+        assert mod_build._edit_installed_sim_qb(mod_build.sim_qb_disc_edit("s.iso", "t.iso", "realistic"),
+                                                Path("source.iso"), Path("copy.iso"), raw, {"steps": [], "result": {}},
+                                                lambda *_: None, preflight=True, consume=False, reference=None)
+    (source, _level), = [c for c in calls if c[1] == "realistic"]
+    return source
+
+
 class TradesPreviousRevision(unittest.TestCase):
     """N6's in-place upgrade on a real Studio executable (QB4B_383_XBE: stage set 383 with the trades page of
     ff6ae30b2, whose cap test charged the base before the trade). It reads "previous"; Realistic upgrades the trades page
-    in place (same address; the room page, its sites and every allocation row untouched); Retail restores it to the empty
-    reservation; Realistic then Retail is Retail of the previous disc, and Realistic after Retail is the upgrade. A mixed
-    or unknown trades page stays foreign and is refused."""
+    in place (same address, every allocation row untouched); Retail restores it to the empty reservation; Realistic then
+    Retail is Retail of the previous disc, and Realistic after Retail is the upgrade. A mixed or unknown trades page stays
+    foreign and is refused.
+    b81 #49 re-check 2 (R2-1): the executable's economy is older than revision 10 (it reads "legacy"), and the room's
+    state read judges the floor's economy routines on the economy-upgraded copy, so the executable as the disc holds it
+    reads "previous" (it read foreign: the Studio disabled the quarterback controls). Its room page is an earlier
+    revision too since #49 (0a81b94d4's template, frozen as nfl2k5_qb_room_code_b81_383): the revision named is the
+    room's, and Realistic upgrades the room page with the trades page, to a fresh install's bytes. Realistic needs the
+    current economy and modern IR, which the Studio's in-place route upgrades before it calls the room: on the disc's
+    own executable the room refuses Realistic, and the Realistic steps run on the executable that route hands over."""
 
-    NAME = PREVIOUS_383
+    NAME = "b81 room before the floor's F1 fix"      # the room's earlier revision (its trades page: PREVIOUS_383)
     PAGE_SHA = "9bd3061c7e8bbdb4bc454c49377c39ab41160534089da80e00ed8f392b37d556"   # its trades page, IR link 0x14FD6D0
 
     @classmethod
@@ -1536,6 +1586,13 @@ class TradesPreviousRevision(unittest.TestCase):
         from mod_editor.core import nfl2k5_qb_room as room, nfl2k5_qb_trades as trades
         cls.room, cls.trades = room, trades
         cls.previous = _from_env(STANDARD_383, STANDARD_383_SHA, "QB4B_383_XBE").read_bytes()
+        cls._route = None
+
+    @property
+    def route(self):
+        if type(self)._route is None:
+            type(self)._route = _studio_room_source(self.previous)
+        return type(self)._route
 
     def page_of(self, payload):
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
@@ -1549,6 +1606,9 @@ class TradesPreviousRevision(unittest.TestCase):
 
     def test_the_383_executable_reads_previous(self):
         room, trades = self.room, self.trades
+        from mod_editor.core import nfl2k5_franchise_economy as economy
+        self.assertEqual(economy.status(self.previous), "legacy")
+        self.assertIn("restructure", room.floor_economy_problem(self.previous))    # judged on the upgraded copy
         settings = room.read_settings(self.previous)
         self.assertEqual((settings["status"], settings["stages"], settings.get("trades"), settings.get("revision")),
                          ("previous", 383, "previous", self.NAME))
@@ -1561,25 +1621,35 @@ class TradesPreviousRevision(unittest.TestCase):
     def test_realistic_upgrades_the_trades_page_in_place(self):
         from mod_editor.core import nfl2k5_xbe_space as space
         room = self.room
-        out, receipt = room.apply(self.previous, "realistic")
+        with self.assertRaisesRegex(ValueError, "need the franchise economy"):       # never beside an older economy
+            room.apply(self.previous, "realistic")
+        source = self.route
+        self.assertEqual(room.read_settings(source)["revision"], self.NAME)
+        out, receipt = room.apply(source, "realistic")
         settings = room.read_settings(out)
         self.assertEqual((settings["status"], settings["stages"], settings["trades"], settings.get("revision")),
                          ("applied", 383, "applied", None))
         self.assertEqual((receipt["status"], receipt["upgraded_from"]), ("applied", self.NAME))
         self.assertEqual(self.page_of(out), _trades_code().page_bytes(TRADES_VA, ROOM_VA, ir_store_va=0x14FD6D0))
-        self.assertEqual(self.room_bytes(out), self.room_bytes(self.previous))        # the room page untouched
-        self.assertEqual(space.layout(out)["allocations"], space.layout(self.previous)["allocations"])
-        self.assertEqual(len(out), len(self.previous))
+        fresh = room.apply(room.apply(source, "retail")[0], "realistic")[0]   # b81 #49: the room page upgrades too
+        self.assertEqual(hashlib.sha256(out).hexdigest(), hashlib.sha256(fresh).hexdigest())
+        self.assertNotEqual(self.room_bytes(out)[0], self.room_bytes(source)[0])
+        # every allocation row untouched (against the executable room.apply was handed: the route's upgrades of the
+        # needs add their own rows before it)
+        self.assertEqual(space.layout(out)["allocations"], space.layout(source)["allocations"])
+        self.assertEqual(len(out), len(source))
         again, receipt = room.apply(out, "realistic")                                 # readback
         self.assertEqual((again, receipt["status"]), (out, "already_applied"))
 
     def test_retail_restores_the_previous_page_and_realistic_then_retail_is_the_same_reservation(self):
         room, trades = self.room, self.trades
-        back, receipt = room.apply(self.previous, "retail")
+        back, receipt = room.apply(self.previous, "retail")                           # the disc's own executable
         self.assertEqual((room.status(back), trades.status(back)), ("retail", "retail"))
         self.assertEqual((receipt["restored_stages"], receipt["restored_revision"]), (383, self.NAME))
         self.assertEqual(self.page_of(back), b"\xcc" * 0x1000)
-        upgraded, _ = room.apply(self.previous, "realistic")
+        source = self.route
+        back = room.apply(source, "retail")[0]
+        upgraded, _ = room.apply(source, "realistic")
         self.assertEqual(room.apply(upgraded, "retail")[0], back)
         self.assertEqual(room.apply(back, "realistic")[0], upgraded)
 
@@ -1603,11 +1673,39 @@ class TradesPreviousRevision(unittest.TestCase):
                     room.apply(payload, "realistic")
                 with self.assertRaises(ValueError):
                     room.apply(payload, "retail")
-        # The previous page and its site while the room's stage set has no bit 16: foreign.
-        without, _ = room.apply(room.apply(self.previous, "retail")[0], "realistic", stages=367)
+        # The previous page and its site while the room's stage set has no bit 16: foreign (the 367 install needs the
+        # current economy and modern IR: the executable the Studio's route hands to the room).
+        without, _ = room.apply(room.apply(self.route, "retail")[0], "realistic", stages=367)
         payload = room._patch(without, [(trades.VA, b"\xcc" * 0x1000, old),
                                         (0x247E1E, bytes.fromhex("e83d4b0700"), frozen.site(TRADES_VA)[2])])
         self.assertEqual((room.status(payload), trades.status(payload)), ("foreign", "previous"))
+
+
+class TradesPreviousRevisionThroughTheStudio(TradesPreviousRevision):
+    """The same cases on the executable the Studio's in-place route hands to the room (its needs upgraded), as extra
+    cases: every step there is the user's path."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.previous = cls._route = _studio_room_source(cls.previous)
+
+    def test_the_383_executable_reads_previous(self):
+        from mod_editor.core import nfl2k5_franchise_economy as economy
+        self.assertEqual(economy.status(self.previous), "applied")
+        self.assertIsNone(self.room.floor_economy_problem(self.previous))
+        settings = self.room.read_settings(self.previous)
+        self.assertEqual((settings["status"], settings["stages"], settings.get("trades"), settings.get("revision")),
+                         ("previous", 383, "previous", self.NAME))
+        self.assertEqual(hashlib.sha256(self.page_of(self.previous)).hexdigest(), self.PAGE_SHA)
+
+    def test_realistic_upgrades_the_trades_page_in_place(self):
+        room = self.room
+        out, receipt = room.apply(self.previous, "realistic")
+        self.assertEqual((receipt["status"], receipt["upgraded_from"]), ("applied", self.NAME))
+        self.assertEqual(self.page_of(out), _trades_code().page_bytes(TRADES_VA, ROOM_VA, ir_store_va=0x14FD6D0))
+        fresh = room.apply(room.apply(self.previous, "retail")[0], "realistic")[0]
+        self.assertEqual(hashlib.sha256(out).hexdigest(), hashlib.sha256(fresh).hexdigest())
 
 
 if __name__ == "__main__":

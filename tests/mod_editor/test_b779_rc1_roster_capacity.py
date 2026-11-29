@@ -261,7 +261,7 @@ class DraftClassSupplyTests(unittest.TestCase):
 
     def test_revision_three_reads_legacy_and_upgrades_in_place(self):
         from mod_editor.core import nfl2k5_franchise_economy as economy
-        self.assertIn(economy.REVISION, (4, 5, 6, 7, 8, 9, 10, 11))   # b780 b4-economy revision 5 / hunt1 revision 6 keep every revision-4 site; b81: 8 to 11 too
+        self.assertIn(economy.REVISION, (4, 5, 6, 7, 8, 9, 10, 11, 12))   # b780 b4-economy revision 5 / hunt1 revision 6 keep every revision-4 site; b81: 8 to 12 too
         self.assertEqual(economy.status(self.previous), "legacy")
         upgraded, receipt = economy.apply(self.previous)
         self.assertEqual(upgraded, self.current)
@@ -277,7 +277,10 @@ class DraftClassSupplyTests(unittest.TestCase):
                                 # b81 economy r10: its new windows and two sites and the windows it rewrote (their
                                 # revision-9 digests are PREVIOUS_REVISION_9); the class window is a revision-4 site
                                 | getattr(economy, "REVISION_10_NEW", frozenset())
-                                | frozenset(getattr(economy, "PREVIOUS_REVISION_9", ()))))
+                                | frozenset(getattr(economy, "PREVIOUS_REVISION_9", ()))
+                                # b81 #49: revision 12's new windows and calls (the native signing's and the wish
+                                # scan's health test), retail in every earlier revision
+                                | getattr(economy, "REVISION_12_NEW", frozenset())))
 
     def test_a_small_pool_still_gets_a_full_draft_and_keeps_the_vacancies(self):
         # The retail roster has only 241 free agents, mostly young: retiring by age alone frees far fewer than

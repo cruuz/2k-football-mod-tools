@@ -377,7 +377,10 @@ class CampTests(unittest.TestCase):
                                 # revision-9 digests are PREVIOUS_REVISION_9) and the draft class window (K 4 / P 4)
                                 | getattr(self.economy, "REVISION_10_NEW", frozenset())
                                 | frozenset(getattr(self.economy, "PREVIOUS_REVISION_9", ()))
-                                | {self.economy.CLASS_WINDOW}))
+                                | {self.economy.CLASS_WINDOW}
+                                # b81 #49: revision 12's new windows and calls (the native signing's and the wish
+                                # scan's health test), retail in every earlier revision
+                                | getattr(self.economy, "REVISION_12_NEW", frozenset())))
         self.assertEqual(self.economy.status(self.fixed), "applied")
 
     def _camp(self, payload, stage, size):

@@ -30,7 +30,8 @@ the economy's rank price (through the economy's rank_any, revision 11) stop re-r
 3 -> 4 took 9.6 times the v0.9 control's instructions. The same ratings, ranks and prices come out (pace.c says why).
 Retail puts the retail window bytes, the draft AI's own targets and the retail day call back, and empties the page (the
 reservation stays). An image this owner's previous template (the integration head before #45, 6e37263e1) wrote reads
-"previous" and is upgraded in place.
+"previous" and is upgraded in place, as is an image of the template #45 left (0a81b94d4; b81 #49: a free-agent candidate
+must now be fully healthy, the native signing's and the offer gate's test).
 """
 from __future__ import annotations
 
@@ -64,9 +65,15 @@ DAY_CALL_VA = 0x24849A          # the stage action's call of one free-agency day
 DAY_CALL_SITES = (DAY_CALL_VA, 0x36260D, 0x3631E8, 0x36324D)
 FA_DAY_VA = 0x324600
 PACE_DAY_ENTRY = 0x1535010       # the pace page's day entry (pace.c's jump table)
-# The previous template (6e37263e1, before #45): sha256 of its 29 windows in address order, and its two entries.
+# The previous templates: sha256 of the 29 windows in address order, the two entries, the day calls' target and
+# whether the pace page is there (as this template fills it). 6e37263e1 (before #45): no page, the retail day call.
+# 0a81b94d4 (#45, the integration head before #49): the page and its day calls; b81 #49 changes only tb_fits (a
+# candidate must be fully healthy), which moves sections between windows.
 PREVIOUS_TEMPLATE = {"windows_sha256": "a1611916b7997f400cd25974112c209dd47d01b7957481b5eae035c8fdbe5505",
-                     "order": 0x3E1A20, "wish": 0x256660}
+                     "order": 0x3E1A20, "wish": 0x256660, "day": FA_DAY_VA, "page": False}
+PREVIOUS_TEMPLATE_45 = {"windows_sha256": "47c72a573667f74cff76dc4975209473bde2c7457bec117992648b21c8eff4ed",
+                        "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": True}
+PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45)
 HOLE = tn.SCALE // 4
 MARGIN = 3
 PREMIUM_KEY = 171                # x/256: premium positions 3:2
@@ -172,16 +179,22 @@ def _page_state(payload: bytes) -> tuple[str, dict | None]:
 
 
 def _previous(payload: bytes) -> bool:
-    """The previous template's windows and branches (the draft-AI or retail day call, no page code)."""
+    """A previous template's windows, branches, day calls and page (PREVIOUS_TEMPLATES): before #45 the retail day call
+    and no page code; #45's the page's day calls and its page as this template fills it (unchanged since)."""
     code = _code()
     try:
         windows = b"".join(payload[_offset(payload, va): _offset(payload, va) + len(code.WINDOWS[va])]
                            for va in sorted(code.WINDOWS))
-        return (hashlib.sha256(windows).hexdigest() == PREVIOUS_TEMPLATE["windows_sha256"]
-                and _rel(payload, HEAD_CALL_VA, 0xE8) == PREVIOUS_TEMPLATE["order"]
-                and _rel(payload, WISH_JUMP_VA, 0xE9) == PREVIOUS_TEMPLATE["wish"]
-                and all(_rel(payload, va, 0xE8) == FA_DAY_VA for va in DAY_CALL_SITES)
-                and _page_state(payload)[0] in ("absent", "empty"))
+        digest, page = hashlib.sha256(windows).hexdigest(), None
+        for template in PREVIOUS_TEMPLATES:
+            if (digest == template["windows_sha256"]
+                    and _rel(payload, HEAD_CALL_VA, 0xE8) == template["order"]
+                    and _rel(payload, WISH_JUMP_VA, 0xE9) == template["wish"]
+                    and all(_rel(payload, va, 0xE8) == template["day"] for va in DAY_CALL_SITES)):
+                page = page or _page_state(payload)[0]
+                if page in (("applied",) if template["page"] else ("absent", "empty")):
+                    return True
+        return False
     except (TeamBuildingError, ValueError, struct.error, KeyError, IndexError):
         return False
 

@@ -5425,6 +5425,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["sim_rb_injuries"] = rb_injuries.status(_xbe_bytes(source)) if rb_injuries is not None else "unavailable"
     sim_realism = _core_module("nfl2k5_sim_realism")  # b779-sim2 r4
     out["sim_realism"] = sim_realism.status(_xbe_bytes(source)) if sim_realism is not None else "unavailable"
+    if sim_realism is not None and hasattr(sim_realism, "revision"):  # b81 #49 ruling: which revision a disc carries
+        out["sim_realism_revision"] = sim_realism.revision(_xbe_bytes(source))
     outcomes = _core_module("nfl2k5_sim_outcomes")  # b81 game outcomes
     out["sim_outcomes"] = outcomes.status(_xbe_bytes(source)) if outcomes is not None else "unavailable"
     qb_injuries = _core_module("nfl2k5_sim_qb_injuries")

@@ -250,6 +250,20 @@ class Cover(CoverMachine, unittest.TestCase):
         got = self.cover(m, team)
         self.assertEqual((len(got["healthy_k"]), got["signed_pos"], got["released"]), (1, [K], []))
 
+    def test_49_the_cover_never_signs_a_hurt_kicker(self):
+        """#49 (b), the #46 review's R1: kp_min signs through 0x322BB0 with the cap lifted, which took the best-rated kicker,
+        hurt or not. The pool's best kicker hurt (3 weeks): the economy alone (no quarterback room on this executable:
+        the independent review's finding 2) now makes the picker pass him by, and the cover signs the best healthy one.
+        Revision 11 signed the hurt man."""
+        m, team = self.league(kicker="gone")
+        pool = sorted((p for p in self.free(m) if m.uc.mem_read(p + 0x35, 1)[0] == K and not self.hurt(m, p)),
+                      key=lambda p: -self.rating(m, p))
+        top, second = pool[0], pool[1]
+        m.put(top + 0x20, (m.get(top + 0x20) & 0x003FFFFF) | 0x80000000 | (3 << 22))
+        self.assertGreater(self.rating(m, top), self.rating(m, second))        # still first to the picker's rating
+        got = self.cover(m, team)
+        self.assertEqual((got["signed"], got["healthy_k"], got["released"]), ([second], [second], []))
+
     def expected_pick(self, m, team):
         """kp_pick's rule in Python: the lowest healthy rating (ties: the earlier slot) among men at depth row >= KP_KEEP."""
         best = None

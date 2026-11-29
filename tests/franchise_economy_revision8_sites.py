@@ -185,7 +185,8 @@ def as_revision(current: bytes, retail: bytes, revision: int = 8) -> bytes:
     image, source, out = XbeImage(current), XbeImage(retail), bytearray(current)
     edits = dict(SITES)
     for site in economy.sites():
-        if site.va in economy.REVISION_10_NEW or site.va in economy.REVISION_9_NEW:
+        if (site.va in economy.REVISION_10_NEW or site.va in economy.REVISION_9_NEW
+                or site.va in getattr(economy, "REVISION_12_NEW", ())):           # b81 #49: retail before revision 12
             edits[site.va] = source.read(site.va, len(site.patched))
     if revision == 9:
         edits[economy.ROOM_FOR_SIGNING_WINDOW] = ROOM_FOR_SIGNING_REVISION_9

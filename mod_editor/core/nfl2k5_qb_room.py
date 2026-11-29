@@ -1,7 +1,9 @@
 """Reversible quarterback room owner for the standard 128 MiB franchise (beta 81 pieces 3 and 4, owner nfl2k5_qb_room).
 
 Three fixed pages at 0x1529000 (nfl2k5_xbe_space.QB_ROOM_*) hold the native code, the QBROOMv1 settings record, the
-counters and the event ring; whole 5-byte calls of the weekly advance enter them (nfl2k5_qb_room_code.HOOKS). The
+counters and the event ring; whole 5-byte calls of the weekly advance enter them (nfl2k5_qb_room_code.HOOKS). Its
+candidate scans assume the native CPU signing 0x322BB0 passes every man who is not fully healthy by: the franchise
+economy's revision 12 does that, and E1 and the floor require the economy (#49). The
 installer authenticates every hook site and the whole page against the exact bytes it expects and refuses anything
 else. Retail restores the sites and fills the pages with 0xCC; the reservation stays, so Realistic then Retail is the
 source plus an empty reservation, byte for byte. A page an earlier revision's Studio wrote (the frozen templates
@@ -20,6 +22,7 @@ charged the buyer the base salary before the trade) reads "previous" too: Realis
 """
 from __future__ import annotations
 
+import hashlib
 import struct
 
 from . import nfl2k5_xbe_space as space
@@ -168,7 +171,10 @@ def _sites(va, stages, code=None):
 
 def _previous_revisions():
     """(name, frozen page template, the stage sets that revision's Studio wrote) for each earlier template whose pages a
-    disc may hold ([validator]'s finding at c8683ea7e): the floor + D1 + D2 hand-over's (c7067bacabf4, pinned at
+    disc may hold ([validator]'s finding at c8683ea7e): the trades-era template's (f4beb9369557, pinned at 0a81b94d4,
+    the same page since 665b04995; every executable built from 11/21 to the floor's F1 fix: 383 with 4b's needs, else
+    367, 64 for the floor alone and 263 for Custom 0; with bit 16 its trades page is the current one or the frozen 383),
+    the floor + D1 + D2 hand-over's (c7067bacabf4, pinned at
     b2672e398, the P5 and P6-5ff candidates' page; C21 replaced its E1/E2 smart cut; its Studio wrote 67, 64 where piece
     3's needs were missing, 3 for Custom 0, and the D3/D4 hand-over's Studio at 9c7f38657 wrote the same page at 327
     and 263 for Custom 0: the E1/E2 review's F1), the floor review's (420fbe089764, pinned at 66d8a7e1b; 67, 64, 3), the
@@ -176,8 +182,9 @@ def _previous_revisions():
     c16934bee and f34553b06; 192) and the reviewed stage 0 + 3a page's (b1372b645e46 at 78d3633d3; 1)."""
     from . import nfl2k5_qb_room_code_b81_3a as stage_3a, nfl2k5_qb_room_code_b81_d1d2 as d1d2
     from . import nfl2k5_qb_room_code_b81_floor as floor, nfl2k5_qb_room_code_b81_floor_review as floor_review
-    from . import nfl2k5_qb_room_code_b81_handover as handover
-    return (("b81 floor + D1 + D2 hand-over", handover, (67, 64, 3, 327, 263)),
+    from . import nfl2k5_qb_room_code_b81_handover as handover, nfl2k5_qb_room_code_b81_383 as trades_era
+    return (("b81 room before the floor's F1 fix", trades_era, (383, 367, 263, 64)),
+            ("b81 floor + D1 + D2 hand-over", handover, (67, 64, 3, 327, 263)),
             ("b81 floor review", floor_review, (67, 64, 3)),
             ("b81 D1 + D2 handover", d1d2, (195, 192, 3)), ("b81 floor handover", floor, (192,)),
             ("b81 stage 3a", stage_3a, (1,)))
@@ -207,11 +214,57 @@ def floor_economy_problem(payload):
     return None
 
 
+# b81 #49 (the re-check's item 3): the stages whose signings and free-agent choices mirror the native signing's health
+# test, which the economy's revision 12 adds (E1 4a, E2, the floor, and the trades page's choose copy, 4b)
+PICKER_STAGES = 8 | 32 | STAGE_FLOOR | 16
+
+
+def picker_problem(payload):
+    """None when every part of the economy's health test in the native signing and the wish scan (revision 12,
+    nfl2k5_franchise_economy.PICKER_PARTS: its two windows and three calls) holds what the current economy writes; else a
+    plain reason (a half-installed or mismatched executable). The current room page mirrors that test (pick_at, the
+    floor's choose, the trades page's free_agent), so it reads as current only beside it."""
+    from . import nfl2k5_franchise_economy as economy
+    image = XbeImage(payload)
+    for site in economy.sites():
+        if site.va in economy.PICKER_PARTS:
+            found = image.read(site.va, len(site.patched))
+            if found != site.patched:
+                how = "retail" if hashlib.sha256(found).hexdigest() == site.digest else "not recognized"
+                return (f"The quarterback room's signings need the franchise economy's health test (revision 12): its "
+                        f"code at {site.va:#x} is {how}.")
+    return None
+
+
 def _floor_problems(payload, stages):
     if not stages & STAGE_FLOOR:
         return []
     problem = floor_economy_problem(payload)
     return [problem] if problem else []
+
+
+def _economy_upgraded(payload):
+    """b81 #49 re-check 2 (R2-1): the executable with its economy upgraded in place when the economy reads "legacy" (an
+    earlier revision it rewrites itself), else None. A disc an earlier Studio built (a room page beside an economy before
+    revision 10, which rewrote the restructure and smart cut the floor authenticates) is judged on that copy, as every
+    Studio route installs it: the economy is upgraded before the room."""
+    from . import nfl2k5_franchise_economy as economy
+    try:
+        return economy.apply(payload)[0] if economy.status(payload) == "legacy" else None
+    except ValueError:
+        return None
+
+
+def _read_floor_problems(payload, stages):
+    """The floor's economy routines as a read of the room judges them: on the executable as it is, or, when that fails
+    and its economy reads "legacy", on the economy-upgraded copy (R2-1). Installing still needs the current economy
+    (requirements())."""
+    problems = _floor_problems(payload, stages)
+    if problems:
+        upgraded = _economy_upgraded(payload)
+        if upgraded is not None:
+            problems = _floor_problems(upgraded, stages)
+    return problems
 
 
 def _sites_state(image, va, stages, code=None):
@@ -264,8 +317,9 @@ def _state(payload):
             continue
         written = module.parse_settings(module.settings_record(settings["stages"]))  # that Studio's own record
         if settings["stages"] in stage_sets and settings == written:
-            _trades_check(payload, 0)
-            return "previous", settings, allocation, (name, module, None)
+            # Bit 16 only in the trades-era sets: its trades page is the current template or the frozen 383 one.
+            trades = _trades_check(payload, settings["stages"])
+            return "previous", settings, allocation, (name, module, trades[1] if trades is not None else None)
     raise current_error
 
 
@@ -275,8 +329,13 @@ def _page_settings(payload, image, page, code):
     settings = code.parse_settings(record)
     link = struct.unpack_from("<I", page, code.LINK_IR_STORE)[0]
     _require(link == _ir_store_va(payload, settings["stages"]), "Foreign quarterback room link words")
-    _require(not _floor_problems(payload, settings["stages"]),
+    _require(not _read_floor_problems(payload, settings["stages"]),
              "The quarterback floor's native signing routine or economy routines are not recognized")
+    if code is _code() and settings["stages"] & PICKER_STAGES:
+        # b81 #49: the current page beside the economy's health test (an earlier page was written beside an earlier
+        # economy; it reads "previous" and upgrades after the economy does)
+        problem = picker_problem(payload)
+        _require(problem is None, problem or "")
     _require(page == code.page_bytes(VA, record, ir_store_va=link), "Foreign quarterback room page")
     states = _sites_state(image, VA, settings["stages"], code)
     _require(states == {"applied"} or (states == {"applied", "retail"}), "Foreign or mixed quarterback room sites")
@@ -310,7 +369,7 @@ def read_settings(payload):
         # with the current meaning of the bits, which matches for the sets those Studios wrote (192 and 1).
         out["revision"] = revision[0]
         if revision[2] is not None:
-            out["trades"] = "previous"                  # the room page is current; the trades page is the earlier one
+            out["trades"] = "previous"                  # the trades page is an earlier revision's (the room's may be too)
     return out
 
 

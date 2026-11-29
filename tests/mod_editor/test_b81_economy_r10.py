@@ -48,8 +48,9 @@ class OwnerTests(unittest.TestCase):
         cls.current, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_ten_sites_and_cap_growth(self):
-        # b81 #45: revision 11 keeps every revision-10 site (only its rank windows change)
-        self.assertEqual((economy.REVISION, self.receipt["revision"], economy.status(self.current)), (11, 11, "applied"))
+        # b81 #45: revision 11 keeps every revision-10 site (only its rank windows change); #49's revision 12 too (only the
+        # week window changes)
+        self.assertEqual((economy.REVISION, self.receipt["revision"], economy.status(self.current)), (12, 12, "applied"))
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.OFFER_JITTER, 6), bytes.fromhex("31f690909090"))   # the offer's jitter is 0
         self.assertEqual(struct.unpack("<f", image.read(0x4FE7A0, 4))[0], struct.unpack("<f", struct.pack("<f", 1.065))[0])
@@ -88,6 +89,42 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(economy.status(half), "foreign")
         with self.assertRaises(economy.EconomyError):
             economy.apply(half)
+
+    def test_a_revision_eleven_image_upgrades_to_a_fresh_install(self):
+        """b81 #49 (the independent review's finding 7): revision 11's week and contracts windows back on a fresh install
+        (0a81b94d4's bytes) and revision 12's new window and picker calls retail. It reads legacy, apply() makes exactly
+        those five edits and the result is the fresh install byte for byte."""
+        import subprocess
+        try:
+            text = subprocess.run(["git", "-C", str(ROOT), "show", "0a81b94d4:mod_editor/core/nfl2k5_franchise_economy_code.py"],
+                                  check=True, capture_output=True, text=True).stdout
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git history is not available")
+        previous = {}
+        exec(compile(text, "economy_0a81b94d4", "exec"), previous)
+        image, retail = XbeImage(self.current), XbeImage(self.retail)
+        edits = {va: previous["WINDOWS"][va] for va in economy.PREVIOUS_REVISION_11}
+        for site in economy.sites():
+            if site.va in economy.REVISION_12_NEW:
+                edits[site.va] = retail.read(site.va, len(site.patched))
+        out = bytearray(self.current)
+        for va, code in edits.items():
+            at = image.offset(va, len(code))
+            out[at:at + len(code)] = code
+        for section in _sections(bytes(out)):
+            out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+        legacy = bytes(out)
+        self.assertEqual(economy.status(legacy), "legacy")
+        upgraded, receipt = economy.apply(legacy)
+        self.assertEqual(upgraded, self.current)
+        self.assertEqual((receipt.get("upgraded_from"), receipt["revision"]), ("legacy", 12))
+        self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]), sorted(edits))
+        # half of revision 12 (the calls without the window) is foreign and refused
+        half = bytearray(legacy)
+        site = next(s for s in economy.sites() if s.va == economy.PICKER_LIST_SITE)
+        at = image.offset(site.va, 5)
+        half[at:at + 5] = site.patched
+        self.assertEqual(economy.status(bytes(half)), "foreign")
 
     def test_the_new_windows_are_unreferenced_retail_functions(self):
         from tools.franchise_economy import dead_code
@@ -314,6 +351,40 @@ class NativeTests(unittest.TestCase):
         self.assertNotIn(marks[cpu], self.roster(cpu))
         for t in self.human[:1]:
             self.assertIn(marks[t], self.roster(t))
+
+    def test_49_no_computer_bid_for_a_man_who_is_not_fully_healthy(self):
+        """b81 #49 (the independent review's finding 1): a computer club's offer on a free-agency day (the draft AI's and
+        team building's wishes, 0x324180) passes the offer gate (0x323BB3: the bid goes on at 0x323BB9, is refused at
+        0x323CBD). A healthy free agent's offer goes on; the same man hurt (3 weeks) is refused (revision 11 let the bid
+        through: its gate had no health test). A person's own offers never reach this gate (retail 0x323B60)."""
+        m = self.m
+        cpu = next(t for t in range(32) if t not in self.human)
+        team = self.team(cpu)
+        lst = m.root + 0x38
+        free = [m.call(0x242500, ecx=lst, edx=i) for i in range(m.call(0x2424F0, ecx=lst))]
+        man = next(p for p in free if m.uc.mem_read(p + 0x35, 1)[0] == 3 and not m.get(p + 0x20) & 0xBFC00000)   # a WR: no position cap
+        m.put(0xE3C278, 200000)                                     # room for any one-year minimum bid
+        offer = m.ARENA + 0x180000
+        saved = m.get(man + 0x20)
+        results = {}
+        from unicorn import UC_HOOK_CODE
+        for hurt in (False, True):
+            m.put(man + 0x20, (saved & 0x003FFFFF) | (0x80000000 | 3 << 22 if hurt else 0))
+            m.uc.mem_write(offer, struct.pack("<IIBBBBHH", man, team, 0, 0, 1, 0, 300, 0))   # 1 year, value 300
+            stops = []
+
+            def stop(uc, address, size, data):
+                stops.append(address)
+                uc.emu_stop()
+            hooks = [m.uc.hook_add(UC_HOOK_CODE, stop, begin=at, end=at) for at in (0x323BB9, 0x323CBD)]
+            m.reg("EDI", offer)
+            m.reg("ESP", m.STACK)
+            m.uc.emu_start(SYM["economy_offer_gate"], m.STOP, count=50_000_000)
+            for h in hooks:
+                m.uc.hook_del(h)
+            results[hurt] = stops[:1]
+        m.put(man + 0x20, saved)
+        self.assertEqual(results, {False: [0x323BB9], True: [0x323CBD]})
 
     def test_a_club_with_a_hole_gets_first_call_on_a_prove_it_man(self):
         # Coordinator 11/25 (team building DESIGN 3.4): among the clubs that can sign a long-unsigned man, a club with a

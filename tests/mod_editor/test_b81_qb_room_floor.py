@@ -759,9 +759,11 @@ class Repricing(FloorLeague):
     def test_c11_the_floors_cut_reprices_the_candidate_the_pickers_own_choice_is_signed(self):
         # The post-game call with the floor alone (no E1), so the IR owner's pre-game pass moves nobody first.
         self.floor_settings(stages=FLOOR)
-        # One hurt man (no swap; 52 active, so the room is made by the floor's own steps, which reprice F the same way;
-        # the cut at 53 is ReplayP2a2502's in-season case).
-        qbs, f, h, g = self.market(hurt_qbs=1)
+        # Two hurt men, so the economy's weekly fill (which runs first in this call) sees no quarterback short and the
+        # floor acts: its swap releases one, which raises the room and reprices F (the cut at 53 is ReplayP2a2502's
+        # in-season case). #49: with one hurt man the fill itself now signs the healthy H (test below); before #49 it
+        # signed the hurt G, and the floor then swapped G out and signed H.
+        qbs, f, h, g = self.market(hurt_qbs=2)
         self.enter_sign()
         signed = [p for p in self.quarterbacks() if p not in (q.address for q in qbs)]
         self.assertEqual(len(signed), 1)
@@ -771,6 +773,20 @@ class Repricing(FloorLeague):
         self.assertEqual(event[6], (signed[0] - base.PLAYERS) // base.PLAYER_SIZE)   # the man the floor chose
         self.assertEqual((event[3], event[4]), (7, 1))
         self.assertEqual(self.counters()["floor_sign_failed"], 0)
+
+    def test_the_weekly_fill_signs_the_healthy_man_not_the_hurt_one(self):
+        # #49 (b): the economy's weekly fill (economy_week at 0x323870, the first thing the post-game signing call does)
+        # signs a quarterback for a club one short through the native picker 0x322BB0. G, hurt for six weeks, is the best
+        # rated man its budget reaches; the picker took him (0a81b94d4: then the floor swapped him out again). Now the
+        # picker passes him by and the fill signs H, healthy; the floor has nothing to do.
+        self.floor_settings(stages=FLOOR)
+        qbs, f, h, g = self.market(hurt_qbs=1)
+        self.enter_sign()
+        self.assertNotIn(g.address, self.club_list())
+        self.assertEqual([p for p in self.quarterbacks() if p != qbs[0].address], [h.address])
+        self.assertIn(g.address, self.fa_list())
+        self.assertEqual(self.counters()["floor_runs"], 0)
+        self.assertEqual(self.ledger_kinds(), [1])                            # one signing, no release
 
     def test_c11_e1s_cut_reprices_the_candidate(self):
         self.floor_settings(stages=room.STAGE_SIGN)
@@ -941,6 +957,174 @@ class PregameSkip(FloorLeague):
         self.assertEqual(self.locks([rookie]), [0])
         self.assertEqual(self.counters()["skip_opening_injured"], 0)
 
+
+@unittest.skipUnless(base.HAVE_UC, "Unicorn is required")
+class HurtFreeAgentAhead(FloorLeague):
+    """F1 of the ten-season panel (#47b, root 76004, 2034, the Rams, weeks 15 to 18). All three of the club's
+    quarterbacks were hurt. The floor's swap released two of them. The better one, still hurt, was then the best-rated
+    quarterback on the market, and he asked the lowest price there was (the minimum for his years of service, which
+    healthy free agents asked too). The native signing 0x322BB0 has no injury test and takes the best rating below its
+    budget, so no budget made it take a healthy man. The candidate rule lowered the budget to the hurt man's price and
+    found nobody; the floor then released nine players for room that was never short, signed nobody (ring result 6),
+    and a punter started the next game. The hurt man stayed on the market and stopped every later act.
+    On this fixture every free agent rated below about 60 asks the minimum for his service: 303 for two years, 320 for
+    three, 338 for four. So a hurt 57 with two years stands in front of healthy men rated 51 to 56. #49's fix is at the
+    native picker (the franchise economy's revision 12: its two calls in the picker's scans, which the fixture installs
+    with the page; pick_at mirrors them), so the same shape is checked for the picker itself, E1 and the floor. Each
+    case fails before #49 (the room cases on 0a81b94d4's page through QB_ROOM_TEST_MODULE, the picker and fill cases on
+    an economy without the calls; evidence in the lane folder qb-floor-f1)."""
+
+    def foreign_positions(self):
+        """Players whose position byte is not a position (0..16): the stand-in record is never a player's."""
+        return [q.ovr for q in self.players if self.uc.mem_read(q.address + 0x35, 1)[0] not in range(17)]
+
+    def blocker(self, *, on_list=True):
+        """The hurt 57 with two years of service, a prove-it free agent (no contract years, two unsigned weeks): on the
+        free-agent list, or only in a counted entry of the offer table 0xE3C600 (+8 bits 26-28 = 3, byte +0xB & 3)."""
+        q = QB(57, years=2, injury=hurt(6), contract=PROVE_IT)
+        if on_list:
+            self.free_agents([q])
+        else:
+            q.contract, q.salary = PROVE_IT, 400
+            self.add_player(q, None)
+            self.uc.mem_write(0xE3C600, struct.pack("<IIII", q.address, 0, 0x0D000000, 0))
+        self.uc.mem_write(q.address + 0x24, struct.pack("<I", 2 << 8 | 2 << 13))
+        return q
+
+    def post_game(self):
+        """emergency_pass(menu, 0) alone (E1/E2, then the floor), without the economy's weekly fill that runs first in
+        the real call, so the fill cannot answer the need before them."""
+        self.uc.mem_write(STACK - 12, struct.pack("<III", base.STOP, MENU, 0))
+        self.uc.reg_write(self.x.UC_X86_REG_ESP, STACK - 12)
+        self.uc.emu_start(VA + room.LABELS["emergency_pass"], base.STOP, count=500_000_000)
+        self.assertEqual(self.uc.reg_read(self.x.UC_X86_REG_EIP), base.STOP)
+
+    def test_the_native_signing_passes_a_hurt_man_by(self):
+        # 0x322BB0 itself (team, position, budget 0xFFFF, menu: the economy's fill gate caps the budget at room - 10), as
+        # every CPU caller reaches it: the hurt 57 is the best rating below any budget, on the list or in the offer table.
+        # 0a81b94d4: the picker takes him. Now it takes the best healthy man.
+        for case in ("list", "offer"):
+            with self.subTest(case=case):
+                self.setUp()
+                self.squad([QB(55, 0)], 50)
+                q = self.blocker(on_list=case == "list")
+                fas = self.market()
+                self.give_room(20000)
+                before = set(self.club_list())
+                self.call(0x322BB0, stack=(self.team(), 0, 0xFFFF, MENU))
+                self.assertEqual([p for p in self.club_list() if p not in before], [fas[0].address])
+                self.assertTrue(self.value(q) <= min(self.value(f) for f in fas) and q.ovr > fas[0].ovr)
+                self.assertEqual(self.foreign_positions(), [])
+
+    def test_the_picker_calls_keep_every_healthy_man_and_every_entry_test(self):
+        # The economy's two picker routines alone: a healthy man comes back as himself and a counted entry with a healthy
+        # player stays counted (F1Offers drives a whole offer-table signing on a kept image); a hurt one is the stand-in
+        # or not counted; an entry the picker's own +8 test refuses comes back counted, as 0x322BA0 left it.
+        from mod_editor.core import nfl2k5_franchise_economy as economy
+        if not hasattr(economy, "PICKER_PARTS"):
+            self.skipTest("this economy has no picker calls")
+        sym = economy.SYMBOLS
+        healthy, hurt_man = QB(58, years=2), QB(57, years=2, injury=hurt(2))
+        self.free_agents([healthy, hurt_man])
+        lst = base.ROOT + 0x38
+        for index, man in enumerate((healthy, hurt_man)):
+            got = self.call(sym["economy_picker_list"], ecx=lst, edx=index)
+            if man is healthy:
+                self.assertEqual(got, healthy.address)
+            else:
+                self.assertNotEqual(got, hurt_man.address)
+                self.assertEqual(self.uc.mem_read(got + 0x35, 1)[0], 0xFF)          # no position: the picker refuses it
+        entry = 0xE3C600
+        for man, flags, want in ((healthy, 0x0D000000, 1), (hurt_man, 0x0D000000, 0), (hurt_man, 0x01000000, 1),
+                                 (healthy, 0, 0)):
+            self.uc.mem_write(entry, struct.pack("<IIII", man.address, 0, flags, 0))
+            self.assertEqual(self.call(sym["economy_picker_offer"], ecx=entry), want)
+            self.assertEqual(self.uc.reg_read(self.x.UC_X86_REG_ECX), entry)            # ECX kept for the picker's next test
+
+    def test_e1_signs_the_healthy_man_behind_a_hurt_one(self):
+        # E1 (one healthy quarterback on a list of two): 0a81b94d4's candidate rule asked at room - 10, got the hurt 57,
+        # lowered the budget to his 303 and found nobody (sign_no_candidate). Now E1 signs the best healthy man.
+        self.floor_settings(stages=room.STAGE_SIGN)
+        self.squad([QB(55, 0), QB(50, 1, injury=hurt(3))], 52)
+        q = self.blocker()
+        fas = self.market()
+        self.give_room(20000)
+        before = set(self.club_list())
+        self.post_game()
+        self.assertEqual([p for p in self.club_list() if p not in before], [fas[0].address])
+        counts = self.counters()
+        self.assertEqual((counts["e1_tried"], counts["e1_done"], counts["sign_no_candidate"]), (1, 1, 0))
+        self.assertTrue(self.value(q) <= min(self.value(f) for f in fas[1:]) and q.ovr > fas[0].ovr)
+
+    def market(self):
+        return self.free_market(56, 54, 51)              # healthy, two to four years of service: 303, 320, 338
+
+    def check(self, blocker, fas, before, *, seat):
+        signed = [p for p in self.club_list() if p not in before]
+        self.assertEqual(signed, [fas[0].address])                           # the best healthy man, rung 1
+        self.assertTrue(self.healthy(signed[0]))
+        events = [e for e in self.events() if e[2] == SIGN_CLUB and e[3] & 0x0F == 7]
+        self.assertEqual((events[-1][4], events[-1][6], events[-1][10]), (1, fas[0].index, 1))
+        counts = self.counters()
+        self.assertEqual((counts["floor_releases"], counts["floor_restructures"], counts["floor_no_fit"],
+                          counts["floor_failed"]), (0, 0, 0, 0))
+        if seat:
+            self.assertEqual(self.chart(signed)[0][0], 0)                    # row 0 for the next game
+        # The F1 shape held: the hurt man is on the market, rated above every healthy man there and no dearer.
+        self.assertIn(blocker.address, self.fa_list())
+        self.assertFalse(self.healthy(blocker.address))
+        self.assertEqual(self.uc.mem_read(blocker.address + 0x35, 1)[0], 0)  # a quarterback again
+        rest = [q for q in fas[1:] if q.address in self.fa_list()]
+        self.assertTrue(all(blocker.ovr > q.ovr for q in rest))
+        self.assertTrue(all(self.value(blocker) <= self.value(q) for q in rest), [self.value(q) for q in rest])
+        self.assertEqual(self.foreign_positions(), [])
+
+    def test_every_quarterback_hurt_the_swap_releases_the_better_one_first(self):
+        # The panel's week 15 shape at both points the floor acts after a game: the pre-game call (it seats the new man)
+        # and the post-game signing call 0x248010 (E1 passes: three on the list).
+        for point in ("pregame", "postgame"):
+            with self.subTest(point=point):
+                self.setUp()
+                qbs = [QB(59, 0, injury=hurt(3)), QB(57, 1, injury=hurt(3), years=2), QB(50, 2, injury=hurt(2))]
+                self.squad(qbs, 50)
+                fas = self.market()
+                self.give_room(20000)
+                before = set(self.club_list())
+                if point == "pregame":
+                    self.enter_pregame()
+                else:
+                    self.site(0x248010)
+                    self.enter_sign()
+                self.assertEqual(self.counters()["floor_swaps"], 2)
+                self.assertNotIn(qbs[1].address, self.club_list())
+                self.check(qbs[1], fas, before, seat=point == "pregame")
+
+    def test_a_hurt_free_agent_already_ahead_on_the_market(self):
+        # Weeks 16 to 18: the hurt man is already a free agent and the club's one quarterback is hurt. With room short
+        # of every price the floor releases one player (its make-room rung), then the hurt man must not stop it.
+        for room_left in (20000, 300):
+            with self.subTest(room=room_left):
+                self.setUp()
+                self.squad([QB(59, 0, injury=hurt(3))], 50)
+                blocker = self.free_market(57, injured=(0,))[0]
+                blocker.years = 2
+                self.write_player(blocker)
+                self.uc.mem_write(blocker.address + 0x24, struct.pack("<I", 2 << 8 | 2 << 13))   # prove-it, 2 years
+                fas = self.market()
+                self.give_room(room_left)
+                before = set(self.club_list())
+                self.enter_pregame()
+                signed = [p for p in self.club_list() if p not in before]
+                self.assertEqual(signed, [fas[0].address])
+                self.assertGreaterEqual(self.room_now(), 0)                   # never over the cap
+                counts = self.counters()
+                self.assertEqual((counts["floor_releases"], counts["floor_no_fit"], counts["floor_failed"]),
+                                 (0 if room_left == 20000 else 1, 0, 0))
+                self.assertEqual(self.chart(signed)[0][0], 0)
+                self.assertEqual(self.uc.mem_read(blocker.address + 0x35, 1)[0], 0)
+                self.assertTrue(self.value(blocker) <= min(self.value(q) for q in fas[1:]) and blocker.ovr > fas[0].ovr)
+                self.assertEqual(self.foreign_positions(), [])
+
 PLAYOFFS = Path(os.environ.get("QB_ROOM_PLAYOFF_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/validator/"
                                                           "playoffs-2508-2026-w19.b81mem.gz"))
 PLAYOFFS_SHA = "7a3ac0eca31be817a3a29b9b0b800082a507dcd2e1a80d43de108350f4c001aa"
@@ -970,7 +1154,7 @@ class PlayoffImage(unittest.TestCase):
         m.uc.mem_write(VA + room.SETTINGS_OFFSET, page[room.SETTINGS_OFFSET:room.SETTINGS_OFFSET + room.SETTINGS.size])
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
             m.uc.mem_write(VA + start, page[start:start + size])
-        m.uc.ctl_flush_tb()
+        base.install_picker_sites(m.uc)
         self.root = m.get(0xB72918)
         self.table = m.get(self.root + 4)
         self.assertEqual((m.get(0xE576A4), m.get(0xE576B4)), (9, 19))
@@ -1032,7 +1216,7 @@ class TF34(unittest.TestCase):
             if lo < 0x3000000:
                 m.uc.mem_write(lo, data)
         m.uc.mem_write(VA, room.page_bytes(VA, room.settings_record(FLOOR)))
-        m.uc.ctl_flush_tb()
+        base.install_picker_sites(m.uc)
         self.root = m.get(0xB72918)
         self.table = m.get(self.root + 4)
 
@@ -1110,7 +1294,7 @@ class P5Image(unittest.TestCase):
         m.uc.mem_write(VA, page[:room.CODE_LIMIT])
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
             m.uc.mem_write(VA + start, page[start:start + size])
-        m.uc.ctl_flush_tb()
+        base.install_picker_sites(m.uc)
         root = m.get(0xB72918)
         team = m.get(root + 0x1C) + 500 * 30                 # TEN
 
@@ -1128,6 +1312,119 @@ class P5Image(unittest.TestCase):
         self.assertEqual(len(healthy_qbs()), 1)
         counts = room.counters(bytes(m.uc.mem_read(VA, room.PAGE_SIZE)))
         self.assertEqual(counts.get("floor_pool_overflow", 0) - before.get("floor_pool_overflow", 0), 0)
+
+F1_IMAGE = Path(os.environ.get("QB_ROOM_F1_IMAGE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb-floor-f1/evidence/"
+                                                  "f1-76004-2034-games17-kickoff.b81mem.gz"))   # fix47b FAIL-...-kickoff
+F1_IMAGE_SHA = "f13bfd246082348d1a5dfc33bf78a8e7c4afcee40833e1089bd3441e6a62e2f0"
+F1_XBE = (Path(os.environ.get("QB_ROOM_F1_XBE", "/home/noah/2k-worktrees/.b77-scratch/b81/qb-floor-f1/evidence/"
+                                                "f1-candidate-a34e4183.xbe")),   # the panel's executable (it maps the image)
+          "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a")
+F1_RAMS, F1_HURT_AHEAD, F1_SIGNED = 23, 1255, 1347
+
+
+@unittest.skipUnless(base.HAVE_UC, "Unicorn is required")
+class F1Image(unittest.TestCase):
+    """The kept image of the panel's F1 (#47b candidate root 76004, 2034, stage 8 week 16, the Rams' 17th game at its
+    kick-off 0x247DCF): the Rams' one quarterback on the list hurt, 1,293 free agents with 133 healthy quarterbacks, room
+    23,933. Player 1255, hurt (the starter the floor's own swap released in week 15), rates 0.7332 to the native signing
+    and asks 297, the market's lowest price; the best healthy man, 1347, rates 0.7295 at 297. 0a81b94d4's floor
+    gave ring result 6 here at every point from week 15 on, and a punter started this game. The page under test is
+    installed over the image's code (the image's settings kept) and the pre-game floor runs."""
+
+    def test_the_rams_get_a_healthy_quarterback_on_row_0(self):
+        xbe = F1_XBE[0]
+        for path, digest in ((F1_IMAGE, F1_IMAGE_SHA), F1_XBE):
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise unittest.SkipTest(f"{path.name} is absent or differs")
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        memory = fi.load_memory(F1_IMAGE)
+        m = Machine(xbe.read_bytes(), trace_writes=False)
+        for lo, data in memory.regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        settings = bytes(m.uc.mem_read(VA + room.SETTINGS_OFFSET, room.SETTINGS.size))
+        page = room.page_bytes(VA, settings, ir_store_va=m.get(VA + room.LINK_IR_STORE))
+        m.uc.mem_write(VA, page[:room.CODE_LIMIT])
+        for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
+            m.uc.mem_write(VA + start, page[start:start + size])
+        base.install_picker_sites(m.uc)
+        root = m.get(0xB72918)
+        table, count, team = m.get(root + 4), m.get(root), m.get(root + 0x1C) + 500 * F1_RAMS
+
+        def position(index):
+            return m.uc.mem_read(table + 0x54 * index + 0x35, 1)[0]
+
+        def quarterbacks():
+            players = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+            return [p for p in players if m.uc.mem_read(p + 0x35, 1)[0] == 0]
+
+        def healthy(p):
+            return not m.get(p + 0x20) & 0xBFC00000 and not m.get(p + 0x24) & 0x70000000
+
+        self.assertEqual([healthy(p) for p in quarterbacks()], [False])
+        free = [m.get(m.get(root + 0x3C) + 4 * i) for i in range(m.get(root + 0x38))]
+        ahead = table + 0x54 * F1_HURT_AHEAD
+        self.assertIn(ahead, free)
+        self.assertFalse(healthy(ahead))
+        cursor = m.get(VA + room.RING_CURSOR)
+        m.uc.mem_write(m.STACK, struct.pack("<III", m.STOP, m.ARENA + 0x1A0000, 1))
+        m.reg("ESP", m.STACK)
+        m.uc.emu_start(VA + room.LABELS["emergency_pass"], m.STOP, count=3_000_000_000)
+        self.assertEqual(m.reg("EIP"), m.STOP)
+        new = room.events(bytes(m.uc.mem_read(VA, room.PAGE_SIZE)))[-(m.get(VA + room.RING_CURSOR) - cursor):]
+        mine = [e for e in new if e[2] == F1_RAMS and e[3] & 0x0F == 7]
+        self.assertEqual([(e[4], e[6], e[7], e[8]) for e in mine], [(1, F1_SIGNED, 0, 0)])   # applied, no releases
+        signed = [p for p in quarterbacks() if healthy(p)]
+        self.assertEqual([(p - table) // 0x54 for p in signed], [F1_SIGNED])
+        self.assertEqual((struct.unpack("<H", m.uc.mem_read(signed[0] + 0x28, 2))[0] >> 10) & 7, 0)   # row 0
+        self.assertEqual(position(F1_HURT_AHEAD), 0)                       # hidden for the act, a quarterback again
+        self.assertEqual([i for i in range(count) if position(i) > 16], [])
+
+
+@unittest.skipUnless(base.HAVE_UC, "Unicorn is required")
+class F1Offers(unittest.TestCase):
+    """The independent review's finding 8: a whole signing through the native picker's offer-table path, on the kept F1
+    image (real clubs, so the offer path's accept routine 0x322AA0 runs; only its on-screen message 0x14E520 is stubbed, as
+    the K/P cover tests do). The best healthy free-agent
+    quarterback, 1347, is taken off the list and put in a counted offer entry (+8 bits 26-28 = 3, byte +0xB & 3); the
+    Rams' native signing 0x322BB0 (budget 0xFFFF; the economy gate caps it at room - 10) signs him through that path. The
+    same man hurt is passed by (economy revision 12's picker_offer), and the best healthy man on the list, 3844, signs
+    instead; without revision 12's calls the hurt man signs."""
+
+    def setUp(self):
+        for path, digest in ((F1_IMAGE, F1_IMAGE_SHA), F1_XBE):
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise unittest.SkipTest(f"{path.name} is absent or differs")
+
+    def run_offer(self, hurt):
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        m = Machine(F1_XBE[0].read_bytes(), trace_writes=False)
+        for lo, data in fi.load_memory(F1_IMAGE).regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        base.install_picker_sites(m.uc)
+        m.leaf(0x14E520, lambda: m.ret(), reason="the offer path's on-screen message only")   # as the K/P cover tests
+        m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
+        root = m.get(0xB72918)
+        table, team = m.get(root + 4), m.get(root + 0x1C) + 500 * F1_RAMS
+        man = table + 0x54 * F1_SIGNED
+        m.call(0x2425C0, ecx=root + 0x38, edx=man, budget=5_000_000)        # off the free-agent list
+        free = [m.get(m.get(root + 0x3C) + 4 * i) for i in range(m.get(root + 0x38))]
+        self.assertNotIn(man, free)
+        m.uc.mem_write(0xE3C600, struct.pack("<IIII", man, 0, 0x0D000000, 0))
+        if hurt:
+            m.put(man + 0x20, m.get(man + 0x20) | 0x80000000 | 3 << 22)
+        before = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+        signed = m.call(0x322BB0, args=(team, 0, 0xFFFF, m.ARENA + 0x1A0000), budget=2_000_000_000)
+        after = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+        return signed, [(p - table) // 0x54 for p in after if p not in before]
+
+    def test_the_offer_path_signs_a_healthy_man_and_passes_a_hurt_one_by(self):
+        self.assertEqual(self.run_offer(False), (1, [F1_SIGNED]))
+        self.assertEqual(self.run_offer(True), (1, [3844]))
+
 
 P2A = Path(os.environ.get("QB_ROOM_P2A_REPLAY", "/home/noah/2k-worktrees/.b77-scratch/b81/qb34/evidence/p2a-replay"))
 P2A_IMAGE = ("00-sign_after-y1-st7-w2-ENTER.b81mem.gz", "c76828e9931eaebdfebd837b5cbe5bf3cf36adb8070618f1f247cdb9d518cd8e")
@@ -1163,7 +1460,7 @@ class ReplayP2a2502(unittest.TestCase):
         # Every code piece: since C23 the floor's `listed` is in the middle one.
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
             m.uc.mem_write(VA + start, page[start:start + size])
-        m.uc.ctl_flush_tb()
+        base.install_picker_sites(m.uc)
         root = m.get(0xB72918)
         self.table, self.team = m.get(root + 4), m.get(root + 0x1C) + 500 * 8
         self.ring = m.get(VA + room.RING_CURSOR)

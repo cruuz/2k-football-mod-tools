@@ -257,15 +257,16 @@ SECTION(".tb_u") i32 tb_deficit(u8 *team, u32 pos) {
     return (i32)n_minimum_at(pos) - (i32)n_at_position(team, pos);
 }
 
-/* His points if he is a present free agent at `pos` rated above `floor` whose ask fits `room`, else 0. */
+/* His points if he is a fully healthy free agent at `pos` (b81 #49: the native signing's own test, tn_healthy; it was
+   present, out 2 weeks or fewer) rated above `floor` whose ask fits `room`, else 0. */
 SECTION(".tb_x") u32 tb_fits(u8 *o, u32 pos, u32 floor, i32 room) {
     u32 r;
-    if (o[0x35] != pos || !tn_present(o) || (r = tb_points(o)) <= floor) return 0;
+    if (o[0x35] != pos || !tn_healthy(o) || (r = tb_points(o)) <= floor) return 0;
     return (i32)economy_value(o, 0, 0, 1, 1) <= room ? r : 0;
 }
 
-/* The best present free agent at `pos` rated above `floor` (the club's weakest starter + 2: only a man who would start
-   counts) whose ask fits `room`; *points gets his points (0: none). The ask (economy_value) is asked only of a man
+/* The best fully healthy free agent at `pos` rated above `floor` (the club's weakest starter + 2: only a man who would
+   start counts) whose ask fits `room`; *points gets his points (0: none). The ask (economy_value) is asked only of a man
    who beats the best so far, so a scan costs one rating per free agent at the position and a few asks. */
 SECTION(".tb_j") u8 *tb_candidate(u32 pos, i32 room, u32 *points, u32 floor) {
     u32 *list = FA_LIST, r;

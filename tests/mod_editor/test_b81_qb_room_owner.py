@@ -237,27 +237,34 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(room.install_stages(custom, code.STAGE_D1)[0], self.applied)
 
     def test_a_signing_stage_page_links_the_ir_store_and_retail_restores_all_three_sites(self):
-        from mod_editor.core import nfl2k5_injured_reserve as ir
+        from mod_editor.core import nfl2k5_injured_reserve as ir, nfl2k5_franchise_economy as economy
         room, code = self.room, self.code
         stages = code.STAGE_D1 | code.STAGE_SIGN | code.STAGE_E2  # only E2 reads the IR store link
-        store = ir.store_va(self.applied)
+        # b81 #49 (the re-check's item 3): a signing page reads as current only beside the economy's health test, so
+        # the page goes on the executable with its economy (revision 7 on this disc) upgraded, as the Studio routes do
+        applied = room.install_stages(economy.apply(self.slice1)[0], code.STAGE_D1)[0]
+        store = ir.store_va(applied)
         self.assertTrue(store)
         record = code.settings_record(stages, shadow=True)
         page = code.page_bytes(0x1529000, record, ir_store_va=store)
         self.assertEqual(page[code.LINK_IR_STORE:code.LINK_IR_STORE + 4], store.to_bytes(4, "little"))
-        image = XbeImage(self.applied)
-        edits = [(0x1529000, image.read(0x1529000, 0x3000), page)]
+        edits = [(0x1529000, XbeImage(applied).read(0x1529000, 0x3000), page)]
         edits += [(at, original, patched) for label, at, original, patched in code.sites(0x1529000, stages)
                   if label == "sign_entry"]
         self.assertEqual(len(edits), 2)
-        self.assertEqual(room._ir_store_va(self.applied, code.STAGE_D1 | code.STAGE_SIGN), 0)
-        signing = room._patch(self.applied, edits)
+        self.assertEqual(room._ir_store_va(applied, code.STAGE_D1 | code.STAGE_SIGN), 0)
+        signing = room._patch(applied, edits)
         settings = room.read_settings(signing)
         self.assertEqual((settings["status"], settings["stages"]), ("applied", stages))
+        # the same page beside the disc's own economy (no health test) is a half-installed executable
+        old = room.read_settings(room._patch(self.applied, [(0x1529000, XbeImage(self.applied).read(0x1529000, 0x3000),
+                                                                page)] + edits[1:]))
+        self.assertEqual(old["status"], "foreign")
+        self.assertIn("health test (revision 12)", old["reason"])
         unlinked = code.page_bytes(0x1529000, record, ir_store_va=0)
         self.assertEqual(room.status(room._patch(signing, [(0x1529000, page, unlinked)])), "foreign")
         retail, _ = room.apply(signing, "retail")
-        self.assertEqual(retail, room.apply(self.applied, "retail")[0])
+        self.assertEqual(retail, room.apply(applied, "retail")[0])
         sign_at, sign_retail = next((h[0], h[1]) for h in code.HOOKS if h[2] == "sign_entry")
         self.assertEqual(XbeImage(retail).read(sign_at, 5), sign_retail)
         self.assertTrue(room.requirements(self.applied, stages))  # 4a needs modern IR and ownership applied
@@ -454,6 +461,33 @@ class FloorOwnerTests(unittest.TestCase):
         self.assertEqual(room.apply(floor, "realistic")[0], room.apply(empty, "realistic")[0])  # Studio record wins
         self.assertEqual(room.status(self._changed(floor, 0x3B9F60, b"\xc3")), "foreign")
 
+    def test_49_the_current_page_reads_beside_the_economys_health_test(self):
+        """b81 #49 (the re-check's item 3): the current page's signings mirror the economy's revision-12 health test
+        (pick_at, the floor's choose, the trades page's free_agent), so a page with the signing or floor stages reads as
+        current only when every part of that test (PICKER_PARTS: two windows and three calls) holds what the economy
+        writes. Each part put back to retail, or one byte changed, reads foreign and names it; a page without those
+        stages (D1 alone) still reads applied."""
+        from mod_editor.core import nfl2k5_injured_reserve as ir, nfl2k5_franchise_economy as economy
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        room, code = self.room, self.code
+        upgraded, _ = ir.apply(self.slice1, "modern", standard_guard=True)
+        floor, _ = room.install_stages(upgraded, code.STAGE_D1 | room.STAGE_FLOOR)
+        d1, _ = room.install_stages(upgraded, code.STAGE_D1)
+        self.assertEqual((room.status(floor), room.status(d1)), ("applied", "applied"))
+        retail = XbeImage(retail_bytes())
+        parts = [site for site in economy.sites() if site.va in economy.PICKER_PARTS]
+        for site in parts:
+            original = retail.read(site.va, len(site.patched))
+            self.assertNotEqual(original, site.patched)
+            changed = site.patched[:-1] + bytes([site.patched[-1] ^ 1])
+            for how, data in (("retail", original), ("not recognized", changed)):
+                with self.subTest(part=hex(site.va), how=how):
+                    settings = room.read_settings(room._patch(floor, [(site.va, site.patched, data)]))  # sealed
+                    self.assertEqual(settings["status"], "foreign")
+                    self.assertIn(f"health test (revision 12): its code at {site.va:#x} is {how}", settings["reason"])
+                    self.assertEqual(room.status(room._patch(d1, [(site.va, site.patched, data)])), "applied")
+        self.assertEqual({site.va for site in parts}, {0x3E9340, 0x322BE4, 0x322C59, 0x324730, 0x324321})
+
     def test_a_floor_page_installs_the_signing_site_and_retail_restores_everything(self):
         room, code = self.room, self.code
         if not hasattr(code, "STAGE_FLOOR"):
@@ -519,17 +553,25 @@ class PreviousRevisionTests(unittest.TestCase):
     # #46's exactly there and in the section digests (3 runs, 67 bytes; the room's pages and sites unchanged). #46's values
     # were D1D2 c45f5ae1, REVIEW_67 dbbf1994, REVIEW_64 d037908f, FLOOR 2bba2ade, FLOOR_EMPTY 07a4e865, STAGE_3A 9bb3a549,
     # STAGE_3A_EMPTY 9f1dd439, HANDOVER_67 30e484cf, HANDOVER_64 d2a0f3b6.
-    D1D2_SHA = "c99e7013e4ef389dd107acf6744359e08cec7756f38dcf504288f443962e9048"
-    REVIEW_67_SHA = "9dddcdd5cfd3d3d1cb0fe6089d07d59cf0b2ea308ea531bf094a4fdd41d78aad"
-    REVIEW_64_SHA = "61c65c9a7cec256b8a53ce45b7fa689b7a90ec8b109ac8e6eaa0c57f8d553ed8"
-    FLOOR_SHA = "827f1eab79acf1af5c0b9c4da532e6318029ce51ee13c068738d9ca9b7c82ae8"
-    FLOOR_EMPTY_SHA = "2cb5341bbd4e241e6e94c28342ceed170d406cc36033f7dc1d49261c12d7b33c"
-    STAGE_3A_SHA = "ef49e73a633d013844544207982628d073761d34b6d925f905d49b9b66468936"
-    STAGE_3A_EMPTY_SHA = "0ade5b38b2df8c0b771319327d09e3e868a70ce22b882028a3e76fcca690e275"
+    # b81 #49 (economy revision 12: the week and contracts windows, the picker window 0x3E9340 and the picker's two calls
+    # 0x322BE4 / 0x322C59): re-pinned; every rebuild differs from its 0a81b94d4 rebuild only in those five places and the
+    # section digests (each rebuild with revision 11's two windows put back and the three new parts retail has the old
+    # hash). The 0a81b94d4 values were FLOOR 827f1eab, FLOOR_EMPTY 2cb5341b, STAGE_3A ef49e73a, STAGE_3A_EMPTY 0ade5b38, D1D2 c99e7013, REVIEW_67 9dddcdd5, REVIEW_64 61c65c9a, HANDOVER_67 85fe7b26, HANDOVER_64 74a13710.
+    # b81 #49 re-check (revision 12's wish scan: the call 0x324321 and its window 0x324730): re-pinned; every rebuild
+    # differs from its 6e5e4c0db rebuild only in those two places and the section digests (each with them put back to
+    # retail has the 6e5e4c0db hash). The 6e5e4c0db values were FLOOR 81440ffa, FLOOR_EMPTY cf7adbb1, STAGE_3A eb3bf6c3,
+    # STAGE_3A_EMPTY ebfce896, D1D2 a561fae8, REVIEW_67 0da5ce3d, REVIEW_64 9095d4ab, HANDOVER_67 d1d0873e, HANDOVER_64 8e11abca.
+    D1D2_SHA = "682fd429b34c88cca2ddd5f46335d077f09ba2c9967f5069ec48857ffe828396"
+    REVIEW_67_SHA = "23b3429c470610bfa3fb4b994290f186ab92e887231f1b27b1ba68d099683dde"
+    REVIEW_64_SHA = "ea7d6e2c25e2953c12daec3d7188641e717a08d683002dc5d8257c5b4dc67517"
+    FLOOR_SHA = "fc5c4f3b1d57f039954cda83ea4791fd99d03b9164ac78f2ec07ce27c02008c8"
+    FLOOR_EMPTY_SHA = "1b04e4eb2c6d99fdc0a75bb9a0bf72195ef43f01902c4e0ec02153762cde0b1b"
+    STAGE_3A_SHA = "04f67e20197f4a8b29dbf73ec9a34ea77c3202b6aae82cc2986d59ab2dcfc4d0"
+    STAGE_3A_EMPTY_SHA = "282fb2d509e72803e3b6691db9763faf7458617ae8ec58f4fd7b883b349e18c8"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "85fe7b26226ae675a5663de32e7944850747a5704c9314634ffa7cb850fc423a"
-    HANDOVER_64_SHA = "74a1371002a656cc60de7ed7c4a089b1c90844e3d7b15d6f6c67a6347e313b6b"
+    HANDOVER_67_SHA = "db6085907fc9fb8f03da938030d6b21771ab8840407c190a803a7ca66632bf0c"
+    HANDOVER_64_SHA = "84bb8b2c2255ddde669d7f284fee1206498c2d0e403a70da3fb6c1f86bfbb109"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with
@@ -661,6 +703,68 @@ class PreviousRevisionTests(unittest.TestCase):
                 self.assertEqual((receipt["upgraded_from"], receipt["stages"]), ("b81 floor + D1 + D2 hand-over", 367))
                 self.assertEqual(self._rows(upgraded), self._rows(payload))
                 self.assertEqual(room.apply(payload, "retail")[0], self.floor_empty)
+
+    def test_the_trades_era_page_at_every_set_its_studio_wrote(self):
+        # #49 (the floor's F1 fix) changed the page; every executable built from 11/21 until then holds 0a81b94d4's
+        # (the same bytes since 665b04995): 383 where 4b's needs are installed (its trades page the current one), 367
+        # elsewhere, 64 for the floor alone and 263 for Custom 0. That Studio's bytes are rebuilt here from a fresh
+        # install by putting the frozen template's page and calls in place of the current ones (the trades page and every
+        # other byte are what both Studios write). Each reads previous, upgrades in place to exactly a fresh install of
+        # the same set, and Retail restores what Retail restores on the fresh one.
+        import importlib
+        room = self.room
+        old = importlib.import_module("mod_editor.core.nfl2k5_qb_room_code_b81_383")
+        from mod_editor.core import nfl2k5_qb_room_code as new
+        for stages in (383, 367, 263, 64):
+            with self.subTest(stages=stages):
+                fresh, _ = room.apply(self.base, "realistic", stages=stages)
+                link = room._ir_store_va(fresh, stages)
+                site_stages = stages | 8 if stages & 64 else stages
+                written = {at: p for _l, at, _o, p in old.sites(room.VA, site_stages)}
+                edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(stages), ir_store_va=link),
+                          old.page_bytes(room.VA, old.settings_record(stages), ir_store_va=link))]
+                edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, site_stages)]
+                payload = room._patch(fresh, edits)
+                self.assertNotEqual(payload, fresh)
+                settings = room.read_settings(payload)
+                self.assertEqual((settings["status"], settings.get("revision"), settings.get("stages")),
+                                 ("previous", "b81 room before the floor's F1 fix", stages))
+                self.assertEqual(settings["trades"], "applied" if stages & 16 else "retail")
+                upgraded, receipt = room.apply(payload, "realistic", stages=stages)
+                self.assertEqual(upgraded, fresh)
+                self.assertEqual(receipt["upgraded_from"], "b81 room before the floor's F1 fix")
+                self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
+
+    def test_a_383_executable_built_before_49_upgrades_in_place(self):
+        # The independent review's finding 6, the field case: what every 0a81b94d4-built executable with 4b's needs holds,
+        # the trades-era room page at 383 together with C24's trades page (nfl2k5_qb_trades_code_b81_c24, its site
+        # unchanged). It reads previous with the trades page previous too, upgrades in place to exactly a fresh install
+        # and Retail restores what Retail restores on the fresh one.
+        import importlib
+        room = self.room
+        old = importlib.import_module("mod_editor.core.nfl2k5_qb_room_code_b81_383")
+        old_trades = importlib.import_module("mod_editor.core.nfl2k5_qb_trades_code_b81_c24")
+        from mod_editor.core import nfl2k5_qb_room_code as new, nfl2k5_qb_trades as trades
+        fresh, _ = room.apply(self.base, "realistic")
+        self.assertEqual(room.read_settings(fresh)["stages"], 383)
+        link = room._ir_store_va(fresh, 383)
+        written = {at: p for _l, at, _o, p in old.sites(room.VA, 383)}
+        edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(383), ir_store_va=link),
+                  old.page_bytes(room.VA, old.settings_record(383), ir_store_va=link))]
+        edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, 383)]
+        tlink = room._trades_link(fresh)
+        edits.append((trades.VA, trades.page(tlink), old_trades.page_bytes(trades.VA, room.VA, ir_store_va=tlink)))
+        at, original, patched = trades._code().site(trades.VA)
+        self.assertEqual(old_trades.site(trades.VA), (at, original, patched))           # C24's site is today's
+        payload = room._patch(fresh, edits)
+        settings = room.read_settings(payload)
+        self.assertEqual((settings["status"], settings.get("revision"), settings["stages"], settings["trades"]),
+                         ("previous", "b81 room before the floor's F1 fix", 383, "previous"))
+        self.assertEqual(trades.revision(payload)[0], "b81 4b trades C24")
+        upgraded, receipt = room.apply(payload, "realistic")
+        self.assertEqual(upgraded, fresh)
+        self.assertEqual(receipt["upgraded_from"], "b81 room before the floor's F1 fix")
+        self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
 
     def test_retail_restores_the_floor_page(self):
         restored, receipt = self.room.apply(self.floor, "retail")
