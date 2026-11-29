@@ -318,5 +318,81 @@ class V09UpdateOutput(_PanelCase):
         self.assert_neutral(panel, V09_FOREIGN)
         self.assertNotIn("This is the released", panel.source_status.text())
 
+class ReleaseNamesUseTheWholeImage(unittest.TestCase):
+    """Coordinator 11/28 (follow-up to W1): every user-facing place that names a release uses the whole-image rule, or,
+    where only the executable is known, says only that the game file matches."""
+
+    def test_the_disc_identity_says_only_that_the_game_file_matches(self):
+        from mod_editor.core import nfl2k5_disc_identity as identity
+        self.assertEqual(identity.released_headline("SOFTDRINK 2K28 v0.9"),
+                         "disc built with 2K5 Mod Studio; its game file (default.xbe) matches the released SOFTDRINK 2K28 v0.9")
+        self.assertNotIn("(a released disc)", identity.released_headline("SOFTDRINK 2K28 v0.9"))
+
+    def test_the_team_building_refusal_names_only_the_game_file(self):
+        self.assertNotIn("This is the released", mod_build.TEAM_BUILDING_V09_USE_UPDATE)
+        self.assertIn("game file (default.xbe) is the released SOFTDRINK 2K28 v0.9's", mod_build.TEAM_BUILDING_V09_USE_UPDATE)
+
+    @unittest.skipUnless(ONE_MEMBER_COPY and Path(ONE_MEMBER_COPY).is_file() and V09_DISC.is_file(),
+                         "needs the released v0.9 disc and NFL2K5_RELEASE_ONE_MEMBER_COPY")
+    def test_the_v09_update_is_offered_only_on_the_whole_released_image(self):
+        """The Build page's "On this v0.9 standard disc ..." and its update route follow v09_standard_update. A same-size
+        copy with one member changed keeps v0.9's executable, so the size + default.xbe match used to offer it (the update
+        then refused at its image check)."""
+        self.assertFalse(mod_build.inspect(ONE_MEMBER_COPY)["v09_standard_update"])
+        self.assertTrue(mod_build.inspect(V09_DISC)["v09_standard_update"])
+
+
+@unittest.skipUnless(V09_DISC.is_file(), "the released v0.9 disc is absent (NFL2K5_V09_RELEASED_DISC)")
+class CurrentV09Update(unittest.TestCase):
+    """Coordinator 11/28: the v0.9 update of THIS code, run on the released v0.9 disc with every choice on (preflight:
+    nothing is written; the 6 GB image hash is taken as the release's, as test_b81_ot_show_block does), leaves every
+    owner it writes "applied" and moves no other owner."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        from unittest import mock
+        executable = mod_build._xbe_bytes(V09_DISC)
+        release = mod_build._v09_reference(V09_DISC, executable)
+        steps = []
+        real = mod_build._sportscenter_news_upgrade
+
+        def last(payload):
+            out = real(payload)
+            steps.append(out[0])
+            return out
+        plan = mod_build.v09_disc_update(V09_DISC, Path(tempfile.gettempdir()) / "never-written-v09.iso",
+                                         save_list_type_guard=True, modern_injured_reserve=True, backfield_cards=True,
+                                         gadget_play=True, team_building=True, sim_qb_injuries="realistic")
+        with mock.patch("mod_editor.core.modpack.hash_file", return_value=release["image_sha256"]), \
+                mock.patch.object(mod_build, "_sportscenter_news_upgrade", side_effect=last):
+            cls.receipt = mod_build._update_v09_disc(plan, lambda *_: None, preflight=True, project=False)
+        cls.folder = tempfile.TemporaryDirectory()
+        before, after = Path(cls.folder.name) / "v09.xbe", Path(cls.folder.name) / "updated.xbe"
+        before.write_bytes(executable)
+        after.write_bytes(steps[-1])
+        cls.before, cls.after = mod_build.inspect(before), mod_build.inspect(after)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def test_every_owner_it_changes_reads_applied(self):
+        changed = {key: self.after[key] for key in self.after
+                   if key != "path" and isinstance(self.after[key], str) and self.after[key] != self.before.get(key)}
+        self.assertEqual({key: state for key, state in changed.items() if state != "applied"}, {})
+        written = ("save_list_type_guard", "modern_injured_reserve", "backfield_cards", "gadget_play", "team_building",
+                   "franchise_economy", "sim_qb_injuries", "sim_realism", "qb_room", "cpu_trades", "history_pool",
+                   "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "progression")
+        self.assertEqual({key: self.after.get(key) for key in written if self.after.get(key) != "applied"}, {})
+
+    def test_it_moves_no_other_owner(self):
+        unchanged = [key for key in self.before if key != "path" and isinstance(self.before[key], str)
+                     and self.after.get(key) == self.before[key]]
+        self.assertGreater(len(unchanged), 150)
+        self.assertEqual({key: (self.before[key], self.after.get(key)) for key in V09_FOREIGN
+                          if self.after.get(key) != self.before.get(key)}, {})
+
+
 if __name__ == "__main__":
     unittest.main()
