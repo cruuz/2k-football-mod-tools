@@ -352,9 +352,13 @@ class GradeRollTests(unittest.TestCase):
         self.assertTrue(0xA2 <= min(diff[1:]) and max(diff) <= 0xCB, (hex(min(diff[1:])), hex(max(diff))))
         # b81 #47: three bytes against the grade roll: push 3 (0x59), the cofs - 1 displacement (0x5E) and the
         # Durability offset 0x3B in the slots' fill byte (0xCB, cofs - 1)
-        diff = [i for i in range(len(rf.CODE_C)) if rf.CODE_C[i] != rf.CODE_C_GRADE[i]]
+        diff = [i for i in range(len(rf.CODE_C_DUR)) if rf.CODE_C_DUR[i] != rf.CODE_C_GRADE[i]]
         self.assertEqual(diff, [0x59, 0x5E, 0xCB])
-        self.assertEqual((rf.CODE_C[0x59], rf.CODE_C[0xCB]), (3, 0x3B))
+        self.assertEqual((rf.CODE_C_DUR[0x59], rf.CODE_C_DUR[0xCB]), (3, 0x3B))
+        # b81 #47g: three bytes against #47's: push 1 (0x59) and the cofs order (0xCC, 0xCD: aggressiveness first)
+        diff = [i for i in range(len(rf.CODE_C)) if rf.CODE_C[i] != rf.CODE_C_DUR[i]]
+        self.assertEqual(diff, [0x59, 0xCC, 0xCD])
+        self.assertEqual((rf.CODE_C[0x59], rf.CODE_C[0xCB], rf.CODE_C[0xCC]), (1, 0x3B, 0x51))
 
 
 class MergedRevisionTests(unittest.TestCase):
@@ -394,8 +398,17 @@ class MergedRevisionTests(unittest.TestCase):
         up, receipt = rf.upgrade_xbe(faces, self.bank)
         self.assertEqual(up[rf._offset(up, rf.REGION_C, 4):], self.out[rf._offset(up, rf.REGION_C, 4):])
         self.assertEqual((rf.xbe_revision(up), receipt["upgraded_from"], receipt["changed_bytes"]),
-                         ("applied", "faces", 44))                # 42 in the slots + push 3 and cofs - 1 (b81 #47)
+                         ("applied", "faces", 46))                # 42 in the slots + push, cofs - 1, the cofs order
         self.assertEqual(rf.xbe_apply(faces, self.table)[0], self.out, "a full write over it gives the same bytes")
+
+    def test_47s_region_c_is_upgraded_in_place(self):
+        """b81 #47g: #47's region C (composure and consistency on their own draw; #47 .. #47g2 executables) reads
+        applied (revision "dur") and upgrade_xbe moves its three bytes."""
+        dur = self.put(self.out, rf.REGION_C, self.pad(rf.CODE_C_DUR))
+        self.assertEqual((rf.xbe_status(dur), rf.xbe_revision(dur), rf.region_c_state(dur)), ("applied", "dur", "dur"))
+        up, receipt = rf.upgrade_xbe(dur, self.bank)
+        self.assertEqual(up, self.out)
+        self.assertEqual((receipt["upgraded_from"], receipt["changed_bytes"]), ("dur", 3))
 
     def test_the_grade_roll_before_47_is_upgraded_in_place(self):
         """b81 #47: the league-aging merge's region C (Durability on the grade; the integration from 240a670b4) reads
@@ -405,7 +418,7 @@ class MergedRevisionTests(unittest.TestCase):
                          ("applied", "grade", "grade"))
         up, receipt = rf.upgrade_xbe(grade, self.bank)
         self.assertEqual(up, self.out)
-        self.assertEqual((rf.xbe_revision(up), receipt["upgraded_from"], receipt["changed_bytes"]), ("applied", "grade", 3))
+        self.assertEqual((rf.xbe_revision(up), receipt["upgraded_from"], receipt["changed_bytes"]), ("applied", "grade", 5))
         self.assertEqual(rf.xbe_apply(grade, self.table)[0], self.out, "a full write over it gives the same bytes")
 
     def test_league_aging_first_roll_on_gen1_reads_previous(self):
@@ -745,6 +758,31 @@ class DurabilityDrawTests(unittest.TestCase):
         ranked = [d for _o, d in sorted(zip(overall, durability), reverse=True)]
         k = len(ranked) // 5
         self.assertGreater(statistics.mean(ranked[:k]) - statistics.mean(ranked[k:]), statistics.pstdev(durability))
+
+
+@unittest.skipUnless(HAVE_UC, "unicorn is not installed")
+class CompanionDrawTests(unittest.TestCase):
+    """b81 #47g (Noah 11/29: "we fix"): on the real 2026 roster consistency couples with overall at +0.62..+0.84 and
+    composure at +0.44..+0.71; region C drew both on their own (generated rookies +0.11..+0.36). Now both follow the
+    prospect's grade (the rating loop); aggressiveness (real +0.14..+0.63) and Durability keep their own draw."""
+
+    def test_composure_and_consistency_follow_the_grade(self):
+        from mod_editor.core import nfl2k5_my_career_prospects as pr
+        from mod_editor.core import nfl2k5_roster_records as rr
+        for name in ("QB", "WR", "DE"):
+            pos = rf.POSITIONS.index(name)
+            by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+            a, b = _template_record(by[4 * pos], pos), _template_record(by[4 * pos + 2], pos)
+            recs = _native_prospects(a, b, 400, seed=470 + pos)
+            ovr = [pr.native_overall(rr.PlayerRecord.decode(r), lineman=False) for r in recs]
+            with self.subTest(position=name):
+                if a[0x50] != b[0x50]:
+                    self.assertGreater(_corr(ovr, [r[0x50] for r in recs]), 0.6)        # consistency
+                if a[0x4E] != b[0x4E]:
+                    self.assertGreater(_corr(ovr, [r[0x4E] for r in recs]), 0.6)        # composure
+                if a[0x51] != b[0x51]:
+                    self.assertLess(abs(_corr(ovr, [r[0x51] for r in recs])), 0.2)      # aggressiveness: own draw
+                self.assertLess(abs(_corr(ovr, [r[0x3B] for r in recs])), 0.15)         # Durability: own draw
 
 
 class ClassTemplates47Tests(unittest.TestCase):

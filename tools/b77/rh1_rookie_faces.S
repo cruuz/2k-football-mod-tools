@@ -203,9 +203,9 @@ regionC:                            # b779-rf3: the rating loop (29 getter/sette
     add edi, 0x14
     cmp edi, GETEND
     jl 40b
-    push 3                          # consistency +0x50, aggressiveness +0x51, composure +0x4E and (b81 #47) Durability
-    pop edi                         # +0x3B at cofs - 1: b + (a - b) * r16 >> 16, a and b capped at 100 (retail: the same
-41: movzx edx, byte ptr [cofs-1+edi] # in x87). Durability on its own draw: the grade roll made a class's stars its iron men
+    push 1                          # aggressiveness +0x51 and (b81 #47) Durability +0x3B at cofs - 1 on their own draw:
+    pop edi                         # b + (a - b) * r16 >> 16, a and b capped at 100 (retail: the same in x87). b81 #47g:
+41: movzx edx, byte ptr [cofs-1+edi] # composure and consistency follow the grade (the rating loop), as on the real roster
     push edx
     movsx eax, byte ptr [ebx+edx]
     cmp eax, 100
@@ -250,7 +250,9 @@ qrand:                              # b81 league-aging: st0 = g + GRADEW (u - g)
     .byte 0x3B                      # b81 #47: cofs - 1 = Durability (corr(Durability, overall) of generated rookies was
                                     # +0.75..+0.92 under the grade roll, real roster +0.05..+0.20)
 cofs:
-    .byte 0x4E, 0x51, 0x50
+    .byte 0x51, 0x4E, 0x50          # b81 #47g: aggressiveness first; composure and consistency are no longer drawn here
+                                    # (real 2026 roster corr with overall +0.44..+0.71 and +0.62..+0.84; the own draw gave
+                                    # generated rookies +0.11..+0.36); aggressiveness (real +0.14..+0.63) keeps its draw
 taken:                              # b780 GEN1: eax = a first-name string -> CF = 1 when another player on the roster
     push ecx                        # has it with this prospect's surname string ([esi+0x14]); keeps every register
     push edx
