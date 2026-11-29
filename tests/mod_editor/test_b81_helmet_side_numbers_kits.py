@@ -1,4 +1,5 @@
 """b81 helmet-sides: the Chargers' home and road kits take helmet-number route 5; no other kit changes route.
+b81 art2 (HS3): every 2026 Chargers kit takes it (home, road, the gold-pants combinations, Charger Power, Super Chargers).
 
 The disc checks run on a pair of private images named by the environment: NFL2K5_B81_BASE_DISC (a standard build
 before this change) and NFL2K5_B81_HELMET_SIDES_DISC (the same disc after ``nfl2k5_modpack.py edit-helmet-sides``).
@@ -41,11 +42,31 @@ def all_routes(path: str) -> dict[str, int]:
     return out
 
 
+EIGHT = {"24H0": 2, "24A0": 2, "24H9": 2, "24A9": 2, "24H10": 0, "24A10": 0, "24H11": 2, "24A11": 2}
+
+
 class ConstantsTests(unittest.TestCase):
-    def test_only_the_chargers_primaries_move_from_route_2_to_route_5(self):
-        self.assertEqual(sides.KITS, ("24H0", "24A0"))
+    def test_every_2026_chargers_kit_moves_from_its_own_route_to_route_5(self):
+        # b81 art2 (HS3): home/road, the gold-pants combinations (route 0 before), Charger Power and Super Chargers
+        self.assertEqual(sides.KIT_ROUTE_BEFORE, EIGHT)
+        self.assertEqual(sides.KITS, tuple(EIGHT))
         self.assertEqual((sides.ROUTE_BEFORE, sides.ROUTE), (2, 5))
+        self.assertEqual(sides.PREVIOUS_KITS, ("24H0", "24A0"))
+        self.assertTrue(all(k.startswith("24") for k in sides.KITS))   # no other club wears side numbers in 2026
         self.assertEqual(sides.UNIF_CHUNK_HEADER + sides.UNIF_ROUTE_OFFSET, 0x5C)   # payload +0x0C (accessor 0x8E830)
+
+    def test_kit_states(self):
+        from unittest import mock
+        cases = [
+            (dict(EIGHT), "retail"),
+            ({k: 5 for k in EIGHT}, "applied"),
+            ({k: (5 if k in ("24H0", "24A0") else v) for k, v in EIGHT.items()}, "previous"),   # the first version
+            ({**EIGHT, "24H10": 2}, "foreign"),                                                   # not its route before
+            ({**{k: 5 for k in EIGHT}, "24A11": 2}, "foreign"),                                   # half done
+        ]
+        for routes, want in cases:
+            with mock.patch.object(sides, "kit_routes", return_value=routes):
+                self.assertEqual(sides.kit_status("x.iso"), want, routes)
 
     def test_a_missing_or_foreign_image_reads_foreign(self):
         self.assertEqual(sides.image_status(ROOT / "no-such-disc.iso"), "foreign")
@@ -59,13 +80,13 @@ class DiscTests(unittest.TestCase):
         before, after = all_routes(BASE), all_routes(STAGED)
         self.assertEqual(set(before), set(after))
         changed = {k: (before[k], after[k]) for k in before if before[k] != after[k]}
-        self.assertEqual(changed, {"24H0": (2, 5), "24A0": (2, 5)})
+        self.assertEqual(changed, {k: (v, 5) for k, v in EIGHT.items()})
         self.assertNotIn(5, {v for k, v in after.items() if k not in sides.KITS})
 
     def test_states(self):
         self.assertEqual(sides.image_status(BASE), "retail")
         self.assertEqual(sides.image_status(STAGED), "applied")
-        self.assertEqual(sides.kit_routes(STAGED), {"24H0": 5, "24A0": 5})
+        self.assertEqual(sides.kit_routes(STAGED), {k: 5 for k in EIGHT})
 
 
 if __name__ == "__main__":
