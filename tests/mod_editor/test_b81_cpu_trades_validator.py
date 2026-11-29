@@ -284,6 +284,30 @@ class CpuTradeValidatorTests(unittest.TestCase):
         after.put(fi.WEEK, prior.view().week + 1)
         self.assertNotIn("T2.seller_depth", t2(fi.check(after.view(), previous=prior.view())))
 
+    def test_a_status_with_no_weeks_left_is_not_healed_by_the_tick(self):
+        """0 weeks out but status bits at the previous boundary is no injury the countdown clears: such men, hurt again
+        after the call, do not count at the seller (out exactly 1 week does: the test above). Fails on aa7663a7f..
+        4b4fb956b (out 1 week OR LESS counted, status bits or not)."""
+        from mod_editor.core import nfl2k5_team_need as tn
+
+        def status_no_weeks(ram):
+            view = ram.view()
+            pool = tn.POOL[view.record(self.man)[0x35]]
+            for i in view.clubs[self.SELLER].active:
+                if i != self.man and tn.POOL[view.record(i)[0x35]] == pool:
+                    p = ram.player(i)
+                    ram.put(p + 0x20, ram.get(p + 0x20) & ~fi.WEEKS_MASK)
+                    ram.put(p + 0x24, ram.get(p + 0x24) | 3 << 28)
+        ram = Ram(self.image)
+        ram.post(self.SELLER, self.man, self.BUYER, self.word)
+        after = ram.native_pending_scan()
+        prior = Ram(self.image)
+        status_no_weeks(prior)
+        prior.put(fi.WEEK, Ram(self.image).view().week - 1)
+        self.seller_pool_hurt(after)
+        after.put(fi.WEEK, prior.view().week + 1)
+        self.assertIn("T2.seller_depth", t2(fi.check(after.view(), previous=prior.view())))
+
     def test_a_memory_view_keeps_the_records_of_its_own_moment(self):
         """A view over live memory still shows its own moment's records (and names) after the memory moves on; a new
         view shows the change. Fails on 0a81b94d4 (records were read when asked)."""

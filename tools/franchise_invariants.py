@@ -834,8 +834,11 @@ def _healed_by_the_call(record: bytes) -> bool:
     """Fully healthy at the next trade call, judged at the previous boundary: healthy there, or out 1 week or less (the
     weekly advance counts the week down before its trade tick, and the status bits clear with the last week: on the
     #47d panel's 47003 2026 week-8 advance all 34 rostered men out 1 week and not hurt again were fully healthy after
-    it, 26 of them with status bits at the boundary; b81 trades-validator)."""
-    return _fully_healthy(record) or (_u32(record, 0x20) & WEEKS_MASK) >> 22 <= 1
+    it, 26 of them with status bits at the boundary; b81 trades-validator). Exactly 1 week (status bits or not), or 0
+    weeks with no status bits: a status with no weeks left is not an injury the countdown clears (never seen at a
+    boundary; the review of 0c56f5d50, low item 1)."""
+    weeks = (_u32(record, 0x20) & WEEKS_MASK) >> 22
+    return _fully_healthy(record) or weeks == 1 or (weeks == 0 and not _u32(record, 0x24) & STATUS_MASK)
 
 
 def rank_lock_pairs(view: LeagueView) -> list[dict]:
