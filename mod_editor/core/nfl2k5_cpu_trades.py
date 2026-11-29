@@ -7,14 +7,22 @@ lane's DESIGN.md with the coordinator's rulings R1 to R7.
 
 Two fixed pages at 0x152E000 (nfl2k5_xbe_space.CPU_TRADES_*) hold the native code, the CPUTRDv1 settings record, the
 counters and the event ring. Two whole 5-byte calls enter them: 0x2BC96C, the native trade pass's call of its pending
-scan, and 0x2BB296, the trade story writer's value line (every trade of ours posts its inbox story). The owner
+scan, and 0x2BB296, the trade story writer's value line (every trade of ours files the game's trade news story,
+63/26; it is not an e-mail, and the inbox shows no CPU-to-CPU trade). The owner
 authenticates both sites and the whole pages and refuses anything else, and it installs only where nothing else is
 allocated in its range. Retail restores the sites and
 fills the pages with 0xCC; the reservation stays, so Realistic then Retail is the source plus an empty reservation, byte
 for byte. Nothing is added to any save: a record of this owner exists only inside the game's own trade call.
 
 States: "retail" (the site holds its retail call; the pages are empty or not reserved), "applied" (the site enters the
-pages and they are exactly the template linked for this address with a valid settings record), else "foreign".
+pages and they are exactly the template linked for this address with a valid settings record), "previous" (exactly an
+earlier revision's template, a frozen nfl2k5_cpu_trades_code_b81_*: Realistic upgrades it in place with its stage set,
+chances and shadow flag kept as the Studio asks, Retail restores the empty reservation), else "foreign".
+
+Revisions (b81 trades-ledger): the current pages count each club's trade groups per phase in a RAM record of their own,
+so R4's three-a-club limit holds for the whole preseason or regular season and not only for the rows still in the
+native 600-row ledger (about six in-season weeks at b81 volume). The earlier pages: "b81 cpu trades 46b" (the #46b
+"just signed" rule, queue item 46) and "b81 cpu trades 36" (the first integrated page, queue item 36).
 """
 from __future__ import annotations
 
@@ -65,6 +73,12 @@ def _code():
     return code
 
 
+def previous_revisions():
+    """(name, frozen template) for each earlier revision whose pages a Studio wrote, newest first."""
+    from . import nfl2k5_cpu_trades_code_b81_36 as b81_36, nfl2k5_cpu_trades_code_b81_46b as b81_46b
+    return (("b81 cpu trades 46b", b81_46b), ("b81 cpu trades 36", b81_36))
+
+
 def allocation(payload):
     """The pages' allocator row, or None when this executable has no reservation for them."""
     if not space.is_scaleout(payload):
@@ -79,10 +93,10 @@ def allocation(payload):
     return rows[0]
 
 
-def state(payload):
-    """(status, settings) after authenticating both sites and the whole pages: ("retail", None) or ("applied",
-    settings); raises CpuTradesError when foreign (a site half installed, foreign bytes, or code in the pages while the
-    sites are retail)."""
+def _state(payload):
+    """(status, settings, revision name or None, template module or None) after authenticating both sites and the whole
+    pages against the current template and every earlier one; raises CpuTradesError when foreign (a site half
+    installed, foreign bytes, or code in the pages while the sites are retail)."""
     image = XbeImage(payload)
     row = allocation(payload)
     sites = _code().sites(VA)
@@ -90,14 +104,32 @@ def state(payload):
     raw = image.read(VA, SIZE) if row is not None else None
     if all(now == original for now, (_at, original, _p) in zip(found, sites)):
         _require(raw is None or raw == b"\xcc" * SIZE, "The CPU trades pages hold code but their sites are retail")
-        return "retail", None
+        return "retail", None, None, None
+    for name, code in ((None, _code()), *previous_revisions()):
+        if raw is None or [patched for _at, _o, patched in code.sites(VA)] != found:
+            continue
+        record = raw[code.SETTINGS_OFFSET:code.SETTINGS_OFFSET + code.SETTINGS.size]
+        try:
+            settings = code.parse_settings(record)
+        except ERRORS:
+            continue
+        if raw == code.page_bytes(VA, record):
+            return ("applied" if name is None else "previous"), settings, name, code
     for now, (at, _original, patched) in zip(found, sites):
         _require(now == patched and raw is not None, f"Foreign or half-installed CPU trades bytes at {at:#x}")
-    code = _code()
-    record = raw[code.SETTINGS_OFFSET:code.SETTINGS_OFFSET + code.SETTINGS.size]
-    settings = code.parse_settings(record)
-    _require(raw == code.page_bytes(VA, record), "Foreign CPU trades pages")
-    return "applied", settings
+    raise CpuTradesError("Foreign CPU trades pages")
+
+
+def state(payload):
+    """(status, settings): ("retail", None), ("applied", settings) or ("previous", settings, an earlier revision's
+    pages; revision() names it); raises CpuTradesError when foreign."""
+    status, settings, _name, _code_module = _state(payload)
+    return status, settings
+
+
+def revision(payload):
+    """The earlier revision's name whose pages this executable holds; None for the current pages or retail."""
+    return _state(payload)[2]
 
 
 def read_settings(payload):
@@ -108,8 +140,11 @@ def read_settings(payload):
     if status == "retail":
         reserved = allocation(bytes(payload)) is not None
         return {"status": "retail", "mode": "retail", "reserved": reserved, "va": VA if reserved else None}
-    return {"status": "applied", "mode": "realistic", **settings, "stage_names": stage_names(settings["stages"]),
-            "va": VA, "reserved": True}
+    out = {"status": status, "mode": "realistic", **settings, "stage_names": stage_names(settings["stages"]),
+           "va": VA, "reserved": True}
+    if status == "previous":
+        out["revision"] = revision(bytes(payload))
+    return out
 
 
 def status(payload):
@@ -165,11 +200,13 @@ def _patch(payload, edits):
     return bytes(data)
 
 
-def edits(record, *, restoring):
-    """(address, before, after) for both sites and the whole pages with this settings record."""
-    empty, full = b"\xcc" * SIZE, _code().page_bytes(VA, record)
+def edits(record, *, restoring, code=None):
+    """(address, before, after) for both sites and the whole pages with this settings record (written with ``code``,
+    the current template by default: an earlier revision's when restoring its pages)."""
+    code = code or _code()
+    empty, full = b"\xcc" * SIZE, code.page_bytes(VA, record)
     out = []
-    for at, original, patched in _code().sites(VA):
+    for at, original, patched in code.sites(VA):
         out.append((at, patched, original) if restoring else (at, original, patched))
     out.append((VA, full, empty) if restoring else (VA, empty, full))
     return out
@@ -211,17 +248,18 @@ def install(payload, stages, *, shadow=False, p8_ppm=P8_PPM, p7_ppm=P7_PPM, test
 def _retail(source):
     XbeImage(source)
     try:
-        current, settings = state(source)
+        current, settings, name, code = _state(source)
     except ERRORS as exc:
         raise CpuTradesError(f"The CPU trades bytes are not recognized; refusing to change them ({exc})") from exc
     receipt = {"owner": OWNER, "mode": "retail", "va": hex(VA)}
     if current == "retail":
         return source, {**receipt, "status": "retail", "changed_bytes": 0, "file_growth": 0}
-    record = _code().settings_record(settings["stages"], shadow=settings["shadow"], p8_ppm=settings["p8_ppm"],
-                                     p7_ppm=settings["p7_ppm"])
-    result = _patch(source, edits(record, restoring=True))
+    record = code.settings_record(settings["stages"], shadow=settings["shadow"], p8_ppm=settings["p8_ppm"],
+                                  p7_ppm=settings["p7_ppm"])
+    result = _patch(source, edits(record, restoring=True, code=code))
     _require(state(result)[0] == "retail", "The CPU trades failed Retail readback")
     return result, {**receipt, "status": "retail", "restored": settings,
+                    **({"restored_revision": name} if name else {}),
                     "changed_bytes": space.count_differing_bytes(source, result), "file_growth": 0}
 
 
@@ -239,8 +277,12 @@ def _install(source, stages, *, shadow, p8_ppm, p7_ppm, receipt, needs=True):
     if current == "applied" and settings == wanted:
         return source, {**receipt, "status": "already_applied", **wanted, "changed_bytes": 0, "file_growth": 0}
     working = source
-    if current == "applied":
-        working, _ = _retail(source)          # another stage set or calibration record: back to the empty reservation
+    if current in ("applied", "previous"):
+        # another stage set or calibration record, or an earlier revision's pages (upgraded in place, b81 trades-ledger):
+        # back to the empty reservation first
+        if current == "previous":
+            receipt["upgraded_from"] = revision(source)
+        working, _ = _retail(source)
     elif allocation(working) is None:
         problem = unowned_problem(working)
         _require(problem is None, problem or "")

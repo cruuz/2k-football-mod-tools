@@ -812,6 +812,127 @@ class CpuTradesImage(unittest.TestCase):
         self.assertTrue(all(busy not in (r["buyer"], r["seller"]) for r in _code().events(y.page())))
         self.assertGreaterEqual(_code().counters(y.page())["out_load"], 1)
 
+    # ---- b81 trades-ledger: three trade groups per club per phase (the page's phase record) ---------------------------
+    PHASE_AT = 0x1D60                         # the record's offset (code.PHASE); written there on every page revision
+
+    def phase_record(self, x, groups):
+        """Write the page's phase record as the season would have left it: this phase, counted up to the current
+        ledger cursor, these group counts per club."""
+        m, at = x.m, VA + getattr(_code(), "PHASE", self.PHASE_AT)
+        cursor = m.get(LEDGER_CURSOR)
+        last = LEDGER + 12 * ((cursor or 600) - 1)
+        key = ((m.get(YEAR) << 4) | m.get(STAGE)) + 1
+        m.uc.mem_write(at, struct.pack("<4I", key, cursor, m.get(last), m.get(last + 4)) + bytes(groups))
+
+    def busy_club(self):
+        """A club that buys on this image (the first executed trade's buyer), and a fresh image."""
+        x = self.x
+        x.install(7)
+        x.run()
+        executed = [r for r in self.rows(after=True) if r["result"] == 1]
+        self.assertTrue(executed)
+        return executed[0]["buyer"], executed[0]["seller"]
+
+    def test_a_club_with_three_trade_groups_this_phase_is_out_though_the_ledger_lost_them(self):
+        """R4 for the whole phase (b81 trades-ledger): the club's three groups of this phase are no longer in the
+        600-row ledger (as at b81 volume after about six in-season weeks), but the phase record has them. Fails on
+        cb688cea9: the page read only the ledger, so the club traded."""
+        buyer, seller = self.busy_club()
+        for club in (buyer, seller):
+            y = self.fresh()
+            y.install(7)
+            groups = [0] * 32
+            groups[club] = 3
+            self.phase_record(y, groups)
+            self.assertLess(y.ledger()[0][club], 3)
+            y.run()
+            self.assertTrue(all(club not in (r["buyer"], r["seller"]) for r in _code().events(y.page())), club)
+            self.assertGreaterEqual(_code().counters(y.page()).get("out_phase", 0), 1)
+            self.assertEqual(_code().counters(y.page())["out_load"], _code().counters(self.x.page())["out_load"])
+        z = self.fresh()                          # two groups this phase: still a buyer
+        z.install(7)
+        groups = [0] * 32
+        groups[buyer] = 2
+        self.phase_record(z, groups)
+        z.run()
+        self.assertIn(buyer, [r["buyer"] for r in _code().events(z.page())])
+
+    @staticmethod
+    def groups_between(x, frm, to):
+        """The design's count: trade groups per club in the ledger rows frm..to (each club once a group)."""
+        groups, mask, k = [0] * 32, set(), frm
+        while k != to:
+            at = LEDGER + 12 * k
+            word, team = x.m.get(at), x.m.get(at + 8)
+            k = (k + 1) % 600
+            if word & 31 != 7:
+                mask = set()
+                continue
+            if team >= x.teams and (team - x.teams) % 500 == 0 and (team - x.teams) // 500 < 32:
+                mask.add((team - x.teams) // 500)
+            if word & 0x80000000:
+                for c in mask:
+                    groups[c] += 1
+                mask = set()
+        return groups
+
+    def test_the_phase_record_counts_every_group_once_and_resets_on_a_new_phase_or_a_load(self):
+        code = _code()
+        x = self.fresh()
+        x.m.put(STAGE, 7)                         # a preseason call with stage bit 1 only: the page counts, posts nothing
+        x.install(1)
+        c0 = x.m.get(LEDGER_CURSOR)
+        x.run()
+        rec = code.phase(x.page())
+        self.assertEqual((rec["phase"], rec["seen"], sum(rec["groups"])), ((x.m.get(YEAR), 7), c0, 0))
+        cursor = x.m.get(LEDGER_CURSOR)           # two groups of club 3 (one with club 9), a release, one of club 9
+        rows = [(7, 3), (7 | 0x80000000, 9), (8 | 0x80000000, 3), (7 | 0x80000000, 3), (7 | 0x80000000, 9)]
+        for k, (word, club) in enumerate(rows):
+            at = LEDGER + 12 * ((cursor + k) % 600)
+            x.m.put(at, word)
+            x.m.put(at + 4, 0)
+            x.m.put(at + 8, x.club(club))
+        c1 = (cursor + len(rows)) % 600
+        x.m.put(LEDGER_CURSOR, c1)
+        x.run()
+        groups = code.phase(x.page())["groups"]
+        self.assertEqual(groups, self.groups_between(x, c0, c1))
+        self.assertGreaterEqual((groups[3], groups[9]), (2, 2))
+        c2 = x.m.get(LEDGER_CURSOR)
+        x.run()                                   # every row once: only the rows since the last entry are added
+        self.assertEqual(code.phase(x.page())["groups"], self.groups_between(x, c0, c2))
+        last = LEDGER + 12 * ((code.phase(x.page())["seen"] or 600) - 1)
+        x.m.put(last + 4, x.m.get(last + 4) ^ 1)  # the last counted row is not where it was: a save was loaded
+        x.run()
+        self.assertEqual(sum(code.phase(x.page())["groups"]), 0)
+        x.m.put(STAGE, 8)                         # a new phase
+        x.run()
+        rec = code.phase(x.page())
+        self.assertEqual((rec["phase"], sum(rec["groups"])), ((x.m.get(YEAR), 8), 0))
+
+    def test_only_a_clubs_exact_address_keeps_it_out_of_round_two(self):
+        """TR13 (code review N7): a kind-7 row the pending scan writes with a pointer that is not a club's address no
+        longer marks club (offset / 500) % 32 out of round two. Fails on cb688cea9 (club 8 marked by a row 40 clubs on)."""
+        code = _code()
+        x = self.fresh()
+        x.install(7)
+        bogus = x.teams + 500 * 40
+
+        def scan_writes_a_row(*_args):
+            m = x.m
+            cursor = m.get(LEDGER_CURSOR)
+            at = LEDGER + 12 * cursor
+            m.put(at, 7 | 0x80000000)
+            m.put(at + 4, 0)
+            m.put(at + 8, bogus)
+            m.put(LEDGER_CURSOR, (cursor + 1) % 600)
+        handle = x.m.uc.hook_add(x.m.u.UC_HOOK_CODE, scan_writes_a_row, begin=code.PENDING_SCAN, end=code.PENDING_SCAN)
+        x.run()
+        x.m.uc.hook_del(handle)
+        mask = struct.unpack_from("<I", x.page(), getattr(code, "ROUND_MASK"))[0]
+        executed = {k for r in self.rows(after=True) if r["result"] == 1 for k in (r["buyer"], r["seller"])}
+        self.assertFalse(mask >> 8 & 1 and 8 not in executed, hex(mask))
+
     def test_a_man_the_ledger_shows_just_signed_or_traded_is_never_offered(self):
         """A signing row (kind 1) or a trade row (kind 7) naming a man keeps him off the market while it is in the
         ledger (R4 'just signed'); the model with the same rows agrees."""
@@ -1235,6 +1356,38 @@ class Owner(unittest.TestCase):
         before = {(r["owner"], r["kind"]): r["va"] for r in space.layout(self.source)["allocations"]}
         after = {(r["owner"], r["kind"]): r["va"] for r in space.layout(out)["allocations"]}
         self.assertEqual({k: v for k, v in after.items() if k[0] != ct.OWNER}, before)
+
+    def test_earlier_revisions_read_previous_upgrade_in_place_and_retail_restores(self):
+        """b81 trades-ledger: the pages an earlier Studio wrote (the frozen 36 and 46b templates, same sites) read
+        "previous"; Realistic upgrades them in place to exactly a fresh install, Retail restores exactly the empty
+        reservation, and one changed byte is foreign. Fails on cb688cea9 (the 46b pages read "applied" there, the 36
+        pages "foreign")."""
+        from mod_editor.core import nfl2k5_cpu_trades as ct
+        fresh, _ = ct.apply(self.source, "realistic")
+        empty, _ = ct.apply(fresh, "retail")
+        names = [name for name, _module in ct.previous_revisions()]
+        self.assertEqual(names, ["b81 cpu trades 46b", "b81 cpu trades 36"])
+        for name, frozen in ct.previous_revisions():
+            with self.subTest(name):
+                self.assertEqual(frozen.sites(ct.VA), _code().sites(ct.VA))
+                record = frozen.settings_record(ct.REALISTIC_STAGES, p8_ppm=ct.P8_PPM, p7_ppm=ct.P7_PPM)
+                old_page = frozen.page_bytes(ct.VA, record)
+                self.assertNotEqual(old_page, _code().page_bytes(ct.VA, _code().settings_record(
+                    ct.REALISTIC_STAGES, p8_ppm=ct.P8_PPM, p7_ppm=ct.P7_PPM)))
+                previous = ct._patch(fresh, [(ct.VA, ct.edits(_code().settings_record(
+                    ct.REALISTIC_STAGES, p8_ppm=ct.P8_PPM, p7_ppm=ct.P7_PPM), restoring=False)[-1][2], old_page)])
+                settings = ct.read_settings(previous)
+                self.assertEqual((settings["status"], settings["revision"], settings["stages"]),
+                                 ("previous", name, ct.REALISTIC_STAGES))
+                upgraded, receipt = ct.apply(previous, "realistic")
+                self.assertEqual((upgraded, receipt["status"], receipt["upgraded_from"]), (fresh, "applied", name))
+                restored, receipt = ct.apply(previous, "retail")
+                self.assertEqual((restored, receipt["restored_revision"]), (empty, name))
+                from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+                bad = bytearray(previous)
+                at = XbeImage(previous).offset(ct.VA + 0x40, 1)
+                bad[at] ^= 0xFF
+                self.assertEqual(ct.read_settings(bytes(bad))["status"], "foreign")
 
     def test_foreign_bytes_are_refused(self):
         from mod_editor.core import nfl2k5_cpu_trades as ct

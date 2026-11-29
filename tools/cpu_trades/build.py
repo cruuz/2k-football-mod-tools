@@ -2,9 +2,11 @@
 no game input.
 
 entry.S and trades.c (with tools/common/team_need.h) are linked into one relocatable .text at page offset 0 (at most
-CODE_LIMIT bytes). The pages also hold the settings record (+0x1C00), the counters (+0x1C20), the ring cursor (+0x1CE0),
-the records of ours during a pending scan (+0x1CE4, six words), the clubs in our records this call (+0x1CFC) and the
-event ring (+0x1D00, 48 x 16 bytes), all zero in the template; trades.c reaches them as externs that become relocations of family "page".
+CODE_LIMIT bytes). The pages also hold the settings record (+0x1C80), the counters (+0x1CA0, 40 words), the ring cursor
+(+0x1D40), the records of ours during a pending scan (+0x1D44, six words), the clubs in our records this call (+0x1D5C),
+the phase record (+0x1D60, 48 bytes; b81 trades-ledger) and the event ring (+0x1D90, 39 x 16 bytes), all zero in the
+template except the settings; trades.c reaches them as externs that become relocations of family "page". Before the
+trades-ledger revision the code ended at 0x1C00 and the ring held 48 events (the frozen nfl2k5_cpu_trades_code_b81_46b).
 `--check` reproduces the checked-in module mod_editor/core/nfl2k5_cpu_trades_code.py.
 """
 from __future__ import annotations
@@ -24,9 +26,9 @@ DIVIDER = "# Generated from tools/cpu_trades by build.py.\n"
 GCC_FLAGS = ("-m32 -march=i386 -Os -fomit-frame-pointer -fno-builtin -fno-stack-protector -ffreestanding -fno-pic "
              "-fno-pie -fno-asynchronous-unwind-tables -fno-tree-loop-distribute-patterns -Wall -Wextra -Werror").split()
 PAGE_SIZE = 0x2000
-CODE_LIMIT = 0x1C00
-PAGE = {"ct_settings": 0x1C00, "ct_counters": 0x1C20, "ct_ring_cursor": 0x1CE0, "ct_current": 0x1CE4,
-        "ct_round_mask": 0x1CFC, "ct_ring": 0x1D00}
+CODE_LIMIT = 0x1C80
+PAGE = {"ct_settings": 0x1C80, "ct_counters": 0x1CA0, "ct_ring_cursor": 0x1D40, "ct_current": 0x1D44,
+        "ct_round_mask": 0x1D5C, "ct_phase": 0x1D60, "ct_ring": 0x1D90}
 EXPORTED = ("trade_entry", "trade_call", "story_entry", "story_is_ours")
 
 

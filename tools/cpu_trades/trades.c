@@ -8,8 +8,9 @@
    and cancels every record of its own still on the board. When the board ran out of slots it runs once more (S8: at
    most two rounds a tick). A record of ours exists only during the native call: never at a save point. The quarterback
    trades of stage 4b (nfl2k5_qb_trades) post before 0x2BC960; this code never offers or buys a QB, K or P.
-   A second entry (entry.S story_entry, site 0x2BB296 in the trade story writer 0x2BB200) posts the inbox story of every
-   executed trade of ours whatever its asset value (S7); for any other trade it is the native `cmp eax, 1000`.
+   A second entry (entry.S story_entry, site 0x2BB296 in the trade story writer 0x2BB200) files the game's trade news
+   story (kind 63/26; not an e-mail: the inbox shows no CPU-to-CPU trade, ours or native) of every executed trade of ours
+   whatever its asset value (S7); for any other trade it is the native `cmp eax, 1000`.
 
    Settings (page + 0x1C00, CPUTRDv1): stage bits 1 = the regular season (stage 8, only while the week counter is below
    the deadline byte 0x5151C5 whatever the Trade Deadline option says; R5), 2 = the preseason (stage 7, from the second
@@ -22,7 +23,7 @@
      0), sorted; a club's need percentile at a pool is the mid-rank of its weakest need-seat starter there
      (tn_percentile); q25/q50/q75/q90 = the scale's values at n/4, n/2, 3n/4, 9n/10.
    - Buyer: no person manages it (0xE5775C), no pending offer names it (a native listing does not), fewer than 3 trade
-     groups in the native ledger (R4), 2+ healthy quarterbacks, fewer than 3 of its own picks of the coming draft gone
+     groups in the native ledger (R4) and fewer than 3 in this phase's record (below), 2+ healthy quarterbacks, fewer than 3 of its own picks of the coming draft gone
      (S3), in stage 8 still in the race (W + 1 >= L). Its needs: up to three pools in its bottom quarter (percentile
      below 64/256), lowest first (S1); in stage 7 also a pool with no present backup (a depth deal, S10).
    - Package for a need: the best man over every seller: fully healthy, no status bits, 2+ years pro, 1+ contract
@@ -45,7 +46,19 @@
      the first kind-0 slot of 1 to 14; the native evaluator 0x2BAE90 accepts the record (after the release); kind
      written last; at most MAX_POSTS records (or would-be records, in shadow) a round; one record per club.
 
-   Ring rows (page + 0x1D00, 48 x 16 bytes, cursor + 0x1CE0): struct event; a package the draw keeps is only counted.
+   Phase record (b81 trades-ledger, the owner's ruling 11/29): R4's limit is 3 trade
+   groups per club per phase (DESIGN 3.4, G-T7: the preseason, stage 7, or the regular season, stage 8, of one league
+   year). The native 600-row ledger is the window it was read from, but at b81's volume (releases, IR, injury reports)
+   it holds only about six in-season weeks, so a club's oldest trade groups left it and a 4th trade in a phase got
+   through (the #47d panel and proof S: 9 clubs in 110 seasons). At every entry the page counts, per club, the trade
+   groups (kind 7, any source: ours, 4b's, native, a person's) in the ledger rows written since its last entry into its
+   own RAM record, and a club with 3 there is out like a club with 3 in the ledger; both limits hold. The record is
+   reset at a new phase, and whenever the last row it counted is no longer where it left it (a save loaded, or 600 rows
+   written between two entries); it is never written to the ledger or to a save, so a loaded season counts from the
+   load on (the ledger limit still holds). The ledger is only read.
+
+   Ring rows (page + RING, RING_EVENTS x 16 bytes, cursor + RING_CURSOR): struct event; a package the draw keeps is only
+   counted.
    Results before the pending scan: 1 posted, 2 would post (shadow), 3 no pick, 4 refused by the evaluator, 5 no slot, 6 per-round cap,
    8 nobody to release; rows after it (flag F_AFTER): 1 executed, 7 refused by the executor and cancelled here, 0 gone. */
 #include "../common/team_need.h"
@@ -101,7 +114,8 @@ typedef unsigned char u8;
 #define MAX_POSTS 6u
 #define LOAD_LIMIT 3u
 #define PICKS_PAID_LIMIT 3u                              /* S3 */
-#define RING_EVENTS 48u
+#define RING_EVENTS 39u                                  /* trades-ledger: 48 -> 39 for the phase record and its
+                                                            code (the #47d panel's busiest call logged 21 events) */
 #define QUARTER 64u                                      /* 0.25 in 256ths */
 #define REBUILD_YEARS 8u                                 /* R3, S2: past his prime */
 #define DECISION 9u
@@ -127,7 +141,7 @@ struct settings {
     u32 mode, stages, flags, p8_ppm, p7_ppm, reserved;
 };
 
-/* COUNTERS BEGIN (build.py reads these names in order; page + 0x1C20, u32 each, at most 48) */
+/* COUNTERS BEGIN (build.py reads these names in order; page + COUNTERS, u32 each, at most 40) */
 struct counters {
     u32 calls;                   /* every entry at the pending scan, whatever the settings */
     u32 bad_settings;            /* magic or mode not CPUTRDv1 / 1: nothing posted */
@@ -137,6 +151,7 @@ struct counters {
     u32 rounds;                  /* rounds that looked for trades (at most two a tick) */
     u32 buyers;                  /* clubs that may buy, per round */
     u32 out_load;                /* clubs out: three trade groups in the ledger */
+    u32 out_phase;               /* clubs out: three trade groups this phase (the record), fewer in the ledger */
     u32 out_race;                /* buyers out: W + 1 < L (stage 8) */
     u32 out_picks;               /* buyers out: three own picks of the coming draft already paid (S3) */
     u32 out_quarterbacks;        /* buyers out: fewer than two healthy quarterbacks */
@@ -167,7 +182,7 @@ struct counters {
     u32 events_logged;
     u32 second_rounds;           /* S8: rounds run again because the board was full */
     u32 rows_repaired;           /* S9: clubs whose rows at the traded pool were repaired after a trade */
-    u32 stories_forced;          /* S7: our trades whose inbox story the gate let through, whatever their value */
+    u32 stories_forced;          /* S7: our trades whose news story the gate let through, whatever their value */
 };
 /* COUNTERS END */
 
@@ -178,12 +193,21 @@ struct event {                   /* 16 bytes */
     u8 rating, pct, q25, flags;
 } __attribute__((packed));
 
-extern volatile struct settings ct_settings;          /* page + 0x1C00 */
-extern volatile struct counters ct_counters;          /* page + 0x1C20 */
-extern volatile u32 ct_ring_cursor;                   /* page + 0x1CE0 */
-extern volatile u32 ct_current[MAX_POSTS];            /* page + 0x1CE4: our records during the pending scan (S7) */
-extern volatile u32 ct_round_mask;                    /* page + 0x1CFC: clubs in a record of ours or a trade this call (S8) */
-extern volatile struct event ct_ring[RING_EVENTS];    /* page + 0x1D00 */
+struct phase {                   /* 48 bytes, RAM only (zero in the file) */
+    u32 key;                     /* (year index << 4 | stage) + 1 of the phase counted; 0: none */
+    u32 seen;                    /* the ledger cursor its count reaches */
+    u32 last[2];                 /* the first two words of the last row counted (row seen - 1) */
+    u8 groups[CLUBS];            /* trade groups naming each club this phase */
+};
+
+/* page offsets: build.py PAGE */
+extern volatile struct settings ct_settings;          /* the CPUTRDv1 record */
+extern struct counters ct_counters;                   /* not volatile: only this code writes it, between the observer's reads */
+extern volatile u32 ct_ring_cursor;
+extern volatile u32 ct_current[MAX_POSTS];            /* our records during the pending scan (S7) */
+extern volatile u32 ct_round_mask;                    /* clubs in a record of ours or a trade this call (S8) */
+extern volatile struct phase ct_phase;                /* trades-ledger: the phase record */
+extern volatile struct event ct_ring[RING_EVENTS];
 
 /* The economy's smart cut tiers per position (cut_max, cut_keep; cut_min is the header's; one-pool LB). */
 static const u8 CUT_MAX[TN_POSITIONS] = {3, 30, 30, 30, 30, 30, 30, 30, 2, 30, 0, 30, 30, 30, 30, 30, 30};
@@ -320,24 +344,41 @@ static i32 cap_margin(void) {
     return (i32)(2 * ((885 + 45 * year + 3) / 4));
 }
 
-/* Trade groups of the native ledger per club (each club named by an outgoing row of a group counts it once). */
-static void ledger_load(struct club *c, u32 base) {
-    u32 cursor = D(LEDGER_CURSOR), mask = 0;
-    if (cursor >= LEDGER_ROWS) return;
-    for (u32 k = 0; k < LEDGER_ROWS; k++) {
-        u32 at = LEDGER + 12 * ((cursor + k) % LEDGER_ROWS), word = D(at), team = D(at + 8);
+/* Trade groups in `n` ledger rows from row `k` on, per club (each club named by an outgoing row of a group counts it
+   once), added to count[i * stride]. */
+static void groups_in(u32 k, u32 n, u32 base, u8 *count, u32 stride) {
+    u32 mask = 0;
+    for (; n; n--) {
+        u32 at = LEDGER + 12 * k, word = D(at), team = D(at + 8) - base;
+        if (++k == LEDGER_ROWS) k = 0;
         if ((word & 31) != 7) {
             mask = 0;
             continue;
         }
-        if (team >= base && (team - base) % TEAM_SIZE == 0 && (team - base) / TEAM_SIZE < CLUBS)
-            mask |= 1u << ((team - base) / TEAM_SIZE);
+        if (team % TEAM_SIZE == 0 && team / TEAM_SIZE < CLUBS) mask |= 1u << team / TEAM_SIZE;
         if (word & 0x80000000u) {
-            for (u32 i = 0; i < CLUBS; i++)
-                if (mask >> i & 1 && c[i].load < 255) c[i].load++;
-            mask = 0;
+            for (u8 *c = count; mask; mask >>= 1, c += stride)
+                if (mask & 1 && *c < 255) ++*c;
         }
     }
+}
+
+/* trades-ledger: the phase record (see the header comment). Reads the ledger only. */
+static void phase_count(void) {
+    struct phase *f = (struct phase *)&ct_phase;
+    u32 key = (D(YEAR) << 4 | D(STAGE)) + 1u, cursor = D(LEDGER_CURSOR), root = D(LEAGUE_ROOT), k = f->seen, at;
+    if (!root || cursor >= LEDGER_ROWS) return;
+    at = LEDGER + 12 * ((k ? k : LEDGER_ROWS) - 1);
+    if (f->key != key || k >= LEDGER_ROWS || D(at) != f->last[0] || D(at + 4) != f->last[1]) {
+        f->key = key;
+        for (u32 i = 0; i < CLUBS; i++) f->groups[i] = 0;
+        k = cursor;
+    }
+    groups_in(k, (cursor + LEDGER_ROWS - k) % LEDGER_ROWS, D(root + 0x1C), f->groups, 1);
+    at = LEDGER + 12 * ((cursor ? cursor : LEDGER_ROWS) - 1);
+    f->seen = cursor;
+    f->last[0] = D(at);
+    f->last[1] = D(at + 4);
 }
 
 /* Is p one of his club's seated starters: among the first TN_SEATS present men of his pool in row order (ties: the
@@ -573,7 +614,7 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
         for (u32 r = 1; r <= 7; r++)
             if (B(PICKS + 32 * r + i) != i) x->paid++;
     }
-    ledger_load(c, base);
+    if (D(LEDGER_CURSOR) < LEDGER_ROWS) groups_in(D(LEDGER_CURSOR), LEDGER_ROWS, base, &c[0].load, sizeof(struct club));
     /* The league scale of each pool and each club's percentile there. */
     for (u32 p = 0; p < TN_POSITIONS; p++) {
         u8 v[2 * CLUBS];
@@ -600,8 +641,9 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
     for (u32 i = 0; i < CLUBS; i++) {
         struct club *x = &c[i];
         if (x->flags & OUT) continue;
-        if (x->load >= LOAD_LIMIT) {
-            ct_counters.out_load++;
+        if (x->load >= LOAD_LIMIT || ct_phase.groups[i] >= LOAD_LIMIT) {
+            if (x->load >= LOAD_LIMIT) ct_counters.out_load++;
+            else ct_counters.out_phase++;
             x->flags = OUT;
             continue;
         }
@@ -783,8 +825,9 @@ static u32 round_of(u32 menu, u32 stage, u32 round2) {
     for (u32 i = 0; i < MAX_POSTS; i++) ct_current[i] = 0;
     /* S8: a club in any trade this scan executed (a native swap too) sits out the second round */
     for (u32 n = 0; root && cursor < LEDGER_ROWS && cursor != D(LEDGER_CURSOR) && n < LEDGER_ROWS; n++) {
-        u32 at = LEDGER + 12u * cursor, club = D(at + 8);
-        if ((D(at) & 31u) == 7u && club >= D(root + 0x1C)) ct_round_mask |= 1u << (club - D(root + 0x1C)) / TEAM_SIZE % 32u;
+        u32 at = LEDGER + 12u * cursor, club = D(at + 8) - D(root + 0x1C);
+        /* TR13 (code review N7): only a club's exact address marks it (as the ledger count reads it) */
+        if ((D(at) & 31u) == 7u && club % TEAM_SIZE == 0 && club / TEAM_SIZE < CLUBS) ct_round_mask |= 1u << club / TEAM_SIZE;
         if (++cursor == LEDGER_ROWS) cursor = 0;
     }
     for (u32 i = 0; i < count; i++) {
@@ -809,6 +852,7 @@ static u32 round_of(u32 menu, u32 stage, u32 round2) {
 void __attribute__((noinline, cdecl)) trade_call(u32 menu) {
     u32 stage = D(STAGE), active = 0;
     ct_counters.calls++;
+    phase_count();
     if (ct_settings.magic[0] != 0x54555043u || ct_settings.magic[1] != 0x31764452u || ct_settings.mode != 1)
         ct_counters.bad_settings++;
     else if (stage == 8 && ct_settings.stages & ST_SEASON) {

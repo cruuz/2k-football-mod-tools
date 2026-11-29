@@ -165,8 +165,10 @@ def prepare(recipe_path, work, *, stack=None, marks_pack=None, patched_image=Non
         if effective.get("cpu_trades") is not None or (cpu is not None and payload is not None):
             m._require(cpu is not None and payload is not None, "Cannot verify the disc's computer trades setting")
             cpu_state = cpu.read_settings(payload)
-            m._require(cpu_state["status"] in ("retail", "applied"), "Cannot verify the disc's computer trades setting")
-            installed = "realistic" if cpu_state["status"] == "applied" else "retail"
+            # b81 trades-ledger: an earlier revision's pages are a Realistic install (the Studio upgrades them in place)
+            m._require(cpu_state["status"] in ("retail", "applied", "previous"),
+                       "Cannot verify the disc's computer trades setting")
+            installed = "realistic" if cpu_state["status"] in ("applied", "previous") else "retail"
             named = effective.get("cpu_trades")
             if named is not None:
                 m._require(named == installed, "The disc and source recipe select different computer trades settings")

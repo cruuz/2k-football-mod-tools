@@ -1019,8 +1019,10 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_qb_trades_code.py": "dc131f229c326c3544bd36627b89da5f471e0ab31dbee353887195f36dd6a1b3",  # b81 qb34 4b: its generated page template
         "mod_editor/core/nfl2k5_qb_trades_code_b81_383.py": "36d9ac7d5e7e7368f3d9b650f0bde1065960cb0f61e21aa2c94d57c68ac2b492",  # b81 4b revision (M1/N6): frozen 383 trades template ("previous")
         "mod_editor/core/nfl2k5_qb_trades_code_b81_c24.py": "defde11b7bc58f737e69f56ded79e5c364e97f3643c165cda771fb67d320f753",  # b81 #49: frozen C24 trades template (0a81b94d4; "previous" since #49)
-        "mod_editor/core/nfl2k5_cpu_trades.py": "3a7e29d2c495ad3d9bcbdd863afe6b9bcc3cedbe73e72029bd35773e6f0dd5a2",  # b81 trades-all (R6): mod_build loads it by name, right after the room
-        "mod_editor/core/nfl2k5_cpu_trades_code.py": "c4e1fc41244e493d437fe0556f0447f259997981f89225d6d41efda2f1835525",  # b81 trades-all: its generated page template
+        "mod_editor/core/nfl2k5_cpu_trades.py": "a05dd91cb8fb2bf1d821414cc37fc80c96c7d4807e36baac99c9c219817de153",  # b81 trades-all (R6): mod_build loads it by name, right after the room
+        "mod_editor/core/nfl2k5_cpu_trades_code.py": "8ec6095490771168592036b5c58f8187335e2320350584f0110ea3817f21f2f7",  # b81 trades-all: its generated page template
+        "mod_editor/core/nfl2k5_cpu_trades_code_b81_46b.py": "1ef441ae18b914f4d694dd0757b49415aafaecb5ecf8f193afdab0e06035a7cb",  # b81 trades-ledger: frozen #46b template (cb688cea9; "previous" since trades-ledger)
+        "mod_editor/core/nfl2k5_cpu_trades_code_b81_36.py": "1e6daba875d3eb1053083370edb227fb2d4a057e42f2a133722d2440d13af9c0",  # b81 trades-ledger: frozen queue-36 template (39a2db96f; "previous" since trades-ledger)
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "c10876d8ef2c26740f3559706d8678de673730a7e260285ddc35eaafec9e6069",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
         "mod_editor/core/nfl2k5_sportscenter_news.py": "4255429d47b2dadae1cdd56b7254d988d7837ae9a8476fedaf8fb4bba28197eb",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "008059901a2e3e4153882678fe073da80731bd5c7dab07aefd7d0cb443a1a9df",  # b81 sportscenter: mod_build loads it by name (director lines)
