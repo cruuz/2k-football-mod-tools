@@ -25,6 +25,7 @@ import re
 from string import Template
 
 from PyQt5.QtCore import QEvent, QPoint, QRect, QSize, Qt, pyqtSignal
+from mod_editor.core.errors import COMMUNITY_DISCORD
 from PyQt5.QtGui import QColor, QPalette
 from PyQt5.QtWidgets import QStylePainter
 from PyQt5.QtCore import QObject
@@ -43,9 +44,20 @@ XEMU_SETUP_STEPS = ("Before you play, once, in xemu: open Machine > Settings > S
 
 #: The qualifier next to a change nobody has watched in-game yet.
 NOT_TESTED = "Not yet tested in-game"
+# b81 owner pass W1 (coordinator 11/28, after review): a part whose bytes are neither retail nor this release's patch is
+# "not recognized by this Studio". The Studio cannot know who changed it (the release that composed it, an earlier
+# revision, or another tool), so the words say only what is always true: it is kept as it is on this disc, and a
+# rebuild from the retail disc changes it. The same words on every disc; a released disc only adds its label line.
+NOT_RECOGNIZED_BADGE = "Not recognized by this Studio"
+NOT_RECOGNIZED_TIP = ("Not recognized by this Studio. Kept as it is on this disc; rebuild from your retail disc to "
+                      "change it.")
+NOT_RECOGNIZED_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc "
+                          "to change them): ")
+NOT_RECOGNIZED_ROWS_TIP = ("Not recognized by this Studio: the position groups, scheme names or playbook roles these "
+                           "rows depend on. Kept as they are on this disc; rebuild from your retail disc to change them.")
 
 #: Where a lost first-timer should ask.  The Help menu carries the same link.
-DISCORD_HINT = "Share that text on the Discord if you need help."
+DISCORD_HINT = f"Share that text on the Discord ({COMMUNITY_DISCORD}) if you need help."
 
 
 #: Every colour the Build & Share pages paint text on.  The two themes use the
@@ -812,7 +824,8 @@ _FIX_HINTS: tuple[tuple[str, str], ...] = (
     # The Studio's own .studio-build-* folder is named for the user by what the
     # file in it was for, never by its random temporary path, so the hint is
     # about the build rather than about a file they could go and look for.
-    ("private copy of the disc", "Fix: build again. If it happens twice, copy this message and share it on the Discord."),
+    ("private copy of the disc", "Fix: build again. If it happens twice, copy this message and share it on the "
+                                 f"Discord ({COMMUNITY_DISCORD})."),
     ("Permission denied", "Fix: choose a folder you can write to."),
     ("not a regular file", "Fix: choose the disc file itself."),
     ("no longer on this computer", "Fix: open the file you want to build from, then build again."),
@@ -859,7 +872,8 @@ def failure_body(message: object, *, hint: str | None = None,
     cause = plain_error(message)
     step = hint or fix_hint(cause)
     if not step:
-        step = "Review the selected file and options, then try again. If it still fails, copy this message and share it on the Discord."
+        step = ("Review the selected file and options, then try again. If it still fails, copy this message and "
+                f"share it on the Discord ({COMMUNITY_DISCORD}).")
     lines = [cause, step]
     if source_unchanged and "Your original game disc was not changed." not in cause:
         lines.append("Your original game disc was not changed.")
@@ -911,7 +925,7 @@ def show_operation_error(parent: QWidget | None, operation: str, message: str,
 
 
 #: Where a failed build's diagnostic report should go (b791-h3).
-DIAGNOSTIC_DESTINATION = "the SOFTDRINK Discord"
+DIAGNOSTIC_DESTINATION = f"the SOFTDRINK Discord, {COMMUNITY_DISCORD}"
 
 
 def build_failure_texts(record: dict, message: str = "") -> tuple[str, str]:
