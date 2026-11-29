@@ -9,7 +9,9 @@ the genuine trade is not even classified).
 """
 from __future__ import annotations
 
+import os
 import unittest
+from pathlib import Path
 
 from tools import franchise_invariants as fi
 from tests.mod_editor.test_b81_franchise_invariants import (MINNESOTA_KICKOFF, PICK_ROW1, QB34, Ram, failing, pinned)
@@ -322,6 +324,53 @@ class CpuTradeValidatorTests(unittest.TestCase):
         report = fi.check(after.view(), previous=prior.view())
         self.assertEqual(t2(report), {"T2.human"})
         self.assertTrue(failing(report))
+
+
+# The #47d panel's T2.seller_depth failures, on the states kept around their weekly advance (trades-validator lane:
+# the stored arm replayed with replay_orig.sh; the state after each advance equals the panel's FAIL image byte for
+# byte). Private fixtures, never in git.
+KEPT = Path(os.environ.get("NFL2K5_B81_TRADES_VALIDATOR_FIXTURES",
+                           "/media/noah/Storage/2K5-project/b81-fixtures/trades-validator"))
+# label: (before image, sha256, after image, sha256, seller, buyer, sold man, present now at the pool)
+PANEL_CASES = {
+    "47003 2027 week 6 (NO sells G Cesar Ruiz)": ("47003-2027-st8-w6-before.b81mem.gz", "9de2fbbc7f211a4e9af80c0e741296cfea62fc80c5f0c700b517a8826e314df0",
+                                                    "47003-2027-st8-w6-after.b81mem.gz", "a38053f414722f9d12287f2ac3617392984fe8d14fd218426c7bf8656e939bbd", 26, 8, 953, 1),
+    "47003 2027 week 8 (CLE sells T Tytus Howard)": ("47003-2027-st8-w8-before.b81mem.gz", "35eeca6cf5d1d319a9e5763ccd085c4bf51f7a804699ba8a168af7632f4e497b",
+                                                      "47003-2027-st8-w8-after.b81mem.gz", "bc58b5dfc35db9e6082368c19e1a3e071c3db9585dcedbc66065903f2c19f6b7", 5, 17, 1629, 1),
+}
+
+
+class KeptPanelStateTests(unittest.TestCase):
+    """The harness's weekly check on the panel's own states: one live memory, the previous boundary kept, the advance's
+    state written over it. The seller had its seats at the call (the season observer's TT.seller_depth passed); two of
+    its men at the pool were hurt in that week's games. Fail on 0a81b94d4 (T2.seller_depth, as in the panel)."""
+
+    def judged(self, label):
+        before, sha_b, after, sha_a, *_ = PANEL_CASES[label]
+        pinned(KEPT / before, sha_b)
+        pinned(KEPT / after, sha_a)
+        live = LiveRam(fi.load_memory(KEPT / before).regions)
+        previous = live.view()
+        live.become(Ram(fi.load_memory(KEPT / after).regions))
+        view = live.view()
+        return fi.check(view, previous=previous), view, previous
+
+    def test_the_panel_cases_pass_and_the_old_reading_is_the_panels_failure(self):
+        from mod_editor.core import nfl2k5_team_need as tn
+        for label, (*_files, seller, buyer, man, present_now) in PANEL_CASES.items():
+            with self.subTest(label):
+                report, view, previous = self.judged(label)
+                trades = view.info["trades_since_previous"]["player_for_pick"]
+                self.assertIn((seller, buyer, man), [(q["seller"], q["buyer"], q["player"]) for q in trades])
+                self.assertEqual(failing(report), set())
+                # the panel's reading counted the men present after the games (below the seats); at the previous
+                # boundary the seller had them
+                pool = tn.POOL[view.record(man)[0x35]]
+                at_pool = [i for i in view.clubs[seller].active if tn.POOL[view.record(i)[0x35]] == pool]
+                self.assertEqual(sum(tn.present(view.record(i)) for i in at_pool), present_now)
+                self.assertLess(present_now, tn.SEATS[pool])
+                self.assertGreaterEqual(sum(tn.present(previous.record(i)) for i in at_pool), tn.SEATS[pool])
+                self.assertNotEqual([previous.record(i) for i in at_pool], [view.record(i) for i in at_pool])
 
 
 if __name__ == "__main__":
