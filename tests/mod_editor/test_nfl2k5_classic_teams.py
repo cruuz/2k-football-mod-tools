@@ -798,17 +798,20 @@ class NativeTests(unittest.TestCase):
         import copy
         from mod_editor.core import nfl2k5_coach_staff as staff
         from mod_editor.core import nfl2k5_roster_records as rr
-        spec = self.data.presentation["seamen_2006"]["coach"]
-        self.assertEqual((spec["created"], spec["first"], spec["last"]), (True, "Head", "Coach"))
-        self.assertEqual([k for k in self.data.order() if "coach" in self.data.presentation[k]], ["seamen_2006"])
+        # 11/30 (coordinator): the shipped data carries NO coach entry until the game reads a classic file's own coach
+        # (classic-coach lane; the neutral coach waits on job/b81-art2-sm2c); the mechanism is tested on a copy
+        self.assertEqual([k for k in self.data.order() if "coach" in self.data.presentation[k]], [])
+        coach_data = copy.deepcopy(self.data)
+        coach_data.presentation["seamen_2006"]["coach"] = {"created": True, "first": "Head", "last": "Coach"}
+        coach_data.validate()
+        spec = coach_data.presentation["seamen_2006"]["coach"]
         with rr._outer_image()(self.retail_dir) as archive:
             by_id = {x.name_id: x for x in archive.entries}
             templates = {k: archive.read(by_id[mm.name_id(self.data.teams[k]["template"])].virtual_offset,
                                          by_id[mm.name_id(self.data.teams[k]["template"])].size)
                          for k in self.data.order()}
-        plain_data = copy.deepcopy(self.data)
-        del plain_data.presentation["seamen_2006"]["coach"]
-        files, receipts = ct.compile_files(_main_roster(), templates, self.data, spares={}, has_kit=lambda c, s: True)
+        plain_data = self.data
+        files, receipts = ct.compile_files(_main_roster(), templates, coach_data, spares={}, has_kit=lambda c, s: True)
         plain, _ = ct.compile_files(_main_roster(), templates, plain_data, spares={}, has_kit=lambda c, s: True)
         sea = receipts["seamen_2006"]["file"]
         for (name, raw), (name2, raw2) in zip(files, plain):
@@ -850,6 +853,31 @@ class NativeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bad.validate()
 
+    def test_every_classic_file_coach_maps_to_a_club_record(self):
+        # b81 art2 (11/30, in-game witness + control on the preview): Coach Matchup does not show a classic file's own
+        # coach; the game maps the file's coach to a main-roster CLUB record through its club-keyed fields (photo
+        # 7000 + club or body model = club; Wannstedt 7014/14 -> the Dolphins' record). A coach whose photo and body are
+        # both outside those ranges maps to no club and the game falls to the spare record 34 (asterisk names, 0 %
+        # tendencies). Every shipped classic file's coach must map to a club until the game reads the file's coach.
+        from mod_editor.core import nfl2k5_coach_staff as staff
+        from mod_editor.core import nfl2k5_roster_records as rr
+        main = _main_roster()
+        if main is None:
+            self.skipTest("the retail extraction is not on this machine")
+        with rr._outer_image()(self.retail_dir) as archive:
+            by_id = {x.name_id: x for x in archive.entries}
+            templates = {k: archive.read(by_id[mm.name_id(self.data.teams[k]["template"])].virtual_offset,
+                                         by_id[mm.name_id(self.data.teams[k]["template"])].size)
+                         for k in self.data.order()}
+        files, receipts = ct.compile_files(main, templates, self.data, spares={}, has_kit=lambda c, s: True)
+        clubs = range(staff.CLUB_COUNT)
+        for key in self.data.order():
+            body = bytes(dict(files)[receipts[key]["file"]][32:])
+            at = rr.RosterDocument(body).teams[0].coach_offset
+            photo = struct.unpack_from("<H", body, at + staff.PHOTO)[0]
+            model = struct.unpack_from("<H", body, at + staff.BODY)[0]
+            self.assertTrue(photo - 7000 in clubs or model in clubs, f"{key}: coach photo {photo}, body {model}")
+
     def test_the_seamen_coach_strings_stay_in_the_old_coach_span(self):
         # b81 art2 (SM2 in-game witness 11/30): with the strings appended after the file's text the game showed the main
         # roster's spare coach (asterisk names). The rule: every coach string pointer lands inside the old coach's own
@@ -865,9 +893,10 @@ class NativeTests(unittest.TestCase):
             templates = {k: archive.read(by_id[mm.name_id(self.data.teams[k]["template"])].virtual_offset,
                                          by_id[mm.name_id(self.data.teams[k]["template"])].size)
                          for k in self.data.order()}
-        plain_data = copy.deepcopy(self.data)
-        del plain_data.presentation["seamen_2006"]["coach"]
-        files, receipts = ct.compile_files(main, templates, self.data, spares={}, has_kit=lambda c, s: True)
+        plain_data = self.data
+        coach_data = copy.deepcopy(self.data)
+        coach_data.presentation["seamen_2006"]["coach"] = {"created": True, "first": "Head", "last": "Coach"}
+        files, receipts = ct.compile_files(main, templates, coach_data, spares={}, has_kit=lambda c, s: True)
         plain, _ = ct.compile_files(main, templates, plain_data, spares={}, has_kit=lambda c, s: True)
         name = receipts["seamen_2006"]["file"]
         new, old = bytes(dict(files)[name][32:]), bytes(dict(plain)[name][32:])
