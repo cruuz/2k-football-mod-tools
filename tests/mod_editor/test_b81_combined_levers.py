@@ -52,8 +52,8 @@ REALISTIC_XBE = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19a6eb9669c
 # install upgraded in place equals them.
 # b81 scoring2: simulated scoring revision 2 (fourth downs, red zone, goal-line calls, long runs, stop 48) re-pinned
 # these two from qb.apply on the base (was 569d0065 / 46ce6b20 with revision 1).
-LEVER_FREE_V5_XBE = "965cc7d0490d515f9fe0887fc85413a9214b1e5ef9f7693b70b78fab61f9e380"
-REALISTIC_V5_XBE = "09f65b4a3f5d216539cac4b55a587e49234a176f16bda540965b8fb9ae4874d9"
+LEVER_FREE_V5_XBE = "d0d81882b962f5e02cb12a929fb8363b2f0050819db4c995276fd0da896c01af"
+REALISTIC_V5_XBE = "660da3a0be9f4af34e26a2129a455e607a85ebc134700a867689e0bbc73a5d36"
 LEGACY_INSTALLS = (("NFL2K5_B81_STABILITY_FIXTURES", "default.xbe", BASE_XBE),
                    ("NFL2K5_V08_XBE", None, "5f987568"),
                    ("NFL2K5_V09_XBE", None, "1a476d94"))

@@ -201,6 +201,19 @@ Revision 4 (b81 scoring2, SC1 red-zone realism; same sites as revision 3, page c
 * **The game factor never piles gains up at the 1.**  A positive short gain that the factor would carry across the goal
   line was set to the last yard (line - 1), from anywhere on the field; it now keeps its unscaled gain (the factor never
   makes or removes a touchdown, as before).
+* **Third downs convert at the NFL's rate for their distance** (coordinator ruling Mon 11/30 11:00; the commit, after
+  the factor, before the goal-line filter).  Simulated third downs converted 42.6% (pilot c9) against the NFL's 39.8%
+  on the same number of third downs, so drives ran 6.7 plays against 5.95; the excess is third and long (10+: 0.302
+  against 0.203) and a little at 2-3.  A third-down run or completion the commit would credit as reaching the line to
+  gain (its own rounded gain at least the distance), short of the goal line, keeps its gain with chance
+  ``THIRD_DOWN_KEEP`` for its distance band (1, 2-3, 4-6, 7-9, 10+); otherwise it gains ``g`` from the NFL 2025 regular
+  season's failed third-down completions and runs at that distance (``THIRD_DOWN_MISS``), lowered a yard at a time until
+  it is short of the line to gain, so the next play is a fourth down.  Touchdowns, losses, returns (the return
+  handler's call), tries and other downs are untouched.  The draw is the fixture's private stream (tag ``TD_TAG``,
+  counter reset per fixture: the high 16 bits keep, the low byte picks the gain); the match generators are untouched.
+  The goal-line, blocked-punt and kick streams now draw through one shared routine (the same values), and the code
+  blocks are packed from the start of the page (revisions 1-3 left fixed gaps between them); the red-zone block, data
+  and state keep their places (state 8 bytes lower for the two third-down counters).
 """
 from __future__ import annotations
 
@@ -218,7 +231,8 @@ HELP_TEXT = (
     "of games, as in the modern NFL), clubs have better and worse days, CPU coaches use the same modern two-point chart "
     "in simulated games as in played ones, ties are possible in every season, not only the first (with the overtime "
     "option's 10-minute simulated overtime), a game decided on the last play of regulation ends there instead of going "
-    "on into an overtime, runs from the goal line score about as often as in the NFL, a kickoff after a two-point try "
+    "on into an overtime, runs from the goal line score about as often as in the NFL, third downs are converted about "
+    "as often as in the NFL at each distance, a kickoff after a two-point try "
     "leaves from the usual spot, a punt blocked behind the goal line is a safety or a touchdown for the blocking "
     "club (the original game gave it the ball inside that end zone), after an onside kick the kicking club "
     "recovers, the other club's plays still count in its players' stats, and a punt or kickoff that ends dead in the "
@@ -270,6 +284,24 @@ EXT_CHANCE = 0.13                # pilot c6: 0.12 / 10 / 12 (with the breakaway 
 EXT_MIN = 10.0
 EXT_SPAN = 14.0
 GOAL_LINE_BOUNDS = (1.5, 2.5, 3.5, 5.5)    # yards to goal at the snap: the 1, the 2, the 3, the 4-5
+# Revision 4 (scoring2, coordinator ruling Mon 11/30 11:00): third downs. Simulated third downs converted 42.6% (pilot c9;
+# the integration control 45.0%) against the NFL's 39.8% (2025) on the same 12.5 third downs a club-game, so drives ran
+# 6.7 plays (NFL 5.95). By distance to go (1, 2-3, 4-6, 7-9, 10+) c9 converted 0.617 / 0.566 / 0.417 / 0.305 / 0.302 and
+# the NFL 0.672 / 0.546 / 0.434 / 0.314 / 0.203: the excess is third and long (and a little at 2-3); third and 1 is under
+# (no keep can raise it). A third-down run or completion that the commit would credit as reaching the line to gain, short
+# of the goal line, keeps its gain with chance THIRD_DOWN_KEEP[band] (NFL / c9 rate; ones where c9 is inside the NFL's
+# interval); otherwise it gains g, drawn from the NFL 2025 regular season's failed third-down completions and runs at that
+# distance (no penalty, sack, turnover or touchdown; THIRD_DOWN_MISS: counts x 2 on each band's grid of eight gains, first
+# + step x column, a gain between two grid points split between them, gains past the ends at the ends), lowered a yard at
+# a time until it is short of the line to gain. Touchdowns, losses, returns, tries and other downs are untouched; the draw
+# is the fixture's private stream (tag TD_TAG), so the match generators are untouched and a fixture replays exactly.
+THIRD_DOWN_BOUNDS = (1.5, 3.5, 6.5, 9.5)   # yards to go at the snap: 1, 2-3, 4-6, 7-9, 10+
+THIRD_DOWN_KEEP = (1.0, 0.965, 1.0, 1.0, 0.672)
+THIRD_DOWN_GRID = ((-3, 1), (-3, 1), (-2, 1), (0, 1), (-1, 2))     # (first gain, step) of each band's eight gains
+THIRD_DOWN_MISS = ((20, 30, 60, 250, 0, 0, 0, 0), (34, 18, 54, 66, 156, 96, 0, 0), (32, 22, 42, 64, 70, 114, 96, 60),
+                   (58, 50, 60, 58, 88, 82, 144, 100), (82, 110, 166, 242, 278, 306, 151, 151))
+TD_TAG = 0x3352444E                        # "3RDN"
+RETURN_COMMIT_RETURN = 0x0010A6B1          # the return handler's call of the commit (0x10A6AC): never a third down's gain
 GOAL_LINE_RUN_RETURNS = (0x00107D12,)   # the run handler's call of 0x106480 (0x107D0D); the only direct caller left
                                         # under season realism (0x1085BD/0x10921A go through its pass-yard cave)
 RUN_COMMIT_CALL = 0x00107D0D            # e8 -> 0x106480 (checked on built executables)
@@ -330,7 +362,7 @@ RETURN_STATES = (13, 16)        # kick, punt and other returns
 ONSIDE_SETUP_SITE = 0x001074D4  # `call 0x102120` after an onside kick (eax = records - 1)
 FN_POSSESSION = 0x001048D0       # state 3: the other club takes the ball (line flipped, down and to-go reset)
 SIM_RETURNER, SIM_TACKLER, SIM_PUNT_DISTANCE = 0x00A971A4, 0x00A971A8, 0x00A971B0
-SIM_DOWN, SIM_TO_GO, SIM_KICK_CLEAR = 0x00A971E8, 0x00A971FC, 0x00A971CC
+SIM_DOWN, SIM_TO_GO, SIM_KICK_CLEAR = 0x00A971E8, 0x00A971FC, 0x00A971CC   # down 0-3 (dword), to go (float)
 PUNT_RETURN_STATE = 14
 KICKOFF_LINE = 70.0
 # The NFL's split, from nflverse play-by-play 2010-2025 (16 seasons, regular season and postseason; plays with
@@ -419,11 +451,9 @@ C_RETURN, C_TB35, C_TB20, C_SPOT40 = 1, 2, 3, 4
 KICK_TAG = 0x4B49434B            # "KICK"
 
 # ---- page layout --------------------------------------------------------------------------------------------------------
-COMMIT_OFF, TRY_OFF, TIES_OFF, REG_OFF, GOAL_OFF = 0x000, 0x200, 0x300, 0x380, 0x480
-KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x9C0, 0xA00     # revision 2
-FAIR_CATCH_OFF, END_ZONE_OFF = 0xA40, 0xA80                                       # revision 2 (review F3)
-KICK_RULES_OFF, KICK_RESULT_OFF, KICK_TABLES_OFF = 0x560, 0xB60, 0xCE0               # revision 3
-INTERP_OFF, KICK_SMALL_OFF = 0x2B0, 0x330                                         # revision 3 (spare room)
+# Revision 4: the code blocks are packed from offset 0 in _BLOCK_ORDER (revisions 1-3 placed each at a fixed offset and
+# left the slack between them; the third-down block needed it), the red-zone block stays at RZ_OFF (nfl2k5_sim_scoring
+# jumps into it) and the data at DATA_OFF (the mark nfl2k5_sim_scoring checks).
 RZ_OFF = 0xE00                  # revision 4 (scoring2): red-zone completions and the catch extension; data and state
 DATA_OFF = 0xEC0                # moved up 0xC0 for them
 MARK = b"SIMOUT4\0"
@@ -432,7 +462,7 @@ D_THRESHOLDS = 0x24             # 33 bytes: margins -16..+16
 D_GOAL_BOUNDS, D_GOAL_KEEP = 0x48, 0x58   # 4 floats; 4 dwords (the keep chance x 65536)
 D_HALF = 0x68                   # 0.5: the commit's rounding (retail [0x4E4184])
 D_BLOCK_TD, D_C100, D_C80 = 0x6C, 0x70, 0x74   # revision 2: the touchdown threshold (x 65536), 100.0 and 80.0
-STATE_OFF = 0xF40
+STATE_OFF = 0xF38               # revision 4: 8 bytes lower (the data's spare), for the third-down counters
 S_KEY, S_FACTORS, S_SEED, S_FIXTURES, S_SCALED, S_TMP, S_PENDING = 0x00, 0x04, 0x0C, 0x10, 0x14, 0x18, 0x1C
 S_DEFERRED, S_FINAL, S_OVERTIME = 0x20, 0x24, 0x28   # counters: deferred regulation ends, decided final, overtime
 S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and stopped short (revisions 1-3: at the 1)
@@ -452,6 +482,7 @@ S_REF_LINE, S_TRUE_LINE = 0xA4, 0xA8   # a dynamic return: where retail's kick w
 S_KR_TD_KEPT, S_KR_TD_STOPPED = 0xAC, 0xB0   # kickoff-return touchdowns that stood / were stopped (KR_TD_KEEP)
 S_RZ_SEEN, S_RZ_TD = 0xB4, 0xB8   # revision 4: red-zone completions decided here, and those that scored
 S_EXTENDED = 0xBC                   # revision 4: catches outside the 20 given the catch extension
+S_TD_SEEN, S_TD_DENIED = 0xC0, 0xC4  # revision 4: third-down conversions drawn (per fixture), and those denied
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -528,10 +559,8 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.call(page + _LABELS["reach"])
     a.b("85c0")
     a.j8("74", "commit_store")                      # still short of the line
-    # Revision 4: across the line -> the unscaled gain stands (revisions 1-3: line - 1, the last yard). Same length, so
-    # no later label or site moves.
+    # Revision 4: across the line -> the unscaled gain stands (revisions 1-3: line - 1, the last yard)
     a.j8("eb", "commit_unscaled")
-    a.b("cc" * 10)
     a.label("commit_store")
     a.b("d95c2404")                                 # fstp dword [esp+4]
     a.b("ff05" + _u32(state + S_SCALED))            # inc dword [scaled]
@@ -540,6 +569,7 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.b("ddd8")                                     # fstp st(0)
     a.label("commit_filter")
     a.b("89e2")                                     # mov edx, esp  ([edx] the call's return, [edx+4] the gain)
+    a.call(page + _LABELS["third_down"])            # revision 4 (keeps edx; never a gain reaching the goal line)
     a.call(page + _LABELS["goal_line"])
     a.label("commit_done")
     a.b(COMMIT_RETAIL.hex())                        # the replayed mov ecx, [0xA97210]
@@ -566,6 +596,7 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.b("c705" + _u32(state + S_BLOCK_SEEN) + _u32(0))
     a.b("c705" + _u32(state + S_TB_RECORD) + _u32(0))   # re-check 2: no held record carries into a new game
     a.b("c705" + _u32(state + S_KO_SEEN) + _u32(0))     # revision 3: the kick draws, per fixture too
+    a.b("c705" + _u32(state + S_TD_SEEN) + _u32(0))     # revision 4: the third-down draws, per fixture too
     a.b("3305" + _u32(MATCH_WORDS[0]))              # read, never draw
     a.call(page + _LABELS["mix32"])
     a.b("3305" + _u32(MATCH_WORDS[1]))
@@ -621,6 +652,16 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.label("clamp_ret")
     a.b("c3")
 
+    # draw(eax = a private stream's tag, edx -> its counter): eax = mix32(seed ^ tag + counter x golden), the counter + 1.
+    # Revision 4: the goal-line, blocked-punt, kick and third-down streams share it (the values of revisions 1-3's inline
+    # copies, byte for byte); clobbers eax, edx (keeps ecx). Falls through into mix32.
+    a.label("draw")
+    a.b("3305" + _u32(state + S_SEED))              # xor eax, [fixture seed]
+    a.b("ff32")                                     # push dword [edx]
+    a.b("ff02")                                     # inc dword [edx]
+    a.b("5a")                                       # pop edx  (the counter before the draw)
+    a.b("69d2" + _u32(GOLDEN))                      # imul edx, edx, golden
+    a.b("01d0")                                     # add eax, edx
     # mix32: MurmurHash3's 32-bit finalizer (the same as tools/qb_sim_injuries/positions.S); clobbers eax, edx
     a.label("mix32")
     a.b("89c2" "c1ea10" "31d0")                     # mov edx,eax ; shr edx,16 ; xor eax,edx
@@ -854,15 +895,9 @@ def _goal_line_code(a: _Asm, page: int) -> None:
     a.j8("72", "gl_bucket")
     a.j8("eb", "gl_pop")                            # beyond the 5: unchanged
     a.label("gl_found")
-    a.b("a1" + _u32(state + S_SEED))                # mov eax, [fixture seed]
-    a.b("35" + _u32(GOAL_TAG))
-    a.b("8b15" + _u32(state + S_GOAL_SEEN))         # mov edx, [seen]
-    a.b("69d2" + _u32(GOLDEN))                      # imul edx, edx, golden
-    a.b("01d0")                                     # add eax, edx
-    a.b("ff05" + _u32(state + S_GOAL_SEEN))
-    a.b("51")                                       # push ecx
-    a.call(page + _LABELS["mix32"])
-    a.b("59")                                       # pop ecx
+    a.b("b8" + _u32(GOAL_TAG))                      # mov eax, the stream's tag
+    a.b("ba" + _u32(state + S_GOAL_SEEN))           # mov edx, its counter
+    a.call(page + _LABELS["draw"])                  # (revision 4: the shared draw; keeps ecx)
     a.b("89c2")                                     # mov edx, eax  (revision 4: the low byte picks a stopped run's gain)
     a.b("c1e810")                                   # shr eax, 16  (revision 4: the keep draw is the high 16 bits)
     a.b("3b048d" + _u32(data + D_GOAL_KEEP))        # cmp eax, [keep + ecx*4]
@@ -920,6 +955,84 @@ def _goal_line_code(a: _Asm, page: int) -> None:
     a.b("c3")
 
 
+def _third_down_code(a: _Asm, page: int) -> None:
+    """Revision 4: third_down(edx -> [the gain call's return, the gain]), called by the commit before goal_line. A third
+    down's run or completion that the commit would credit as reaching the line to gain, short of the goal line, keeps its
+    gain with chance THIRD_DOWN_KEEP[band]; otherwise it gains g from that band's failed third downs (THIRD_DOWN_MISS),
+    a yard less until g is short of the line to gain. Keeps edx; clobbers eax and ecx; the x87 stack is left as found."""
+    state = page + STATE_OFF
+    a.label("third_down")
+    a.b("833d" + _u32(SIM_DOWN) + "02")             # cmp dword [down], 2  (0-based: the third)
+    a.j8("74", "td_third")
+    a.label("td_ret")
+    a.b("c3")
+    a.label("td_third")
+    a.b("813a" + _u32(RETURN_COMMIT_RETURN))        # cmp dword [edx], the return handler's call
+    a.j8("74", "td_ret")
+    a.b("d94204")                                   # fld dword [edx+4]  (the gain)
+    a.call(page + _LABELS["reach"])                 # pops it; eax = 1: credited as reaching the goal line; [tmp] = credit
+    a.b("85c0")
+    a.j8("75", "td_ret")                            # a touchdown: untouched
+    a.b("d905" + _u32(SIM_TO_GO))                   # fld dword [to go]
+    a.b("db05" + _u32(state + S_TMP))               # fild dword [tmp]  (the credited gain; a loss credits below 1)
+    a.b("dff1")                                     # fcomip: credited vs to go (pops it)
+    a.j8("72", "td_pop")                            # jb: short of the line to gain: untouched
+    a.b("a1" + _u32(SIM_TO_GO))                     # mov eax, [to go]  (positive float bits order as numbers)
+    a.b("31c9")                                     # xor ecx, ecx  (the band)
+    a.label("td_band")
+    a.b("3b048d" + _u32(page + _LABELS["td_bounds"]))   # cmp eax, [bounds + ecx*4]
+    a.j8("76", "td_found")                          # jbe: to go <= bound
+    a.b("41")                                       # inc ecx
+    a.b("83f904")                                   # cmp ecx, 4
+    a.j8("72", "td_band")
+    a.label("td_found")
+    a.b("52")                                       # push edx  (the frame)
+    a.b("b8" + _u32(TD_TAG))                        # mov eax, the stream's tag
+    a.b("ba" + _u32(state + S_TD_SEEN))             # mov edx, its counter
+    a.call(page + _LABELS["draw"])                  # keeps ecx
+    a.b("89c2")                                     # mov edx, eax  (the low byte picks a denied play's gain)
+    a.b("c1e810")                                   # shr eax, 16  (the keep draw is the high 16 bits)
+    a.b("663b044d" + _u32(page + _LABELS["td_keep"]))   # cmp ax, [keep + ecx*2]
+    a.j8("76", "td_kept")                           # jbe: the conversion stands
+    a.b("31c0")                                     # xor eax, eax  (the column)
+    a.label("td_pick")
+    a.b("3a94c8" + _u32(page + _LABELS["td_miss"]))     # cmp dl, [eax + ecx*8 + thresholds]  (row = the band)
+    a.j8("76", "td_picked")                         # jbe: this column (each row's last threshold is 255)
+    a.b("40")                                       # inc eax
+    a.j8("eb", "td_pick")
+    a.label("td_picked")
+    a.b("0fb6144d" + _u32(page + _LABELS["td_grid"] + 1))   # movzx edx, byte [grid + ecx*2 + 1]  (the band's step)
+    a.b("0fafc2")                                   # imul eax, edx
+    a.b("0fbe144d" + _u32(page + _LABELS["td_grid"]))       # movsx edx, byte [grid + ecx*2]  (its first gain)
+    a.b("01d0")                                     # add eax, edx: g, whole yards
+    a.b("50")                                       # push eax
+    a.b("db0424")                                   # fild dword [esp]  ; g, to go
+    a.b("58")                                       # pop eax
+    a.label("td_short")                             # a whole gain g is credited as g: a yard less until g < to go
+    a.b("dbf1")                                     # fcomi st, st(1)  (g vs to go)
+    a.j8("72", "td_store")                          # jb: g < to go
+    a.b("d9e8")                                     # fld1
+    a.b("dee9")                                     # fsubp: g - 1
+    a.j8("eb", "td_short")
+    a.label("td_store")
+    a.b("8b1424")                                   # mov edx, [esp]  (the frame)
+    a.b("d95a04")                                   # fstp dword [edx+4]  (the gain)
+    a.b("ff05" + _u32(state + S_TD_DENIED))
+    a.label("td_kept")
+    a.b("5a")                                       # pop edx
+    a.label("td_pop")
+    a.b("ddd8")                                     # fstp st(0)  (to go)
+    a.b("c3")
+    a.label("td_bounds")
+    a.b(struct.pack("<4f", *THIRD_DOWN_BOUNDS).hex())
+    a.label("td_keep")
+    a.b(struct.pack("<5H", *third_down_keep_units()).hex())
+    a.label("td_miss")
+    a.b(third_down_thresholds().hex())
+    a.label("td_grid")
+    a.b(third_down_grid().hex())
+
+
 def _kick_code(a: _Asm, page: int) -> None:
     state = page + STATE_OFF
     # try_kickoff: called in place of the try paths' `call 0x105800`. The PAT path's setup first (0x109E3E..0x109E56:
@@ -953,13 +1066,9 @@ def _block_code(a: _Asm, page: int) -> None:
     a.b("dfe0")                                     # fnstsw ax
     a.b("f6c441")                                   # test ah, 0x41: line <= 100 (or unordered)
     a.j32("0f85", "bk_retail")
-    a.b("a1" + _u32(state + S_SEED))                # mov eax, [fixture seed]
-    a.b("35" + _u32(BLOCK_TAG))
-    a.b("8b15" + _u32(state + S_BLOCK_SEEN))        # mov edx, [blocks drawn]
-    a.b("69d2" + _u32(GOLDEN))                      # imul edx, edx, golden
-    a.b("01d0")                                     # add eax, edx
-    a.b("ff05" + _u32(state + S_BLOCK_SEEN))
-    a.call(page + _LABELS["mix32"])
+    a.b("b8" + _u32(BLOCK_TAG))                     # mov eax, the stream's tag
+    a.b("ba" + _u32(state + S_BLOCK_SEEN))          # mov edx, [blocks drawn]'s address
+    a.call(page + _LABELS["draw"])                  # (revision 4: the shared draw, the same value)
     a.b("25ffff0000")                               # and eax, 0xFFFF
     a.b("3b05" + _u32(data + D_BLOCK_TD))           # cmp eax, [touchdown threshold]
     a.j32("0f82", "bk_td")                          # jb: the blocking club recovers in the end zone
@@ -1424,13 +1533,9 @@ def _kick_rules_code(a: _Asm, page: int) -> None:
 
     # ko_draw: st0 = u in [0, 1), the next draw of the fixture's KICK stream. Clobbers eax, edx.
     a.label("ko_draw")
-    a.b("a1" + _u32(state + S_SEED))
-    a.b("35" + _u32(KICK_TAG))
-    a.b("8b15" + _u32(state + S_KO_SEEN))
-    a.b("69d2" + _u32(GOLDEN))
-    a.b("01d0")
-    a.b("ff05" + _u32(state + S_KO_SEEN))
-    a.call(lab("mix32"))
+    a.b("b8" + _u32(KICK_TAG))
+    a.b("ba" + _u32(state + S_KO_SEEN))
+    a.call(lab("draw"))                             # (revision 4: the shared draw, the same value)
     a.b("c1e808")                                   # shr eax, 8  (24 bits)
     a.b("a3" + _u32(state + S_TMP))
     a.b("db05" + _u32(state + S_TMP))
@@ -1613,40 +1718,39 @@ def _kick_tables(a: _Asm, page: int) -> None:
 _LABELS: dict[str, int] = {}
 
 
+# Revision 4: the packed blocks, in page order (revisions 1-3's order of fixed offsets, then the third-down block)
+_BLOCK_ORDER = (_commit_code, _try_code, _interp_code, _ties_code, _kick_small_code,
+                lambda a, page: (_regulation_code(a, page), _kick_return_code(a, page)), _goal_line_code,
+                _kick_rules_code, _kick_code, _block_code, _block_gain_code, _onside_code, _touchback_code,
+                _end_zone_code, _kick_result_code, _kick_tables, _third_down_code)
+
+
 def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
-    blocks = []
-    for offset, builder in ((COMMIT_OFF, lambda a: _commit_code(a, page)), (TRY_OFF, lambda a: _try_code(a, page)),
-                            (TIES_OFF, lambda a: _ties_code(a, page)), (REG_OFF, lambda a: (_regulation_code(a, page), _kick_return_code(a, page))),
-                            (GOAL_OFF, lambda a: _goal_line_code(a, page)), (KICK_OFF, lambda a: _kick_code(a, page)),
-                            (BLOCK_OFF, lambda a: _block_code(a, page)),
-                            (BLOCK_GAIN_OFF, lambda a: _block_gain_code(a, page)),
-                            (ONSIDE_OFF, lambda a: _onside_code(a, page)),
-                            (FAIR_CATCH_OFF, lambda a: _touchback_code(a, page)),
-                            (END_ZONE_OFF, lambda a: _end_zone_code(a, page)),
-                            (INTERP_OFF, lambda a: _interp_code(a, page)),
-                            (KICK_SMALL_OFF, lambda a: _kick_small_code(a, page)),
-                            (KICK_RULES_OFF, lambda a: _kick_rules_code(a, page)),
-                            (KICK_RESULT_OFF, lambda a: _kick_result_code(a, page)),
-                            (KICK_TABLES_OFF, lambda a: _kick_tables(a, page)),
-                            (RZ_OFF, lambda a: _rz_code(a, page))):
-        a = _Asm(page + offset)
-        builder(a)
-        blocks.append((offset, a))
     out = bytearray(b"\xcc" * DATA_OFF)
     labels = {}
-    limits = sorted(offset for offset, _a in blocks)[1:] + [DATA_OFF]
-    for (offset, a), limit in zip(sorted(blocks, key=lambda row: row[0]), limits):
+    offset = 0
+    for builder in _BLOCK_ORDER:            # block sizes never depend on addresses (explicit short/long jumps)
+        a = _Asm(page + offset)
+        builder(a, page)
         code = a.assemble()
-        _require(offset + len(code) <= limit, f"page block at {offset:#x} overruns {limit:#x}")
+        _require(offset + len(code) <= RZ_OFF, f"the packed page blocks overrun {RZ_OFF:#x}")
         out[offset:offset + len(code)] = code
         labels.update({name: offset + at for name, at in a.labels.items()})
+        offset += len(code)
+    a = _Asm(page + RZ_OFF)
+    _rz_code(a, page)
+    code = a.assemble()
+    _require(RZ_OFF + len(code) <= DATA_OFF, f"the red-zone block overruns {DATA_OFF:#x}")
+    out[RZ_OFF:RZ_OFF + len(code)] = code
+    labels.update({name: RZ_OFF + at for name, at in a.labels.items()})
     return bytes(out), labels
 
 
 def _labels() -> dict[str, int]:
     """Label offsets inside the page (they do not depend on the page address)."""
     if not _LABELS:
-        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0, "rz_model": 0, "rz_td": 0, "catch_extend": 0, "ext_k": 0,
+        _LABELS.update({"fixture": 0, "draw": 0, "third_down": 0, "td_bounds": 0, "td_keep": 0, "td_miss": 0,
+                        "td_grid": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0, "rz_model": 0, "rz_td": 0, "catch_extend": 0, "ext_k": 0,
                         "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0, "fair_catch": 0,
                         "end_zone": 0, "kick_spots": 0, "kr_lines": 0, "ko_map": 0, "ko_entry": 0,
                         "onside_entry": 0, "ko_distance": 0, "post_kick": 0, "ko_touchback": 0, "pat_adjust": 0,
@@ -1660,12 +1764,9 @@ def _labels() -> dict[str, int]:
     return dict(_LABELS)
 
 
-def miss_thresholds() -> bytes:
-    """Revision 4: per snap distance, eight cumulative thresholds of the stopped run's gain draw: a byte u gives the gain
-    ``GOAL_LINE_MISS_FIRST + i`` for the first i with u <= threshold[i] (the last is 255: every draw ends there).
-    A column with no runs before any run repeats the previous threshold, so it is never picked."""
+def _thresholds(rows) -> bytes:
     out = bytearray()
-    for row in GOAL_LINE_MISS:
+    for row in rows:
         total, run, last = sum(row), 0, None
         for i, count in enumerate(row):
             run += count
@@ -1675,8 +1776,42 @@ def miss_thresholds() -> bytes:
                 _require(run == 0 or count == 0, "a goal-line miss column too small for a byte threshold")
             out.append(value)
             last = value
-    _require(len(out) == 32 and all(out[8 * k + 7] == 255 for k in range(4)), "goal-line miss thresholds")
     return bytes(out)
+
+
+def miss_thresholds() -> bytes:
+    """Revision 4: per snap distance, eight cumulative thresholds of the stopped run's gain draw: a byte u gives the gain
+    ``GOAL_LINE_MISS_FIRST + i`` for the first i with u <= threshold[i] (the last is 255: every draw ends there).
+    A column with no runs before any run repeats the previous threshold, so it is never picked."""
+    out = _thresholds(GOAL_LINE_MISS)
+    _require(len(out) == 32 and all(out[8 * k + 7] == 255 for k in range(4)), "goal-line miss thresholds")
+    return out
+
+
+def third_down_thresholds() -> bytes:
+    """Revision 4: per distance band, eight cumulative thresholds of a denied third down's gain draw (as
+    ``miss_thresholds``): a byte u gives column i, the gain ``first + step x i`` of the band's THIRD_DOWN_GRID."""
+    _require(len(THIRD_DOWN_MISS) == 5 and all(len(row) == 8 and sum(row) > 0 for row in THIRD_DOWN_MISS),
+             "five third-down bands of eight gains")
+    out = _thresholds(THIRD_DOWN_MISS)
+    _require(len(out) == 40 and all(out[8 * k + 7] == 255 for k in range(5)), "third-down miss thresholds")
+    return out
+
+
+def third_down_grid() -> bytes:
+    _require(len(THIRD_DOWN_GRID) == 5 and all(-10 <= first <= 10 and 1 <= step <= 3 for first, step in THIRD_DOWN_GRID),
+             "five third-down gain grids")
+    return b"".join(struct.pack("<bB", first, step) for first, step in THIRD_DOWN_GRID)
+
+
+def third_down_keep_units() -> tuple[int, ...]:
+    """Each third-down keep chance k as the highest 16-bit draw that keeps (round(k x 65536) - 1: 1.0 -> 65535, always;
+    the chance is then (units + 1) / 65536, within 1/131072 of k)."""
+    _require(len(THIRD_DOWN_KEEP) == 5 and all(isinstance(v, float) and 0.0 < v <= 1.0 for v in THIRD_DOWN_KEEP),
+             "five third-down keep chances above 0, at most 1")
+    _require(len(THIRD_DOWN_BOUNDS) == 4 and list(THIRD_DOWN_BOUNDS) == sorted(THIRD_DOWN_BOUNDS)
+             and THIRD_DOWN_BOUNDS[0] > 0, "four increasing third-down bounds")
+    return tuple(round(v * 65536) - 1 for v in THIRD_DOWN_KEEP)
 
 
 def _keep_units(goal_line) -> tuple[int, ...]:

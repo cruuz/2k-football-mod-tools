@@ -428,6 +428,131 @@ class Layout(unittest.TestCase):
             scoring.completion_bytes(19.0)
 
 
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class PostgameWalkers(unittest.TestCase):
+    """SC5c: the postgame punt walker 0x1EB7E0 (stdcall: mode, accumulate, first record, end; mode 2, the merge's, credits
+    the punts of the player in ecx on his club's side; modes 0 and 1 credit every punt of side 0 or 1) on constructed play
+    logs, retail and with revision 2's walker sites. A drive whose end (the next drive's first
+    record) is not past its own record -- the retail onside-kick recovery: the kick's record tagged with a drive that the
+    recovering club's drive also starts on -- stopped the retail walker for good, so the club's later punts were never
+    credited. Both shapes in which a final punt went uncredited are built: a game-ending overtime punt (its drive is the
+    open one) and a late punt followed by no logged play (the receiving club's drive opened, empty)."""
+
+    LOG = 0x00E53800
+    WALKER = 0x001EB7E0
+
+    def walk(self, records, drives, fixed):
+        from tests.nfl2k5_supersim_draft_fixture import Machine, retail_bytes
+        m = Machine(retail_bytes(), trace_writes=False)
+        if fixed:
+            for name, va, before, after in scoring.edits():
+                if "walker" in name:
+                    self.assertEqual(bytes(m.uc.mem_read(va - 2, 6)), b"\x0f\x8e" + before, name)
+                    m.uc.mem_write(va, after)
+            m.uc.ctl_flush_tb()
+        m.uc.mem_write(self.LOG, struct.pack("<II", len(drives) - 1, len(records)))   # the open drive, the records
+        for i, (kind, down, drive, yards) in enumerate(records):
+            m.uc.mem_write(self.LOG + 0x74 + 20 * i, struct.pack("<IIIIi", kind | down << 4 | drive << 7, 0, 0, 0, yards))
+        for d, (first, side) in enumerate(drives):
+            m.uc.mem_write(self.LOG + 0x3C74 + 4 * d, struct.pack("<I", first << 8 | side << 21))
+        block = m.STACK + 0x400
+        m.uc.mem_write(block, b"\xee" * 16)
+        m.call(self.WALKER, ecx=0, edx=block, args=(0, 0, 0, len(records)), budget=2_000_000)   # side 0, every punt
+        out = bytes(m.uc.mem_read(block, 16))
+        return out[8], struct.unpack_from("<h", out, 4)[0], out
+
+    @staticmethod
+    def game(fault, shape):
+        """Side 0 is the club merged. Records (type, down, drive, punt yards); drives (first record, side)."""
+        records = [(1, 1, 0, 0), (7, 4, 0, 41)]                    # side 0: a run, an early punt (41)
+        drives = [(0, 0)]
+        if fault:   # an onside kick side 1 recovered: its record tagged drive 1, the recovery's drive 2 starting on it
+            records += [(8, 7, 1, 0), (1, 1, 2, 0), (1, 2, 2, 0)]
+            drives += [(2, 1), (2, 1)]
+        else:       # the same plays with the kick inside the drive it names (what outcomes revision 2 does)
+            records += [(8, 7, 1, 0), (1, 1, 1, 0), (1, 2, 1, 0)]
+            drives += [(2, 1)]
+        records += [(1, 1, len(drives), 0), (7, 4, len(drives), 47)]    # side 0's last drive: a run, the final punt (47)
+        drives += [(len(records) - 2, 0)]
+        if shape == "late punt, no play after it":
+            drives += [(len(records), 1)]                              # the receiving club's drive, opened and empty
+        return records, drives
+
+    SHAPES = ("game-ending overtime punt", "late punt, no play after it")
+
+    def test_retail_credits_a_final_punt_on_a_consistent_log(self):
+        for shape in self.SHAPES:
+            with self.subTest(shape=shape):
+                self.assertEqual(self.walk(*self.game(False, shape), fixed=False)[:2], (2, 88))
+
+    def test_the_final_punt_after_an_empty_drive_is_credited(self):
+        for shape in self.SHAPES:
+            with self.subTest(shape=shape):
+                self.assertEqual(self.walk(*self.game(True, shape), fixed=False)[:2], (1, 41))   # retail: the walk stops
+                self.assertEqual(self.walk(*self.game(True, shape), fixed=True)[:2], (2, 88))
+
+    def test_nothing_else_changes(self):
+        """The revised walker gives the retail block byte for byte on the consistent logs, and on the faulty log the
+        block retail gives once the kick is retagged at the source."""
+        for shape in self.SHAPES:
+            with self.subTest(shape=shape):
+                consistent = self.walk(*self.game(False, shape), fixed=False)[2]
+                self.assertEqual(self.walk(*self.game(False, shape), fixed=True)[2], consistent)
+                self.assertEqual(self.walk(*self.game(True, shape), fixed=True)[2], consistent)
+
+    def test_the_47e_overtime_punt(self):
+        """#47e root 76003 2027 week 10 (its own executable, outcomes revision 1): club 18's game-ending punt (record 181)
+        after club 4's onside recovery at record 158. From the image taken at the punt, played to the end, then club 18's
+        and club 4's native merges (0x134DD0): every stat field of every rostered player. The revised walkers give club
+        18 exactly what retail gives once the kick record is retagged (outcomes revision 2's source fix): one more punt,
+        59 punt yards, the runs after the kick; club 4's merge is unchanged."""
+        import hashlib
+        import os
+        from pathlib import Path
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        folder = Path(os.environ.get("NFL2K5_B81_SCORING2_STATES", "") or "/nonexistent")
+        pins = {"punt-76003-2027-w10.b81mem.gz": "757c20442a218c3a54aabf7015c803dfd399ac5518336175f8038638f6b87acd", "default-e4ea109f3.xbe": "fdd462acd81a7f917512642a4ef492e14162becfbfab6540993ab0010acaeb69"}
+        for name, digest in pins.items():
+            path = folder / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                self.skipTest(f"NFL2K5_B81_SCORING2_STATES: {name} is absent or differs")
+        image = (folder / "default-e4ea109f3.xbe").read_bytes()
+        regions = [(lo, data) for lo, data in fi.load_memory(folder / "punt-76003-2027-w10.b81mem.gz").regions if lo < 0x3000000]
+
+        def merged(team, side, arm):
+            m = Machine(image, trace_writes=False)
+            for lo, data in regions:
+                m.uc.mem_write(lo, data)
+            if arm == "retagged":
+                at = self.LOG + 0x74 + 20 * 158
+                m.uc.mem_write(at, struct.pack("<I", (m.get(at) & 0xFFFFC07F) | 19 << 7))
+            if arm == "revised":
+                for name, va, before, after in scoring.edits():
+                    if "walker" in name:
+                        self.assertEqual(bytes(m.uc.mem_read(va, 4)), before)
+                        m.uc.mem_write(va, after)
+            m.uc.ctl_flush_tb()
+            m.call(0x10B250, budget=400_000_000)                        # the punt, the game's last play
+            root = m.get(0xB72918)
+            club = m.get(root + 0x1C) + 500 * team
+            players = [p for p in (m.get(club + 4 * k) for k in range(m.uc.mem_read(club + 0x11C, 1)[0])) if p]
+
+            def read():
+                m.uc.mem_write(0xBD7F98, b"\0\0\0\0")
+                return {(p, f): m.call(0x14EE40, ecx=p, edx=f, budget=5_000_000) & 0xFFFF for p in players for f in range(64)}
+            before = read()
+            m.call(0x134DD0, eax=club, ecx=team, args=(side, 0), budget=2_000_000_000)
+            after = read()
+            return {k: (after[k] - before[k]) & 0xFFFF for k in after if after[k] != before[k]}
+
+        played, retagged, revised = (merged(18, 0, arm) for arm in ("played", "retagged", "revised"))
+        punts = lambda d: sum(v for (p, f), v in d.items() if f == 32)
+        self.assertEqual((punts(played), punts(retagged), punts(revised)), (3, 4, 4))
+        self.assertEqual(revised, retagged)
+        self.assertEqual(merged(4, 1, "revised"), merged(4, 1, "played"))
+
+
 class DeadCodeProof(unittest.TestCase):
     def test_the_windows_are_unreferenced_retail_functions(self):
         from tests.nfl2k5_supersim_draft_fixture import retail_bytes

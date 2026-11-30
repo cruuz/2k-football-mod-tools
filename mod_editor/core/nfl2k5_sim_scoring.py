@@ -60,6 +60,18 @@ only when the record is of the entry's type: when a game ended on a field goal o
 previous run, and its yards correction overwrote the kick's distance (a field goal credited to another distance band) or
 its fields.
 
+**Postgame stat walkers never stop early (SC5c; five 4-byte jump targets in the merge).**  The postgame merge's stat
+walkers (punts ``0x1EB7E0``, punt returns ``0x1EC1E0``, kickoff returns ``0x1EC390``, receiving ``0x1ED470``, rushing
+``0x1ED7B0``) step over the other club's drives by jumping to that drive's end (``0xBBDD0``: the next drive's first record)
+and stopped for good when that end was not past the record being read.  A drive whose end does not pass its own record
+(a kick record tagged with a drive the next drive starts on: the retail onside-kick recovery, revision 2 of the
+simulated outcomes retags it at the source) therefore dropped every later play of the club being merged from its
+players' stats, though the scoreboard had them: the uncredited game-ending punts in the strict totals (#47e: root 76003
+2027 week 10, an onside kick at record 158 and the club's last punt at 181; the replay on its own executable credits it
+with this change and nothing else).  Each walker now goes on with the next record instead (the walker's own loop step);
+on a consistent drive table the jump is never taken, so every other stat is unchanged.  Passing (``0x1ED0C0``) re-reads
+such a record and was not affected.
+
 **Club strength (KN2: score spread).**  A run (snapped beyond the 5) or completion that ends short of the goal line gains
 ``1 + MATCHUP_SCALE x (offense overall - defense overall)`` times its yards, the overall being the simulator's own per-game
 composite of the side (``+0xAC``: pass protection, run blocking and the three defensive units, 0..1).  The simulator
@@ -168,6 +180,19 @@ RUN_DONE = 0x00107CFE
 GUARD_VA = 0x0010617B
 RETAIL_GUARD = bytes.fromhex("e880cdffff")
 FN_RECORD_UPDATE = 0x00102F00
+
+# SC5c (coordinator ruling Mon 11/30 10:50: fix it in the merge): each postgame stat walker's `jle` (0f 8e rel32) after
+# `call 0xBBDD0 ; cmp eax, <the record>`: (its address, its retail target (the walker's exit), the walker's loop step).
+# Revision 2 retargets the rel32 (at address + 2) to the loop step: the next record instead of the end of the walk.
+WALKER_STOPS = (("punts", 0x001EB87B, 0x001EB96D, 0x001EB960),
+                ("punt returns", 0x001EC281, 0x001EC36D, 0x001EC360),
+                ("kickoff returns", 0x001EC42B, 0x001EC50E, 0x001EC501),
+                ("receiving", 0x001ED51B, 0x001ED785, 0x001ED774),
+                ("rushing", 0x001ED84B, 0x001ED978, 0x001ED967))
+
+
+def _walker_operand(jle_va: int, target: int) -> bytes:
+    return struct.pack("<i", target - (jle_va + 6))
 PLAY_LOG_HEAD = 0x00A97210
 
 # Code windows: proven-unreferenced retail functions (tools/sim_scoring/dead_code.py), claimed in coord/PAGES_AND_SEEDS.
@@ -725,6 +750,8 @@ def _revision_2(stop_beyond, stop_at, levers):
             struct.pack("<I", labels["k_goal_line_one"])),
            ("simulated long runs", RUN_VA, RETAIL_RUN, run_bytes(labels)),
            ("simulated last-play stat credit", GUARD_VA, RETAIL_GUARD, b"\xe8" + _rel32(GUARD_VA + 5, labels["record_guard"])))
+    out += tuple((f"postgame {kind} walker goes on past an empty drive", va + 2, _walker_operand(va, stop),
+                  _walker_operand(va, step)) for kind, va, stop, step in WALKER_STOPS)
     return out + tuple((f"simulated scoring window {va:#x}", va, WINDOW_RETAIL[va], code)
                        for va, code in sorted(windows.items()))
 

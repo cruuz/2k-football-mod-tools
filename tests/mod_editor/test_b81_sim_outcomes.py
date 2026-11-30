@@ -414,6 +414,148 @@ class GoalLine(unittest.TestCase):
                 so.code_for(PAGE_VA, goal_line=bad)
 
 
+def third_down_gain(draw, to_go):
+    """Revision 4's model of a denied third down: the low byte of the draw picks a column of ``third_down_thresholds``
+    for the distance band, the gain is the band's grid value there, lowered a yard at a time until short of the line."""
+    band = next((i for i, bound in enumerate(so.THIRD_DOWN_BOUNDS) if to_go <= bound), 4)
+    row = so.third_down_thresholds()[8 * band:8 * band + 8]
+    first, step = so.THIRD_DOWN_GRID[band]
+    g = first + step * next(i for i, t in enumerate(row) if (draw & 0xFF) <= t)
+    while not g < to_go:
+        g -= 1
+    return float(g)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the outcomes page")
+class ThirdDown(unittest.TestCase):
+    """Revision 4 (scoring2, coordinator ruling Mon 11/30 11:00): a third down's run or completion that the commit would
+    credit as reaching the line to gain (its rounded gain at least the distance), short of the goal line, keeps its gain
+    with THIRD_DOWN_KEEP for the distance band; otherwise it gains a failed third down's gain for that distance (the NFL
+    2025 table), short of the line to gain. Other downs, short gains, losses, touchdowns and returns are untouched."""
+    RUN, = so.GOAL_LINE_RUN_RETURNS
+    PASS = 0x001094E9                     # the completion's call of 0x106480 (0x1094E4)
+
+    def commit(self, m, gain, *, to_go, down=2, line=60.0, ret=None, kind=0):
+        m.u32(so.SIM_KIND, kind)
+        m.u32(so.SIM_OFFENSE, so.HOME_SIDE)
+        m.u32(so.SIM_DOWN, down)
+        m.f(so.SIM_TO_GO, to_go)
+        m.f(so.SIM_LINE_TO_GOAL, line)
+        m.reg("ESP", STACK - 8)
+        m.u32(STACK - 8, self.PASS if ret is None else ret)
+        m.f(STACK - 4, gain)
+        m.reg("EBX", 0x1234)
+        landed = m.run(PAGE_VA + so.labels()["commit"], [COMMIT_RESUME, RETURN])
+        self.assertEqual(landed, COMMIT_RESUME)
+        self.assertEqual((m.reg("ESP"), m.reg("EBX")), (STACK - 8, 0x1234))
+        self.assertEqual(m.reg("FPSW") >> 11 & 7, 0, "the x87 stack is left as found")
+        return m.get_f(STACK - 4)
+
+    def counters(self, m):
+        state = PAGE_VA + so.STATE_OFF
+        return m.get_u32(state + so.S_TD_SEEN), m.get_u32(state + so.S_TD_DENIED)
+
+    def page(self, keep=None):
+        from unittest import mock
+        with mock.patch.object(so, "THIRD_DOWN_KEEP", so.THIRD_DOWN_KEEP if keep is None else keep):
+            return so.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0)
+
+    NEVER = (1 / 65536,) * 5                # the smallest keep chance: only the draw 0 keeps
+
+    def test_only_third_down_conversions_short_of_the_goal_line_are_drawn(self):
+        m = _Machine(self.page(self.NEVER))
+        _fixture(m)
+        self.assertEqual(self.commit(m, 12.0, to_go=10.0, down=1), 12.0)               # second down
+        self.assertEqual(self.commit(m, 12.0, to_go=10.0, down=3), 12.0)               # fourth down
+        self.assertEqual(self.commit(m, 9.0, to_go=10.0), 9.0)                         # short of the line to gain
+        self.assertAlmostEqual(self.commit(m, 9.4, to_go=10.0), 9.4, places=5)         # credits 9 (the commit's rounding)
+        self.assertEqual(self.commit(m, -3.0, to_go=2.0), -3.0)                        # a loss
+        self.assertEqual(self.commit(m, 25.0, to_go=10.0, line=25.0), 25.0)            # a touchdown
+        self.assertEqual(self.commit(m, 30.0, to_go=10.0, ret=so.RETURN_COMMIT_RETURN), 30.0)   # a return
+        self.assertEqual(self.counters(m), (0, 0))
+        for ret in (self.PASS, self.RUN):
+            got = self.commit(m, 9.6, to_go=10.0, ret=ret)                               # credits 10: converts
+            self.assertLess(got, 10.0)
+            self.assertEqual(got, float(int(got)))
+        self.assertEqual(self.counters(m), (2, 2))
+
+    def test_revision_3_keeps_every_conversion(self):
+        """Failing first: revision 3's page (the same state) never draws."""
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
+        m = _Machine(r3.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0))
+        _fixture(m)
+        m.u32(so.SIM_DOWN, 2)
+        m.f(so.SIM_TO_GO, 10.0)
+        m.f(so.SIM_LINE_TO_GOAL, 60.0)
+        m.u32(so.SIM_KIND, 0)
+        m.u32(so.SIM_OFFENSE, so.HOME_SIDE)
+        m.reg("ESP", STACK - 8)
+        m.u32(STACK - 8, self.PASS)
+        m.f(STACK - 4, 14.0)
+        self.assertEqual(m.run(PAGE_VA + r3.labels()["commit"], [COMMIT_RESUME, RETURN]), COMMIT_RESUME)
+        self.assertEqual(m.get_f(STACK - 4), 14.0)
+        m = _Machine(self.page(self.NEVER))
+        _fixture(m)
+        self.assertLess(self.commit(m, 14.0, to_go=10.0), 10.0)
+
+    def test_draws_follow_the_model_and_the_keep_chances(self):
+        m = _Machine(self.page())
+        units = so.third_down_keep_units()
+        kept = [0] * 5
+        seen = [0] * 5
+        for fixture in range(40):
+            _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture + 5), w1=mix32(fixture + 2005))
+            self.commit(m, 1.0, to_go=10.0, down=0)               # an ordinary play: the new fixture's seed is current
+            seed = m.get_u32(PAGE_VA + so.STATE_OFF + so.S_SEED)
+            self.assertEqual(self.counters(m)[0], 0, "the third-down stream starts again with each fixture")
+            for band, to_go in ((0, 1.0), (1, 3.0), (2, 5.0), (3, 8.0), (4, 13.0)) * 30:
+                n = self.counters(m)[0]
+                gain = to_go + 4.0
+                got = self.commit(m, gain, to_go=to_go)
+                draw = mix32(((seed ^ so.TD_TAG) + n * so.GOLDEN) & 0xFFFFFFFF)
+                keep = (draw >> 16) <= units[band]
+                self.assertEqual(got == gain, keep, (fixture, to_go, n))
+                if not keep:
+                    self.assertEqual(got, third_down_gain(draw, to_go), (fixture, to_go, n))
+                kept[band] += keep
+                seen[band] += 1
+        for band, q in enumerate(so.THIRD_DOWN_KEEP):
+            self.assertAlmostEqual(kept[band] / seen[band], q, delta=0.04, msg=band)
+
+    def test_denied_gains_follow_the_nfl_failed_third_downs(self):
+        import collections
+        m = _Machine(self.page(self.NEVER))
+        for band, to_go in enumerate((1.0, 3.0, 6.0, 9.0, 15.0)):
+            got = collections.Counter()
+            for fixture in range(40):
+                _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture + 91), w1=mix32(fixture + 1091))
+                for _ in range(100):
+                    g = self.commit(m, to_go + 2.0, to_go=to_go)
+                    if g != to_go + 2.0:
+                        self.assertLess(g, to_go)
+                        got[int(g)] += 1
+            first, step = so.THIRD_DOWN_GRID[band]
+            row = so.THIRD_DOWN_MISS[band]
+            total = sum(got.values())
+            self.assertGreater(total, 3990)
+            for i, count in enumerate(row):
+                with self.subTest(to_go=to_go, gain=first + step * i):
+                    self.assertAlmostEqual(got[first + step * i] / total, count / sum(row), delta=0.03)
+
+    def test_the_tables_read_back(self):
+        """THIRD_DOWN_MISS against nflverse 2025 (regular season, third-down completions and runs that failed, no penalty,
+        sack, turnover or touchdown): 180, 212, 250, 320 and 743 plays by band, counted twice (a gain between two grid
+        points counts once at each)."""
+        self.assertEqual([sum(row) for row in so.THIRD_DOWN_MISS], [360, 424, 500, 640, 1486])
+        page = so.code_for(PAGE_VA)
+        lab = so.labels()
+        self.assertEqual(page[lab["td_miss"]:lab["td_miss"] + 40], so.third_down_thresholds())
+        self.assertEqual(page[lab["td_grid"]:lab["td_grid"] + 10], so.third_down_grid())
+        self.assertEqual(struct.unpack_from("<5H", page, lab["td_keep"]), so.third_down_keep_units())
+        self.assertEqual(struct.unpack_from("<4f", page, lab["td_bounds"]), so.THIRD_DOWN_BOUNDS)
+        self.assertEqual(so.third_down_keep_units()[0], 65535)            # a keep chance of 1: every draw keeps
+
+
 class RevisionPins(unittest.TestCase):
     """An installed page and its sites are recognised by rebuilding their bytes. These pins make any change to the page's
     code or constants (here or in a module it reads) a deliberate new revision: freeze this one first so discs built with
@@ -422,8 +564,8 @@ class RevisionPins(unittest.TestCase):
     # piles gains up at the 1; the red-zone completion block and the catch extension at 0xE00, data and state moved up
     # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
     # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site.
-    PAGE = {(0.045, 0.08): "20c9c9ed0af60db3bfd08723a1e632bf0cbb6ceca184d71ef3b3c6a528dd9189",
-            (0.07, 0.12): "2ea39a63ccc752c698cb74d7b035fac5f8afd8327864ee105804f8ce59124b91"}
+    PAGE = {(0.045, 0.08): "05cf1afaedddd7f1757aedc615e4f88b04191719dc409973dba562e2f5712bf0",
+            (0.07, 0.12): "f3688b6f44aee74998b0cb7abe07e185093080ef3c93af60823ae52f82362560"}
     SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
