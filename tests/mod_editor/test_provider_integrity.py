@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [639, 10, 8, 9, 8, 9]
+            [640, 10, 8, 9, 8, 9]
+            # b81 scoring2: 640 = 639 + the frozen simulated-outcomes page, revision 3, nfl2k5_sim_outcomes_b81_r3 (pages
+            # built with the kick rules before revision 4's goal-line runs read "previous").
             # b81 sim kickoff (SC3): 639 = 638 + the CPU kicker range owner nfl2k5_cpu_kick_range (pinned in providers).
             # b81 sim kickoff: 638 = 637 + the frozen simulated-outcomes page, revision 2, nfl2k5_sim_outcomes_b81_r2
             # (pages built before the kick rules reached the simulator read "previous").

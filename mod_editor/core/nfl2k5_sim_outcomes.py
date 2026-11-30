@@ -180,8 +180,27 @@ included.
 
 One fixed page at ``SIM_OUTCOMES_VA`` (``nfl2k5_xbe_space``), placed like the quarterback pages; every site is pinned
 to its retail bytes; Retail (``remove``) restores the sites and empties the page. A page and sites revision 1 wrote
-(frozen in ``nfl2k5_sim_outcomes_b81_r1``) or revision 2 wrote (``nfl2k5_sim_outcomes_b81_r2``) read "previous" and
-are upgraded in place.
+(frozen in ``nfl2k5_sim_outcomes_b81_r1``), revision 2 wrote (``nfl2k5_sim_outcomes_b81_r2``) or revision 3 wrote
+(``nfl2k5_sim_outcomes_b81_r3``) read "previous" and are upgraded in place.
+
+Revision 4 (b81 scoring2, SC1 red-zone realism; same sites as revision 3, page code only):
+
+* **A stopped goal-line run keeps a non-scoring result from its own snap spot.**  Revisions 1-3 put every run the
+  goal-line rule stopped at the 1 (from the 1: no gain).  Per play the touchdown rates matched the NFL, but every failed
+  try from the 2 to the 5 moved to the 1, so simulated clubs snapped 1.14 plays a game at the 1 against the NFL's 0.645
+  (2025; at the 2 and from the 3 to the 5 the counts matched: 0.46 / 0.44 and 1.31 / 1.34), and the extra tries there
+  made about 0.19 rushing touchdowns a club-game too many (pilot c3 of the scoring2 lane).  A stopped run now gains
+  ``g`` yards, ``g`` drawn from the NFL 2025 regular season's non-scoring runs snapped at the same distance (the 1, the
+  2, the 3, the 4-5; ``GOAL_LINE_MISS``: from the 1 mostly no gain or a loss, from the 3 mostly one or two yards),
+  lowered a yard at a time until it is short of the line (a whole gain is credited as itself).  The keep draw now reads
+  the high 16 bits of the same private hash (revisions 1-3: the low 16; the same chance, another draw per play) and the
+  stopped run's gain its low byte; the match generators are untouched.  No drive,
+  record or stat path changes: the stopped run is an ordinary short gain or loss, which the commit credits as before
+  (revision 1 chose "line - 1" for simplicity; its design gives no accounting reason, and the strict-totals observer
+  stays exact on the scoring2 pilot).
+* **The game factor never piles gains up at the 1.**  A positive short gain that the factor would carry across the goal
+  line was set to the last yard (line - 1), from anywhere on the field; it now keeps its unscaled gain (the factor never
+  makes or removes a touchdown, as before).
 """
 from __future__ import annotations
 
@@ -222,6 +241,12 @@ M_LOW, M_HIGH = 0.70, 1.30      # clamp of the game factor
 # 0.045 gave 60.0% and +3.04, 0.07 gave 61.5% and +4.2 (game-outcomes STATUS.txt). 0.027 aims at 54-55% and +1.7 from the
 # 40-season baseline 49.4% / -0.15 (real 53.95% / +2.06). Form 0.08 and 0.12 bracket the real residual margin SD (12.2).
 GOAL_LINE_KEEP = (0.69, 0.59, 0.54, 0.55)
+# Revision 4: what a stopped goal-line run gains, by snap distance (the 1, the 2, the 3, the 4-5): the NFL 2025 regular
+# season's non-scoring runs (nflverse play by play: 117, 74, 90 and 183 runs; losses of 3 or more counted as 3, the one
+# 2-yard non-scoring run from the 2 as 1). Counts of gains -3, -2, -1, 0, 1, 2, 3, 4.
+GOAL_LINE_MISS = ((6, 9, 26, 76, 0, 0, 0, 0), (3, 4, 12, 20, 35, 0, 0, 0), (8, 6, 8, 15, 20, 33, 0, 0),
+                  (13, 7, 10, 20, 38, 37, 45, 13))
+GOAL_LINE_MISS_FIRST = -3        # the gain of each row's first column
 GOAL_LINE_BOUNDS = (1.5, 2.5, 3.5, 5.5)    # yards to goal at the snap: the 1, the 2, the 3, the 4-5
 GOAL_LINE_RUN_RETURNS = (0x00107D12,)   # the run handler's call of 0x106480 (0x107D0D); the only direct caller left
                                         # under season realism (0x1085BD/0x10921A go through its pass-yard cave)
@@ -378,7 +403,7 @@ FAIR_CATCH_OFF, END_ZONE_OFF = 0xA40, 0xA80                                     
 KICK_RULES_OFF, KICK_RESULT_OFF, KICK_TABLES_OFF = 0x560, 0xB60, 0xCE0               # revision 3
 INTERP_OFF, KICK_SMALL_OFF = 0x2B0, 0x330                                         # revision 3 (spare room)
 DATA_OFF = 0xE00
-MARK = b"SIMOUT3\0"
+MARK = b"SIMOUT4\0"
 D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20
 D_THRESHOLDS = 0x24             # 33 bytes: margins -16..+16
 D_GOAL_BOUNDS, D_GOAL_KEEP = 0x48, 0x58   # 4 floats; 4 dwords (the keep chance x 65536)
@@ -387,7 +412,7 @@ D_BLOCK_TD, D_C100, D_C80 = 0x6C, 0x70, 0x74   # revision 2: the touchdown thres
 STATE_OFF = 0xE80
 S_KEY, S_FACTORS, S_SEED, S_FIXTURES, S_SCALED, S_TMP, S_PENDING = 0x00, 0x04, 0x0C, 0x10, 0x14, 0x18, 0x1C
 S_DEFERRED, S_FINAL, S_OVERTIME = 0x20, 0x24, 0x28   # counters: deferred regulation ends, decided final, overtime
-S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and stopped at the 1
+S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and stopped short (revisions 1-3: at the 1)
 # revision 2: the recovering defender, a pending block return, blocks drawn, safeties, touchdowns, try kickoffs
 S_BLOCK_PLAYER, S_BLOCK_PENDING, S_BLOCK_SEEN, S_BLOCK_SAFETIES, S_BLOCK_TDS, S_TRY_KICKOFFS = 0x34, 0x38, 0x3C, 0x40, 0x44, 0x48
 S_ONSIDE_KEPT = 0x4C            # onside recoveries whose drive start the setup kept
@@ -478,10 +503,10 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.call(page + _LABELS["reach"])
     a.b("85c0")
     a.j8("74", "commit_store")                      # still short of the line
-    a.b("ddd8")                                     # fstp st(0)
-    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # fld dword [line]
-    a.b("d9e8")                                     # fld1
-    a.b("dee9")                                     # fsubp: line - 1, the last yard short
+    # Revision 4: across the line -> the unscaled gain stands (revisions 1-3: line - 1, the last yard). Same length, so
+    # no later label or site moves.
+    a.j8("eb", "commit_unscaled")
+    a.b("cc" * 10)
     a.label("commit_store")
     a.b("d95c2404")                                 # fstp dword [esp+4]
     a.b("ff05" + _u32(state + S_SCALED))            # inc dword [scaled]
@@ -579,6 +604,10 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.b("69c0" + _u32(0xC2B2AE35))
     a.b("89c2" "c1ea10" "31d0")
     a.b("c3")
+
+    # Revision 4: a stopped goal-line run's gain thresholds (``miss_thresholds``; the goal-line block has no room)
+    a.label("gl_miss")
+    a.b(miss_thresholds().hex())
 
 
 def _try_code(a: _Asm, page: int) -> None:
@@ -745,29 +774,44 @@ def _goal_line_code(a: _Asm, page: int) -> None:
     a.b("51")                                       # push ecx
     a.call(page + _LABELS["mix32"])
     a.b("59")                                       # pop ecx
-    a.b("25ffff0000")                               # and eax, 0xFFFF
+    a.b("89c2")                                     # mov edx, eax  (revision 4: the low byte picks a stopped run's gain)
+    a.b("c1e810")                                   # shr eax, 16  (revision 4: the keep draw is the high 16 bits)
     a.b("3b048d" + _u32(data + D_GOAL_KEEP))        # cmp eax, [keep + ecx*4]
-    a.j8("72", "gl_keep")                           # jb: the touchdown stands
-    a.b("d9e8")                                     # fld1 ; 1, line
-    a.b("dee9")                                     # fsubp: line - 1
-    a.b("d9ee")                                     # fldz
-    a.b("dff1")                                     # fcomip: 0 vs line - 1
-    a.j8("72", "gl_store")                          # jb: line - 1 > 0
-    a.b("ddd8")                                     # fstp st(0)
-    a.b("d9ee")                                     # fldz  (from the 1 or closer: no gain)
-    a.label("gl_store")
-    a.b("8b1424")                                   # mov edx, [esp]  (the frame)
-    a.b("d95a04")                                   # fstp dword [edx+4]
-    a.b("ff05" + _u32(state + S_GOAL_STOPPED))
-    a.b("b801000000")                               # mov eax, 1
-    a.b("5a")                                       # pop edx
-    a.b("c3")
-    a.label("gl_keep")
+    a.j8("73", "gl_stopped")                        # jae: stopped (revision 4: the stopped path follows the exits)
+    a.label("gl_keep")                              # the touchdown stands
     a.b("31c0")
     a.label("gl_pop")
     a.b("ddd8")                                     # fstp st(0)  (the line)
     a.label("gl_ret")
     a.b("5a")
+    a.b("c3")
+    # Revision 4: the stopped run gains g from the NFL's non-scoring runs at this distance (never a jump to the 1).
+    a.label("gl_stopped")
+    a.b("ddd8")                                     # fstp st(0)  (the line)
+    a.b("31c0")                                     # xor eax, eax
+    a.label("gl_pick")
+    a.b("3a94c8" + _u32(page + _LABELS["gl_miss"])) # cmp dl, [eax + ecx*8 + thresholds]  (row = the distance)
+    a.j8("76", "gl_picked")                         # jbe: this gain (the row's last threshold is 255)
+    a.b("40")                                       # inc eax
+    a.j8("eb", "gl_pick")
+    a.label("gl_picked")
+    a.b("83c0" + f"{GOAL_LINE_MISS_FIRST & 0xFF:02x}")   # add eax, -3: the gain in whole yards
+    a.b("50")                                       # push eax
+    a.b("db0424")                                   # fild dword [esp]
+    a.b("58")                                       # pop eax
+    a.label("gl_short")                             # a whole gain g is credited as g: a yard less until g < line
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # fld dword [line to goal]
+    a.b("dff1")                                     # fcomip: line vs g (pops the line)
+    a.j8("77", "gl_store")                          # ja: line > g, short of the goal line
+    a.b("d9e8")                                     # fld1
+    a.b("dee9")                                     # fsubp: g - 1
+    a.j8("eb", "gl_short")
+    a.label("gl_store")
+    a.b("8b1424")                                   # mov edx, [esp]  (the frame)
+    a.b("d95a04")                                   # fstp dword [edx+4]
+    a.b("ff05" + _u32(state + S_GOAL_STOPPED))
+    a.b("31c040")                                   # xor eax, eax ; inc eax  (eax = 1; revision 4: shorter, for room)
+    a.b("5a")                                       # pop edx
     a.b("c3")
 
     # reach(st0 = a gain >= 0, popped): eax = 1 when the commit would credit it as reaching the goal line: the commit
@@ -1512,7 +1556,7 @@ def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
 def _labels() -> dict[str, int]:
     """Label offsets inside the page (they do not depend on the page address)."""
     if not _LABELS:
-        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0,
+        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0,
                         "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0, "fair_catch": 0,
                         "end_zone": 0, "kick_spots": 0, "kr_lines": 0, "ko_map": 0, "ko_entry": 0,
                         "onside_entry": 0, "ko_distance": 0, "post_kick": 0, "ko_touchback": 0, "pat_adjust": 0,
@@ -1524,6 +1568,25 @@ def _labels() -> dict[str, int]:
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 1: sizes and offsets
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 2: the calls resolved
     return dict(_LABELS)
+
+
+def miss_thresholds() -> bytes:
+    """Revision 4: per snap distance, eight cumulative thresholds of the stopped run's gain draw: a byte u gives the gain
+    ``GOAL_LINE_MISS_FIRST + i`` for the first i with u <= threshold[i] (the last is 255: every draw ends there).
+    A column with no runs before any run repeats the previous threshold, so it is never picked."""
+    out = bytearray()
+    for row in GOAL_LINE_MISS:
+        total, run, last = sum(row), 0, None
+        for i, count in enumerate(row):
+            run += count
+            value = 255 if run == total else (round(256 * run / total) - 1 if run else None)
+            if value is None or value < 0:
+                value = last if last is not None else 0
+                _require(run == 0 or count == 0, "a goal-line miss column too small for a byte threshold")
+            out.append(value)
+            last = value
+    _require(len(out) == 32 and all(out[8 * k + 7] == 255 for k in range(4)), "goal-line miss thresholds")
+    return bytes(out)
 
 
 def _keep_units(goal_line) -> tuple[int, ...]:
@@ -1645,9 +1708,9 @@ def _installed_levers(page: bytes) -> dict | None:
 
 
 def _previous_module():
-    """Revision 2 (beta 81 merge cb688cea9), frozen: its page and its 13 sites. It reads revision 1 in turn."""
-    from . import nfl2k5_sim_outcomes_b81_r2 as r2
-    return r2
+    """Revision 3 (b81 sim kickoff, bd3e4c28d), frozen: its page and its 19 sites. It reads revisions 2 and 1 in turn."""
+    from . import nfl2k5_sim_outcomes_b81_r3 as r3
+    return r3
 
 
 def _added_sites(page_va: int, written) -> list[tuple[str, int, bytes, bytes]]:
@@ -1657,22 +1720,23 @@ def _added_sites(page_va: int, written) -> list[tuple[str, int, bytes, bytes]]:
 
 
 def _previous(payload: bytes, found: dict) -> tuple[int, dict, list] | None:
-    """(revision, levers, its sites) of a revision 1 or 2 page with its own sites applied and the ones this revision
-    adds still retail, else None."""
+    """(revision, levers, its sites) of a revision 1, 2 or 3 page with its own sites applied and the ones this revision
+    adds still retail, else None (revision 4 adds no site: a revision 3 install keeps all of its sites)."""
     from . import nfl2k5_rdata_sites as rdata
-    r2 = _previous_module()
+    r3 = _previous_module()
     try:
-        settings = r2.read_settings(payload)
-        if settings.get("status") == "applied":
-            revision, written = 2, r2.sites(found["va"])
-        elif settings.get("status") == "previous":
-            revision, written = 1, r2._previous_module().sites(found["va"])
+        state, old, levers = r3._state(payload)
+        if state == "applied":
+            revision, written = 3, r3.sites(found["va"])
+        elif state == "previous":
+            revision, written = old["revision"], old["written"]
         else:
             return None
-        if rdata.status(payload, _added_sites(found["va"], written)) != "retail":
+        added = _added_sites(found["va"], written)
+        if added and rdata.status(payload, added) != "retail":         # revision 3 -> 4 adds none
             return None
-        return revision, {k: settings[k] for k in ("home_edge", "form_sigma", "goal_line")}, written
-    except (r2.SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
+        return revision, {k: levers[k] for k in ("home_edge", "form_sigma", "goal_line")}, written
+    except (r3.SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
         return None
 
 
@@ -1696,17 +1760,21 @@ def _state(payload: bytes) -> tuple[str, dict | None, dict | None]:
         _require(site == "retail", "a simulated outcomes site changed with an empty page")
         return "retail", found, None
     if site != "applied":
-        previous = _previous(payload, found)            # revision 1 or 2: upgraded in place
+        previous = _previous(payload, found)            # revision 1, 2 or 3: upgraded in place
         if previous is not None:
             return "previous", {**found, "revision": previous[0], "written": previous[2]}, previous[1]
     _require(site == "applied", "mixed simulated outcomes sites and page")
     levers = _installed_levers(page)
+    if levers is None:                                  # revision 3: the same sites, its own page (upgraded in place)
+        previous = _previous(payload, found)
+        if previous is not None:
+            return "previous", {**found, "revision": previous[0], "written": previous[2]}, previous[1]
     _require(levers is not None, "foreign simulated outcomes page")
     return "applied", found, levers
 
 
 def status(payload: bytes) -> str:
-    """retail / applied / previous (revision 1's or 2's page and sites: apply() upgrades them in place) / foreign."""
+    """retail / applied / previous (revision 1's, 2's or 3's page and sites: apply() upgrades them in place) / foreign."""
     try:
         return _state(bytes(payload))[0]
     except (SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
@@ -1720,7 +1788,7 @@ def read_settings(payload: bytes) -> dict:
         return {"status": "foreign"}
     out = {"status": state}
     if state != "retail":
-        out["revision"] = found["revision"] if state == "previous" else 3
+        out["revision"] = found["revision"] if state == "previous" else 4
     if found is not None:
         out["page_va"] = hex(found["va"])
     if levers:
@@ -1738,7 +1806,7 @@ def reservations(payload: bytes) -> list[dict]:
 def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
           goal_line=GOAL_LINE_KEEP) -> tuple[bytes, Mapping[str, object]]:
     """Install the owner (its fixed page, reserved now when the image lacks it, a late owner that moves nobody) and the
-    sites, or re-set the levers of an installed page, or upgrade revision 1's or 2's page and sites in place.
+    sites, or re-set the levers of an installed page, or upgrade revision 1's, 2's or 3's page and sites in place.
     Idempotent."""
     from . import nfl2k5_rdata_sites as rdata
     space = _space()
@@ -1764,7 +1832,9 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
                                                                        form_sigma=form_sigma, goal_line=goal_line),
                                                previous=None if previous == b"\xcc" * CODE_SIZE else previous)
     if state == "previous":
-        payload, _ = rdata.apply(payload, _added_sites(page_va, found["written"]), OWNER)   # its own are in place
+        added = _added_sites(page_va, found["written"])                # its own are in place
+        if added:                                                       # (none from revision 3)
+            payload, _ = rdata.apply(payload, added, OWNER)
     elif state != "applied":
         payload, _ = rdata.apply(payload, sites(page_va), OWNER)
     _require(status(payload) == "applied" and {k: read_settings(payload).get(k) for k in wanted} == wanted,
@@ -1778,7 +1848,7 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
 
 
 def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
-    """Retail: the sites (those revision 1, 2 or 3 wrote) back to their retail bytes and the page back to its int3
+    """Retail: the sites (those revision 1, 2, 3 or 4 wrote) back to their retail bytes and the page back to its int3
     fill (the reservation stays; nothing moves)."""
     from . import nfl2k5_rdata_sites as rdata
     from .nfl2k5_cave_oracle import XbeImage
@@ -1799,7 +1869,7 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
 
 
 __all__ = ["OWNER", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "HOME_EDGE", "FORM_SIGMA", "M_LOW", "M_HIGH",
-           "GOAL_LINE_KEEP", "GOAL_LINE_BOUNDS",
+           "GOAL_LINE_KEEP", "GOAL_LINE_BOUNDS", "GOAL_LINE_MISS", "miss_thresholds",
            "COMMIT_SITE", "TRY_SITE", "TIES_SITE", "REG_SITE", "STEP_SITE", "SimOutcomesError", "TWO_POINT_THRESHOLDS",
            "two_point_thresholds", "code_for", "labels",
            "sites", "allocation", "status", "read_settings", "reservations", "apply", "remove",
