@@ -197,6 +197,14 @@ class Table(unittest.TestCase):
         renamed["teams"][29]["nickname"] = "Commanders"
         self.assertEqual(sorted(s.decide(renamed)[51010]), [29, 997, 998])
 
+    def test_sportscenter_takes_follow_the_season(self):
+        """b81 SN1/SN4 (sportscenter LATER items 1 and 4): two SportsCenter takes are false on the 2026 calendar; with
+        the 2026 season each key keeps its first take only."""
+        self.assertEqual(s.TAKES, {51655: (11430, 2, 1, s.S), 38671: (8155, 2, 1, s.S)})
+        self.assertEqual(sorted(s.decide_takes(modern_facts())), [38671, 51655])
+        self.assertEqual(s.decide_takes(modern_facts(season_2026=False)), {})
+        self.assertEqual(s.decide_takes(retail_facts()), {})
+
     def test_decisions_follow_the_disc(self):
         retail = s.decide(retail_facts())
         self.assertEqual({k: sorted(v) for k, v in retail.items()},
@@ -376,6 +384,38 @@ class Retail(unittest.TestCase):
         twice, receipt = s.patch_body(once, decisions)
         self.assertEqual(twice, once)
 
+    def test_the_false_sportscenter_takes_are_dropped(self):
+        """b81 SN1/SN4. The lines SPCI's second table (take-count keys): the speech picker 0x66E80 asks 0x13CE60 for a
+        key's take count and picks among takes 1..count; 0x13CBA0 resolves take t to the key's stored first stream +
+        t - 1 and refuses t past the count. 51655 (final playoff picture outro) has 11430 "the playoff match ups are
+        set in stone ..." and 11431 "Time to see which of these 12 teams ..." (seven seeds a conference now); 38671
+        (the sign-off after the Super Bowl) has 8155 "What a season we've had. We'll see you next season" and 8156
+        "Don't forget the Pro Bowl next week" (no Pro Bowl on the 2026 calendar). Count 2 -> 1 keeps the first."""
+        sites = s.take_sites(self.body)
+        self.assertEqual({k: (v["first"], v["takes"], v["mult"], v["mask"]) for k, v in sites.items()},
+                         {51655: (11430, 2, 1, 1), 38671: (8155, 2, 1, 1)})
+        self.assertEqual(s.take_state(self.body), "retail")
+        groups_before = s.take_firsts(self.body)
+        once, receipt = s.patch_takes(self.body, s.decide_takes(modern_facts()))
+        self.assertEqual(receipt["changed_bytes"], 2)
+        self.assertEqual([i for i, (a, b) in enumerate(zip(self.body, once)) if a != b],
+                         sorted(sites[k]["offset"] for k in sites))
+        self.assertEqual({k: v["takes"] for k, v in s.take_sites(once).items()}, {51655: 1, 38671: 1})
+        self.assertEqual(s.take_state(once), "applied")
+        self.assertEqual(s.take_firsts(once), groups_before)                      # no stream number moves
+        self.assertEqual(s.first_streams(once), s.first_streams(self.body))
+        self.assertEqual(s.patch_takes(once, s.decide_takes(modern_facts()))[0], once)          # idempotent
+        self.assertEqual(s.patch_takes(self.body, {})[0], self.body)
+        # the user's own recording of a dropped take keeps that key's two takes
+        kept, receipt = s.patch_takes(self.body, s.decide_takes(modern_facts()), keep_streams={11431})
+        self.assertEqual({k: v["takes"] for k, v in s.take_sites(kept).items()}, {51655: 2, 38671: 1})
+        self.assertEqual(receipt["kept_for_user_recordings"], [{"key": 51655, "streams": [11431]}])
+        # a count that is neither retail nor this owner's refuses
+        foreign = bytearray(self.body)
+        foreign[sites[51655]["offset"]] = 3
+        with self.assertRaises(s.StaleSpeechError):
+            s.patch_takes(bytes(foreign), s.decide_takes(modern_facts()))
+
     def test_refuses_a_foreign_list(self):
         _by_key, _users, lists = s.context_lists(self.body)
         out = bytearray(self.body)
@@ -393,11 +433,13 @@ class Retail(unittest.TestCase):
             image = SyntheticXiso(Path(tmp), entries, pack_sizes=(size,), pack_sectors=(64,))
             before = image.path.read_bytes()
             with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
-                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 376)      # failing first
+                # b81 SN1/SN4: 376 list bytes + the two take counts
+                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 378)      # failing first
                 receipt = s.apply_to_image(image.path, season_2026=True)
-                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 376))
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 378))
+                self.assertEqual(sorted(receipt["take_decisions"]), ["38671", "51655"])
                 after = image.path.read_bytes()
-                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 376)
+                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 378)
                 self.assertEqual(s.apply_to_image(image.path, season_2026=True)["changed_bytes"], 0)
                 self.assertEqual(s.pending_bytes(image.path, season_2026=True), 0)
             with mock.patch.object(s, "disc_facts", side_effect=ValueError("no roster")):
