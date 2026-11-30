@@ -223,16 +223,16 @@ class Completion(unittest.TestCase):
                 self.assertGreaterEqual(f32(line + 20.0) * 0.64, line)
 
     def test_breakaways_use_the_receiver_trait_score_inside_the_threshold_and_stop_beyond_it(self):
-        stop = scoring.BREAKAWAY_STOP_BEYOND
+        stop, at = scoring.BREAKAWAY_STOP_BEYOND, scoring.REVISION_2_STOP_AT
         cases = ((6.0, 7.5, f32(27.5)), (9.0, 32.0, f32(33.0)), (9.0, stop, f32(stop + 1.0)),
-                 (9.0, stop + 0.5, f32(stop + 0.5 - 10.0)), (9.0, 75.0, f32(65.0)))
+                 (9.0, stop + 0.5, f32(stop + 0.5 - at)), (9.0, 75.0, f32(75.0 - at)))
         for gain, line, want in cases:
             with self.subTest(line=line):
                 self.assertEqual(self.complete(gain, line, 0.07), (want, f32(0.075)))
                 self.assertEqual(self.complete(gain, line, 0.08), (f32(gain), f32(0.075)))
         # revision 1 scored from up to 68 yards
         self.assertEqual(self.complete(9.0, 60.0, 0.07, code=scoring.breakaway_bytes(68.0))[0], f32(61.0))
-        self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(50.0))
+        self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(60.0 - scoring.REVISION_2_STOP_AT))
 
     def test_eligibility_is_unchanged(self):
         for gain, line, positive in ((14.0, 14.0, 1.0), (30.0, 12.0, 1.0), (5.0, 15.0, 0.0), (5.0, 15.0, -1.0),

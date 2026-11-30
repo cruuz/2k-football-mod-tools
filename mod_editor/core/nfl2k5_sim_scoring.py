@@ -41,8 +41,9 @@ snapped 11 to 20 yards from goal now scores with chance ``RED_ZONE_CHANCE`` (ins
 roll), because the simulator's red-zone pass gains are short (5.8% of such completions scored against the NFL's 23%).
 A breakaway or red-zone score inside the 20 is committed as line to goal + 20, so it stays a touchdown after the season
 realism owner's red-zone pass scale (0.64); the commit credits the distance to goal.  Breakaways from beyond
-``BREAKAWAY_STOP_BEYOND`` yards (default 48, was 68) end at the 10 instead of scoring: 45% of simulated passing
-touchdowns came from 41+ yards out (NFL 9%).
+``BREAKAWAY_STOP_BEYOND`` yards (default 48, was 68) end at the 20 instead of scoring (revision 1: the 10): 45% of
+simulated passing touchdowns came from 41+ yards out (NFL 9%).  The long field-goal ramp moves to 37.5-42.5 yards to goal
+(``RAMP2_LOW``, ``RAMP2_HIGH``: the NFL 2025 field-goal share of fourth-down kicks).
 
 **Goal-line play calls (``0x106F81`` and ``0x106F8D``, two 4-byte operands).**  The selector added 30 to its run draw
 inside the 2 (and beyond the own 10) and 10 inside the 5; simulated play calls inside the 2 were 7.6% passes (NFL 25%)
@@ -210,14 +211,21 @@ GO_STATE = (
 GO_RUN = (0.76, 0.15, 0.08, 0.06, 0.07, 0.09)        # NFL 2025 fourth-down attempts that were runs, by distance bucket
 LATE = 1.0 / 3.0                                     # the last five minutes of a 15-minute quarter (clock fraction)
 RED_ZONE_CHANCE = 0.18
-GOAL_LINE_ONE = 4.0                                  # was 30.0 (kept-state selector probe over the stored goal-line calls)
+REVISION_2_STOP_AT = 20.0                            # a stopped breakaway ends at the 20 (revision 1: the 10)
+# The long field-goal ramp of revision 2: NFL 2025 field-goal share of fourth-down kicks (quarters 1-3, or leading in the
+# 4th, outside the last two minutes of a half) by yards to goal: 0.80 at 38, 0.60 at 39, 0.47 at 40, 0.25 at 41, none
+# from 42 (revision 1's 36.0 to 41.5 was fitted to 2021-25 and kicked 50-yard tries about half as often as the NFL once
+# clubs also go for it).
+RAMP2_LOW = 37.5
+RAMP2_HIGH = 42.5
+GOAL_LINE_ONE = 2.0                                  # was 30.0 (kept-state selector probe over the stored goal-line calls)
 GOAL_LINE_FIVE = -7.0                                # was 10.0
-RUN_BREAK_CHANCE = 0.03
+RUN_BREAK_CHANCE = 0.03                               # kept-state run probe: 20+ yard runs 2.4% (NFL 2.4%)
 RUN_BREAK_MEAN = 23.0
 # Matchup scale (KN2, club strength): a run or completion short of the goal line (beyond the 5 for runs) gains
 # (1 + MATCHUP_SCALE x (offense overall - defense overall)), the overall being the simulator's own per-game team composite
 # (side summary +0xAC: the mean of its pass-protection, run-blocking and three defensive unit ratings, 0..1).
-MATCHUP_SCALE = 0.0
+MATCHUP_SCALE = 4.0
 DEFENSE = 0x00A971A0
 LEVERS = dict(matchup_scale=MATCHUP_SCALE, go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN, red_zone_chance=RED_ZONE_CHANCE,
               goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE, run_break_chance=RUN_BREAK_CHANCE,
@@ -587,7 +595,7 @@ def _program(levers):
     return a.assemble()
 
 
-def completion_bytes(stop_beyond: float, stop_at: float = BREAKAWAY_STOP_AT, labels=None) -> bytes:
+def completion_bytes(stop_beyond: float, stop_at: float = REVISION_2_STOP_AT, labels=None) -> bytes:
     """The 89 bytes at ``BREAKAWAY_VA`` (revision 2): the revision 1 eligibility, then the chance from the window helper
     (the red-zone chance 11 to 20 yards from goal, else the receiver trait x 0.10), the single draw at 0x109471 (so the
     roll returns to 0x109476 as in revision 1), and on success a stop at ``stop_at`` beyond ``stop_beyond`` yards, else
@@ -644,7 +652,7 @@ def _revision_2(stop_beyond, stop_at, levers):
     windows, labels = _program(levers)
     jump = b"\xe9" + _rel32(FOURTH_VA + 5, labels["go"]) + b"\xcc" * 3
     out = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes()),
-           ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes()),
+           ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes(low=RAMP2_LOW, high=RAMP2_HIGH)),
            ("simulated breakaway stop", BREAKAWAY_VA, RETAIL_BREAKAWAY, completion_bytes(stop_beyond, stop_at, labels)),
            ("simulated fourth-down decision", FOURTH_VA, RETAIL_FOURTH, jump),
            ("simulated goal-line play calls (2 to 5)", GOAL_LINE_FIVE_VA, RETAIL_GOAL_LINE_FIVE,
@@ -670,7 +678,7 @@ def edits(**parameters) -> tuple[tuple[str, int, bytes, bytes], ...]:
     revision = parameters.pop("revision", REVISION)
     stop_default = REVISION_1_STOP_DEFAULT if revision == 1 else BREAKAWAY_STOP_BEYOND
     stop = parameters.pop("breakaway_stop_beyond", stop_default)
-    stop_at = parameters.pop("breakaway_stop_at", BREAKAWAY_STOP_AT)
+    stop_at = parameters.pop("breakaway_stop_at", BREAKAWAY_STOP_AT if revision == 1 else REVISION_2_STOP_AT)
     accuracy = {k: parameters.pop(k) for k in ("gain", "tail_start", "tail_per_yard", "bases") if k in parameters}
     ramp = {k: parameters.pop(k) for k in ("low", "high") if k in parameters}
     _require(revision in (1, 2), "unknown simulated scoring revision")
@@ -746,6 +754,7 @@ def read_settings(payload: bytes) -> Mapping[str, object]:
            "tail_per_yard": TAIL_PER_YARD, "bases": list(BASES), "ramp_low": RAMP_LOW, "ramp_high": RAMP_HIGH,
            "breakaway_stop_beyond": kick["breakaway_stop_beyond"], "breakaway_stop_at": BREAKAWAY_STOP_AT}
     if revision == 2:
+        out.update(ramp_low=RAMP2_LOW, ramp_high=RAMP2_HIGH, breakaway_stop_at=REVISION_2_STOP_AT)
         out.update(red_zone_chance=RED_ZONE_CHANCE, goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE,
                    run_break_chance=RUN_BREAK_CHANCE, run_break_mean=RUN_BREAK_MEAN)
     return out
