@@ -101,6 +101,12 @@ PASS2_ADDED = (("00A0", "pants00"), ("01H0", "pants00"), ("02A0", "pants00"), ("
 # and desert 00H7/00A7, Packers Rivalries 10H5/10A5), each with a v0.9 | new | real sheet (art2/un1/SHEETS.json)
 UN1_ADDED = (("00A6", "pants00"), ("00A7", "pants00"), ("00H6", "pants00"), ("00H7", "pants00"), ("10A5", "pants00"),
              ("10H5", "pants00"))
+# UN1 helper K (owner 11/29): colour and line rules on pants and sleeves (Nickel City grey, Anvil pants charcoal, Colts
+# stripes 7 / 7 / 7, belt-loop outlines, Summit White sleeve swoosh and band, Packers Rivalries sleeve band); their own
+# tests are in test_b81_un1k_kits.py, each with a v0.9 | new | real sheet (art2/un1/SHEETS_K.json)
+UN1K_ADDED = (("01A0", "pants00"), ("03A8", "pants00"), ("03A8", "sleeve00"), ("03H8", "pants00"), ("03H8", "sleeve00"),
+              ("08A0", "pants00"), ("08A5", "sleeve00"), ("10A5", "sleeve00"), ("10H5", "sleeve00"), ("11A0", "pants00"),
+              ("11A3", "pants00"), ("11H0", "pants00"), ("11H3", "pants00"))
 # UN1 digit_derived rules on the arm digits (Seahawks 26H0 wolf grey, Cardinals black 00H6/00A6 cleared): their own tests
 # are in test_b81_un1_glyphs.py; the redrawn-set inventory below is the shipped and derived sets before UN1
 UN1_ARM_RULES = ("26H0", "00H6", "00A6")
@@ -276,7 +282,7 @@ class KitDocument(unittest.TestCase):
 
     def test_the_first_batch_is_the_reviewed_kits(self):
         self.assertEqual(sorted((r["selector"], r["texture"]) for r in kit_rows() if r["texture"] != "jersey00"),
-                         sorted(list(PASS2_ADDED) + list(UN1_ADDED) + [("00A6", "sleeve00"), ("00A7", "sleeve00"), ("00H6", "sleeve00"), ("00H7", "sleeve00"), ("01A9", "pants00"),
+                         sorted(list(PASS2_ADDED) + list(UN1_ADDED) + list(UN1K_ADDED) + [("00A6", "sleeve00"), ("00A7", "sleeve00"), ("00H6", "sleeve00"), ("00H7", "sleeve00"), ("01A9", "pants00"),
                           ("01H9", "pants00"),
                           ("02A3", "pants00"), ("02H3", "pants00"),
                           ("03A0", "sleeve00"), ("03H0", "sleeve00"), ("04A2", "pants00"), ("04H2", "pants00"),
@@ -320,9 +326,10 @@ class KitDocument(unittest.TestCase):
         # real size, the Texans memorial oval, the Panthers alternate and Bills Nickel City shields.
         # Batch 4 (KITS4) named the only jerseys repainted beyond that strip: see test_the_batch_4_whole_jersey_rows.
         # R2 (order R2-C): the Commanders road 29A0 also repaints its two shoulder swooshes (WAS_ROAD_SWOOSH).
+        # UN1 helper K: + the Titans Music City 28H7/28A7 shoulder-cap swoosh recolour (a rule, no clear or runs)
         jerseys = [r for r in kit_rows() if r["texture"] == "jersey00"]
-        self.assertEqual(len(jerseys), 170)
-        self.assertEqual(len({r["selector"] for r in jerseys}), 170)
+        self.assertEqual(len(jerseys), 172)
+        self.assertEqual(len({r["selector"] for r in jerseys}), 172)
         self.assertTrue(set(WHOLE_JERSEY) <= {r["selector"] for r in jerseys})
         for row in jerseys:
             if row["selector"] in WHOLE_JERSEY or row["selector"] in PASS2_JERSEY:
@@ -339,7 +346,8 @@ class KitDocument(unittest.TestCase):
                     continue
                 self.assertTrue(58 <= run[0] <= 112, (row["selector"], run[:2]))   # down to the old lettering some kits lose
                 self.assertTrue(90 <= run[1] and run[1] + len(run[2]) // 6 <= 216, (row["selector"], run[:2]))
-        for selector in ("25H7", "25A7", "28H7", "28A7", "11H4", "11A4", "07H9", "07A9"):
+        # (the Titans Music City 28H7/28A7 left this list: worn 11/15 vs JAX, UN1 helper K recolours its swooshes white)
+        for selector in ("25H7", "25A7", "11H4", "11A4", "07H9", "07A9"):
             self.assertNotIn(selector, {r["selector"] for r in jerseys})        # open: no 2026 picture of the look
 
     def test_no_row_touches_a_helmet_or_the_far_away_atlas(self):

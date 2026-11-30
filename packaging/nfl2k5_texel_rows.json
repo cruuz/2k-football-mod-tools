@@ -13,7 +13,7 @@
   "data/nfl2k5_kit_fixes_2026.json": "d33818434feb3f30e5d2515eaae1b186f97bfc6344bd477298550885bce96156",
   "data/nfl2k5_kit_fixes_2026_alts.json": "8a15681861c8abbe4c66c25e27fae776e3d37495f8e0ecf68fa4ffc6660ed7f5",
   "data/nfl2k5_kit_fixes_2026_b81.json": "d2a9e3239050947bc69a4ade58491b3578e3859d841831749dfd163ef24d2da7",
-  "data/nfl2k5_kit_fixes_2026_b81u.json": "4a1613821bb152ca997816437d1d0c42a5667e0c5bda3ce0c4cb95295f5bf298",
+  "data/nfl2k5_kit_fixes_2026_b81u.json": "a463c82066deae8a1a170f795d0bfcafcafda78c69280bf7fd1500553dab7967",
   "data/nfl2k5_kit_fixes_2026_ku1.json": "9227fb1ef129725bcf72cc8c208a0433eb45b69af14fe5b8a1f99d3c381f62cb",
   "data/nfl2k5_kit_fixes_2026_names.json": "cb354c62aa6b6e8de0ff01e9f25937f0a2e54169bfc37932bd689599529693fb",
   "data/nfl2k5_kit_fixes_2026_ov1.json": "506d9592290de13e4aeb17a23a0febf147e4392b985646ef9c0df5e15765c9c4",
@@ -34,7 +34,7 @@
   "data/nfl2k5_relief_2026_b81u.json": "b4a07b3efbcba1d8e63fc2af19be3f659b7503dce027b4445ae33f6dda17b043",
   "data/nfl2k5_relief_2026_classic.json": "8cce014325787397b7642539ae59499dfea8cbf2173ab6ff8d205e25e4ef9112",
   "data/nfl2k5_scorebug_mnf/painted_label_2x.json": "9bcf730b076c538f8ed6f879568e766810077549878a909d495034bff8a636da",
-  "data/nfl2k5_sideline_2026_b81u.json": "2b28eee5573b5a784e382fbbc135c0f7a607401064f0dbbc4054461740c50428",
+  "data/nfl2k5_sideline_2026_b81u.json": "3ebb1f0efb3e7b8cd70c2f9d21b913f5ae4856b4b166f1d46246f81f5bce94a4",
   "data/nfl2k5_stadium_environment/s00.json": "715e0fd764e9517a04ad903fa2058b45a9a65ea237efbb4e307250e8f6f7004b",
   "data/nfl2k5_stadium_environment/s01.json": "1b3191f57afd76c0a35cbda1f97dce03f1cc9fa0bea4c790751648fb41b3bc13",
   "data/nfl2k5_stadium_environment/s03.json": "a1a6f9dac0242cd93967eaf7947e36da74dc25460685bae9b4e15b147a59cc6b",
@@ -1757,7 +1757,7 @@
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: the league shield drawn from the repo's shield art below the collar point",
+    "reason": "authored on a region cleared by rule: the league shield drawn from the repo's shield art below the collar point; Nickel City grey made neutral and lighter by scale rules (no texel stored); the row's texels are the shield drawn from the repo's shield art",
     "sha256": "66b03311c6d5bcca32bb4fc00f3e4604f1ca0b39d5624554344ff4327b60b386"
    },
    "03A9:1:tset": {
@@ -1810,7 +1810,7 @@
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: the league shield drawn from the repo's shield art below the collar point",
+    "reason": "authored on a region cleared by rule: the league shield drawn from the repo's shield art below the collar point; Nickel City grey made neutral and lighter by scale rules (no texel stored); the row's texels are the shield drawn from the repo's shield art",
     "sha256": "66b03311c6d5bcca32bb4fc00f3e4604f1ca0b39d5624554344ff4327b60b386"
    },
    "03H9:1:tset": {
@@ -2267,7 +2267,7 @@
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
+    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage (no texel stored); the row's texels are the collar shield",
     "sha256": "068b24cdd77584d4ae8dfc2fe2d0930a2d24e4c10dff1b657924ebc4e44ec3c4"
    },
    "10A5:2:tset": {
@@ -2310,7 +2310,7 @@
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
+    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage (no texel stored); the row's texels are the collar shield",
     "sha256": "068b24cdd77584d4ae8dfc2fe2d0930a2d24e4c10dff1b657924ebc4e44ec3c4"
    },
    "10H5:2:tset": {
@@ -3632,6 +3632,20 @@
     "reason": "authored on a region cleared by rule: side stripe drawn by S/work/TEN/tools/ten_road_pants.py (27 texels: red, white, navy line, a band with four ribs, to the standard hem row); read on the texture: the band takes one pants colour per row from the painter's picture",
     "sha256": "225101e1e0316bd01b1100c7ff10494ed6a7e9ba04f13ff921fed181f0f93f82"
    },
+   "28A7:1:tset": {
+    "base_equal": 0,
+    "cls": "ii",
+    "edge_overlap": 0.0,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "passes": true,
+    "reason": "the base is built from the user's retail disc at build time",
+    "sha256": "798526148059e1c5b80e58f86779f8d3ae82b0d0d1e20e06c4fd66fab08d019a",
+    "small_box_edge_base": 0.0613,
+    "small_box_edge_retail": 0.0159,
+    "small_box_texels": 24
+   },
    "28H0:1:tset": {
     "base_equal": 0,
     "cls": "iii",
@@ -3641,6 +3655,20 @@
     "measured": true,
     "reason": "authored on a region cleared by rule: TITANS narrowed by rule (cols); only the drawn shield ships",
     "sha256": "ba1d28f22903c224c668c9e5648114ec18a449d6d5eee6b05732dfdc9e4e2c63"
+   },
+   "28H7:1:tset": {
+    "base_equal": 0,
+    "cls": "ii",
+    "edge_overlap": 0.0,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "passes": true,
+    "reason": "the base is built from the user's retail disc at build time",
+    "sha256": "798526148059e1c5b80e58f86779f8d3ae82b0d0d1e20e06c4fd66fab08d019a",
+    "small_box_edge_base": 0.0613,
+    "small_box_edge_retail": 0.0159,
+    "small_box_texels": 24
    },
    "29A0:1:tset": {
     "cls": "iii",

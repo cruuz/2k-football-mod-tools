@@ -29,7 +29,7 @@
    "selector": "00A0"
   },
   {
-   "after_sha256": "ded1f6dc0af7d10e6a781aa9ed285f99721996d403fd279727d866f5b5310501",
+   "after_sha256": "12b5873acf3a74e4eedbc5dabd38bbda603961c9b8e3be73b2ab65e2c7ff5247",
    "before_sha256": "ad8348ef6c0279a5c30b7a9bcb229999a58fb2f1ce5a185872ffee2facf14c3c",
    "compose": {
     "pants": {
@@ -39,20 +39,28 @@
       297,
       230
      ]
-    }
+    },
+    "sleeve": {}
    },
    "field": {
     "pants": [
      23,
      23,
      26
+    ],
+    "sleeve": [
+     23,
+     23,
+     26
     ]
    },
    "field_sha256": {
-    "pants": "800b83608a07e2071ee4216c4e0b20266e3c12a285ebe0cd20aa13d44b7387f1"
+    "pants": "800b83608a07e2071ee4216c4e0b20266e3c12a285ebe0cd20aa13d44b7387f1",
+    "sleeve": "6dd472d8a34a3634431911d089f7481fe8bbe6c13d88e173736c728c62c4235d"
    },
    "parts": [
-    "pants"
+    "pants",
+    "sleeve"
    ],
    "selector": "00A6"
   },
@@ -93,7 +101,7 @@
    "selector": "00A7"
   },
   {
-   "after_sha256": "ded1f6dc0af7d10e6a781aa9ed285f99721996d403fd279727d866f5b5310501",
+   "after_sha256": "12b5873acf3a74e4eedbc5dabd38bbda603961c9b8e3be73b2ab65e2c7ff5247",
    "before_sha256": "ad8348ef6c0279a5c30b7a9bcb229999a58fb2f1ce5a185872ffee2facf14c3c",
    "compose": {
     "pants": {
@@ -103,20 +111,28 @@
       297,
       230
      ]
-    }
+    },
+    "sleeve": {}
    },
    "field": {
     "pants": [
      23,
      23,
      26
+    ],
+    "sleeve": [
+     23,
+     23,
+     26
     ]
    },
    "field_sha256": {
-    "pants": "800b83608a07e2071ee4216c4e0b20266e3c12a285ebe0cd20aa13d44b7387f1"
+    "pants": "800b83608a07e2071ee4216c4e0b20266e3c12a285ebe0cd20aa13d44b7387f1",
+    "sleeve": "6dd472d8a34a3634431911d089f7481fe8bbe6c13d88e173736c728c62c4235d"
    },
    "parts": [
-    "pants"
+    "pants",
+    "sleeve"
    ],
    "selector": "00H6"
   },
@@ -155,6 +171,34 @@
     "sleeve"
    ],
    "selector": "00H7"
+  },
+  {
+   "after_sha256": "3a8bb28cd3f5f6c29de9abe9a348b119c12962ded24d06f74038b92f2216e979",
+   "before_sha256": "2ae4a509b612db5c3ac858d99838fddbd21350fff43dbd8bd44d4a41d0b95070",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    }
+   },
+   "field": {
+    "pants": [
+     12,
+     12,
+     12
+    ]
+   },
+   "field_sha256": {
+    "pants": "4c8a95114b644aac41de969f62248fd8688065e1ef3cfc4428995dcc99b3ec96"
+   },
+   "parts": [
+    "pants"
+   ],
+   "selector": "01A0"
   },
   {
    "after_sha256": "4ea4129aefdc77f9d6149489096ed22e585ecf05150c74fd22ae5a34c69e7bc7",
@@ -367,6 +411,42 @@
    "selector": "03A0"
   },
   {
+   "after_sha256": "c22db62d242846dd8a592f33a8811094bfa21a3af008778eec23863d76591620",
+   "before_sha256": "3bbc30a941e7e59af48bd8507e2f3593e91d5b5b4a1799bd90d8fa188d53c554",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    },
+    "sleeve": {}
+   },
+   "field": {
+    "pants": [
+     163,
+     160,
+     163
+    ],
+    "sleeve": [
+     167,
+     163,
+     167
+    ]
+   },
+   "field_sha256": {
+    "pants": "dd98a292826a277d507cdba98196a5f2d9a6326d768d4cb669a19eef44145238",
+    "sleeve": "f13c480c31545d955868c96376a3ec78c60d28fa3802e139821cdc6b974d9e77"
+   },
+   "parts": [
+    "pants",
+    "sleeve"
+   ],
+   "selector": "03A8"
+  },
+  {
    "after_sha256": "9ada19c8ec454832186d6b2c9aad0bda47914bcda70206780551ad24d2571c71",
    "before_sha256": "2ec2d3b61f5e40ecc9ec590ec78831fdfc6e2fadebd36f514e773d8285438176",
    "compose": {
@@ -386,6 +466,42 @@
     "sleeve"
    ],
    "selector": "03H0"
+  },
+  {
+   "after_sha256": "c22db62d242846dd8a592f33a8811094bfa21a3af008778eec23863d76591620",
+   "before_sha256": "3bbc30a941e7e59af48bd8507e2f3593e91d5b5b4a1799bd90d8fa188d53c554",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    },
+    "sleeve": {}
+   },
+   "field": {
+    "pants": [
+     163,
+     160,
+     163
+    ],
+    "sleeve": [
+     167,
+     163,
+     167
+    ]
+   },
+   "field_sha256": {
+    "pants": "dd98a292826a277d507cdba98196a5f2d9a6326d768d4cb669a19eef44145238",
+    "sleeve": "f13c480c31545d955868c96376a3ec78c60d28fa3802e139821cdc6b974d9e77"
+   },
+   "parts": [
+    "pants",
+    "sleeve"
+   ],
+   "selector": "03H8"
   },
   {
    "after_sha256": "5561994b5525002e2fdf118763f7de689e17a30fb22942ff090f99d464b9917a",
@@ -543,7 +659,7 @@
    },
    "field_sha256": {
     "pants": "0f3589bd282721509d27103e31e7799ab85a3c8c34ad267e583274c13c98ee95",
-    "sleeve": "4dac9484f68d6b298824ffb21ff849f12660d49bf1f0650f74afc306f855b185"
+    "sleeve": "d7a612725cbc0047e005297481cd9380ee3b831dcce5e87e02b5337be634742e"
    },
    "parts": [
     "pants",
@@ -636,7 +752,7 @@
    },
    "field_sha256": {
     "pants": "0f3589bd282721509d27103e31e7799ab85a3c8c34ad267e583274c13c98ee95",
-    "sleeve": "4dac9484f68d6b298824ffb21ff849f12660d49bf1f0650f74afc306f855b185"
+    "sleeve": "d7a612725cbc0047e005297481cd9380ee3b831dcce5e87e02b5337be634742e"
    },
    "parts": [
     "pants",
@@ -780,6 +896,27 @@
    "selector": "08A0"
   },
   {
+   "after_sha256": "cea7bc7aaab6426315ebea18cc85ee31d4e39e648f6a8ed773aa33fea2740de5",
+   "before_sha256": "d44ef680df6a0dd28f0eb9ce1f38004f581aea0fd27b2343636c51350749d5d4",
+   "compose": {
+    "sleeve": {}
+   },
+   "field": {
+    "sleeve": [
+     255,
+     255,
+     255
+    ]
+   },
+   "field_sha256": {
+    "sleeve": "6725d63251a44f09a33fcd72d1261c8028b1a443b3045de51800a9c7fba41697"
+   },
+   "parts": [
+    "sleeve"
+   ],
+   "selector": "08A5"
+  },
+  {
    "after_sha256": "bab6b254fbe5aa30164644e3b087bea8b454336609da47f097f7b5507f1d3e0a",
    "before_sha256": "e812508aa3c4baef71570da299d48c6c67a5adaab160cbd0b8fa3e69448f392f",
    "compose": {
@@ -901,7 +1038,7 @@
    "selector": "09H9"
   },
   {
-   "after_sha256": "b80830c49ce6d7f2ec1e6d8fe44d94b88dcf25f61164293e38df12f08af4fadb",
+   "after_sha256": "3c234be8fc2736eec1f559fd8528a1db705728b78b144a6984761630fb72b4be",
    "before_sha256": "3ea8413e3fac829786164bed2f47ede64b95af49a5f055b46c5cbf0ac36fd902",
    "compose": {
     "pants": {
@@ -911,26 +1048,70 @@
       297,
       230
      ]
-    }
+    },
+    "sleeve": {}
    },
    "field": {
     "pants": [
      232,
      226,
      209
+    ],
+    "sleeve": [
+     64,
+     74,
+     54
     ]
    },
    "field_sha256": {
-    "pants": "ad335ac62d3fdfe359a9bec3fa0ef13702fd0fa0341fbe2fbb1cd3b880bb90bf"
+    "pants": "ad335ac62d3fdfe359a9bec3fa0ef13702fd0fa0341fbe2fbb1cd3b880bb90bf",
+    "sleeve": "f50e25ddffe780063d5d68a9167cd1a7471873b296e9d86301035300ef8dc45a"
    },
    "parts": [
-    "pants"
+    "pants",
+    "sleeve"
    ],
    "selector": "10A5"
   },
   {
-   "after_sha256": "b80830c49ce6d7f2ec1e6d8fe44d94b88dcf25f61164293e38df12f08af4fadb",
+   "after_sha256": "3c234be8fc2736eec1f559fd8528a1db705728b78b144a6984761630fb72b4be",
    "before_sha256": "3ea8413e3fac829786164bed2f47ede64b95af49a5f055b46c5cbf0ac36fd902",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    },
+    "sleeve": {}
+   },
+   "field": {
+    "pants": [
+     232,
+     226,
+     209
+    ],
+    "sleeve": [
+     64,
+     74,
+     54
+    ]
+   },
+   "field_sha256": {
+    "pants": "ad335ac62d3fdfe359a9bec3fa0ef13702fd0fa0341fbe2fbb1cd3b880bb90bf",
+    "sleeve": "f50e25ddffe780063d5d68a9167cd1a7471873b296e9d86301035300ef8dc45a"
+   },
+   "parts": [
+    "pants",
+    "sleeve"
+   ],
+   "selector": "10H5"
+  },
+  {
+   "after_sha256": "0cbcf5809d6c560d301a793ac52bc0c5a7d11314e58358806aab08eb320ef8ca",
+   "before_sha256": "7e57d65a9f2b0c3ffbc1ca7d403f2bb584c29f1e8794307b458857ad14767c5d",
    "compose": {
     "pants": {
      "crop": [
@@ -943,18 +1124,46 @@
    },
    "field": {
     "pants": [
-     232,
-     226,
-     209
+     255,
+     255,
+     255
     ]
    },
    "field_sha256": {
-    "pants": "ad335ac62d3fdfe359a9bec3fa0ef13702fd0fa0341fbe2fbb1cd3b880bb90bf"
+    "pants": "e4f34fc2b5b77c524578a5719d2dca54824b3aee05d6c8729f0023edc806ff7d"
    },
    "parts": [
     "pants"
    ],
-   "selector": "10H5"
+   "selector": "11A0"
+  },
+  {
+   "after_sha256": "497c5329a85551af9e4b61fd3f86d1838b188f926deeacc757ced8fdb9250be3",
+   "before_sha256": "c10752474ff6e6bfb1c23921a69f745f7bafe0d76b3cb444a6f374c2e44b1d1e",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    }
+   },
+   "field": {
+    "pants": [
+     255,
+     255,
+     255
+    ]
+   },
+   "field_sha256": {
+    "pants": "b22b76373c0b053dc0217279c9191f339be77e670cb3e082dca29e360d360d8b"
+   },
+   "parts": [
+    "pants"
+   ],
+   "selector": "11H0"
   },
   {
    "after_sha256": "5194ca7279ca506531442420e92a50c67a2811b47efe4c389263543ea3bc6586",

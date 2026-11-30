@@ -191,6 +191,12 @@ CLASS_III = {
     **{f"b81m-{k}": "the maker's mark recoloured at each texel's own coverage by rule (ramp); none of it ships as texels"
        for k in ("ARI-pants-swoosh-colour", "ATL-pants-swoosh-colour", "LAR-pants-swoosh-colour",
                  "NO-pants-swoosh-white", "SF-pants-swoosh-colour", "MIA-pants-mark-colour")},
+    # UN1 helper K (owner 11/29: the gap list is in scope): recolour rules added to rows whose stored texels are a
+    # class iii shield; the rules store no texel, so the row's texels stay the shield's alone
+    "b81un1k-BUF-nickel-grey-neutral": "Nickel City grey made neutral and lighter by scale rules (no texel stored); "
+                                       "the row's texels are the shield drawn from the repo's shield art",
+    "b81un1k-GB-rivalries-swoosh-gold": "shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage "
+                                        "(no texel stored); the row's texels are the collar shield",
 }
 # documents whose rows still storing texels are known to hold base content whatever the measures say: the b81-art
 # helmet rows the fill rule does not yet reproduce are shell shading filled from the texels around a piece, or marks
