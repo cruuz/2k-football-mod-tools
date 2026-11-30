@@ -322,7 +322,7 @@ class RetailTests(unittest.TestCase):
                 made, was = textures(data), textures(retail[name])
                 self.assertEqual(set(made), set(was))
                 touched = (set(crowd.PICTURES) | set(crowd.CLEAR) | set(crowd.PAINTED_HEADS) | set(crowd.DECALS)
-                           | set(crowd.RECOLOURED) | set(crowd.PAINTED_OUT))
+                           | set(crowd.RECOLOURED) | set(crowd.PAINTED_OUT) | set(crowd.TSET_PAINTED_OUT))
                 for tex, rgba in made.items():
                     if tex.startswith("endzone_"):
                         # review M1: the 's' packages (ESPN Stadium, the Seamen's home) carry the classic field's own
@@ -345,6 +345,14 @@ class RetailTests(unittest.TestCase):
                     if tex in crowd.WARM:                           # review S1: no orange-red left on the uniforms
                         self.assertEqual(_warm(rgba), 0, (name, tex))
                         self.assertGreater(_warm(was[tex]), 1000, (name, tex))
+                    if tex in crowd.TSET_WARM:                      # b81 art2 (SM2): the stands' cheerleaders too
+                        self.assertEqual(_warm(rgba), 0, (name, tex))
+                    if tex in crowd.TSET_PAINTED_OUT:               # b81 art2 (SM2): the staff shirts' Dolphins marks
+                        for box in crowd.TSET_PAINTED_OUT[tex]:
+                            mark = crowd.cloth_mark_mask(was[tex], box)
+                            if tex.startswith("coach_asst_"):
+                                self.assertGreater(int(mark.sum()), 20, (name, tex, box))   # the logo was there
+                            self.assertEqual(int(crowd.cloth_mark_mask(rgba, box).sum()), 0, (name, tex, box))
                     if tex in crowd.PAINTED_OUT:                    # review S1: nothing saturated left in the marks
                         for box in crowd.PAINTED_OUT[tex]:
                             inside = crowd.mark_mask(was[tex], box)

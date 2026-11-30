@@ -788,6 +788,57 @@ class NativeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bad.validate()
 
+    def test_the_seamen_head_coach_is_the_games_created_team_coach(self):
+        # b81 art2 (SM2; coordinator's ruling 11/29): the Dolphins' template carries the 2004 Dolphins' coach (Dave
+        # Wannstedt: name, biography, 81-79 career, model c14, photo 7014). "coach": {"created": true, "first", "last"}
+        # makes him the game's own created-team coach from the user's roster (model c50, no photo, generic-announcer
+        # flag, career zeroed) named "Head Coach"; only the coach record, its five string pointers and the appended
+        # strings change, and every other classic team's file is byte for byte as before.
+        import copy
+        from mod_editor.core import nfl2k5_coach_staff as staff
+        from mod_editor.core import nfl2k5_roster_records as rr
+        spec = self.data.presentation["seamen_2006"]["coach"]
+        self.assertEqual((spec["created"], spec["first"], spec["last"]), (True, "Head", "Coach"))
+        self.assertEqual([k for k in self.data.order() if "coach" in self.data.presentation[k]], ["seamen_2006"])
+        with rr._outer_image()(self.retail_dir) as archive:
+            by_id = {x.name_id: x for x in archive.entries}
+            templates = {k: archive.read(by_id[mm.name_id(self.data.teams[k]["template"])].virtual_offset,
+                                         by_id[mm.name_id(self.data.teams[k]["template"])].size)
+                         for k in self.data.order()}
+        plain_data = copy.deepcopy(self.data)
+        del plain_data.presentation["seamen_2006"]["coach"]
+        files, receipts = ct.compile_files(_main_roster(), templates, self.data, spares={}, has_kit=lambda c, s: True)
+        plain, _ = ct.compile_files(_main_roster(), templates, plain_data, spares={}, has_kit=lambda c, s: True)
+        sea = receipts["seamen_2006"]["file"]
+        for (name, raw), (name2, raw2) in zip(files, plain):
+            self.assertEqual(name, name2)
+            if name != sea:
+                self.assertEqual(raw, raw2, name)
+                continue
+            new, old = bytearray(raw[32:]), bytearray(raw2[32:])
+            at = rr.RosterDocument(bytes(new)).teams[0].coach_offset
+            self.assertEqual(rr.RosterDocument(bytes(old)).teams[0].coach_offset, at)
+            self.assertEqual(staff._strings(old, at)[:2], ["Dave", "Wannstedt"])      # the template's coach, before
+            self.assertEqual(struct.unpack_from("<H", old, at + staff.BODY)[0], 14)
+            self.assertEqual(staff._strings(new, at), ["Head", "Coach", "", "", ""])
+            self.assertEqual(struct.unpack_from("<H", new, at + staff.BODY)[0], staff.CREATED_BODY)
+            self.assertEqual(struct.unpack_from("<H", new, at + staff.PHOTO)[0], staff.NO_PHOTO)
+            self.assertEqual(new[at + staff.FLAGS] & (staff.FLAG_FREE | staff.FLAG_GENERIC), staff.FLAG_GENERIC)
+            for field, where in staff._CAREER_FIELDS.items():
+                self.assertEqual(struct.unpack_from("<H", new, at + where)[0], 0, field)
+            template = ct.created_coach_template(_main_roster())
+            self.assertEqual(bytes(new[at + staff.RATINGS:at + staff.RECORD_SIZE]),
+                             template[staff.RATINGS:staff.RECORD_SIZE])     # the created coach's ratings, tendencies
+            changed = {i for i in range(len(old)) if new[i] != old[i]}
+            self.assertTrue(changed <= set(range(at, at + staff.RECORD_SIZE)), sorted(changed)[:8])
+            self.assertEqual(rr.RosterDocument(bytes(new)).teams[0].player_count, 53)
+        for bad_spec in ({"first": "Head", "last": "Coach"}, {"created": True, "first": "", "last": "Coach"},
+                         {"created": True, "first": "Head", "last": "Coach", "photo": 7014}):
+            bad = copy.deepcopy(self.data)
+            bad.presentation["seamen_2006"]["coach"] = bad_spec
+            with self.assertRaises(ValueError):
+                bad.validate()
+
     def test_the_seamen_tags_change_only_the_two_named_records_footer(self):
         import copy
         from mod_editor.core import nfl2k5_roster_records as rr

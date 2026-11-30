@@ -98,6 +98,16 @@ RECOLOURED = ("coachshirt", "uniformfair", "uniformfoul") + tuple(f"p{n:03d}" fo
 # whole mark: its saturated texels grown by MARK_GROW are refilled by diffusion from their neighbours)
 PAINTED_OUT = {"inflatablehelmet": ((48, 42, 101, 109), (48, 147, 101, 214), (202, 65, 245, 78))}
 MARK_GROW = 3
+# b81 art2 (SM2, owner 11/29 "Go with recs": the Dolphins sideline staff and cheerleaders in the stand packages): the
+# stands' TSETs were recoloured by palette only, which left (1) the Dolphins logo on the assistant coaches' teal shirts
+# (coach_asst_1..3, one TSET in all eight stand files: the dolphin on the left sleeve and on the left chest) and (2)
+# orange-red flecks on the cheerleaders' rain outfits (cheerleader00/01, home files: the plain recolour keeps orange of
+# lower saturation) and a small round emblem on their tops. Now the shirts' two marks and the emblem are refilled from
+# the cloth around them (``paint_out_tset``, boxes in texels of the retail level 0) and the cheerleaders take the warm
+# recolour, as their cutaway uniforms do.
+TSET_PAINTED_OUT = {**{f"coach_asst_{n}": ((0, 12, 12, 32), (97, 75, 122, 94)) for n in (1, 2, 3)},
+                    **{f"cheerleader0{n}": ((194, 47, 206, 60),) for n in (0, 1)}}   # the round emblem on the top
+TSET_WARM = ("cheerleader00", "cheerleader01")
 PAINTED_HEADS = ("head01", "head02")          # the Dolphins' face paint (head03 is a picture)
 HEAD_FACE_TOP = 32                            # rows above this hold the ear, teeth and lips
 
@@ -422,6 +432,83 @@ def paint_out(retail, recoloured, boxes, grow=MARK_GROW, rounds=1500):
     return np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
 
+def cloth_mark_mask(retail, box, limit=40):
+    """b81 art2: the texels of a small mark on plain cloth inside ``box`` (x0, y0, x1, y1): every texel further than
+    ``limit`` (largest channel difference) from the box's median cloth colour, grown by one texel, kept inside the box.
+    Unlike ``mark_mask`` it does not take the saturated cloth itself (the teal shirt is as saturated as the logo)."""
+    import numpy as np
+    rgb = retail[..., :3].astype(np.int64)
+    x0, y0, x1, y1 = box
+    win = rgb[y0:y1, x0:x1].reshape(-1, 3)
+    cloth = np.sort(win, axis=0)[len(win) // 2]                       # per-channel median (integer)
+    far = np.zeros(rgb.shape[:2], bool)
+    far[y0:y1, x0:x1] = np.abs(rgb[y0:y1, x0:x1] - cloth).max(axis=2) > limit
+    grown = far.copy()
+    grown[1:] |= far[:-1]
+    grown[:-1] |= far[1:]
+    grown[:, 1:] |= far[:, :-1]
+    grown[:, :-1] |= far[:, 1:]
+    inside = np.zeros_like(grown)
+    inside[y0:y1, x0:x1] = True
+    return grown & inside
+
+
+def paint_out_tset(decoded, edited, chunk, texture, boxes, rounds=1500):
+    """b81 art2: one P8 TSET texture (``texture``: a ``nfl2k5_kit_fixes_2026._tset_textures`` entry) with the marks in
+    ``boxes`` refilled from the cloth around them (the harmonic fill of ``paint_out``), on its recoloured palette
+    (``edited`` holds it). Level 0 takes the fill; each smaller level takes, for the texels whose footprint holds a
+    filled texel, the mean of that footprint. Every texel is the palette colour nearest it (the palette is unchanged);
+    every texel outside the marks keeps its index. Returns the new decoded bytes."""
+    import numpy as np
+    from . import nfl2k5_kit_fixes_2026 as fixes
+    planes = fixes.read_planes(decoded, chunk, texture)
+    retail = fixes.read_palette(decoded, chunk, texture)[planes[0]].astype(np.uint8)
+    palette = fixes.read_palette(edited, chunk, texture)
+    recoloured = palette[planes[0]].astype(np.uint8)
+    marks = np.zeros(planes[0].shape, bool)
+    out = recoloured.astype(np.float64).copy()
+    h, w = marks.shape
+    for box in boxes:
+        m = cloth_mark_mask(retail, box)
+        marks |= m
+        ys, xs = np.nonzero(m)
+        if not len(ys):
+            continue
+        wy0, wy1 = max(0, ys.min() - 2), min(h, ys.max() + 3)
+        wx0, wx1 = max(0, xs.min() - 2), min(w, xs.max() + 3)
+        win, mm = out[wy0:wy1, wx0:wx1, :3], m[wy0:wy1, wx0:wx1]
+        ring = np.zeros_like(mm)
+        ring[1:] |= mm[:-1]
+        ring[:-1] |= mm[1:]
+        ring[:, 1:] |= mm[:, :-1]
+        ring[:, :-1] |= mm[:, 1:]
+        ring &= ~mm
+        win[mm] = win[ring].mean(axis=0)
+        inner = mm[1:-1, 1:-1]
+        for _ in range(rounds):
+            avg = (win[:-2, 1:-1] + win[2:, 1:-1] + win[1:-1, :-2] + win[1:-1, 2:]) / 4.0
+            win[1:-1, 1:-1][inner] = avg[inner]
+    filled = np.clip(np.rint(out), 0, 255)
+    opaque = palette[:, 3] >= 128
+
+    def nearest(rgb):
+        d = ((rgb[:, None, :3] - palette[None, :, :3]) ** 2).sum(axis=2)
+        d[:, ~opaque] = 1 << 40
+        return d.argmin(axis=1).astype(np.uint8)
+
+    new_planes = [p.copy() for p in planes]
+    new_planes[0][marks] = nearest(filled[marks])
+    for level in range(1, len(planes)):
+        f = 1 << level
+        ph, pw = planes[level].shape
+        if ph * f > h or pw * f > w:
+            break
+        foot = marks[:ph * f, :pw * f].reshape(ph, f, pw, f).any(axis=(1, 3))
+        mean = filled[:ph * f, :pw * f].reshape(ph, f, pw, f, 4).mean(axis=(1, 3))
+        new_planes[level][foot] = nearest(mean[foot])
+    return fixes.write_texture(edited, chunk, texture, new_planes)
+
+
 def _picture(name):
     import numpy as np
     from PIL import Image
@@ -442,10 +529,15 @@ def _texture_span(span, kind, stands):
         if not stands:
             return None, None                         # the cutaways' TSETs are generic clothes, no club colour
         textures = fixes._tset_textures(bytes(decoded))
+        painted = []
         for t in textures:
-            _palette_recolour(edited, chunk.system_bytes + t["palette"])
+            _palette_recolour(edited, chunk.system_bytes + t["palette"], warm=t["name"] in TSET_WARM)
+            if t["name"] in TSET_PAINTED_OUT:
+                edited = bytearray(paint_out_tset(bytes(decoded), bytes(edited), chunk, t, TSET_PAINTED_OUT[t["name"]]))
+                painted.append(t["name"])
         new, _fit = fans._refit(span, bytes(edited))
-        return new, "recolour " + ",".join(t["name"] for t in textures)
+        return new, "recolour " + ",".join(t["name"] for t in textures) + (
+            "; marks painted out " + ",".join(painted) if painted else "")
     texture = parse_texture(decoded, chunk)
     name = texture.name
     if not stands and name in PAINTED_HEADS:

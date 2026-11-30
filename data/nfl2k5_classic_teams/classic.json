@@ -193,6 +193,12 @@
    "stadium_note": "ESPN Stadium (s48, asset 48): a neutral venue no NFL team uses; its field scene carries the authored Seamen end zones and midfield anchor.",
    "stadium_id": 48,
    "announcer": "generic",
+   "coach": {
+    "created": true,
+    "first": "Head",
+    "last": "Coach",
+    "why": "The Seamen ride the Dolphins' template, whose head coach record is the 2004 Dolphins' (Dave Wannstedt). No source names a Seamen coach, so the game's own created-team coach (model, ratings and tendencies from the user's roster; no photo; career zeroed) takes his place under a neutral name (coordinator's ruling, 11/29). The name is these two fields only."
+   },
    "stadium_info": {
     "asset": "s48",
     "name": "ESPN Stadium",
