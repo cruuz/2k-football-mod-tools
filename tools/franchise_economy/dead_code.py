@@ -129,10 +129,12 @@ WINDOWS = {  # start: (size, sha256 of the retail bytes)
     0x324730: (84, "a416917f31c92569edf3815ddf7ca6b45072b946cb4fc26c6350573d715c6b77"),
     # b81 squads (revision 13): three runs of adjacent unreferenced retail functions (no value inside, no transfer from
     # outside the run; each run starts after a return and padding): the promotion (sq_a), the squad storage test and
-    # the expiry's release (sq_b), the overflow-row reader and the block check (sq_c)
+    # the block check (sq_b), the overflow-row reader and the block's seal (sq_c); and one function, the expiry's
+    # release (sq_d)
     0x3F59D0: (339, "4aab5e9d80784923f89929283070fbd5b38256a7fd306950bdc35eb9f8a20ad2"),   # sq_a: five functions
     0x2B7D90: (319, "77a58dc1ef94603559ff40d980f1edb123687e9843c4a85ac0a5b4b0b7a84f13"),   # sq_b: four functions
     0x179070: (313, "09d8c4065034ebe646672f8b2573b0226ae31bcf76c705dc80873b95a3e69e52"),   # sq_c: five functions
+    0x3B9840: (127, "4b62c06bb9e5e53f59df0b9ffef79b684cf2870f4bdcef62dbbbc5947b95db3f"),   # sq_d: one function
 }
 
 

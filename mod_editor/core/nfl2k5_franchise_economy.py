@@ -545,8 +545,9 @@ PROMOTE_RETAIL = bytes.fromhex("83fbff0f8403010000")              # cmp ebx, -1;
 PINS[PROMOTE_SITE] = hashlib.sha256(PROMOTE_RETAIL).hexdigest()
 R13_WINDOW_PINS = {                # retail sha256 of each new window (dead_code.py WINDOWS)
     0x3F59D0: "4aab5e9d80784923f89929283070fbd5b38256a7fd306950bdc35eb9f8a20ad2",   # sq_a: the promotion
-    0x2B7D90: "77a58dc1ef94603559ff40d980f1edb123687e9843c4a85ac0a5b4b0b7a84f13",   # sq_b: squad storage test, release
-    0x179070: "09d8c4065034ebe646672f8b2573b0226ae31bcf76c705dc80873b95a3e69e52",   # sq_c: overflow-row reader, block check
+    0x2B7D90: "77a58dc1ef94603559ff40d980f1edb123687e9843c4a85ac0a5b4b0b7a84f13",   # sq_b: squad storage test, block check
+    0x179070: "09d8c4065034ebe646672f8b2573b0226ae31bcf76c705dc80873b95a3e69e52",   # sq_c: overflow-row reader, the seal
+    0x3B9840: "4b62c06bb9e5e53f59df0b9ffef79b684cf2870f4bdcef62dbbbc5947b95db3f",   # sq_d: the expiry's release
 }
 PINS.update(R13_WINDOW_PINS)
 REVISION_13_NEW = frozenset(R13_WINDOW_PINS) | frozenset({PROMOTE_SITE})

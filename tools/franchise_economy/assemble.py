@@ -78,9 +78,10 @@ R10_WINDOWS = {"r10_5de10": (0x5de10, 84),
                # the window; kp-cover's free list; dead_code.references 0), and the wish scan's (economy_best_at, the
                # re-check) in one unreferenced retail function (0x324730..0x324784, a 3-vector cross product)
                "r12_picker": (0x3e9340, 93), "r12_best": (0x324730, 84),
-               # b81 squads (revision 13): three runs of unreferenced retail functions (dead_code.py WINDOWS) for the
-               # promotion, the squad storage test and release, and the overflow-row reader and block check
-               "sq_a": (0x3f59d0, 339), "sq_b": (0x2b7d90, 319), "sq_c": (0x179070, 313)}
+               # b81 squads (revision 13): three runs of unreferenced retail functions and one function (dead_code.py
+               # WINDOWS) for the promotion, the squad storage test and block check, the overflow-row reader and the
+               # block's seal, and the expiry's release
+               "sq_a": (0x3f59d0, 339), "sq_b": (0x2b7d90, 319), "sq_c": (0x179070, 313), "sq_d": (0x3b9840, 127)}
 # the input sections each window takes (value: economy_value's own bytes, placed before economy_floor's pin below)
 R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_87dc0': ['r10_rank'],
@@ -136,7 +137,8 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'kp_deal': ['kp_keep'],
                 'r12_picker': ['r12_picker_code'],
                 'r12_best': ['r12_best_code'],
-                'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_release'], 'sq_c': ['sq_slot', 'sq_block']}
+                'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_block'], 'sq_c': ['sq_slot', 'sq_crc'],
+                'sq_d': ['sq_release']}
 WINDOWS = {"value": (0x2BD440, 1082), "contracts": (0x3228A0, 215),
            "rookie": (0x322980, 280), "picks": (0x2BAB20, 403),
            "money": (0x31E580, 198), "reconcile": (0x2BFBE0, 370),
@@ -309,6 +311,13 @@ def generate():
         script += "".join(f"{name} = {address:#x};\n" for name, address in NATIVE.items())
         (d / "link.ld").write_text(script)
         subprocess.run(["ld", "-m", "elf_i386", "-T", str(d / "link.ld"), "-o", str(elf), str(obj)], check=True)
+        # b81 squads: code outside every window (an un-sectioned helper lands in .text) would be called but never
+        # installed; refuse it
+        sections = subprocess.check_output(["objdump", "-h", str(obj)], text=True)
+        for line in sections.splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[1] in (".text", ".data", ".bss") and int(parts[2], 16):
+                raise ValueError(f"{parts[1]} holds {int(parts[2], 16)} bytes outside every window")
         symbol_text = subprocess.check_output(["nm", "-n", str(elf)], text=True)
         symbols = {line.split()[2]: int(line.split()[0], 16) for line in symbol_text.splitlines()
                    if len(line.split()) == 3}

@@ -1002,9 +1002,16 @@ SECTION(".roster_q_rodata") __attribute__((aligned(4))) const u32 squad_mix[SQUA
     1u << 3, 1u << 4, 1u << 14, 1u << 16, 1u << 7, 3u << 10, 3u << 12, 1u << 15, 1u << 9, 3u << 5, 1u << 3, 7u << 12,
     1u << 4, 3u << 15, 3u << 10, 1u << 3};
 
-#define ROSTER_RESERVE_CRC squad_crc
-#include "../roster_arena/reserve_crc.h"
-#undef ROSTER_RESERVE_CRC
+/* The 352-byte overflow block's seal, as tools/roster_arena/reserve_crc.h computes it (its own checksum field read as
+ * zero), in this window: the header's copy would land in .text, which no window takes. */
+SECTION(".sq_crc") __attribute__((noinline)) static u32 squad_crc(const u8 *b) {
+    u32 c = 0xffffffffu, i, j;
+    for (i = 0; i < 352; i++) {
+        c ^= (i >= 20 && i < 24) ? 0 : b[i];
+        for (j = 0; j < 8; j++) c = (c >> 1) ^ ((0u - (c & 1)) & 0xedb88320u);
+    }
+    return c ^ 0xffffffffu;
+}
 /* The arena's overflow block when it reads as the arena runtime's (storage.h block(): its header, known feature bits and
  * its seal), else 0. */
 SECTION(".sq_block") __attribute__((noinline)) static u8 *squad_block(void) {
