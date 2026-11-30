@@ -52,6 +52,7 @@ LOG = 0xE53800
 LIVE = (0xB30C4C, 0xB321A0)
 BOX_ID = {"tackles": 50, "sacks2": 47, "def_int": 23}          # game stat ids the merge reads (table 0x4FC528)
 SEASON_FIELD = {"tackles": 18, "sacks2": 19, "def_int": 20}
+CONSOLE_STACK_PAGE = 0xD0000000                                   # where the console's stacks live
 
 
 class StaticTests(unittest.TestCase):
@@ -279,11 +280,12 @@ class NativeSnapshotTests(unittest.TestCase):
         cls.old = SnapshotMachine(path, payload, None, None)
         cls.new = SnapshotMachine(path, payload, awards.code_for(), site)
 
-    def _commit_call(self, machine):
+    def _commit_call(self, machine, stack=None):
         """Execute the simulator commit's call at 0x1356F4 up to the merge's first instruction (0x135310)."""
         m = machine.m
-        m.reg("ESP", m.STACK)
-        m.uc.mem_write(m.STACK, struct.pack("<II", 0x1356F9, 0))
+        stack = m.STACK if stack is None else stack
+        m.reg("ESP", stack)
+        m.uc.mem_write(stack, struct.pack("<II", 0x1356F9, 0))
         m.reg("EIP", 0x1356F4)
         m.uc.emu_start(0x1356F4, 0x135310, count=400_000_000)
         self.assertEqual(m.reg("EIP"), 0x135310)
@@ -314,6 +316,22 @@ class NativeSnapshotTests(unittest.TestCase):
         self.assertEqual(tackles(before), tackles(after))       # solo tackles per club (records)
         roles = self.new.pool_roles()
         self.assertTrue(all(b in roles for k, b in _credits(after) if (k, b) not in _credits(before)))
+
+    def test_on_a_console_stack_at_0xd0_the_credit_is_the_same(self):
+        # the console and xemu put the stack at 0xD00xxxxx (negative as a signed 32-bit value) where this harness uses
+        # 0x3008000; the credit compares pointers (the pool's live-row range test), so the commit's call runs on such a
+        # stack too and must leave exactly the records it leaves on the harness stack
+        m = self.new.m
+        if not any(lo <= CONSOLE_STACK_PAGE <= hi for lo, hi, _p in m.uc.mem_regions()):
+            m.uc.mem_map(CONSOLE_STACK_PAGE, 0x10000)
+        runs = []
+        for stack in (m.STACK, CONSOLE_STACK_PAGE + 0xF000):
+            self.new.restore()
+            before = self.new.records()
+            self._commit_call(self.new, stack)
+            runs.append(self.new.records())
+        self.assertNotEqual(runs[0], before)
+        self.assertEqual(runs[1], runs[0])
 
     def test_box_score_equals_the_season_line_and_nothing_else_moves(self):
         self.old.restore()
