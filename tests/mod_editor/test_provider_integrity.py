@@ -225,7 +225,10 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [638, 10, 8, 9, 8, 9]
+            [640, 10, 8, 9, 8, 9]
+            # b81 #47h + credit + def-credit revision 4 (league-aging, 11/30): 640 = 638 (below) + 2 (the award page's frozen
+            # revisions 2 and 3, nfl2k5_awards_code_b81v2 / _b81v3, read "previous" and upgraded in place; stacked on #47h
+            # that lane counted 636).
             # b81 #47h + def-credit merged with cb688cea9 (league-aging, 11/29): 638 = 637 (cb688cea9, below) + 1 (def-credit's
             # frozen award page revision 1, nfl2k5_awards_code_b81v1, the vote-only page read as "previous" and upgraded
             # in place; on #47h that lane counted 634 = 633 + 1).

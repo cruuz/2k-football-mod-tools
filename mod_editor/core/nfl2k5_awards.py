@@ -45,7 +45,8 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
   commit every interception, sack (and its second man) and tackle (and assist) by a defender is drawn again among the
   defending club's fourteen defensive lineup slots (15-28) credited with the game, by the real share of each role
   (``CREDIT_SHARES``, nflverse 2021-2025: corner, safety, linebacker, end, tackle) and within a role by the game's own
-  derived ratings (0x246A80: coverage squared, pass rush squared, tackling to the fifth); a tenth of each interception
+  derived ratings (0x246A80 coverage, pass rush, tackling) raised to a power per role and stat (``CREDIT_POWERS``;
+  revisions 3 and 4 fit how much of each role's credit a club's top man takes in nflverse 2021-2025); a tenth of each interception
   draw goes to the club's best coverage back. A man named this way is marked present like the engine marks him. With the
   cornerback tackle owner installed (its season-only corner bonus at 0x1334C3) corners take a smaller share of the drawn
   tackles (``CREDIT_SHARES_CB``). Counts, yards, flags, scores and every other player's line are unchanged; the draw has its
@@ -55,7 +56,9 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
 
 Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Not witnessed in game; the rule is proven on the
 stored seasons (native == twin, 40 of 40) and in a paired season panel (games byte for byte the control's). Revision 1
-(the vote and All-Pro only, frozen in ``nfl2k5_awards_code_b81v1``) reads "previous" and is upgraded in place.
+(the vote and All-Pro only, frozen in ``nfl2k5_awards_code_b81v1``), revision 2 (the credit with one rating power per
+stat, ``nfl2k5_awards_code_b81v2``) and revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``) read
+"previous" and are upgraded in place to revision 4.
 """
 from __future__ import annotations
 
@@ -65,6 +68,8 @@ from typing import Mapping
 
 from . import nfl2k5_awards_code as runtime
 from . import nfl2k5_awards_code_b81v1 as runtime_v1
+from . import nfl2k5_awards_code_b81v2 as runtime_v2
+from . import nfl2k5_awards_code_b81v3 as runtime_v3
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -93,9 +98,17 @@ SITE_TABLE = (
 )
 CREDIT_SITE = 0x001356F4
 REVISION_1_SITES = ("vote",)          # the frozen vote-only page (nfl2k5_awards_code_b81v1)
+CURRENT_REVISION = 4                  # vote + All-Pro + the defensive credit with a rating power per role and stat
+PREVIOUS_REVISIONS = (1, 2, 3)        # frozen earlier pages, upgraded in place
+_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, CURRENT_REVISION: runtime}
+_UPGRADED_FROM = {1: "revision 1 (vote only)", 2: "revision 2 (credit, one power per stat)",
+                  3: "revision 3 (credit, first power per role)"}
 # real role shares of the drawn credit, thousandths: corner, safety, linebacker, end, tackle (the runtime's share table)
-CREDIT_SHARES = {"int": (403, 379, 160, 38, 20), "sacks": (30, 48, 197, 492, 233), "tackles": (209, 224, 284, 157, 126)}
-CREDIT_SHARES_CB = (120, 249, 316, 175, 140)    # tackles beside the cornerback tackle owner's season-only corner bonus
+# (revision 4: each real defender counted under this roster's position for him; defcredit conc/g5_reference)
+CREDIT_SHARES = {"int": (403, 379, 160, 38, 20), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
+CREDIT_SHARES_CB = (115, 260, 328, 139, 158)    # tackles beside the cornerback tackle owner's season-only corner bonus
+# within a role, weight = rating ** power (the runtime's power table): role -> (interceptions, sacks, tackles)
+CREDIT_POWERS = {"CB": (2, 2, 2), "S": (2, 2, 2), "LB": (2, 8, 8), "DE": (2, 1, 1), "DT": (2, 2, 1)}
 AWARD_CALL, AWARD_TAIL = 0x00116E55, 0x00116E5F     # the champions owner's call site and the honors owner's tail
 
 # Retail routines the runtime calls or reads, pinned by SHA-256 of their retail bytes (own sites masked; the two
@@ -136,9 +149,15 @@ def _require(condition, message):
         raise AwardsError(message)
 
 
-def code_for(code_va: int = CODE_VA, *, revision: int = 2) -> bytes:
-    """The page: the current runtime (revision 2: vote, All-Pro, defensive credit) or the frozen revision 1."""
-    module = runtime if revision == 2 else runtime_v1
+def _runtime(revision: int):
+    _require(revision in _RUNTIMES, f"unknown award page revision {revision}")
+    return _RUNTIMES[revision]
+
+
+def code_for(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> bytes:
+    """The page: the current runtime (revision 4: vote, All-Pro, defensive credit with a power per role and stat) or a
+    frozen earlier revision (1: vote only; 2: the credit with one power per stat; 3: its first power per role)."""
+    module = _runtime(revision)
     result = bytearray(module.CODE)
     for offset, kind, symbol, value in module.RELOCATIONS:
         _require(symbol == "code", "unexpected awards relocation")
@@ -150,16 +169,25 @@ def code_for(code_va: int = CODE_VA, *, revision: int = 2) -> bytes:
     return bytes(result).ljust(CODE_SIZE, b"\xcc")
 
 
-def labels(code_va: int = CODE_VA, *, revision: int = 2) -> dict[str, int]:
-    module = runtime if revision == 2 else runtime_v1
+def labels(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> dict[str, int]:
+    module = _runtime(revision)
     return {name: code_va + offset for name, offset in module.LABELS.items()}
 
 
-def sites(code_va: int = CODE_VA, *, revision: int = 2) -> list[tuple[str, int, bytes, bytes]]:
+def sites(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> list[tuple[str, int, bytes, bytes]]:
     at = labels(code_va, revision=revision)
     return [(label, va, before, bytes([opcode]) + struct.pack("<i", at[entry] - (va + 5)) + b"\x90" * (length - 5))
             for label, va, before, entry, opcode, length in SITE_TABLE
-            if revision == 2 or label in REVISION_1_SITES]
+            if revision >= 2 or label in REVISION_1_SITES]
+
+
+def previous_revision(payload: bytes) -> int | None:
+    """1, 2 or 3 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
+    try:
+        page = XbeImage(payload).read(CODE_VA, CODE_SIZE)
+    except Exception:  # noqa: BLE001 - an image without the page has no earlier revision
+        return None
+    return next((r for r in PREVIOUS_REVISIONS if page == code_for(revision=r)), None)
 
 
 def credit_site_edit(payload: bytes) -> list[tuple[int, bytes, bytes]]:
@@ -167,8 +195,9 @@ def credit_site_edit(payload: bytes) -> list[tuple[int, bytes, bytes]]:
     "simulated commit tail" guard (0x1356F3) spans it and masks it back to retail."""
 
     try:
-        return [(va, before, after) for label, va, before, after in sites() if label == "credit"] \
-            if status(payload) == "applied" else []
+        state = status(payload)
+        live = state == "applied" or (state == "previous" and (previous_revision(payload) or 1) >= 2)
+        return [(va, before, after) for label, va, before, after in sites() if label == "credit"] if live else []
     except Exception:  # noqa: BLE001 - a foreign image simply has no credit edit to mask
         return []
 
@@ -208,7 +237,9 @@ def allocations(payload: bytes) -> dict[str, dict]:
 
 def owned_state(payload: bytes):
     """-> ("retail" | "previous" | "applied", allocations | None); anything else raises. "previous" is revision 1 (the
-    vote-only page of the beta 81 integration builds before job b81-defcredit); ``install`` upgrades it in place."""
+    vote-only page of the beta 81 integration builds before job b81-defcredit), revision 2 (that job's first credit, one
+    rating power per stat, in its pilot and panel builds) or revision 3 (its first power per role, pilot 4);
+    ``install`` upgrades any of them in place."""
 
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
@@ -224,6 +255,10 @@ def owned_state(payload: bytes):
         _require(rdata.status(payload, [e for e in edits if e[0] == "credit"]) == "retail",
                  "the credit site is changed beside a revision 1 page")
         return "previous", found
+    for revision in PREVIOUS_REVISIONS[1:]:
+        if page == code_for(revision=revision):
+            _require(rdata.status(payload, sites(revision=revision)) == "applied", f"mixed awards sites (revision {revision})")
+            return "previous", found
     _require(page == code_for(), "foreign awards code")
     _require(rdata.status(payload, edits) == "applied", "mixed awards sites")
     return "applied", found
@@ -237,13 +272,15 @@ def status(payload: bytes) -> str:
 
 
 def applied_sites(image) -> list[tuple[str, int, bytes, bytes]]:
-    """This owner's site edits while it reads exactly applied (or the vote site of revision 1 while it reads previous),
+    """This owner's site edits while it reads exactly applied (or those of the earlier revision it reads as previous),
     else []: the honors owner (its 'season awards' guard spans 0x116E5A) masks them back to retail."""
 
     data = image.data if isinstance(image, XbeImage) else image
     try:
         state = status(data)
-        return sites() if state == "applied" else sites(revision=1) if state == "previous" else []
+        if state == "previous":
+            return sites(revision=previous_revision(data))
+        return sites() if state == "applied" else []
     except Exception:  # noqa: BLE001 - a foreign image simply has no awards edits to mask
         return []
 
@@ -252,7 +289,8 @@ def read_settings(payload: bytes) -> dict:
     state = status(payload)
     voted = state in ("applied", "previous")
     return {"status": state, "awards_vote": voted, "all_pro_size": ALL_PRO_SIZE if voted else None,
-            "defensive_credit": state == "applied", **({"needs_update": True} if state == "previous" else {})}
+            "defensive_credit": state == "applied" or (state == "previous" and (previous_revision(payload) or 1) >= 2),
+            **({"needs_update": True} if state == "previous" else {})}
 
 
 def reservations(payload: bytes) -> list[dict]:
@@ -269,11 +307,18 @@ def install(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     if state == "applied":
         return payload, {**common, "already_applied": True, "changed_bytes": 0}
     before = payload
-    if state == "previous":       # revision 1 in place: same page, same vote site bytes; the credit site is added
-        upgraded, code_receipt = space.install_code(payload, OWNER, code_for(), previous=code_for(revision=1))
-        result, site_receipt = rdata.apply(upgraded, [e for e in sites() if e[0] == "credit"], OWNER)
+    if state == "previous":       # an earlier revision in place: same page, same site bytes (revision 1: the credit site is added)
+        revision = previous_revision(payload)
+        _require(revision in PREVIOUS_REVISIONS, "awards upgrade: unknown earlier revision")
+        _require(all(a == b for a, b in zip(sites(revision=revision), sites())), "awards upgrade: site bytes moved")
+        upgraded, code_receipt = space.install_code(payload, OWNER, code_for(), previous=code_for(revision=revision))
+        if revision == 1:
+            result, site_receipt = rdata.apply(upgraded, [e for e in sites() if e[0] == "credit"], OWNER)
+        else:
+            result, site_receipt = upgraded, {}
         _require(status(result) == "applied", "awards upgrade postcondition failed")
-        return result, {**common, **site_receipt, "already_applied": False, "upgraded_from": "revision 1 (vote only)",
+        return result, {**common, **site_receipt, "already_applied": False,
+                        "upgraded_from": _UPGRADED_FROM[revision],
                         "code_install": code_receipt, "code_va": hex(CODE_VA),
                         "changed_bytes": sum(a != b for a, b in zip(before, result)) + abs(len(result) - len(before)),
                         "sites": [{"label": label, "va": hex(va), "size": len(b)} for label, va, b, _a in sites()],
@@ -471,5 +516,6 @@ def all_pro(players, record) -> dict:
 
 
 __all__ = ["OWNER", "REQUESTS", "HELP_TEXT", "CODE_SIZE", "CODE_VA", "AwardsError", "code_for", "labels", "sites", "status",
+           "CURRENT_REVISION", "PREVIOUS_REVISIONS", "CREDIT_POWERS", "previous_revision",
            "owned_state", "applied_sites", "read_settings", "reservations", "install", "apply", "guard_digests",
            "choose_awards", "all_pro", "offense_points", "defense_points"]
