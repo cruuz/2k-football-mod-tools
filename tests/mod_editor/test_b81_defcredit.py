@@ -456,6 +456,68 @@ class NativeSnapshotTests(unittest.TestCase):
         roles = self.new.pool_roles()
         self.assertTrue(all(b in roles for k, b in _credits(after) if (k, b) not in _credits(before)))
 
+    def _pool_native(self, machine, side, cb, revision=awards.CURRENT_REVISION):
+        """build_pool on the snapshot under Unicorn (local call: EAX side, EDX the pool, ECX the corner owner's flag):
+        [(play-log byte, role, (INT, sack, tackle weight))] in pool order."""
+        m, buf = machine.m, 0x3006000
+        machine.restore()
+        m.uc.mem_write(buf, bytes(4 + 16 * 14))
+        m.call(awards.labels(revision=revision)["build_pool"], eax=side, edx=buf, ecx=cb, budget=50_000_000)
+        return [(m.uc.mem_read(buf + 4 + 16 * i, 1)[0], m.uc.mem_read(buf + 5 + 16 * i, 1)[0],
+                 struct.unpack("<3f", m.uc.mem_read(buf + 8 + 16 * i, 12))) for i in range(m.get(buf))]
+
+    def _pool_model(self, machine, side, cb):
+        """The C of build_pool on plain data with the owner's twin tables (CREDIT_SHARES, CREDIT_SHARES_CB, CREDIT_POWERS,
+        CREDIT_BEST_BACK): the lineup slots 15..28 credited with the game, role by the slot, rating ** power, role share
+        over the roles present, the best coverage back's share of every interception."""
+        m = machine.m
+        machine.restore()
+        lo = LIVE[side]
+        obj = next(o for o in (m.get(0xA9719C), m.get(0xA971A0)) if o and 0 <= m.get(o + 8 + 4 * 19) - lo < 65 * 84)
+        rows = []
+        for s in range(15, 29):
+            p = m.get(obj + 8 + 4 * s)
+            if not p or not 0 <= p - lo < 65 * 84 or machine.game_stat(p, 99) < 0.5:
+                continue
+            role = ROLES.index(SLOT_ROLE[s - 15])
+            w = [max(machine.rating(p, cat), 0.05) ** awards.CREDIT_POWERS[ROLES[role]][k]
+                 for k, cat in enumerate((9, 4, 11))]
+            rows.append((2 + 2 * ((p - lo) // 84) + side, role, w))
+        present = {r for _i, r, _w in rows}
+        backs = [i for i, (_b, r, _w) in enumerate(rows) if r <= 1]
+        top = max(backs, key=lambda i: rows[i][2][0]) if backs else None     # first of the highest, like the C's ">"
+        tables = (awards.CREDIT_SHARES["int"], awards.CREDIT_SHARES["sacks"],
+                  awards.CREDIT_SHARES_CB if cb else awards.CREDIT_SHARES["tackles"])
+        out = []
+        for i, (b, role, w) in enumerate(rows):
+            ww = []
+            for k in range(3):
+                row = tables[k]
+                v = row[role] / sum(row[r] for r in present) * w[k] / sum(x[2][k] for x in rows if x[1] == role)
+                if k == 0 and top is not None:
+                    v = v * (1 - awards.CREDIT_BEST_BACK) + (awards.CREDIT_BEST_BACK if i == top else 0.0)
+                ww.append(v)
+            out.append((b, role, tuple(ww)))
+        return out
+
+    def test_every_pool_weight_is_the_twin_model_of_the_c(self):
+        # review F5 (11/30): the role-share draws cannot tell revision 4 from 5 on this game (one interception); every
+        # man's three weights can. Both sides, with and without the corner owner's tackle row.
+        for side in (0, 1):
+            for cb in (0, 1):
+                native, model = self._pool_native(self.new, side, cb), self._pool_model(self.new, side, cb)
+                self.assertEqual([(b, r) for b, r, _w in native], [(b, r) for b, r, _w in model], (side, cb))
+                self.assertGreaterEqual(len(native), 10)
+                for (b, _r, wn), (_b, _r2, wm) in zip(native, model):
+                    for k in range(3):
+                        self.assertAlmostEqual(wn[k], wm[k], delta=1e-6, msg=(side, cb, b, k))
+        # failing first: the revision 4 page (interception row 403/379/160/38/20, a tenth to the best back) is not this model
+        path, payload = _snapshot()
+        older = SnapshotMachine(path, payload, awards.code_for(revision=4), awards.sites()[1][3])
+        native, model = self._pool_native(older, 0, 1, revision=4), self._pool_model(self.new, 0, 1)
+        self.assertEqual([(b, r) for b, r, _w in native], [(b, r) for b, r, _w in model])
+        self.assertGreater(max(abs(wn[0] - wm[0]) for (_b, _r, wn), (_b2, _r2, wm) in zip(native, model)), 1e-3)
+
     def test_on_a_console_stack_at_0xd0_the_credit_is_the_same(self):
         # the console and xemu put the stack at 0xD00xxxxx (negative as a signed 32-bit value) where this harness uses
         # 0x3008000; the credit compares pointers (the pool's live-row range test), so the commit's call runs on such a

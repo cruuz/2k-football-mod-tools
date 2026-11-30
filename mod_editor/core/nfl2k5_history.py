@@ -1,7 +1,7 @@
 """Franchise history capture (b780 J3, job j23-footer). EXPERIMENTAL.
 
-Noah's players asked for it in #2k5-ideas (SWeaR 10/03, 10/10, 11/01; LePromisedPrince 9/06; adon 10/06; CER 10/07): a
-team history, records, the Hall of Fame, past box scores. The game throws a finished game's box score away and keeps no
+Players asked for it in the community's ideas channel (autumn 2026): a team history, records, the Hall of Fame, past
+box scores. The game throws a finished game's box score away and keeps no
 season results or records, so this owner copies them, at the two moments the game still has them, into the blocks of
 the franchise extension footer (``nfl2k5_franchise_extension``; the footer host ``nfl2k5_franchise_footer`` saves and
 loads them with the franchise and gives this owner the body).
