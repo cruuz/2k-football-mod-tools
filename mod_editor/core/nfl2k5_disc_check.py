@@ -17,10 +17,15 @@ b81 ED1: the same file also holds the retail ESPN NFL 2K5 (USA) disc's file list
 executable cannot be a SOFTDRINK release (the mod is native code in that file), so it is compared with the retail
 disc instead: a clean retail disc is named as retail, and a damaged retail dump is reported against retail.
 
-The dashboard updaters (update.xbe, dashupdate.xbe: ``nfl2k5_disc_identity.OPTIONAL_FILES``) are on every pressed
-disc, absent from plenty of good dumps, and read by neither the game nor the Studio, and Install accepts images
-without them.  A difference in them (missing, resized or changed) is listed under ``optional`` and named in the text;
-it never makes a retail or released disc "damaged" or "different".
+The Xbox Live update programs (update.xbe, dashupdate.xbe: ``nfl2k5_disc_identity.OPTIONAL_FILES``) are on every
+pressed disc, but plenty of good dumps leave them out or carry a small stand-in, and Install accepts such images.
+2K5 Mod Studio does not read them; the game uses them only in its Xbox Live code (retail: 0x1C1B2, reached only from
+the XONLINE library at 0x4ABBF0, reads d:\\dashupdate.xbe's version, and when y:\\xboxdash.xbe or
+y:\\XODash\\xonlinedash.xbe is missing or older it calls 0x1BDF9, which reboots the console into the updater through
+0x1BC1D and HalReturnToFirmware; d:\\update.xbe is named only in XONLINE code, 0x4ABEA2).  So a MISSING or RESIZED
+updater is listed under ``optional``, named in the text and never counted against the disc.  A same-size updater
+with changed bytes (or one the image ends inside) is a difference like any other file, with a note on what the file
+is (b81 ED1 review re-check R1).
 
 Command line::
 
@@ -40,7 +45,16 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .nfl2k5_disc_identity import OPTIONAL_FILES  # the dashboard updaters: a note, never a fault (b81 ED1 review F2)
+from .nfl2k5_disc_identity import OPTIONAL_FILES  # the Xbox Live update programs: missing or resized is a note only
+
+#: what each update program is, in the user's words (checked in the retail executable; see the module docstring)
+UPDATER_ROLE = {
+    "dashupdate.xbe": ("the Xbox dashboard updater",
+                       "The game's Xbox Live code can restart the console into it when the console's own dashboard is "
+                       "missing or older than it."),
+    "update.xbe": ("an Xbox Live update program",
+                   "Only the game's Xbox Live code refers to it."),
+}
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "nfl2k5_released_discs.json"
@@ -253,20 +267,13 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
     for low in sorted(files):
         name, want = files[low]
         entry = by_lower.get(low)
-        if low in OPTIONAL_FILES:
-            # a dashboard updater: named, never counted against the disc
+        if low in OPTIONAL_FILES and (entry is None or entry.size != want["size"]):
+            # an update program left out or replaced by a stand-in (as many good dumps are): named, never counted.
+            # The same size with other bytes falls through: that is damage or a deliberate change (review re-check R1).
             if entry is None:
                 optional.append(dict(file=name, reason="missing"))
-            elif entry.size != want["size"]:
-                optional.append(dict(file=name, reason="size", expected=want["size"], found=entry.size))
             else:
-                if low not in hashed:
-                    hashed[low] = _file_hashes(fd, size, base, entry, progress, done, total)
-                digest, _chunks, readable = hashed[low]
-                if readable < entry.size:
-                    optional.append(dict(file=name, reason="cut"))
-                elif digest != want["sha256"]:
-                    optional.append(dict(file=name, reason="content"))
+                optional.append(dict(file=name, reason="size", expected=want["size"], found=entry.size))
             done += want["size"]
             continue
         if entry is None:
@@ -307,7 +314,7 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
             extra.append(e.path)
             compared_bytes += e.size
             changed_bytes += e.size
-    names = [low for low in files if low in by_lower and low not in OPTIONAL_FILES]
+    names = [low for low in files if low in by_lower and not any(o["file"].lower() == low for o in optional)]
     same_size = {low for low in names if low in checked_directories or by_lower[low].size == files[low][1]["size"]}
     sizes_matching = len(same_size)
     differing_names = {d["file"].lower() for d in differing} | {c["file"].lower() for c in cut}
@@ -336,22 +343,36 @@ def _ranges(chunks: list[int], chunk: int, size: int) -> list[list[float]]:
     return [[round(a * chunk / MIB, 1), round(min(b * chunk, size) / MIB, 1)] for a, b in out]
 
 
+def _role(names: list[str]) -> str:
+    roles = [UPDATER_ROLE.get(n.lower(), ("an Xbox Live update program", ""))[0] for n in names]
+    return " and ".join(roles)
+
+
 def _optional_note(optional: list[dict[str, Any]], *, retail: bool) -> str:
-    """One sentence naming the dashboard updaters that are missing or differ (b81 ED1 review F2)."""
+    """Plain sentences naming the update programs that are missing or not their recorded size (b81 ED1 review F2 and
+    re-check R1: what the code shows, nothing more)."""
     missing = [o["file"] for o in optional if o["reason"] == "missing"]
-    changed = [o["file"] for o in optional if o["reason"] != "missing"]
+    resized = [o["file"] for o in optional if o["reason"] != "missing"]
     parts = []
     if missing:
         parts.append(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing")
-    if changed:
-        parts.append(f"{' and '.join(changed)} {'is' if len(changed) == 1 else 'are'} not the "
-                     f"{'retail' if retail else 'released'} {'copy' if len(changed) == 1 else 'copies'}")
-    plural = len(optional) > 1
-    return (f"{' and '.join(parts)}. {'They are' if plural else 'That is'} the Xbox dashboard "
-            f"updater{'s' if plural else ''}: a full dump has {'them' if plural else 'it'}, but neither the game nor "
-            f"2K5 Mod Studio reads {'them' if plural else 'it'}, so "
-            + ("Install SOFTDRINK 2K28 works without it." if retail and not plural else
-               "Install SOFTDRINK 2K28 works without them." if retail else "this does not matter."))
+    if resized:
+        parts.append(f"{' and '.join(resized)} {'is' if len(resized) == 1 else 'are'} not the "
+                     f"{'retail' if retail else 'released'} size")
+    names = [o["file"] for o in optional]
+    plural = len(names) > 1
+    it = "them" if plural else "it"
+    return (f"{' and '.join(parts)}. {'They are' if plural else 'That is'} {_role(names)} on the disc: 2K5 Mod Studio "
+            f"does not read {it}, and the game uses {it} only in its Xbox Live code. Many good dumps leave {it} out or "
+            "carry a small stand-in, so "
+            + ("Install SOFTDRINK 2K28 works with this image." if retail else "the game files are not affected."))
+
+
+def _updater_note(name: str) -> str:
+    """The note under a same-size update program whose bytes differ (review re-check R1)."""
+    role, what = UPDATER_ROLE.get(name.lower(), ("an Xbox Live update program", ""))
+    return (f"- {name} is {role}. {what} If you did not change it yourself, make a new copy of your disc.").replace(
+        "  ", " ")
 
 
 def describe(result: dict[str, Any]) -> str:
@@ -412,6 +433,9 @@ def describe(result: dict[str, Any]) -> str:
         lines.append(f"- {m} is missing.")
     for e in result.get("extra", [])[:6]:
         lines.append(f"- {e} is not on the {'retail' if retail else 'released'} disc.")
+    for d in result.get("differing", []) + result.get("cut_short", []):
+        if d["file"].lower() in OPTIONAL_FILES:
+            lines.append(_updater_note(d["file"]))
     if optional:
         lines.append(f"- Not a problem: {_optional_note(optional, retail=retail)}")
     return "\n".join(lines)
