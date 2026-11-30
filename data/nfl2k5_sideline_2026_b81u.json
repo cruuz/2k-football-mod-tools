@@ -29,12 +29,53 @@
    "selector": "00A0"
   },
   {
-   "after_sha256": "2303aa072d3193b5a0be43cc85ebd67ed8827cc524b566d64f060ebb34784bd1",
+   "after_sha256": "ded1f6dc0af7d10e6a781aa9ed285f99721996d403fd279727d866f5b5310501",
+   "before_sha256": "ad8348ef6c0279a5c30b7a9bcb229999a58fb2f1ce5a185872ffee2facf14c3c",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    }
+   },
+   "field": {
+    "pants": [
+     23,
+     23,
+     26
+    ]
+   },
+   "field_sha256": {
+    "pants": "800b83608a07e2071ee4216c4e0b20266e3c12a285ebe0cd20aa13d44b7387f1"
+   },
+   "parts": [
+    "pants"
+   ],
+   "selector": "00A6"
+  },
+  {
+   "after_sha256": "8d002e26daa3f59f93c9f0e56b6e3158ff8093d39c923f968b0add48c2755549",
    "before_sha256": "3e67ac325592012d717d390e8816a2b02d24cc58e3fcb2318b1397efb3986b09",
    "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    },
     "sleeve": {}
    },
    "field": {
+    "pants": [
+     233,
+     223,
+     201
+    ],
     "sleeve": [
      233,
      223,
@@ -42,20 +83,63 @@
     ]
    },
    "field_sha256": {
+    "pants": "bb8a801ef3a0c9da02495745073bed7d9650a57715ade889f6a32e6cb0736b3f",
     "sleeve": "edd241ebbe07495626d18e32e4871c107abd44b54fe447cfa31848b8c081104a"
    },
    "parts": [
+    "pants",
     "sleeve"
    ],
    "selector": "00A7"
   },
   {
-   "after_sha256": "2303aa072d3193b5a0be43cc85ebd67ed8827cc524b566d64f060ebb34784bd1",
+   "after_sha256": "ded1f6dc0af7d10e6a781aa9ed285f99721996d403fd279727d866f5b5310501",
+   "before_sha256": "ad8348ef6c0279a5c30b7a9bcb229999a58fb2f1ce5a185872ffee2facf14c3c",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    }
+   },
+   "field": {
+    "pants": [
+     23,
+     23,
+     26
+    ]
+   },
+   "field_sha256": {
+    "pants": "800b83608a07e2071ee4216c4e0b20266e3c12a285ebe0cd20aa13d44b7387f1"
+   },
+   "parts": [
+    "pants"
+   ],
+   "selector": "00H6"
+  },
+  {
+   "after_sha256": "8d002e26daa3f59f93c9f0e56b6e3158ff8093d39c923f968b0add48c2755549",
    "before_sha256": "3e67ac325592012d717d390e8816a2b02d24cc58e3fcb2318b1397efb3986b09",
    "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    },
     "sleeve": {}
    },
    "field": {
+    "pants": [
+     233,
+     223,
+     201
+    ],
     "sleeve": [
      233,
      223,
@@ -63,9 +147,11 @@
     ]
    },
    "field_sha256": {
+    "pants": "bb8a801ef3a0c9da02495745073bed7d9650a57715ade889f6a32e6cb0736b3f",
     "sleeve": "edd241ebbe07495626d18e32e4871c107abd44b54fe447cfa31848b8c081104a"
    },
    "parts": [
+    "pants",
     "sleeve"
    ],
    "selector": "00H7"
@@ -813,6 +899,62 @@
     "sleeve"
    ],
    "selector": "09H9"
+  },
+  {
+   "after_sha256": "b80830c49ce6d7f2ec1e6d8fe44d94b88dcf25f61164293e38df12f08af4fadb",
+   "before_sha256": "3ea8413e3fac829786164bed2f47ede64b95af49a5f055b46c5cbf0ac36fd902",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    }
+   },
+   "field": {
+    "pants": [
+     232,
+     226,
+     209
+    ]
+   },
+   "field_sha256": {
+    "pants": "ad335ac62d3fdfe359a9bec3fa0ef13702fd0fa0341fbe2fbb1cd3b880bb90bf"
+   },
+   "parts": [
+    "pants"
+   ],
+   "selector": "10A5"
+  },
+  {
+   "after_sha256": "b80830c49ce6d7f2ec1e6d8fe44d94b88dcf25f61164293e38df12f08af4fadb",
+   "before_sha256": "3ea8413e3fac829786164bed2f47ede64b95af49a5f055b46c5cbf0ac36fd902",
+   "compose": {
+    "pants": {
+     "crop": [
+      23,
+      0,
+      297,
+      230
+     ]
+    }
+   },
+   "field": {
+    "pants": [
+     232,
+     226,
+     209
+    ]
+   },
+   "field_sha256": {
+    "pants": "ad335ac62d3fdfe359a9bec3fa0ef13702fd0fa0341fbe2fbb1cd3b880bb90bf"
+   },
+   "parts": [
+    "pants"
+   ],
+   "selector": "10H5"
   },
   {
    "after_sha256": "5194ca7279ca506531442420e92a50c67a2811b47efe4c389263543ea3bc6586",
