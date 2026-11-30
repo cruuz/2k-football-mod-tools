@@ -439,3 +439,74 @@ class KeptStateSelector(unittest.TestCase):
         old = self.choices(self.machine(1), 2, 1.5, 1.5, n=160)[0]
         share = lambda calls: sum(c == 5 for c in calls) / len(calls)  # noqa: E731
         self.assertGreater(share(new), share(old) + 0.08)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class LastPlayStatCredit(unittest.TestCase):
+    """SC5b: the record update 0x102F00 (called only from 0x10617B) runs only for a record of the entry's type."""
+
+    LOG = 0x00E53800
+
+    def call(self, entry_type, record_type, code=None):
+        m = _Machine(0x00200000)
+        if code is not None:
+            m.put(scoring.GUARD_VA, code)
+        marker = 0x00A97320
+        # the retail update stands in as `mov dword [marker], 1 ; ret 4`
+        m.put(scoring.FN_RECORD_UPDATE, b"\xc7\x05" + struct.pack("<I", marker) + struct.pack("<I", 1) + b"\xc2\x04\x00")
+        m.u32(marker, 0)
+        m.u32(scoring.PLAY_LOG_HEAD, self.LOG)
+        entry = 0x00A96F80
+        m.u32(entry, entry_type)
+        m.u32(entry + 0x18, 167)
+        m.u32(self.LOG + 0x74 + 20 * 167, 0x1383CB10 | record_type)
+        esp = 0x00200000 - 0x100
+        m.reg("ESP", esp)
+        m.u32(esp, 0x00A96E80)                            # the pushed side
+        m.reg("EBX", entry)
+        self.assertEqual(m.run(scoring.GUARD_VA, (scoring.GUARD_VA + 5,)), scoring.GUARD_VA + 5)
+        self.assertEqual(m.reg("ESP"), esp + 4)            # the argument popped either way (0x102F00 returns with ret 4)
+        return "updated" if m.get_u32(marker) else "left alone"
+
+    def test_only_a_record_of_the_entrys_type_is_updated(self):
+        for entry_type, record_type, want in ((7, 7, "updated"), (1, 1, "updated"), (2, 2, "updated"),
+                                              (1, 9, "left alone"), (14, 2, "left alone"), (1, 7, "left alone")):
+            with self.subTest(entry=entry_type, record=record_type):
+                self.assertEqual(self.call(entry_type, record_type), want)
+                self.assertEqual(self.call(entry_type, record_type, code=scoring.RETAIL_GUARD), "updated")
+
+    def test_the_walk_off_field_goal_keeps_its_distance(self):
+        """#47f root 47002 2026 week 1: club 22's 22-yard walk-off was credited natively as a 30-39 make because the side's
+        stale run entry rewrote the kick record's distance (to 33, the club's earlier kick) at the following state step.
+        From the image taken just before the kick (its own executable), played to the end: retail 33, guarded 22."""
+        import hashlib
+        import os
+        from pathlib import Path
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        folder = Path(os.environ.get("NFL2K5_B81_SCORING2_STATES", "") or "/nonexistent")
+        pins = {"fg-47002-2026-w1.b81mem.gz": "508c91808056e5af7fb1e6f4e2f486e62085c059b628a3a5acec29659d115e53",
+                "default-edbe923fb.xbe": "fdd462acd81a7f917512642a4ef492e14162becfbfab6540993ab0010acaeb69"}
+        for name, digest in pins.items():
+            path = folder / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                self.skipTest(f"NFL2K5_B81_SCORING2_STATES: {name} is absent or differs")
+        found = {}
+        for guarded in (False, True):
+            m = Machine((folder / "default-edbe923fb.xbe").read_bytes(), trace_writes=False)
+            for lo, data in fi.load_memory(folder / "fg-47002-2026-w1.b81mem.gz").regions:
+                if lo < 0x3000000:
+                    m.uc.mem_write(lo, data)
+            if guarded:
+                for name, va, before, after in scoring.edits():
+                    if va in (scoring.GUARD_VA, 0x309E20):
+                        self.assertEqual(bytes(m.uc.mem_read(va, len(before))), before)
+                        m.uc.mem_write(va, after)
+            m.uc.ctl_flush_tb()
+            self.assertEqual(m.get(self.LOG + 4), 167)       # the walk-off is the next record
+            for _ in range(30):
+                if m.call(0x10B250, budget=400_000_000) == 5 or m.get(0xA971B8) == 18:
+                    break
+            word = m.get(self.LOG + 0x74 + 20 * 167 + 0xC)
+            found[guarded] = ((word >> 14) & 255, (word >> 22) & 3)
+        self.assertEqual(found, {False: (33, 2), True: (22, 2)})

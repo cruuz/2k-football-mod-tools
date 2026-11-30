@@ -49,6 +49,11 @@ simulated passing touchdowns came from 41+ yards out (NFL 9%).  The long field-g
 inside the 2 (and beyond the own 10) and 10 inside the 5; simulated play calls inside the 2 were 7.6% passes (NFL 25%)
 and from the 2 to the 5 30% (NFL 47%).  The two adds now read ``GOAL_LINE_ONE`` and ``GOAL_LINE_FIVE``.
 
+**Last-play stat credit (``0x10617B``, 5 bytes).**  The update of a play record from the side's entry (0x102F00) now runs
+only when the record is of the entry's type: when a game ended on a field goal or punt the entry still described the
+previous run, and its yards correction overwrote the kick's distance (a field goal credited to another distance band) or
+its fields.
+
 **Long runs (``0x107CBF..0x107CFD``, 63 bytes).**  A scrimmage run snapped beyond the 5 with a positive gain short of the
 goal line breaks free with chance ``RUN_BREAK_CHANCE`` and gains an extra ``-RUN_BREAK_MEAN x ln(1 - u)`` yards (it scores
 if that reaches the goal line).  The simulator had almost no long runs: 3.83 yards a carry (NFL 4.53) and 88% of
@@ -142,6 +147,16 @@ RETAIL_RUN = bytes.fromhex(
     "392dc071a900c705b871a90002000000742dd9442410d81d80414e00dfe0f6c441751cd9050472a900d84c2410d80da0414e00d82df871a900"
     "d91df871a900")
 RUN_DONE = 0x00107CFE
+
+# Stat credit of the game's last play (SC5b, SC5c): after a play the simulator's per-side entry (side summary + 0x100: type,
+# player, yards, record index) is folded back into its play record by 0x102F00, called only from 0x10617B. When a game
+# ends on a field goal or a punt, the entry still holds the previous play's type (a run) but the new record's index, so a
+# run-yards correction is written into the kick's distance bits: a 22-yard walk-off was credited as 33 (the club's earlier
+# field goal) in the native distance bands. The call now runs only when the record is of the entry's type.
+GUARD_VA = 0x0010617B
+RETAIL_GUARD = bytes.fromhex("e880cdffff")
+FN_RECORD_UPDATE = 0x00102F00
+PLAY_LOG_HEAD = 0x00A97210
 
 # Code windows: proven-unreferenced retail functions (tools/sim_scoring/dead_code.py), claimed in coord/PAGES_AND_SEEDS.
 WINDOWS = {  # start: (size, sha256 of the retail bytes)
@@ -592,6 +607,16 @@ def _program(levers):
     a.b("c3")
     a.label("k_matchup")
     a.raw(_f32(lv["matchup_scale"]))
+    # ---- the record-update guard (called from 0x10617B with ebx = the side's entry and one argument) -----------------
+    a.label("record_guard")
+    a.b("8b4318")                                   # mov eax, [ebx+0x18]   the record index
+    a.b("8d0480")                                   # lea eax, [eax+eax*4]
+    a.addr("8b0d", PLAY_LOG_HEAD)                   # mov ecx, [play log]
+    a.b("8b448174")                                 # mov eax, [ecx+eax*4+0x74]   the record's first word
+    a.b("83e00f")                                   # and eax, 15            its type
+    a.b("3b03")                                     # cmp eax, [ebx]          the entry's type
+    a.j32("0f84", FN_RECORD_UPDATE)                 # the same kind of play: the retail update (it returns to 0x106180)
+    a.b("c20400")                                   # otherwise leave the record alone (ret 4, as 0x102F00)
     return a.assemble()
 
 
@@ -659,7 +684,8 @@ def _revision_2(stop_beyond, stop_at, levers):
             struct.pack("<I", labels["k_goal_line_five"])),
            ("simulated goal-line play calls (inside the 2)", GOAL_LINE_ONE_VA, RETAIL_GOAL_LINE_ONE,
             struct.pack("<I", labels["k_goal_line_one"])),
-           ("simulated long runs", RUN_VA, RETAIL_RUN, run_bytes(labels)))
+           ("simulated long runs", RUN_VA, RETAIL_RUN, run_bytes(labels)),
+           ("simulated last-play stat credit", GUARD_VA, RETAIL_GUARD, b"\xe8" + _rel32(GUARD_VA + 5, labels["record_guard"])))
     return out + tuple((f"simulated scoring window {va:#x}", va, WINDOW_RETAIL[va], code)
                        for va, code in sorted(windows.items()))
 
