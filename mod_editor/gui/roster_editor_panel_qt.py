@@ -7057,10 +7057,13 @@ class RosterEditorPanel(QWidget):
         """After Save disc copy: where it is, and what happened to the Simulated injuries balance (b81 stability)."""
 
         text = f"Disc ready: {written}. Open it in xemu."
-        stability = receipt.get("sim_qb_stability")
-        if stability:
-            text += " " + (stability.get("note") or "Simulated injuries: the long-franchise injury balance was measured "
-                                                     "again on your edited roster.")
+        stability = receipt.get("sim_qb_stability") or {}
+        if stability.get("note"):
+            text += " " + stability["note"]
+        elif stability.get("source") == "disc roster":
+            # b81 PO3: only a measured roster was measured again; the frozen references without a note (Custom 0
+            # percent, no roster beside it) say nothing
+            text += " Simulated injuries: the long-franchise injury balance was measured again on your edited roster."
         return text
 
     def save_copy_message(self, receipt: Mapping[str, Any]) -> str:
