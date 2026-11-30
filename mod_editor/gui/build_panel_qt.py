@@ -2143,7 +2143,7 @@ class BuildPanel(QWidget):
                      "it on fourth down about as often as NFL teams by distance, field position, score and time, pass near "
                      "the goal line and score on red-zone completions about as often as NFL teams, break off long runs, gain "
                      "more against weaker clubs and less against stronger ones, and "
-                     "a catch-and-run breakaway that starts more than 48 yards from the goal line is tackled at the 15 "
+                     "a catch-and-run breakaway that starts more than 48 yards from the goal line is tackled at the 30 "
                      "instead of always scoring. Injuries in games you play are not changed, nor is their kicking or "
                      "scoring. "
                      "Realistic and Custom require 128 MB and Simulated season realism. "

@@ -419,10 +419,11 @@ class RevisionPins(unittest.TestCase):
     code or constants (here or in a module it reads) a deliberate new revision: freeze this one first so discs built with
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
     # Revision 4 (b81 scoring2: stopped goal-line runs keep a non-scoring result from their snap spot; the factor never
-    # piles gains up at the 1; the red-zone completion block at 0xE00, data and state moved up 0x80). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
+    # piles gains up at the 1; the red-zone completion block and the catch extension at 0xE00, data and state moved up
+    # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
     # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site.
-    PAGE = {(0.045, 0.08): "d9596acd6c7ec3e0435f38ce258b2fe4f1b47fe66ea022f0f4432937bad858ec",
-            (0.07, 0.12): "5236ad8ae5dfe86edaf991307789ca8434d85bd01ec95485b075d69de1756467"}
+    PAGE = {(0.045, 0.08): "b780d1165e8678e23348378995a2166660d824c0f30c808709906a20729ae17a",
+            (0.07, 0.12): "e8f2f41b44f0a7b4f5c650229069665a7f207e6f260466a1302972f88f3c6464"}
     SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",

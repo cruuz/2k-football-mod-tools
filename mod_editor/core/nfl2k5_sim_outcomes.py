@@ -260,6 +260,15 @@ FN_CHANCE = 0x00102030           # stdcall(float p) -> eax = a match-generator d
 FN_UNIFORM = 0x00048B90          # thiscall(ecx = generator) -> st0 = u in [0, 1)
 MATCH_RNG = 0x00E5FCA0           # the match generator
 TWENTY = 0x004E6970              # 20.0 (retail read-only float)
+# Revision 4 (scoring2, the coordinator's (3)): the catch extension. A completion outside the 20 that the completion block
+# keeps (its breakaway roll fails) gains E = EXT_MIN + u x EXT_SPAN / EXT_CHANCE more yards when u < EXT_CHANCE (one
+# uniform), unless that would reach the goal line. With the breakaway stop moved to the 30 (nfl2k5_sim_scoring) this
+# shapes simulated completions toward the NFL 2025 length bins (0-9 / 10-19 / 20-29 / 30-39 / 40+: 0.566 / 0.296 / 0.088 /
+# 0.030 / 0.020; offline on pilot c5's 18,500 catches: 0.538 / 0.302 / 0.097 / 0.042 / 0.022, from 0.606 / 0.300 / 0.019 /
+# 0.033 / 0.042) and puts back the credited yards the realistic touchdown origins removed (+14 a club-game offline).
+EXT_CHANCE = 0.12
+EXT_MIN = 10.0
+EXT_SPAN = 12.0
 GOAL_LINE_BOUNDS = (1.5, 2.5, 3.5, 5.5)    # yards to goal at the snap: the 1, the 2, the 3, the 4-5
 GOAL_LINE_RUN_RETURNS = (0x00107D12,)   # the run handler's call of 0x106480 (0x107D0D); the only direct caller left
                                         # under season realism (0x1085BD/0x10921A go through its pass-yard cave)
@@ -415,15 +424,15 @@ KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x9C0, 0xA00    
 FAIR_CATCH_OFF, END_ZONE_OFF = 0xA40, 0xA80                                       # revision 2 (review F3)
 KICK_RULES_OFF, KICK_RESULT_OFF, KICK_TABLES_OFF = 0x560, 0xB60, 0xCE0               # revision 3
 INTERP_OFF, KICK_SMALL_OFF = 0x2B0, 0x330                                         # revision 3 (spare room)
-RZ_OFF = 0xE00                  # revision 4 (scoring2): red-zone completions; data and state moved up 0x80 for it
-DATA_OFF = 0xE80
+RZ_OFF = 0xE00                  # revision 4 (scoring2): red-zone completions and the catch extension; data and state
+DATA_OFF = 0xEC0                # moved up 0xC0 for them
 MARK = b"SIMOUT4\0"
 D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20
 D_THRESHOLDS = 0x24             # 33 bytes: margins -16..+16
 D_GOAL_BOUNDS, D_GOAL_KEEP = 0x48, 0x58   # 4 floats; 4 dwords (the keep chance x 65536)
 D_HALF = 0x68                   # 0.5: the commit's rounding (retail [0x4E4184])
 D_BLOCK_TD, D_C100, D_C80 = 0x6C, 0x70, 0x74   # revision 2: the touchdown threshold (x 65536), 100.0 and 80.0
-STATE_OFF = 0xF00
+STATE_OFF = 0xF40
 S_KEY, S_FACTORS, S_SEED, S_FIXTURES, S_SCALED, S_TMP, S_PENDING = 0x00, 0x04, 0x0C, 0x10, 0x14, 0x18, 0x1C
 S_DEFERRED, S_FINAL, S_OVERTIME = 0x20, 0x24, 0x28   # counters: deferred regulation ends, decided final, overtime
 S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and stopped short (revisions 1-3: at the 1)
@@ -442,6 +451,7 @@ S_KICKOFFS, S_ONSIDE_KICKS, S_TB35, S_TB20, S_SPOT40, S_RETURNS, S_MAPPED, S_TB_
 S_REF_LINE, S_TRUE_LINE = 0xA4, 0xA8   # a dynamic return: where retail's kick would have come down; where this one did
 S_KR_TD_KEPT, S_KR_TD_STOPPED = 0xAC, 0xB0   # kickoff-return touchdowns that stood / were stopped (KR_TD_KEEP)
 S_RZ_SEEN, S_RZ_TD = 0xB4, 0xB8   # revision 4: red-zone completions decided here, and those that scored
+S_EXTENDED = 0xBC                   # revision 4: catches outside the 20 given the catch extension
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -794,6 +804,27 @@ def _rz_code(a: _Asm, page: int) -> None:
     a.label("rz_td")
     for rate in RZ_TD_PER_COMPLETION:
         a.b(_f32(rate).hex())
+    # catch_extend (called by nfl2k5_sim_scoring's catch gate; [esp+0x1C] = the kept catch's gain, short of the line)
+    a.label("catch_extend")
+    a.b("b9" + _u32(MATCH_RNG))                     # mov ecx, the match generator
+    a.call(FN_UNIFORM)                              # st0 = u
+    a.b("d905" + _u32(page + _LABELS["ext_k"]))     # fld dword [chance]
+    a.b("dff1")                                     # fcomip: chance vs u
+    a.j8("76", "ext_none")                          # jbe: chance <= u, no extension
+    a.b("d80d" + _u32(page + _LABELS["ext_k"] + 4)) # fmul dword [span / chance]
+    a.b("d805" + _u32(page + _LABELS["ext_k"] + 8)) # fadd dword [minimum]          st0 = E
+    a.b("d844241c")                                 # fadd dword [esp+0x1C]         gain + E
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # fld dword [line to goal]
+    a.b("dff1")                                     # fcomip: line vs gain + E
+    a.j8("76", "ext_none")                          # jbe: it would reach the line, no extension
+    a.b("d95c241c")                                 # fstp dword [esp+0x1C]
+    a.b("ff05" + _u32(state + S_EXTENDED))
+    a.b("c3")
+    a.label("ext_none")
+    a.b("ddd8")                                     # fstp st(0)
+    a.b("c3")
+    a.label("ext_k")
+    a.b(_f32(EXT_CHANCE).hex() + _f32(EXT_SPAN / EXT_CHANCE).hex() + _f32(EXT_MIN).hex())
 
 
 def _goal_line_code(a: _Asm, page: int) -> None:
@@ -1615,7 +1646,7 @@ def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
 def _labels() -> dict[str, int]:
     """Label offsets inside the page (they do not depend on the page address)."""
     if not _LABELS:
-        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0, "rz_model": 0, "rz_td": 0,
+        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0, "rz_model": 0, "rz_td": 0, "catch_extend": 0, "ext_k": 0,
                         "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0, "fair_catch": 0,
                         "end_zone": 0, "kick_spots": 0, "kr_lines": 0, "ko_map": 0, "ko_entry": 0,
                         "onside_entry": 0, "ko_distance": 0, "post_kick": 0, "ko_touchback": 0, "pat_adjust": 0,

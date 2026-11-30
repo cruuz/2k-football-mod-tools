@@ -236,7 +236,8 @@ GO_STATE = (
 )
 GO_RUN = (0.76, 0.15, 0.08, 0.06, 0.07, 0.09)        # NFL 2025 fourth-down attempts that were runs, by distance bucket
 LATE = 1.0 / 3.0                                     # the last five minutes of a 15-minute quarter (clock fraction)
-REVISION_2_STOP_AT = 15.0                            # a stopped breakaway ends at the 15 (revision 1: the 10; pilot c2: the 20)
+REVISION_2_STOP_AT = 30.0                            # a stopped breakaway ends at the 30 (revision 1: the 10; pilots c2: the
+                                                     # 20, c3-c5: the 15, which put 0.8 drives a club-game inside the 20)
 # The long field-goal ramp of revision 2: NFL 2025 field-goal share of fourth-down kicks (quarters 1-3, or leading in the
 # 4th, outside the last two minutes of a half) by yards to goal: 0.80 at 38, 0.60 at 39, 0.47 at 40, 0.25 at 41, none
 # from 42 (revision 1's 36.0 to 41.5 was fitted to 2021-25 and kicked 50-yard tries about half as often as the NFL once
@@ -256,8 +257,9 @@ MATCHUP_SCALE = 5.0                                  # pilots: 4.0 -> implied st
 DEFENSE = 0x00A971A0
 # b81 scoring2: the red-zone completion model lives on the simulated outcomes page (nfl2k5_sim_outcomes revision 4, fixed
 # page 0x1534000): its mark and its rz_model entry (tests pin both against that module).
-OUTCOMES_MARK = 0x01534E80
+OUTCOMES_MARK = 0x01534EC0
 OUTCOMES_RZ = 0x01534E00
+OUTCOMES_EXTEND = 0x01534E71        # the page's catch_extend (the coordinator's (3): completion-length shaping)
 LEVERS = dict(matchup_scale=MATCHUP_SCALE, go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN,
               goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE, run_break_chance=RUN_BREAK_CHANCE,
               run_break_mean=RUN_BREAK_MEAN)
@@ -569,6 +571,14 @@ def _program(levers):
     a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
     a.j32("0f84", OUTCOMES_RZ)                      # je: the page's rz_model (it returns to the block)
     a.b("31c0c3")                                   # xor eax, eax ; ret
+    # the catch gate (called by the completion block in place of the matchup call, before the roll): the page's catch
+    # extension when the page is at revision 4, then the matchup scale (which returns to the block)
+    a.label("catch_gate")
+    a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
+    a.j8("75", "catch_gate_out")
+    a.j32("e8", OUTCOMES_EXTEND)                    # call the page's catch_extend ([esp+0x1C] there = the gain)
+    a.label("catch_gate_out")
+    a.j32("e9", "matchup")
     a.label("k_goal_line_one")
     a.raw(_f32(lv["goal_line_one"]))
     a.label("k_goal_line_five")
@@ -634,7 +644,7 @@ def completion_bytes(stop_beyond: float, stop_at: float = REVISION_2_STOP_AT, la
     roll returns to 0x109476 as in revision 1), and on success a stop at ``stop_at`` beyond ``stop_beyond`` yards, else
     a score (line to goal + 20 inside the 20, + 1 beyond it)."""
     _require(20.0 <= stop_beyond < 100.0, "the breakaway stop distance must be between 20 and 100 yards to goal")
-    _require(1.0 <= stop_at <= 20.0 and stop_at < stop_beyond, "a stopped breakaway ends between the 1 and the 20")
+    _require(1.0 <= stop_at <= 40.0 and stop_at < stop_beyond, "a stopped breakaway ends between the 1 and the 40")
     labels = labels or _program({"stop_at": stop_at})[1]
     here = BREAKAWAY_VA
     code = bytearray()
@@ -650,7 +660,7 @@ def completion_bytes(stop_beyond: float, stop_at: float = REVISION_2_STOP_AT, la
     fix.append(len(code) - 1)
     code += b"\xe8" + _rel32(here + len(code) + 5, labels["rz_chance"])             # call chance
     code += bytes.fromhex("51" "d91c24")                                          # push ecx ; fstp [esp]
-    code += b"\xe8" + _rel32(here + len(code) + 5, labels["matchup"])              # the matchup scale on the gain
+    code += b"\xe8" + _rel32(here + len(code) + 5, labels["catch_gate"])           # catch extension, then the matchup
     code += b"\x90" * (0x109471 - here - len(code))
     code += b"\xe8" + _rel32(here + len(code) + 5, FN_CHANCE)                     # the roll (returns to 0x109476)
     code += bytes.fromhex("85c0") + b"\x74\x00"                                   # test eax, eax ; je .done
