@@ -142,8 +142,11 @@ class GrowthTests(unittest.TestCase):
         self.assertEqual(grown[reserve:reserve + 8], arena.MAGIC)
         self.assertIsNotNone(new.overflow)
         self.assertEqual(grown[reserve + arena.BLOCK_SIZE:reserve + arena.BLOCK_SIZE + 448], block)
-        # the whole 0x400 tail moved unchanged (the descriptor before it now counts the appended class records)
-        self.assertEqual(grown[new.layout.end - 0x400:new.layout.end], legacy[doc.layout.end - 0x400:doc.layout.end])
+        # the whole 0x400 tail moved unchanged (the descriptor before it now counts the appended class records), but for
+        # the block's eligibility mask, flags and seal: b81 squads (PS5), the capacity layout carries its reserves on
+        moved, kept = grown[new.layout.end - 0x400:new.layout.end], legacy[doc.layout.end - 0x400:doc.layout.end]
+        self.assertEqual(moved[:20] + moved[32:], kept[:20] + kept[32:])
+        self.assertTrue(new.overflow.reserves_enabled and new.overflow.eligible_mask == arena.CAPACITY_ELIGIBLE_MASK)
 
     def test_replay_is_a_no_op_and_the_limit_holds(self):
         again, receipt = arena.migrate(self.grown, reserves_16=False, capacity_records=612)

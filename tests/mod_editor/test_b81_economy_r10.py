@@ -50,7 +50,9 @@ class OwnerTests(unittest.TestCase):
     def test_revision_ten_sites_and_cap_growth(self):
         # b81 #45: revision 11 keeps every revision-10 site (only its rank windows change); #49's revision 12 too (only the
         # week window changes)
-        self.assertEqual((economy.REVISION, self.receipt["revision"], economy.status(self.current)), (12, 12, "applied"))
+        # b81 squads: revision 13 keeps every revision-10 site too (only the squad windows and the promotion change)
+        self.assertIn(economy.REVISION, (12, 13))
+        self.assertEqual((self.receipt["revision"], economy.status(self.current)), (economy.REVISION, "applied"))
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.OFFER_JITTER, 6), bytes.fromhex("31f690909090"))   # the offer's jitter is 0
         self.assertEqual(struct.unpack("<f", image.read(0x4FE7A0, 4))[0], struct.unpack("<f", struct.pack("<f", 1.065))[0])
@@ -102,12 +104,18 @@ class OwnerTests(unittest.TestCase):
             self.skipTest("git history is not available")
         previous = {}
         exec(compile(text, "economy_0a81b94d4", "exec"), previous)
-        image, retail = XbeImage(self.current), XbeImage(self.retail)
+        # b81 squads (revision 13): a revision-11 image also has revision 12's squad windows and revision 13's new sites
+        # retail (tests/franchise_economy_revision12_squads.as_revision_12), and the upgrade rewrites those too
+        base = self.current
+        if economy.REVISION >= 13:
+            from tests.franchise_economy_revision12_squads import as_revision_12
+            base = as_revision_12(self.current, self.retail)
+        image, retail = XbeImage(base), XbeImage(self.retail)
         edits = {va: previous["WINDOWS"][va] for va in economy.PREVIOUS_REVISION_11}
         for site in economy.sites():
             if site.va in economy.REVISION_12_NEW:
                 edits[site.va] = retail.read(site.va, len(site.patched))
-        out = bytearray(self.current)
+        out = bytearray(base)
         for va, code in edits.items():
             at = image.offset(va, len(code))
             out[at:at + len(code)] = code
@@ -117,8 +125,10 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(economy.status(legacy), "legacy")
         upgraded, receipt = economy.apply(legacy)
         self.assertEqual(upgraded, self.current)
-        self.assertEqual((receipt.get("upgraded_from"), receipt["revision"]), ("legacy", 12))
-        self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]), sorted(edits))
+        self.assertEqual((receipt.get("upgraded_from"), receipt["revision"]), ("legacy", economy.REVISION))
+        squads = {s.va for s in economy.sites() if s.va in economy.REVISION_13_NEW or s.va in economy.PREVIOUS_REVISION_12
+                  and XbeImage(legacy).read(s.va, len(s.patched)) != s.patched} if economy.REVISION >= 13 else set()
+        self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]), sorted(set(edits) | squads))
         # half of revision 12 (the calls without the window) is foreign and refused
         half = bytearray(legacy)
         site = next(s for s in economy.sites() if s.va == economy.PICKER_LIST_SITE)
