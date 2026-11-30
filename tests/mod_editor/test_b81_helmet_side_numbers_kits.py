@@ -77,14 +77,17 @@ class ConstantsTests(unittest.TestCase):
                      "NFL2K5_B81_BASE_DISC and NFL2K5_B81_HELMET_SIDES_DISC (private images) required")
 class DiscTests(unittest.TestCase):
     def test_every_other_kit_keeps_its_route(self):
+        # the base is a standard build without side numbers, or one of the first version (24H0/24A0 already on 5)
         before, after = all_routes(BASE), all_routes(STAGED)
         self.assertEqual(set(before), set(after))
+        for k, v in EIGHT.items():
+            self.assertIn(before[k], (v, 5) if k in sides.PREVIOUS_KITS else (v,), k)
         changed = {k: (before[k], after[k]) for k in before if before[k] != after[k]}
-        self.assertEqual(changed, {k: (v, 5) for k, v in EIGHT.items()})
+        self.assertEqual(changed, {k: (v, 5) for k, v in EIGHT.items() if before[k] != 5})
         self.assertNotIn(5, {v for k, v in after.items() if k not in sides.KITS})
 
     def test_states(self):
-        self.assertEqual(sides.image_status(BASE), "retail")
+        self.assertIn((sides.image_status(BASE), sides.kit_status(BASE)), (("retail", "retail"), ("partial", "previous")))
         self.assertEqual(sides.image_status(STAGED), "applied")
         self.assertEqual(sides.kit_routes(STAGED), {k: 5 for k in EIGHT})
 
