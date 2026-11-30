@@ -31,19 +31,26 @@
      not "just signed" for its whole term; at every stage the ledger's signing and trade rows, while still in the
      600-row ring, say "just signed"); not star-tagged (+0x53 bit 0, MyCareer's man too); not on the board; not in a signing or
      trade row of the ledger; not his club's best player, not its best man at a premium pool, not at or above q90, not
-     a development asset (S2, S4); not one of the seller's seated starters (header TN_SEATS) unless the seller is losing
-     (bit 4) and he has 8+ years pro (R3, S2); the seller keeps its seats filled and its cut minimum; rated at least
-     the buyer's weakest need-seat starter + 3 and q25 (a stage 7 depth need: q25 - 8). Cap (M1): the buyer's cap room
-     after the trade, with the contract the executor writes (0x2BB360: the owed bonus folded into the value), stays at or
-     above two minimum salaries (the economy's line, economy_vet_short).
-   - Room (M3): a buyer at 53 in season (65 in the preseason) first releases one man by the economy's smart cut rule: a
-     pool above its maximum, else above its keep target, else above its cut minimum (counting the man it buys); small
-     deals first, then the lowest rating; never a QB, K or P, a seated starter or a man who just joined. Nobody: none.
+     a development asset (S2, S4); not one of the seller's seated starters (header TN_SEATS, and one more at FS and HB,
+     the dime's second safety and the two-back set's second back: TR4) unless the seller is losing (bit 4) and he has
+     8+ years pro (R3, S2), or he is a WR below q75 (TR1 A); the seller keeps those seats filled and its cut minimum;
+     rated at least the buyer's weakest need-seat starter + 3 and q25, at WR the league median of WR3s instead of q25
+     (TR1 C) (a stage 7 depth need: that line - 8). Cap (M1): the buyer's cap room after the trade, with the contract the
+     executor writes (0x2BB360: the owed bonus folded into the value), stays at or above two minimum salaries (the
+     economy's line, economy_vet_short).
+   - Room (M3): a buyer at 53 in season (65 in the preseason) releases one man by the economy's smart cut rule: a pool
+     above its maximum, else above its keep target, else above its cut minimum (counting the man it buys); small deals
+     first, then the lowest healthy rating (TR15); never a QB, K or P, a seated starter, a man out 1 or 2 weeks (TR15), a
+     star-tagged man (TR11) or a man who just joined. Nobody: none. The release comes only after the evaluator accepted the offer (TR5, accept()).
    - Price: its own pick of the coming draft (year 0), round by the man's place on the pool's scale: q75+ a 3rd, q50+ a
      4th, q25+ a 5th, else a 6th; one round later with 9+ years pro, with one contract year left, and in the preseason;
-     never past the 7th; not owned: one round earlier but never a 1st (N3); else no trade.
-   - Draw (stateless, reload-stable): hash(9, buyer, pool, year, stage, week, man, W, L) % 1000000 below the chance;
-     the first kind-0 slot of 1 to 14; the native evaluator 0x2BAE90 accepts the record (after the release); kind
+     never past the 7th; a man under 30 in his pool's top tenth of every man on a club's list never worse than a 3rd
+     (TR10); not owned: one round earlier but never a 1st (N3); else no trade.
+   - Draw: hash(9, buyer, pool, year, stage, week, man, W, L) % 1000000 below the chance, the hash started from the
+     game's own generator (0x48B50 on 0xE5FCA0, the one the native proposers draw from): the word at its current index,
+     read at the round's start (TR9, the owner's ruling 11/29: every franchise and session draws its own trades, as the
+     native ones do; a run from the same state, the season harness's seeded runs included, draws the same);
+     the first kind-0 slot of 1 to 14; the native evaluator 0x2BAE90 accepts the record (before the release); kind
      written last; at most MAX_POSTS records (or would-be records, in shadow) a round; one record per club.
 
    Phase record (b81 trades-ledger, the owner's ruling 11/29): R4's limit is 3 trade
@@ -101,6 +108,7 @@ typedef unsigned char u8;
 #define LEDGER 0x00E3F070u
 #define LEDGER_CURSOR 0x00E3F06Cu
 #define LEDGER_ROWS 600u
+#define RNG 0x00E5FCA0u                                  /* 0x48B50's state: index, lag index, 55 x 8 bytes */
 #define CLUBS 32u
 #define SLOTS 65u
 #define TEAM_SIZE 500u
@@ -114,10 +122,15 @@ typedef unsigned char u8;
 #define MAX_POSTS 6u
 #define LOAD_LIMIT 3u
 #define PICKS_PAID_LIMIT 3u                              /* S3 */
-#define RING_EVENTS 39u                                  /* trades-ledger: 48 -> 39 for the phase record and its
-                                                            code (the #47d panel's busiest call logged 21 events) */
+#define RING_EVENTS 32u                                  /* trades-ledger: 48 -> 32 for code room (the #47d panel's
+                                                            busiest call logged 21 events); a call logs at most this
+                                                            many, the rest are only counted (events_dropped) */
 #define QUARTER 64u                                      /* 0.25 in 256ths */
 #define REBUILD_YEARS 8u                                 /* R3, S2: past his prime */
+#define WR_POOL 3u                                       /* TR1: the WR rulings (A, C) */
+#define PACKAGE_SEATS 0xA0u                              /* TR4: one more seat to sell at FS (5) and HB (7) */
+#define SEASON_BASE 0x00247AC7u                          /* the base season (the 2026 rules' immediate) */
+#define FLOOR_AGE 30u                                    /* TR10 */
 #define DECISION 9u
 #define SMALL_DEAL 60u                                   /* contract value per year (nfl2k5_roster_refresh) */
 
@@ -141,7 +154,7 @@ struct settings {
     u32 mode, stages, flags, p8_ppm, p7_ppm, reserved;
 };
 
-/* COUNTERS BEGIN (build.py reads these names in order; page + COUNTERS, u32 each, at most 40) */
+/* COUNTERS BEGIN (build.py reads these names in order; page + COUNTERS, u32 each, at most 44) */
 struct counters {
     u32 calls;                   /* every entry at the pending scan, whatever the settings */
     u32 bad_settings;            /* magic or mode not CPUTRDv1 / 1: nothing posted */
@@ -167,22 +180,23 @@ struct counters {
     u32 rej_ledger;              /* on the board, or just signed or traded (ledger) */
     u32 rebuild_packages;        /* packages from a losing seller's veteran starter (bit 4) */
     u32 depth_packages;          /* stage 7 depth deals */
-    u32 no_release;              /* a buyer at the limit with nobody it may release */
     u32 releases;                /* make-room releases made (M3) */
+    u32 kept;                    /* kept .. no_release: one per result code before the scan (KEPT 0 .. NO_RELEASE 8) */
+    u32 posted;
+    u32 shadow;
     u32 no_pick;
-    u32 kept;
-    u32 capped;
     u32 refused;
     u32 no_slot;
-    u32 shadow;
-    u32 posted;
+    u32 capped;
+    u32 cancelled;               /* CANCELLED 7: refused by the executor and cancelled (after the scan) */
+    u32 no_release;
     u32 executed;
-    u32 cancelled;
     u32 gone;
     u32 events_logged;
     u32 second_rounds;           /* S8: rounds run again because the board was full */
     u32 rows_repaired;           /* S9: clubs whose rows at the traded pool were repaired after a trade */
     u32 stories_forced;          /* S7: our trades whose news story the gate let through, whatever their value */
+    u32 events_dropped;          /* ring rows not written: the call had logged RING_EVENTS already (trades-ledger) */
 };
 /* COUNTERS END */
 
@@ -203,9 +217,10 @@ struct phase {                   /* 48 bytes, RAM only (zero in the file) */
 /* page offsets: build.py PAGE */
 extern volatile struct settings ct_settings;          /* the CPUTRDv1 record */
 extern struct counters ct_counters;                   /* not volatile: only this code writes it, between the observer's reads */
-extern volatile u32 ct_ring_cursor;
+extern u32 ct_ring_cursor;                            /* not volatile: only this code writes it (the observer reads) */
+extern u32 ct_call_events;                            /* ring rows this call has written (at most RING_EVENTS) */
 extern volatile u32 ct_current[MAX_POSTS];            /* our records during the pending scan (S7) */
-extern volatile u32 ct_round_mask;                    /* clubs in a record of ours or a trade this call (S8) */
+extern u32 ct_round_mask;                             /* clubs in a record of ours or a trade this call (S8) */
 extern volatile struct phase ct_phase;                /* trades-ledger: the phase record */
 extern volatile struct event ct_ring[RING_EVENTS];
 
@@ -229,7 +244,7 @@ struct club {
     u32 team;
     u8 flags, load, active, best;
     u8 w, l, t, paid;
-    u8 qbs, pad[3];
+    u8 qbs, wr3, pad[2];        /* wr3: its third present WR's rating by row (0: none; TR1 C) */
     u8 weak[TN_POSITIONS];       /* weakest need-seat starter's rating (0: a seat empty) */
     u8 other[TN_POSITIONS];      /* the other need-seat starter's rating at a two-seat pool (0: empty) */
     u8 pct[TN_POSITIONS];        /* its percentile on the league scale, 256ths */
@@ -292,7 +307,7 @@ static u32 in_ledger(u32 p) {
     return 0;
 }
 
-static u32 fmix(u32 h) {
+static __attribute__((noinline)) u32 fmix(u32 h) {               /* out of line: code room */
     h ^= h >> 16; h *= 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u; h ^= h >> 16;
     return h;
 }
@@ -301,6 +316,12 @@ static void row(u32 stage, u32 buyer, u32 seller, u32 pool, u32 result, u32 qs, 
                 u32 q25, u32 flags) {
     u32 n = ct_ring_cursor;
     volatile struct event *e = &ct_ring[n % RING_EVENTS];
+    __asm__("" : "+r"(e));                          /* the row's address in a register: short stores (code room) */
+    if (ct_call_events >= RING_EVENTS) {            /* never past the ring; never a row of this call overwritten */
+        ct_counters.events_dropped++;
+        return;
+    }
+    ct_call_events++;
     e->year = (u16)D(YEAR);
     e->stage = (u8)stage;
     e->week = (u8)D(WEEK);
@@ -381,8 +402,14 @@ static void phase_count(void) {
     f->last[1] = D(at + 4);
 }
 
-/* Is p one of his club's seated starters: among the first TN_SEATS present men of his pool in row order (ties: the
-   club's list order)? */
+/* The seats a seller keeps (TR4, the owner's ruling 11/29): TN_SEATS, and at FS and HB one more, the men of its common
+   packages (the dime's second safety, the two-back set's second back). */
+static u32 seats_of(u32 pool) {
+    return TN_SEATS[pool] + (PACKAGE_SEATS >> pool & 1u);
+}
+
+/* Is p one of his club's seated starters: among the first seats_of(pool) present men of his pool in row order (ties:
+   the club's list order)? */
 static u32 seated(u32 team, u32 p) {
     u32 pool = pool_of(p), before = 0, r = row_of(p), n = B(team + 0x11C), mine = SLOTS;
     if (pool == 0xFFu || !tn_present((const u8 *)p)) return 0;
@@ -394,23 +421,34 @@ static u32 seated(u32 team, u32 p) {
         ro = row_of(o);
         if (ro < r || (ro == r && j < mine)) before++;
     }
-    return before < TN_SEATS[pool];
+    return before < seats_of(pool);
 }
 
+/* (scan, offer_of and release_of stay out of line: trades-ledger, code room) */
 /* One club's roster: the weakest of its first TN_NEED_SEATS present men by row at each pool (0 if a seat is empty),
-   present counts, its best player (any health) and its healthy quarterbacks. */
-static void scan(struct club *x) {
-    u8 rows[TN_POSITIONS][4], rate[TN_POSITIONS][4], n[TN_POSITIONS];
+   present counts, its best player (any health) and its healthy quarterbacks. TR8 (ruling S5, code review S2): a man
+   out 1 or 2 weeks, status bits or not, holds a need seat by rating, not by row (the native chart buries every hurt
+   man behind every healthy one): each of the pool's two best such men takes the weakest need seat he outrates. */
+static __attribute__((noinline)) void scan(struct club *x) {
+    u8 rows[TN_POSITIONS][4], rate[TN_POSITIONS][4], n[TN_POSITIONS], hurt[TN_POSITIONS][2];
     x->best = x->qbs = 0;
-    for (u32 p = 0; p < TN_POSITIONS; p++) n[p] = x->present[p] = 0;
+    for (u32 p = 0; p < TN_POSITIONS; p++) n[p] = x->present[p] = hurt[p][0] = hurt[p][1] = 0;
     for (u32 j = 0; j < x->active; j++) {
         u32 o = D(x->team + 4 * j), pool, r, ro, k;
         if (!o || (pool = pool_of(o)) == 0xFFu) continue;
         r = rating(o);
         if (r > x->best) x->best = (u8)r;
         if (pool == 0 && tn_healthy((const u8 *)o)) x->qbs++;
+        if (tn_present((const u8 *)o)) x->present[pool]++;
+        if ((D(o + 0x20) >> 22 & 255u) - 1u < TN_PRESENT_WEEKS) {      /* TR8: out 1 or 2 weeks */
+            u8 *h = hurt[pool];
+            if (r > h[0]) {
+                h[1] = h[0];
+                h[0] = (u8)r;
+            } else if (r > h[1]) h[1] = (u8)r;
+            continue;
+        }
         if (!tn_present((const u8 *)o)) continue;
-        x->present[pool]++;
         ro = row_of(o);
         for (k = 0; k < n[pool] && rows[pool][k] <= ro; k++) {}
         if (k >= 4) continue;                                  /* keep the four lowest rows (ties: list order) */
@@ -424,13 +462,20 @@ static void scan(struct club *x) {
     }
     for (u32 p = 0; p < TN_POSITIONS; p++) {
         u32 s0 = n[p] ? rate[p][0] : 0, s1 = n[p] > 1 ? rate[p][1] : 0;
+        for (u32 i = 0; i < 2; i++) {                          /* TR8: the weakest need seat he outrates */
+            u32 v = hurt[p][i];
+            if (TN_NEED_SEATS[p] > 1 && s1 < s0) {
+                if (v > s1) s1 = v;
+            } else if (v > s0) s0 = v;
+        }
         x->weak[p] = (u8)(TN_NEED_SEATS[p] > 1 && s1 < s0 ? s1 : s0);
         x->other[p] = (u8)(s1 < s0 ? s0 : s1);
     }
+    x->wr3 = n[WR_POOL] > 2 ? rate[WR_POOL][2] : 0;
 }
 
 /* The man at pool `pool` the seller may sell (see the header comment); 0 if none. */
-static u32 offer_of(struct club *s, u32 stage, u32 pool, u32 floor, u32 above, i32 room, const u8 *q, u32 *rebuild) {
+static __attribute__((noinline)) u32 offer_of(struct club *s, u32 stage, u32 pool, u32 floor, u32 above, i32 room, const u8 *q, u32 *rebuild) {
     u32 t = s->team, count = 0, best = 0, best_r = above, top_at_pool = 0;
     for (u32 j = 0; j < s->active; j++) {
         u32 o = D(t + 4 * j), r;
@@ -438,7 +483,7 @@ static u32 offer_of(struct club *s, u32 stage, u32 pool, u32 floor, u32 above, i
         count++;
         if ((r = rating(o)) > top_at_pool) top_at_pool = r;
     }
-    if (count < (u32)TN_CUT_MIN[pool] + 1u || s->present[pool] < (u32)TN_SEATS[pool] + 1u) {
+    if (count < (u32)TN_CUT_MIN[pool] + 1u || s->present[pool] < seats_of(pool) + 1u) {
         ct_counters.rej_depth++;
         return 0;
     }
@@ -470,7 +515,9 @@ static u32 offer_of(struct club *s, u32 stage, u32 pool, u32 floor, u32 above, i
         sale_rebuild = seated(t, p);
         /* a seated starter (unless a losing club's veteran: R3), or a man rated above the club's weakest need-seat
            starter: a starter the native chart has buried after an injury, not yet restored (code review S1) */
-        if ((sale_rebuild && (!(s->flags & REBUILD) || pro < REBUILD_YEARS)) || (!sale_rebuild && r > s->weak[pool])) {
+        /* TR1 A: a losing club may also sell a seated WR below q75 at any age (its best WR stays: the premium guard) */
+        if ((sale_rebuild && (!(s->flags & REBUILD) || (pro < REBUILD_YEARS && !(pool == WR_POOL && r < q[2]))))
+                || (!sale_rebuild && r > s->weak[pool])) {
             ct_counters.rej_starter++;
             continue;
         }
@@ -494,16 +541,17 @@ static u32 offer_of(struct club *s, u32 stage, u32 pool, u32 floor, u32 above, i
 }
 
 /* M3: the man a buyer at its limit releases (the economy's smart cut tiers, counting the man it buys at `pool`; small
-   deals first, then the lowest rating 0x246D80(p, 1); never a QB, K or P, a seated starter or a man who just joined,
-   never a man named on the board). 0: nobody. */
-static u32 release_of(u32 team, u32 pool) {
+   deals first, then the lowest healthy rating (0x246D80(p, 0)); never a QB, K or P, a seated starter, a man out 1 or 2
+   weeks (TR8: he holds his seat), a star-tagged man (TR11) or a man who just joined, never a man named on the board).
+   0: nobody. TR15 (trades-ledger, 11/29: the economy's #46c in this page): it ranked by 0x246D80(p, 1), which in the
+   composed executable discounts an injured man (a kept 2032 week-7 image: 85 at flag 0, 20 at flag 1, out 1 week), so a
+   hurt starter, buried by the chart and so not seated, was the first man released. */
+static __attribute__((noinline)) u32 release_of(u32 team, u32 pool) {
     u32 n = B(team + 0x11C);
     for (u32 tier = 0; tier < 3; tier++) {
-        u32 best = 0, best_small = 0;
-        float low = 0;
+        u32 best = 0, best_small = 0, low = 0;
         for (u32 j = 0; j < n && j < SLOTS; j++) {
-            u32 p = D(team + 4 * j), at, count = 0, limit, small, length;
-            float r;
+            u32 p = D(team + 4 * j), at, count = 0, limit, small, length, r;
             if (!p || (at = pool_of(p)) == 0xFFu || at <= 2) continue;
             for (u32 k = 0; k < n && k < SLOTS; k++) {
                 u32 o = D(team + 4 * k);
@@ -511,10 +559,11 @@ static u32 release_of(u32 team, u32 pool) {
             }
             if (at == pool) count++;
             limit = tier == 0 ? CUT_MAX[at] : tier == 1 ? CUT_KEEP[at] : TN_CUT_MIN[at];
-            if (count <= limit || seated(team, p) || named(p) || in_ledger(p)) continue;
+            if (count <= limit || B(p + 0x53) & 1 || (D(p + 0x20) >> 22 & 255u) - 1u < TN_PRESENT_WEEKS     /* TR11, TR15 */
+                    || seated(team, p) || named(p) || in_ledger(p)) continue;
             length = B(p + 0x27) & 15u;
             small = W(p + 0xA) <= SMALL_DEAL * (length ? length : 1u);
-            r = RATING(p, 1);
+            r = rating(p);                                              /* TR15: the healthy rating */
             if (!best || (small && !best_small) || (small == best_small && r < low)) {
                 best = p;
                 best_small = small;
@@ -590,11 +639,29 @@ static void repair(u32 seller, u32 buyer, u32 qs, u32 old_row) {
     ct_counters.rows_repaired += 2;
 }
 
+/* TR5 (the owner's ruling 11/29): the native evaluator 0x2BAE90 sees the offer before any make-room release, with the
+   buyer's count as it will be after the release (its only roster test is that count against the limit, 0x2BB09C);
+   only an accepted offer releases the victim. Returns whether the evaluator accepted. */
+static __attribute__((noinline)) u32 accept(u32 *offer, u32 team, u32 victim) {
+    u32 ok;
+    B(team + 0x11C) -= victim != 0;
+    ok = evaluate(offer);
+    B(team + 0x11C) += victim != 0;
+    if (ok && victim) {
+        u32 vpool = pool_of(victim), vrow = row_of(victim);
+        RELEASE(team, victim, 1, 1);
+        PRUNE();
+        close_gap(team, vpool, vrow);
+        ct_counters.releases++;
+    }
+    return ok;
+}
+
 static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
     struct club c[CLUBS];
     u8 q[TN_POSITIONS][4];
     u32 root = D(LEAGUE_ROOT), count = 0, made = 0, year = D(YEAR), week = D(WEEK), base, start, threshold;
-    u32 kind = stage == 7;
+    u32 kind = stage == 7, wr3_median, rng = D(RNG + 8 + 8 * (D(RNG) & 63u));     /* TR9 */
     if (!root) return 0;
     ct_counters.rounds++;
     base = D(root + 0x1C);
@@ -637,6 +704,17 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
         q[p][2] = v[3 * n / 4];
         q[p][3] = v[9 * n / 10];
         for (u32 i = 0; i < CLUBS; i++) c[i].pct[p] = (u8)tn_percentile(v, n, c[i].weak[p]);
+    }
+    {   /* TR1 C: the league median of WR3s (clubs with a third present WR), the WR floor's base */
+        u8 v[CLUBS];
+        u32 n = 0;
+        for (u32 i = 0; i < CLUBS; i++) {
+            u32 e = c[i].wr3, k;
+            if (!e) continue;
+            for (k = n++; k && v[k - 1] > e; k--) v[k] = v[k - 1];
+            v[k] = (u8)e;
+        }
+        wr3_median = n ? v[n / 2] : q[WR_POOL][0];
     }
     for (u32 i = 0; i < CLUBS; i++) {
         struct club *x = &c[i];
@@ -685,7 +763,7 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
         room = (i32)(D(CAP) - D(x->team + 0x124));
         /* S1: up to three needs, the lowest percentile first; stage 7 also a pool with no present backup (S10). */
         for (u32 choice = 0; choice < 3 && !qs; choice++) {
-            u32 need = 0xFFu, low = 256, is_depth = 0, floor;
+            u32 need = 0xFFu, low = 256, is_depth = 0, floor, base_floor;
             for (u32 p = 1; p < TN_POSITIONS; p++) {
                 u32 thin = kind && TN_NEED_SEATS[p] && x->present[p] < (u32)TN_SEATS[p] + 1u;
                 if (!TN_NEED_SEATS[p] || tried[p] || !POOL_WEIGHT[kind][p]) continue;
@@ -698,8 +776,9 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
             if (need == 0xFFu) break;
             tried[need] = 1;
             wanted = 1;
-            floor = is_depth ? (q[need][0] > 8 ? q[need][0] - 8u : 0u)
-                             : (x->weak[need] + 3u > q[need][0] ? x->weak[need] + 3u : q[need][0]);
+            base_floor = need == WR_POOL ? wr3_median : q[need][0];       /* TR1 C */
+            floor = is_depth ? (base_floor > 8 ? base_floor - 8u : 0u)
+                             : (x->weak[need] + 3u > base_floor ? x->weak[need] + 3u : base_floor);
             for (u32 i = 0; i < CLUBS; i++) {
                 u32 sale = 0, p;
                 if (i == b || (c[i].flags & (SELLER | USED | OUT)) != SELLER) continue;
@@ -731,11 +810,32 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
             flags |= F_DEPTH;
         }
         if (round2) flags |= F_ROUND2;
-        word = pick(b, price(qs, r, q[pool], stage));
+        word = price(qs, r, q[pool], stage);
+        /* TR10 (the owner's ruling 11/29): a man under 30 in his pool's top tenth of every man on a club's list never
+           goes for worse than a 3rd */
+        if (word > 3 && (D(SEASON_BASE) + year - (D(qs + 0x18) >> 21 & 127u)) % 100u < FLOOR_AGE) {
+            u32 n = 0, below = 0;
+            for (u32 i = 0; i < CLUBS; i++)
+                for (u32 j = 0; j < c[i].active; j++) {
+                    u32 o = D(c[i].team + 4 * j);
+                    if (o && pool_of(o) == pool) {
+                        n++;
+                        if (rating(o) < r) below++;
+                    }
+                }
+            if (10 * below >= 9 * n) word = 3;
+        }
+        word = pick(b, word);
         {
-            u32 key[9] = {DECISION, b, pool, year, stage, week, index_of(qs), x->w, x->l};
-            hash = 0x43505454u;
-            for (u32 i = 0; i < 9; i++) hash = fmix(hash ^ key[i]);
+            hash = fmix(0x43505454u ^ rng ^ DECISION);                 /* TR9: the generator's word first */
+            hash = fmix(hash ^ b);
+            hash = fmix(hash ^ pool);
+            hash = fmix(hash ^ year);
+            hash = fmix(hash ^ stage);
+            hash = fmix(hash ^ week);
+            hash = fmix(hash ^ index_of(qs));
+            hash = fmix(hash ^ x->w);
+            hash = fmix(hash ^ x->l);
             hash %= 1000000u;
         }
         chance = threshold / 16u * POOL_WEIGHT[kind][pool];
@@ -744,16 +844,12 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
             flags |= F_RELEASE;
         }
         if (!word) {
-            ct_counters.no_pick++;
             result = NO_PICK;
         } else if (hash >= chance) {
-            ct_counters.kept++;
             result = KEPT;
         } else if (made >= MAX_POSTS) {
-            ct_counters.capped++;
             result = CAPPED;
         } else if (flags & F_RELEASE && !victim) {
-            ct_counters.no_release++;
             result = NO_RELEASE;
         } else {
             u32 offer[15];
@@ -766,25 +862,15 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
             slot = 1;
             while (slot < 15 && D(BOARD + RECORD * slot)) slot++;
             if (slot == 15) {
-                ct_counters.no_slot++;
                 *exhausted = 1;
                 result = NO_SLOT;
             } else if ((ct_settings.flags & FLAG_SHADOW) != 0) {
                 x->flags |= USED;
                 c[seller].flags |= USED;
                 made++;
-                ct_counters.shadow++;
                 result = WOULD;
             } else {
-                if (victim) {
-                    u32 vpool = pool_of(victim), vrow = row_of(victim);
-                    RELEASE(x->team, victim, 1, 1);
-                    PRUNE();                                      /* the native release never touches the board */
-                    close_gap(x->team, vpool, vrow);              /* S9: the native release leaves his row empty */
-                    ct_counters.releases++;
-                }
-                if (!evaluate(offer)) {
-                    ct_counters.refused++;
+                if (!accept(offer, x->team, victim)) {
                     result = REFUSED;
                 } else {
                     u32 rec = BOARD + RECORD * slot;
@@ -803,11 +889,11 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
                     ct_current[count] = rec;
                     ct_round_mask |= 1u << b | 1u << seller;
                     count++;
-                    ct_counters.posted++;
                     result = POSTED;
                 }
             }
         }
+        (&ct_counters.kept)[result]++;                          /* the result's counter (kept .. no_release) */
         if (result != KEPT) row(stage, b, seller, pool, result, qs, word, r, x->pct[pool], q[pool][0], flags);
     }
     return count;
@@ -815,14 +901,19 @@ static u32 post(struct posted *out, u32 stage, u32 round2, u32 *exhausted) {
 
 /* One round: post, the native pending scan, then for every record of ours: executed (rows repaired), still there
    (refused: cancelled) or gone. Returns whether the board ran out of slots. */
+/* ct_current, all zero (out of line: code room) */
+static __attribute__((noinline)) void clear_current(void) {
+    for (volatile u32 *p = ct_current; p < ct_current + MAX_POSTS; p++) *p = 0;
+}
+
 static u32 round_of(u32 menu, u32 stage, u32 round2) {
     struct posted done[MAX_POSTS];
     u32 exhausted = 0, count;
     u32 cursor = D(LEDGER_CURSOR), root = D(LEAGUE_ROOT);
-    for (u32 i = 0; i < MAX_POSTS; i++) ct_current[i] = 0;
+    clear_current();
     count = post(done, stage, round2, &exhausted);
     PENDING(menu);
-    for (u32 i = 0; i < MAX_POSTS; i++) ct_current[i] = 0;
+    clear_current();
     /* S8: a club in any trade this scan executed (a native swap too) sits out the second round */
     for (u32 n = 0; root && cursor < LEDGER_ROWS && cursor != D(LEDGER_CURSOR) && n < LEDGER_ROWS; n++) {
         u32 at = LEDGER + 12u * cursor, club = D(at + 8) - D(root + 0x1C);
@@ -852,6 +943,7 @@ static u32 round_of(u32 menu, u32 stage, u32 round2) {
 void __attribute__((noinline, cdecl)) trade_call(u32 menu) {
     u32 stage = D(STAGE), active = 0;
     ct_counters.calls++;
+    ct_call_events = 0;
     phase_count();
     if (ct_settings.magic[0] != 0x54555043u || ct_settings.magic[1] != 0x31764452u || ct_settings.mode != 1)
         ct_counters.bad_settings++;

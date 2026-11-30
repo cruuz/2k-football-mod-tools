@@ -1020,7 +1020,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_qb_trades_code_b81_383.py": "36d9ac7d5e7e7368f3d9b650f0bde1065960cb0f61e21aa2c94d57c68ac2b492",  # b81 4b revision (M1/N6): frozen 383 trades template ("previous")
         "mod_editor/core/nfl2k5_qb_trades_code_b81_c24.py": "defde11b7bc58f737e69f56ded79e5c364e97f3643c165cda771fb67d320f753",  # b81 #49: frozen C24 trades template (0a81b94d4; "previous" since #49)
         "mod_editor/core/nfl2k5_cpu_trades.py": "a05dd91cb8fb2bf1d821414cc37fc80c96c7d4807e36baac99c9c219817de153",  # b81 trades-all (R6): mod_build loads it by name, right after the room
-        "mod_editor/core/nfl2k5_cpu_trades_code.py": "8ec6095490771168592036b5c58f8187335e2320350584f0110ea3817f21f2f7",  # b81 trades-all: its generated page template
+        "mod_editor/core/nfl2k5_cpu_trades_code.py": "5e85c6af9b248ac5e17b11c19525228884f8e9a05bd1c6e5bf8c0d747d3f4cd7",  # b81 trades-all: its generated page template
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_46b.py": "1ef441ae18b914f4d694dd0757b49415aafaecb5ecf8f193afdab0e06035a7cb",  # b81 trades-ledger: frozen #46b template (cb688cea9; "previous" since trades-ledger)
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_36.py": "1e6daba875d3eb1053083370edb227fb2d4a057e42f2a133722d2440d13af9c0",  # b81 trades-ledger: frozen queue-36 template (39a2db96f; "previous" since trades-ledger)
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "c10876d8ef2c26740f3559706d8678de673730a7e260285ddc35eaafec9e6069",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)

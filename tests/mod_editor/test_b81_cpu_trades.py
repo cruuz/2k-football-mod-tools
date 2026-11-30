@@ -47,6 +47,7 @@ LEDGER, LEDGER_CURSOR = 0xE3F070, 0xE3F06C
 DEADLINE_BYTE = 0x5151C5
 CAP = 0xE3C278
 PROBE = 0x3200000
+RNG = 0xE5FCA0
 CUT_MAX = (3, 30, 30, 30, 30, 30, 30, 30, 2, 30, 0, 30, 30, 30, 30, 30, 30)
 CUT_KEEP = (2, 30, 30, 6, 6, 2, 2, 3, 1, 3, 0, 5, 2, 3, 4, 4, 4)
 WEEK_WEIGHT = (1, 1, 2, 2, 4, 4, 4, 12, 24)
@@ -72,11 +73,22 @@ def fmix(h):
     return h ^ h >> 16
 
 
-def draw(words):
-    h = 0x43505454
+def draw(words, rng=0):
+    h = 0x43505454 ^ rng
     for w in words:
         h = fmix(h ^ (w & 0xFFFFFFFF))
     return h % 1000000
+
+
+def seats_of(pool, tr4=True):
+    """TR4: the seats a seller keeps: the header's, and one more at FS (5) and HB (7) (common packages)."""
+    return _tn().SEATS[pool] + (tr4 and pool in (5, 7))
+
+
+def rng_word(m):
+    """TR9: the word the page starts its draw hash from, read at the round's start: the game's generator 0x48B50 on
+    0xE5FCA0 (index, lag index, 55 eight-byte words), its word at the current index."""
+    return m.get(RNG + 8 + 8 * (m.get(RNG) & 63))
 
 
 def _fixture(path):
@@ -189,17 +201,25 @@ class Image:
             self.m.call(0x2BD900, ecx=team, edx=p, args=(1, 1), budget=20_000_000)
             assert p not in self.roster(i)
 
-    def run(self):
-        """The native trade pass, as the weekly advance calls it (ECX = 3, EDX = the menu); our site is inside it."""
+    def run(self, esp=None):
+        """The native trade pass, as the weekly advance calls it (ECX = 3, EDX = the menu); our site is inside it. `esp`:
+        another stack (the console's are at 0xD00xxxxx, negative as signed words)."""
         m = self.m
-        m.uc.mem_write(m.STACK, struct.pack("<I", m.STOP))
-        for k, v in dict(ESP=m.STACK, ECX=3, EDX=m.ARENA + 0x1A0000, EBX=0x11111111, ESI=0x22222222, EDI=0x33333333,
+        if esp is None:
+            esp = m.STACK
+        else:
+            try:
+                m.uc.mem_map(esp & ~0xFFFF, 0x20000)
+            except Exception:                              # mapped by an earlier run
+                pass
+        m.uc.mem_write(esp, struct.pack("<I", m.STOP))
+        for k, v in dict(ESP=esp, ECX=3, EDX=m.ARENA + 0x1A0000, EBX=0x11111111, ESI=0x22222222, EDI=0x33333333,
                          EBP=0x44444444, EFLAGS=0x202).items():
             m.reg(k, v)
         m.uc.emu_start(0x2BC960, m.STOP, count=2_000_000_000)
         assert m.reg("EIP") == m.STOP
         assert [m.reg(r) for r in ("EBX", "ESI", "EDI", "EBP", "ESP")] == [0x11111111, 0x22222222, 0x33333333,
-                                                                           0x44444444, m.STACK + 4]
+                                                                           0x44444444, esp + 4]
 
     # ---- the design, in Python (the header's mirror) ---------------------------------------------------------------
     def ledger(self):
@@ -239,7 +259,7 @@ class Image:
         pos = self.b(p + 0x35)
         return _tn().POOL[pos] if pos < 17 else None
 
-    def seated(self, i, p):
+    def seated(self, i, p, tr4=True):
         tn, ros = _tn(), self.roster(i)
         pool = self.pool(p)
         if pool is None or not tn.present(self.rec(p)):
@@ -248,35 +268,70 @@ class Image:
         before = sum(1 for j, o in enumerate(ros) if o != p and self.pool(o) == pool and tn.present(self.rec(o))
                      and (tn.row(self.rec(o)) < tn.row(self.rec(p))
                           or (tn.row(self.rec(o)) == tn.row(self.rec(p)) and j < mine)))
-        return before < tn.SEATS[pool]
+        return before < seats_of(pool, tr4)
 
-    def scan(self, i):
-        """(weak per pool, present per pool, best, healthy quarterbacks, need-seat ratings per pool) as the page's
-        scan(); the need-seat ratings are the first NEED_SEATS present men by row, an empty seat 0."""
+    def scan(self, i, tr8=True):
+        """(weak per pool, present per pool, best, healthy quarterbacks, need-seat ratings per pool, WR3) as the page's
+        scan(); the need-seat ratings are the first NEED_SEATS present men by row, an empty seat 0. TR8: a man out 1 or
+        2 weeks (status bits or not) is not seated by row; each of the pool's two best such men, best first, takes the
+        weakest need seat he outrates. WR3 is the third present WR by row among the others (0: none; TR1 C)."""
         tn = _tn()
-        weak, present, best, qbs = [0] * 17, [0] * 17, 0, 0
+        weak, present, best, qbs, hurt = [0] * 17, [0] * 17, 0, 0, [[] for _ in range(17)]
         lists = [[] for _ in range(17)]
         for o in self.roster(i):
             pool = self.pool(o)
             if pool is None:
                 continue
+            rec = self.rec(o)
             r = self.rating(o)
             best = max(best, r)
-            if pool == 0 and tn.healthy(self.rec(o)):
+            if pool == 0 and tn.healthy(rec):
                 qbs += 1
-            if not tn.present(self.rec(o)):
+            if tn.present(rec):
+                present[pool] += 1
+            if tr8 and 1 <= struct.unpack_from("<I", rec, 0x20)[0] >> 22 & 255 <= tn.PRESENT_WEEKS:
+                hurt[pool].append(r)
                 continue
-            present[pool] += 1
-            lists[pool].append((tn.row(self.rec(o)), r))
+            if tn.present(rec):
+                lists[pool].append((tn.row(rec), r))
         need = [[] for _ in range(17)]
         for p in range(17):
             seats = tn.NEED_SEATS[p]
             men = sorted(lists[p], key=lambda t: t[0])[:4]          # stable: ties keep list order, as the page
-            need[p] = ([r for _row, r in men] + [0, 0])[:seats]
+            s0, s1 = ([r for _row, r in men] + [0, 0])[:2]
+            for v in sorted(hurt[p], reverse=True)[:2]:
+                if seats > 1 and s1 < s0:
+                    s1 = max(s1, v)
+                else:
+                    s0 = max(s0, v)
+            need[p] = [s0, s1][:seats]
             weak[p] = min(need[p]) if seats else 0
-        return weak, present, best, qbs, need
+            if p == 3:
+                wr3 = men[2][1] if len(men) > 2 else 0
+        return weak, present, best, qbs, need, wr3
 
-    def release_of(self, i, pool, ledger_players, board_players):
+    def age(self, p):
+        """TR10: his age as the page reads it: (the base season, the 2026 rules' immediate at 0x247AC7, + the year index
+        - his two-digit birth year at +0x18 bits 21..27) % 100."""
+        m = self.m
+        return (m.get(0x247AC7) + m.get(YEAR) - (m.get(p + 0x18) >> 21 & 127)) % 100
+
+    def price(self, p, r, q, stage, floor=True):
+        """The ruled round: the ladder (q75+ 3rd, q50+ 4th, q25+ 5th, else 6th; one later for 9+ years pro, one contract
+        year left, the preseason; never past the 7th), then TR10: under 30 and in his pool's top tenth of every man on a
+        club's list (strictly below him at least 9 in 10), never worse than a 3rd."""
+        rec = self.rec(p)
+        ruled = 3 if r >= q[2] else 4 if r >= q[1] else 5 if r >= q[0] else 6
+        ruled = min(ruled + ((rec[0x25] & 31) >= 9) + ((rec[0x24] & 15) == 1) + (stage == 7), 7)
+        if floor and ruled > 3 and self.age(p) < 30:
+            men = [o for i in range(32) for o in self.roster(i) if o and self.pool(o) == self.pool(p)]
+            if 10 * sum(1 for o in men if self.rating(o) < r) >= 9 * len(men):
+                ruled = 3
+        return ruled
+
+    def release_of(self, i, pool, ledger_players, board_players, tr15=True):
+        """M3's man (see trades.c release_of); `tr15=False`: the rule before TR15 (the lowest 0x246D80(p, 1), which
+        discounts an injured man, and no exception for a man out 1 or 2 weeks)."""
         tn, ros = _tn(), self.roster(i)
         counts = {}
         for o in ros:
@@ -289,11 +344,13 @@ class Image:
                     continue
                 count = counts[at] + (at == pool)
                 limit = (CUT_MAX, CUT_KEEP, tn.CUT_MIN)[tier][at]
-                if count <= limit or self.seated(i, p) or p in board_players or p in ledger_players:
+                weeks = struct.unpack_from("<I", self.rec(p), 0x20)[0] >> 22 & 255
+                if count <= limit or self.b(p + 0x53) & 1 or (tr15 and 1 <= weeks <= tn.PRESENT_WEEKS) \
+                        or self.seated(i, p) or p in board_players or p in ledger_players:     # TR11, TR15
                     continue
                 length = self.b(p + 0x27) & 15
                 small = self.h(p + 0xA) <= 60 * (length or 1)
-                key = (not small, self.rating1(p))
+                key = (not small, self.rating(p) if tr15 else self.rating1(p))
                 if best is None or key < best[0]:
                     best = (key, p)
             if best:
@@ -301,13 +358,15 @@ class Image:
         return None
 
 
-def offer_of(x, s, stage, pool, floor, above, room, q, club, rebuild_ok, board_players, ledger_players):
-    """The design's man from seller s, or None; returns (player, rating, rebuild sale)."""
+def offer_of(x, s, stage, pool, floor, above, room, q, club, rebuild_ok, board_players, tr1, ledger_players,
+             off=frozenset()):
+    """The design's man from seller s, or None; returns (player, rating, rebuild sale). `off`: guards left out (the
+    mutation tests' positive controls): "best" (his club's best player), "q90", "tr4" (the package seats)."""
     tn = _tn()
     ros = x.roster(s)
     count = sum(1 for p in ros if x.pool(p) == pool)
     top = max([x.rating(p) for p in ros if x.pool(p) == pool] or [0])
-    if count < tn.CUT_MIN[pool] + 1 or club["present"][pool] < tn.SEATS[pool] + 1:
+    if count < tn.CUT_MIN[pool] + 1 or club["present"][pool] < seats_of(pool, "tr4" not in off) + 1:
         return None
     margin = 2 * ((885 + 45 * min(x.m.get(YEAR), 4) + 3) // 4)
     out, best_r = None, above
@@ -321,11 +380,11 @@ def offer_of(x, s, stage, pool, floor, above, room, q, club, rebuild_ok, board_p
         if stage == 7 and x.m.get(YEAR) and left == length > 1:     # b81 #46b: the first year of a 2+ year deal
             continue
         r = x.rating(p)
-        if rec[0x53] & 1 or r >= club["best"] or (tn.PREMIUM[pool] and r >= top) or r >= q[3] \
-                or (pro <= tn.YOUNG_YEARS and r > q[1]):
+        if rec[0x53] & 1 or ("best" not in off and r >= club["best"]) or (tn.PREMIUM[pool] and r >= top) \
+                or ("q90" not in off and r >= q[3]) or (pro <= tn.YOUNG_YEARS and r > q[1]):
             continue
-        sale_rebuild = x.seated(s, p)
-        if sale_rebuild and (not rebuild_ok or pro < 8):
+        sale_rebuild = x.seated(s, p, "tr4" not in off)
+        if sale_rebuild and (not rebuild_ok or (pro < 8 and not (tr1 and pool == 3 and r < q[2]))):   # TR1 A: WR < q75
             continue
         if not sale_rebuild and r > club["weak"][pool]:            # code review S1: a buried starter
             continue
@@ -339,20 +398,24 @@ def offer_of(x, s, stage, pool, floor, above, room, q, club, rebuild_ok, board_p
     return out
 
 
-def model(x, stage, rows, *, round2=0, rebuild_bit=True, p8=1_000_000, p7=1_000_000):
+def model(x, stage, rows, *, round2=0, rebuild_bit=True, p8=1_000_000, p7=1_000_000, tr8=True, tr1=True, tr9=True,
+          tr10=True, off=frozenset()):
     """Every buyer's package in the page's order that the draw lets through: [(buyer, seller, player, pool, hash)].
-    `rows` are the page's before-scan rows of this round: a posted or would-post row makes both clubs used."""
+    `rows` are the page's before-scan rows of this round: a posted or would-post row makes both clubs used. rows=None
+    (the forced tests' controls, the design with a rule left out, where no page ran it): every package with a pick
+    posts (the evaluator taken to accept)."""
     tn, m = _tn(), x.m
     year, week = m.get(YEAR), m.get(WEEK)
     kind = 1 if stage == 7 else 0
+    rng = rng_word(m) if tr9 else 0
     load, ledger_players = x.ledger()
     board_clubs, board_players = x.board_names()
     clubs = []
     for i in range(32):
         team = x.club(i)
-        weak, present, best, qbs, need = x.scan(i)
+        weak, present, best, qbs, need, wr3 = x.scan(i, tr8)
         paid = sum(1 for r in range(1, 8) if x.b(PICKS + 32 * r + i) != i)
-        c = dict(weak=weak, need=need, present=present, best=best, qbs=qbs, paid=paid, active=x.b(team + 0x11C),
+        c = dict(weak=weak, need=need, present=present, best=best, qbs=qbs, paid=paid, active=x.b(team + 0x11C), wr3=wr3,
                  out=bool(m.get(USER_FLAG + 4 * i)) or team in board_clubs, seller=False, rebuild=False, buyer=False,
                  used=False, w=0, l=0, t=0)
         clubs.append(c)
@@ -366,6 +429,8 @@ def model(x, stage, rows, *, round2=0, rebuild_bit=True, p8=1_000_000, p7=1_000_
         q.append((v[n // 4], v[n // 2], v[3 * n // 4], v[9 * n // 10]))
         for i, c in enumerate(clubs):
             pct[i][p] = tn.percentile(v, c["weak"][p])
+    third = sorted(c["wr3"] for c in clubs if c["wr3"])                    # TR1 C: the league median of WR3s
+    wr3_median = third[len(third) // 2] if third and tr1 else q[3][0]
     for i, c in enumerate(clubs):
         if c["out"]:
             continue
@@ -382,7 +447,7 @@ def model(x, stage, rows, *, round2=0, rebuild_bit=True, p8=1_000_000, p7=1_000_
         c["buyer"] = True
     threshold = p8 // 4 * WEEK_WEIGHT[min(week, 8)] if stage == 8 else p7
     start = fmix((year * 131 + week * 7 + stage + round2 * 977) & 0xFFFFFFFF) % 32
-    packages, by_buyer = [], {r["buyer"]: r for r in rows}
+    packages, by_buyer = [], {r["buyer"]: r for r in rows or ()}
     for k in range(32):
         b = (start + k) % 32
         c = clubs[b]
@@ -404,29 +469,28 @@ def model(x, stage, rows, *, round2=0, rebuild_bit=True, p8=1_000_000, p7=1_000_
             if need is None:
                 break
             tried.add(need)
-            floor = max(q[need][0] - 8, 0) if depth else max(c["weak"][need] + 3, q[need][0])
+            base = wr3_median if need == 3 else q[need][0]               # TR1 C
+            floor = max(base - 8, 0) if depth else max(c["weak"][need] + 3, base)
             for s in range(32):
                 sc = clubs[s]
                 if s == b or not sc["seller"] or sc["used"] or sc["out"]:
                     continue
-                got = offer_of(x, s, stage, need, floor, top, room, q[need], sc, sc["rebuild"], board_players,
-                               ledger_players)
+                got = offer_of(x, s, stage, need, floor, top, room, q[need], sc, sc["rebuild"], board_players, tr1,
+                               ledger_players, off)
                 if got:
                     choice, top = (s, got[0], need), got[1]
         if not choice:
             continue
         s, p, pool = choice
-        rec = x.rec(p)
         r = x.rating(p)
-        ruled = 3 if r >= q[pool][2] else 4 if r >= q[pool][1] else 5 if r >= q[pool][0] else 6
-        ruled = min(ruled + ((rec[0x25] & 31) >= 9) + ((rec[0x24] & 15) == 1) + (stage == 7), 7)
+        ruled = x.price(p, r, q[pool], stage, tr10)
         has_pick = any(x.b(PICKS + 32 * rnd + b) == b for rnd in (ruled, ruled - 1) if rnd >= 2)
-        h = draw([9, b, pool, year, stage, week, (p - x.table) // 0x54, c["w"], c["l"]])
+        h = draw([9, b, pool, year, stage, week, (p - x.table) // 0x54, c["w"], c["l"]], rng)
         if has_pick and h >= threshold // 16 * POOL_WEIGHT[kind][pool]:
             continue                                                    # KEPT: counted only, no row
         packages.append((b, s, p, pool, h))
         row = by_buyer.get(b)
-        if row is not None and row["result"] in (1, 2):
+        if (row is not None and row["result"] in (1, 2)) or (rows is None and has_pick):
             c["used"] = clubs[s]["used"] = True
     return packages, q
 
@@ -598,9 +662,8 @@ class CpuTradesImage(unittest.TestCase):
                          [(b, (p - z.table) // 0x54) for b, _s, p, _pool, _h in packages])
 
     def test_prices_follow_the_ladder_and_picks_were_the_buyers(self):
-        x, m = self.x, self.x.m
+        x = self.x
         owner_before = {rnd | s << 6: x.pick_owner(rnd | s << 6) for rnd in range(1, 8) for s in range(32)}
-        records = {x.table + 0x54 * k: x.rec(x.table + 0x54 * k) for k in range(m.get(x.root))}
         twin = self.fresh()
         x.install(7)
         x.run()
@@ -610,11 +673,7 @@ class CpuTradesImage(unittest.TestCase):
             if r["result"] == 3:
                 continue
             seen += 1
-            rec = records[x.table + 0x54 * r["player"]]
-            q25, q50, q75, _q90 = q[r["position"]]
-            rating = r["rating"]
-            ruled = 3 if rating >= q75 else 4 if rating >= q50 else 5 if rating >= q25 else 6
-            ruled = min(ruled + ((rec[0x25] & 31) >= 9) + ((rec[0x24] & 15) == 1), 7)
+            ruled = twin.price(x.table + 0x54 * r["player"], r["rating"], q[r["position"]], 8)    # with TR10's floor
             own = lambda rnd: owner_before[rnd | r["buyer"] << 6] == r["buyer"]
             expected = ruled if own(ruled) else ruled - 1                       # the ruled round, else one earlier
             self.assertEqual(r["word"] & 0x3F, expected, (r, ruled))
@@ -912,26 +971,462 @@ class CpuTradesImage(unittest.TestCase):
 
     def test_only_a_clubs_exact_address_keeps_it_out_of_round_two(self):
         """TR13 (code review N7): a kind-7 row the pending scan writes with a pointer that is not a club's address no
-        longer marks club (offset / 500) % 32 out of round two. Fails on cb688cea9 (club 8 marked by a row 40 clubs on)."""
+        longer marks club (offset / 500) % 32 out of round two. The same call twice: the scan writes one row, a non-trade
+        row (kind 0) in the control and a trade row whose club pointer is 32 + c clubs on in the other, c a club the
+        control's mask does not hold: both masks are the same. Fails on cb688cea9 (club c marked)."""
+        code = _code()
+
+        def run(kind, club):
+            z = self.fresh()
+            z.install(7)
+
+            def scan_writes_a_row(*_args):
+                m = z.m
+                cursor = m.get(LEDGER_CURSOR)
+                at = LEDGER + 12 * cursor
+                m.put(at, kind | 0x80000000)
+                m.put(at + 4, 0)
+                m.put(at + 8, z.teams + 500 * club if club is not None else 0)
+                m.put(LEDGER_CURSOR, (cursor + 1) % 600)
+            handle = z.m.uc.hook_add(z.m.u.UC_HOOK_CODE, scan_writes_a_row, begin=code.PENDING_SCAN,
+                                     end=code.PENDING_SCAN)
+            z.run()
+            z.m.uc.hook_del(handle)
+            return struct.unpack_from("<I", z.page(), code.ROUND_MASK)[0]
+        control = run(0, None)
+        c = next(k for k in range(32) if not control >> k & 1)
+        self.assertEqual(hex(run(7, 32 + c)), hex(control), c)
+
+    def test_a_call_past_the_ring_drops_rows_and_never_writes_outside_the_ring(self):
+        """trades-ledger: a call logs at most RING_COUNT rows; the rest are counted (events_dropped), never written,
+        and nothing outside the ring and the page's own words changes. Forced here: the call has used the ring up when
+        the pending scan starts, so its after-rows must be dropped."""
         code = _code()
         x = self.fresh()
         x.install(7)
-        bogus = x.teams + 500 * 40
+        page_before = x.page()
+        try:
+            x.m.uc.mem_map(VA + 0x2000, 0x1000)       # a guard after the pages (the executable's pool may cover it)
+        except Exception:
+            pass
+        x.m.uc.mem_write(VA + 0x2000, b"\xa5" * 0x40)
+        outside = bytes(x.m.uc.mem_read(VA + 0x2000, 0x40))
 
-        def scan_writes_a_row(*_args):
-            m = x.m
-            cursor = m.get(LEDGER_CURSOR)
-            at = LEDGER + 12 * cursor
-            m.put(at, 7 | 0x80000000)
-            m.put(at + 4, 0)
-            m.put(at + 8, bogus)
-            m.put(LEDGER_CURSOR, (cursor + 1) % 600)
-        handle = x.m.uc.hook_add(x.m.u.UC_HOOK_CODE, scan_writes_a_row, begin=code.PENDING_SCAN, end=code.PENDING_SCAN)
+        def full(*_args):
+            x.m.put(VA + code.CALL_EVENTS, code.RING_COUNT)
+        handle = x.m.uc.hook_add(x.m.u.UC_HOOK_CODE, full, begin=code.PENDING_SCAN, end=code.PENDING_SCAN)
         x.run()
         x.m.uc.hook_del(handle)
-        mask = struct.unpack_from("<I", x.page(), getattr(code, "ROUND_MASK"))[0]
-        executed = {k for r in self.rows(after=True) if r["result"] == 1 for k in (r["buyer"], r["seller"])}
-        self.assertFalse(mask >> 8 & 1 and 8 not in executed, hex(mask))
+        page = x.page()
+        counters = code.counters(page)
+        control = self.fresh()                       # the same call with the ring free: the same decisions, all logged
+        control.install(7)
+        control.run()
+        logged = code.counters(control.page())
+        for name in ("executed", "posted", "cancelled", "gone", "releases"):
+            self.assertEqual(counters[name], logged[name], name)
+        self.assertGreater(counters["executed"], 0)
+        self.assertGreater(counters["events_dropped"], 0)
+        self.assertEqual(counters["events_logged"] + counters["events_dropped"], logged["events_logged"])
+        self.assertEqual([e for e in code.events(page) if e["flags"] & 0x40], [])     # every after-row was dropped
+        self.assertEqual(bytes(x.m.uc.mem_read(VA + 0x2000, 0x40)), outside)
+        self.assertEqual(page[:code.SETTINGS_OFFSET + 0x20], page_before[:code.SETTINGS_OFFSET + 0x20])  # code, settings
+        self.assertEqual(struct.unpack_from("<I", page, code.CALL_EVENTS)[0], code.RING_COUNT)
+
+    # ---- trades-ledger step 2 (TR1, TR4, TR5, TR8, TR9, TR10, TR11): helpers for forced cases ---------------------
+    @staticmethod
+    def out_weeks(x, p, weeks, status=True):
+        """Out `weeks` weeks (injured bit; with the injury status bits if `status`), buried at row 7 behind every
+        healthy man, as the native chart does after his game."""
+        rec = x.rec(p)
+        medical = struct.unpack_from("<I", rec, 0x20)[0] & ~(0xFF << 22) | 0x80000000 | weeks << 22
+        contract = struct.unpack_from("<I", rec, 0x24)[0] & 0x8FFFFFFF | (3 << 28 if status else 0)
+        word = struct.unpack_from("<H", rec, 0x28)[0] & ~0x1C00 | 7 << 10
+        x.m.uc.mem_write(p + 0x20, struct.pack("<II", medical & 0xFFFFFFFF, contract))
+        x.m.uc.mem_write(p + 0x28, struct.pack("<H", word))
+
+    @staticmethod
+    def only_one_at(x, pool, keep):
+        """Star-tag (+0x53 bit 0) every other man at `pool` on every club's list: only `keep` can be offered there."""
+        for i in range(32):
+            for o in x.roster(i):
+                if o and o != keep and x.pool(o) == pool:
+                    x.m.uc.mem_write(o + 0x53, bytes([x.b(o + 0x53) | 1]))
+
+    def need_at(self, x, buyer, pool):
+        """Every man of the buyer at `pool` out 6 weeks (status bits): its need seats there are empty."""
+        for o in x.roster(buyer):
+            if o and x.pool(o) == pool:
+                self.out_weeks(x, o, 6)
+
+    @staticmethod
+    def cap_room(x, buyer, room=12000):
+        """At least `room` under the cap for the buyer (its payroll word +0x124 lowered), so a dear man fits (M1)."""
+        cap, payroll = x.m.get(CAP), x.m.get(x.club(buyer) + 0x124)
+        if cap - payroll < room:
+            x.m.put(x.club(buyer) + 0x124, cap - room)
+
+    def buyers(self, x):
+        """Clubs with a vacancy (PLACES) that may buy on this image, in the page's visiting order: no person, under 3
+        ledger groups, in the race, 2+ healthy quarterbacks, fewer than 3 own picks gone."""
+        load, _named = x.ledger()
+        start = fmix((x.m.get(YEAR) * 131 + x.m.get(WEEK) * 7 + 8) & 0xFFFFFFFF) % 32     # round 1's first buyer
+        out = []
+        for i in sorted(self.PLACES, key=lambda b: (b - start) % 32):     # in the page's order: the first choose first
+            w, l, _t = x.record(i)
+            if x.m.get(USER_FLAG + 4 * i) or load[i] >= 3 or w + 1 < l or x.scan(i)[3] < 2 \
+                    or sum(1 for r in range(1, 8) if x.b(PICKS + 32 * r + i) != i) >= 3:
+                continue
+            out.append(i)
+        return out
+
+    @staticmethod
+    def needs(x, i, pool=None, empty=False):
+        """Club i's season needs in the page's order (percentile, then pool), as (percentile, pool) for pools with a
+        weight; `empty`: as if its need seats at `pool` were empty (need_at)."""
+        tn = _tn()
+        scans = [x.scan(k) for k in range(32)]
+        out = []
+        for p in range(1, 17):
+            if not tn.NEED_SEATS[p] or not POOL_WEIGHT[0][p]:
+                continue
+            need = [list(sc[4][p]) for sc in scans]
+            if empty and p == pool:
+                need[i] = [0] * tn.NEED_SEATS[p]
+            out.append((tn.percentile(tn.league_scale(need), min(need[i])), p))
+        return sorted(out)
+
+    def buyer_for(self, x, pool, club):
+        """The first eligible buyer (buyers(), not `club`) whose first need, its seats at `pool` empty, is `pool`."""
+        return next(b for b in self.buyers(x) if b != club and self.needs(x, b, pool, True)[0][1] == pool)
+
+    def forced(self, pool, man, club, edit=None):
+        """(page image, untouched twin, buyer): `edit(image)` on both, then `man` the only man at `pool` that can be
+        offered and an eligible buyer (not his club) with empty need seats there, its first need."""
+        y, twin = self.fresh(), self.fresh()
+        buyer = self.buyer_for(twin, pool, club)
+        for z in (y, twin):
+            if edit:
+                edit(z)
+            self.only_one_at(z, pool, man)
+            self.need_at(z, buyer, pool)
+            self.cap_room(z, buyer)
+        return y, twin, buyer
+
+    @staticmethod
+    def without(twin, first, man, **rule_off):
+        """Does the design with a rule left out take `man`, either with this round's posts as the page made them or
+        with every package posting (model rows=None)? Positive controls of the forced tests."""
+        return any(any(pl == man for _b, _s, pl, _pool, _h in model(twin, 8, rows, **rule_off)[0]) for rows in (first, None))
+
+    def page_rows(self, y):
+        """Round 1's rows before the pending scan."""
+        return [r for r in _code().events(y.page()) if not r["flags"] & 0x48]
+
+    def assert_page_is_the_model(self, y, first, packages):
+        self.assertEqual([(r["buyer"], r["seller"], r["player"], r["position"]) for r in first],
+                         [(b, s, (p - y.table) // 0x54, pl) for b, s, p, pl, _h in packages])
+
+    @staticmethod
+    def sellable(x, i, p, q, best, pro_min=2):
+        """Would the design's other guards let p go (health, years, contract, tag, best, premium top, q90, young)?"""
+        tn, rec = _tn(), x.rec(p)
+        pool, r, pro = x.pool(p), x.rating(p), rec[0x25] & 31
+        top = max(x.rating(o) for o in x.roster(i) if x.pool(o) == pool)
+        return (tn.healthy(rec) and pro >= pro_min and rec[0x24] & 15 and not rec[0x53] & 1 and r < best
+                and not (tn.PREMIUM[pool] and r >= top) and r < q[pool][3] and not (pro <= tn.YOUNG_YEARS and r > q[pool][1]))
+
+    # ---- TR8 (ruling S5, code review S2) -------------------------------------------------------------------------
+    def test_a_starter_out_one_or_two_weeks_still_holds_his_seat_for_the_need(self):
+        """TR8: a need-seat starter out 1 week, with injury status bits (not present) or without (present, buried at
+        row 7), still holds his seat for the need, and so do both need-seat men of a two-seat pool out at once: their
+        club does not buy at that pool because of them. Forced on the image: a club whose starter(s), hurt so, would
+        hand its first need to clearly worse fill-ins, and one seller's man above that need's floor the only man there
+        that can be offered (the others star-tagged): the design without TR8 buys him; the page does not and is the
+        design with TR8. Fails on cb688cea9 and 4da4a8f22 (the page bought him)."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        scans = [base.scan(i) for i in range(32)]
+        load, _named = base.ledger()
+        weeks = lambda p: struct.unpack_from("<I", base.rec(p), 0x20)[0] >> 22 & 255
+        sellers = [k for k in range(32) if not base.m.get(USER_FLAG + 4 * k) and base.b(base.club(k) + 0x11C) >= 51]
+        found = {1: [], 2: []}
+        for i in range(32):
+            w, l, _t = base.record(i)
+            if base.m.get(USER_FLAG + 4 * i) or load[i] >= 3 or scans[i][3] < 2 or w + 1 < l \
+                    or sum(1 for r in range(1, 8) if base.b(PICKS + 32 * r + i) != i) >= 3:
+                continue
+            others = {p: pct for pct, p in self.needs(base, i)}
+            for pool in (3, 4, 5, 6, 7, 9, 11, 15, 16):                    # season pool weight 4 or more
+                seats = tn.NEED_SEATS[pool]
+                men = [p for _r, _k, p in sorted((tn.row(base.rec(p)), k, p) for k, p in enumerate(base.roster(i))
+                                                 if base.pool(p) == pool and tn.present(base.rec(p)) and not weeks(p))]
+                for hurt in ((1, 2) if seats == 2 else (1,)):
+                    if len(men) < hurt + seats:
+                        continue
+                    after = sorted([base.rating(p) for p in men[:seats] if p not in men[:hurt]]
+                                   + [base.rating(p) for p in men[seats:seats + hurt]])
+                    if min(base.rating(p) for p in men[:hurt]) < min(after) + 5:
+                        continue
+                    need = [list(sc[4][pool]) for sc in scans]
+                    need[i] = after[:seats]
+                    then = tn.percentile(tn.league_scale(need), min(after[:seats]))
+                    if others[pool] < 64 or then >= 64 or any((pct, p) < (then, pool) for p, pct in others.items()
+                                                             if p != pool):
+                        continue                                  # a need now, none then, or not its first need
+                    floor = max(min(after[:seats]) + 3, q[pool][0])
+                    supply = [(k, o) for k in sellers if k != i for o in base.roster(k)
+                              if base.pool(o) == pool and not base.seated(k, o) and floor <= base.rating(o)
+                              <= scans[k][0][pool] and scans[k][1][pool] >= seats_of(pool) + 1
+                              and self.sellable(base, k, o, q, scans[k][2])]
+                    if supply:
+                        found[hurt].append((then, i, pool, men[:hurt], supply[0][1]))
+        checked = []
+        for hurt, statuses in ((1, (True, False)), (2, (True,))):
+            for _then, i, pool, starters, man in sorted(found[hurt])[:6]:
+                ok = True
+                for status in statuses:
+                    y, twin = self.fresh(), self.fresh()
+                    for z in (y, twin):
+                        for p in starters:
+                            self.out_weeks(z, p, 1, status)
+                        self.only_one_at(z, pool, man)
+                        self.cap_room(z, i)
+                    y.install(7)
+                    y.run()
+                    first = self.page_rows(y)
+                    if not any(any(b == i and pl == pool for b, _s, _p, pl, _h in model(twin, 8, rows, tr8=False)[0])
+                               for rows in (first, None)):
+                        ok = False                               # the design without TR8 does not buy here either
+                        break
+                    new, _q = model(twin, 8, first)
+                    self.assert_page_is_the_model(y, first, new)
+                    self.assertFalse(any(r["buyer"] == i and r["position"] == pool for r in first), (i, pool, status))
+                if ok:
+                    checked.append((hurt, i, pool))
+                    break
+        self.assertEqual([h for h, _i, _p in checked], [1, 2], (checked, {k: len(v) for k, v in found.items()}))
+
+    # ---- TR9 (code review N1) ------------------------------------------------------------------------------------
+    def test_the_draw_follows_the_games_generator(self):
+        """TR9 (the owner's ruling 11/29): the draw hash starts from the game's generator (0x48B50 on 0xE5FCA0, the
+        one the native proposers draw from: its word at the current index, read at the round's start), so franchises
+        and sessions in the same state draw their own trades, and the same state, generator included, draws the same
+        (test_the_same_state_gives_the_same_trades; the season harness seeds it per root). The same image seeded two
+        ways by the game's own seeding routine 0x48BE0: each run posts the design's packages for its own generator word,
+        and the two post different packages. Fails on cb688cea9 (its draw ignores the generator)."""
+        posted = []
+        for seed in (2501, 4242):
+            x, twin = self.fresh(), self.fresh()
+            for z in (x, twin):
+                z.m.call(0x48BE0, ecx=RNG, edx=seed, budget=2_000_000)
+            self.assertEqual(rng_word(x.m), rng_word(twin.m))
+            x.install(7, p8=80_000)
+            x.run()
+            first = self.page_rows(x)
+            packages, _q = model(twin, 8, first, p8=80_000)
+            self.assertEqual([(r["buyer"], r["player"]) for r in first],
+                             [(b, (p - x.table) // 0x54) for b, _s, p, _pool, _h in packages])
+            posted.append(sorted((r["buyer"], r["player"]) for r in first if r["result"] in (1, 2)))
+        self.assertTrue(posted[0] or posted[1])
+        self.assertNotEqual(posted[0], posted[1])
+
+    # ---- TR1 C ---------------------------------------------------------------------------------------------------
+    def test_the_wr_floor_is_the_league_median_of_wr3s(self):
+        """TR1 C (the owner's ruling 11/29): a WR need's floor is the league median of WR3s (the third present WR by
+        row of every club that has one), not the WR scale's q25. Forced: a seller's backup WR rated between that median
+        and q25 is the only WR that can be offered and a buyer's WR seats are empty: the page sells him to it (the
+        design with TR1); the design without TR1 does not. Fails on cb688cea9 (floor q25: no WR package)."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        scans = [base.scan(i) for i in range(32)]
+        third = sorted(sc[5] for sc in scans if sc[5])
+        median = third[len(third) // 2]
+        tried = 0
+        for i in range(32):
+            if base.m.get(USER_FLAG + 4 * i) or base.b(base.club(i) + 0x11C) < 51:
+                continue
+            for p in base.roster(i):
+                if base.pool(p) != 3 or base.seated(i, p) or not self.sellable(base, i, p, q, scans[i][2]):
+                    continue
+                r = base.rating(p)
+                if not (median <= r < q[3][0] and r <= scans[i][0][3]) or tried >= 6:
+                    continue
+                y, twin, buyer = self.forced(3, p, i)
+                y.install(7)
+                y.run()
+                first = self.page_rows(y)
+                new, _q = model(twin, 8, first)
+                tried += 1
+                if not any(pl == p for _b, _s, pl, _pool, _h in new) or self.without(twin, first, p, tr1=False):
+                    continue                                   # not bought, or q25 fell to him with the buyer's edit
+                self.assert_page_is_the_model(y, first, new)
+                self.assertIn((i, (p - y.table) // 0x54, 3), [(r["seller"], r["player"], r["position"]) for r in first])
+                return
+        self.fail(f"no forced WR sale between the WR3 median {median} and q25 {q[3][0]} ({tried} tried)")
+
+    # ---- TR4 -----------------------------------------------------------------------------------------------------
+    def test_the_second_safety_and_the_second_back_are_seats_a_seller_keeps(self):
+        """TR4 (the owner's ruling 11/29): a seller keeps one more seat at FS and HB (the dime's second safety, the
+        two-back set's second back): its second FS or HB by row is a seated starter, never sold (unless a losing club's
+        veteran, R3). Forced at each pool: a man rated between the pool's q25 (the floor of an empty need) and the
+        seller's starter there is put in its second row (exchanged with its second man there, from a club that is not
+        selling here when the image has no such man of its own), he is the only man there that can be offered and a
+        buyer's seats there are empty: the page offers nobody there (the design with TR4); the design without the
+        package seats sells him. Fails on cb688cea9 and 4da4a8f22 (they sold him)."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        scans = [base.scan(i) for i in range(32)]
+        rebuild = {i for i in range(32) if (lambda w, l, t: w + l + t >= 4 and l >= w + 3)(*base.record(i))}
+        sellers = [k for k in range(32) if not base.m.get(USER_FLAG + 4 * k) and base.b(base.club(k) + 0x11C) >= 51
+                   and k not in rebuild]
+        weeks = lambda z, p: struct.unpack_from("<I", z.rec(p), 0x20)[0] >> 22 & 255
+        done = []
+        for pool in (5, 7):
+            plans = []
+            for k in sellers:
+                men = [p for _r, _j, p in sorted((tn.row(base.rec(p)), j, p) for j, p in enumerate(base.roster(k))
+                                                 if base.pool(p) == pool and tn.present(base.rec(p)) and not weeks(base, p))]
+                if len(men) < 3 or base.rating(men[0]) < q[pool][0] + 1 \
+                        or sum(1 for o in base.roster(k) if base.pool(o) == pool) < tn.CUT_MIN[pool] + 1:
+                    continue                                       # the seller keeps its cut minimum (rej_depth)
+                for j in range(32):
+                    for o in (base.roster(j) if j != k else [men[1]]):
+                        r = base.rating(o)
+                        if base.pool(o) == pool and q[pool][0] + 1 <= r <= base.rating(men[0]) and weeks(base, o) == 0 \
+                                and self.sellable(base, k, o, q, scans[k][2]) and (j == k or o not in men):
+                            plans.append((j != k, k, men[1], j, o))
+                            break
+            for _swap, k, second, j, o in sorted(plans)[:6]:
+                def edit(z, k=k, second=second, j=j, o=o):
+                    if o == second:
+                        return
+                    a, b = z.roster(k).index(second), z.roster(j).index(o)
+                    z.m.put(z.club(k) + 4 * a, o)
+                    z.m.put(z.club(j) + 4 * b, second)
+                    ra, rb = z.h(second + 0x28), z.h(o + 0x28)      # each takes the other's row on his new club
+                    z.m.uc.mem_write(o + 0x28, struct.pack("<H", rb & ~0x1C00 | ra & 0x1C00))
+                    z.m.uc.mem_write(second + 0x28, struct.pack("<H", ra & ~0x1C00 | rb & 0x1C00))
+                y, twin, buyer = self.forced(pool, o, k, edit)
+                self.assertTrue(twin.seated(k, o) and not twin.seated(k, o, tr4=False))
+                y.install(7)
+                y.run()
+                first = self.page_rows(y)
+                if not self.without(twin, first, o, off={"tr4"}):
+                    continue
+                new, _q = model(twin, 8, first)
+                self.assert_page_is_the_model(y, first, new)
+                self.assertNotIn((o - y.table) // 0x54, [r["player"] for r in first])
+                done.append(pool)
+                break
+        self.assertEqual(done, [5, 7])
+
+    # ---- TR5 and TR11 (make-room releases) -----------------------------------------------------------------------
+    def test_a_refused_offer_releases_nobody_and_the_evaluator_saw_the_count_after_the_release(self):
+        """TR5 (the owner's ruling 11/29): the evaluator sees the offer before the make-room release, with the buyer's
+        count as after it; a refused offer releases nobody. Forced: every evaluator call from the page refuses: rows
+        refused with the release flag, no release, every roster as it was. Then without the refusal: every release
+        comes after the evaluator accepted that buyer's offer, which saw the count one lower; the count is restored.
+        Fails on cb688cea9 (it released first, and the refused buyer kept the release)."""
+        code = _code()
+        x, m = self.x, self.x.m
+        x.install(7)
+        before = {i: x.roster(i) for i in range(32)}
+        twin = self.fresh()
+        _load, ledger_players = twin.ledger()
+        _clubs, board_players = twin.board_names()
+        seen, ours = [], []
+        page_release = m.uc.hook_add(m.u.UC_HOOK_CODE, lambda uc, a, sz, u: ours.append(m.reg("EDX"))
+                                     if VA <= m.get(m.reg("ESP")) < VA + 0x2000 else None, begin=0x2BD900, end=0x2BD900)
+
+        def refuse(uc, address, size, user):
+            ret = m.get(m.reg("ESP"))
+            if VA <= ret < VA + 0x2000:
+                team = m.get(m.reg("EAX") + 0x20)
+                seen.append((team, x.b(team + 0x11C)))
+                m.reg("EAX", 0)
+                m.reg("ESP", m.reg("ESP") + 16)                # ret 0xC
+                m.reg("EIP", ret)
+        handle = m.uc.hook_add(m.u.UC_HOOK_CODE, refuse, begin=0x2BAE90, end=0x2BAE90)
+        x.run()
+        m.uc.hook_del(handle)
+        m.uc.hook_del(page_release)
+        rows = self.rows()
+        refused = [r for r in rows if r["result"] == 4 and r["flags"] & 2]
+        self.assertTrue(refused, "no buyer at the limit was refused")
+        self.assertEqual(self.counters()["releases"], 0)
+        self.assertEqual(ours, [])                                      # the page released nobody
+        for r in refused:
+            team = x.club(r["buyer"])
+            self.assertIn((team, len(before[r["buyer"]]) - 1), seen)   # the evaluator saw the count after the release
+            victim = twin.release_of(r["buyer"], r["position"], ledger_players, board_players)
+            self.assertIn(victim, x.roster(r["buyer"]))
+        # accepted: each release follows the evaluator's call for that buyer, which saw the count one lower
+        y = self.fresh()
+        y.install(7)
+        events = []
+        ym = y.m
+        ours = lambda: VA <= ym.get(ym.reg("ESP")) < VA + 0x2000          # called from the page
+
+        def evaluated(uc, address, size, user):
+            if ours():
+                team = ym.get(ym.reg("EAX") + 0x20)
+                events.append(("eval", team, y.b(team + 0x11C)))
+
+        def released(uc, address, size, user):
+            if ours():
+                events.append(("release", ym.reg("ECX"), y.b(ym.reg("ECX") + 0x11C)))
+        ym.uc.hook_add(ym.u.UC_HOOK_CODE, evaluated, begin=0x2BAE90, end=0x2BAE90)
+        ym.uc.hook_add(ym.u.UC_HOOK_CODE, released, begin=0x2BD900, end=0x2BD900)
+        y.run()
+        releases = [k for k, e in enumerate(events) if e[0] == "release"]
+        self.assertEqual(len(releases), code.counters(y.page())["releases"])
+        self.assertTrue(releases)
+        for k in releases:
+            _kind, team, count = events[k]
+            self.assertEqual(events[k - 1], ("eval", team, count - 1))
+
+    def test_a_star_tagged_man_is_never_released_to_make_room(self):
+        """TR11 (the owner's ruling 11/29): a buyer at the limit never releases a star-tagged man. Forced: the man the
+        page released to make room is star-tagged on fresh images: he stays, and the buyer releases the design's next
+        man instead (or nobody). Fails on cb688cea9 (it released him)."""
+        x, m = self.x, self.x.m
+        x.install(7)
+        before = {i: x.roster(i) for i in range(32)}
+        x.run()
+        gone = [(r["buyer"], o) for r in self.rows(after=True) if r["result"] == 1
+                for o in before[r["buyer"]] if o not in x.roster(r["buyer"])]
+        self.assertTrue(gone, "no make-room release here")
+        buyer, victim = gone[0]
+        y, twin = self.fresh(), self.fresh()
+        for z in (y, twin):
+            z.m.uc.mem_write(victim + 0x53, bytes([z.b(victim + 0x53) | 1]))
+        y.install(7)
+        y.run()
+        self.assertIn(victim, y.roster(buyer))
+        row = next(r for r in self.rows(page=y.page()) if r["buyer"] == buyer and not r["flags"] & 0x48)
+        _load, ledger_players = twin.ledger()
+        _clubs, board_players = twin.board_names()
+        instead = twin.release_of(buyer, row["position"], ledger_players, board_players)
+        self.assertNotEqual(instead, victim)
+        released = [o for o in before[buyer] if o not in y.roster(buyer)]
+        self.assertEqual(released, [instead] if instead and row["result"] == 1 else [], (row, instead))
+
+    def test_the_whole_pass_on_a_console_stack_is_the_pass_on_the_harness_stack(self):
+        """The console's stacks are at 0xD00xxxxx (negative as signed words; AGENT_COMMON 11/25): the whole pass, its
+        pointer compares included, decides and writes the same on such a stack as on the harness's 0x3008000."""
+        x = self.x
+        x.install(7)
+        x.run()
+        y = self.fresh()
+        y.install(7)
+        y.run(esp=0xD0025D10)
+        self.assertEqual(y.page()[_code().SETTINGS_OFFSET:], x.page()[_code().SETTINGS_OFFSET:])
+        self.assertEqual({i: y.roster(i) for i in range(32)}, {i: x.roster(i) for i in range(32)})
+        self.assertEqual(y.board(), x.board())
 
     def test_a_man_the_ledger_shows_just_signed_or_traded_is_never_offered(self):
         """A signing row (kind 1) or a trade row (kind 7) naming a man keeps him off the market while it is in the
@@ -1135,6 +1630,268 @@ class CpuTradesMidSeason(CpuTradesImage):
                 self.assertLess(r["rating"], q[r["position"]][3])
 
 
+    # ---- TR3 (tests only: the guards the old mutation pass could not reach) and TR1 A --------------------------------
+    def losing(self, x):
+        """Clubs that may sell veterans here (R3): 51+ active, 4+ games, L >= W + 3, no person."""
+        return [i for i in range(32) if not x.m.get(USER_FLAG + 4 * i) and x.b(x.club(i) + 0x11C) >= 51
+                and (lambda w, l, t: w + l + t >= 4 and l >= w + 3)(*x.record(i))]
+
+    @staticmethod
+    def veteran(z, p, pro=10):
+        """Years pro `pro` (R3's 8+, past the development rule), at least one contract year, no star tag."""
+        z.m.uc.mem_write(p + 0x25, bytes([z.b(p + 0x25) & 0xE0 | pro]))
+        if not z.b(p + 0x24) & 15:
+            z.m.uc.mem_write(p + 0x24, bytes([z.b(p + 0x24) | 2]))
+        z.m.uc.mem_write(p + 0x53, bytes([z.b(p + 0x53) & 0xFE]))
+
+    def guard_case(self, guard, candidates, edit_for):
+        """For each (seller, man, pool) candidate: `edit_for(seller, man)` (an edit of an image) on fresh images, the
+        man the only one at his pool that can be offered, a buyer's seats there empty; the first case where the design
+        without `guard` sells him: the page must not offer him and must be the design. Returns the case."""
+        for i, p, pool in candidates:
+            for k in range(3):                                   # the first eligible buyers
+                y, twin = self.fresh(), self.fresh()
+                buyers = [b for b in self.buyers(twin) if b != i and self.needs(twin, b, pool, True)[0][1] == pool]
+                if k >= len(buyers):
+                    break
+                for z in (y, twin):
+                    edit_for(i, p)(z)
+                    self.only_one_at(z, pool, p)
+                    self.need_at(z, buyers[k], pool)
+                    self.cap_room(z, buyers[k])
+                y.install(7)
+                y.run()
+                first = self.page_rows(y)
+                if not self.without(twin, first, p, off={guard}):
+                    continue
+                new, _q = model(twin, 8, first)
+                self.assert_page_is_the_model(y, first, new)
+                self.assertNotIn((p - y.table) // 0x54, [r["player"] for r in first])
+                return i, p, pool, buyers[k]
+        self.fail(f"no forced case for the {guard} guard")
+
+    def test_the_club_best_player_guard_alone_keeps_a_losing_clubs_veteran(self):
+        """TR3: a man kept ONLY by the club's-best-player guard: a losing club's seated veteran (R3 would let him go)
+        below his pool's q90, at a pool with no premium guard, made his club's best by moving each better man to a
+        club that is not selling here (exchanged for a man of the same position rated below him). The page never offers
+        him; the design without the guard sells him. The mutation pass (trades-ledger/mutation) removes the guard: this
+        test fails."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        losing = self.losing(base)
+        others = [k for k in range(32) if k not in losing and not base.m.get(USER_FLAG + 4 * k)]
+        candidates, swaps = [], {}
+        for i in losing:
+            for p in base.roster(i):
+                pool = base.pool(p)
+                if pool is None or tn.PREMIUM[pool] or not tn.NEED_SEATS[pool] or not POOL_WEIGHT[0][pool] \
+                        or not base.seated(i, p) or not tn.healthy(base.rec(p)) or base.rating(p) >= q[pool][3] \
+                        or base.scan(i)[1][pool] < seats_of(pool) + 1:
+                    continue
+                r, plan = base.rating(p), []
+                for a in base.roster(i):
+                    if a == p or base.rating(a) <= r:
+                        continue
+                    b = next(((k, o) for k in others for o in base.roster(k) if base.b(o + 0x35) == base.b(a + 0x35)
+                              and base.rating(o) < r and o not in [o2 for _a, _k, o2 in plan]), None)
+                    if b is None:
+                        break
+                    plan.append((a, *b))
+                else:
+                    candidates.append((len(plan), i, p, pool))
+                    swaps[p] = plan
+        candidates.sort()
+
+        def edit_for(i, p):
+            def edit(z):
+                for a, k, o in swaps[p]:                         # exchange a (club i) and o (club k) on the lists
+                    ja = z.roster(i).index(a)
+                    jo = z.roster(k).index(o)
+                    z.m.put(z.club(i) + 4 * ja, o)
+                    z.m.put(z.club(k) + 4 * jo, a)
+                self.veteran(z, p)
+            return edit
+        i, p, _pool, _buyer = self.guard_case("best", [(i, p, pool) for _n, i, p, pool in candidates[:4]], edit_for)
+        z = self.fresh()
+        edit_for(i, p)(z)
+        self.assertEqual(z.scan(i)[2], z.rating(p))                # he is his club's best
+
+    def test_the_q90_line_alone_keeps_a_losing_clubs_veteran(self):
+        """TR3: a man kept ONLY by the q90 line: a losing club's seated veteran (R3 would let him go) at or above his
+        pool's q90, not his club's best, at a pool with no premium guard. The page never offers him; the design without
+        the q90 line sells him. The mutation pass removes the line: this test fails."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        candidates = []
+        for i in self.losing(base):
+            best = base.scan(i)[2]
+            for p in base.roster(i):
+                pool = base.pool(p)
+                if pool is None or tn.PREMIUM[pool] or not tn.NEED_SEATS[pool] or not POOL_WEIGHT[0][pool] \
+                        or not base.seated(i, p) or not tn.healthy(base.rec(p)) \
+                        or not q[pool][3] <= base.rating(p) < best or base.scan(i)[1][pool] < seats_of(pool) + 1:
+                    continue
+                candidates.append((i, p, pool))
+        self.guard_case("q90", candidates[:4], lambda i, p: (lambda z: self.veteran(z, p)))
+
+    def test_a_top_tenth_man_under_30_never_goes_for_worse_than_a_third(self):
+        """TR10 (the owner's ruling 11/29): a man under 30 in his pool's top tenth of every man on a club's list goes
+        for a 3rd at worst. Forced: a losing club's seated man in his pool's top tenth, below q90 and not its best,
+        made a veteran of 8 years with one contract year left (one round later on the ladder), the only man there that
+        can be offered, a buyer's seats there empty; born 26 and 31 years before the season. The ladder says a 4th or
+        later both times; the page asks a 3rd (or the 2nd when the buyer's 3rd is gone) at 26 and the ladder's round at
+        31. Fails on cb688cea9 (no floor)."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        season = base.m.get(0x247AC7) + base.m.get(YEAR)
+        candidates = []
+        for i in self.losing(base):
+            best = base.scan(i)[2]
+            for p in base.roster(i):
+                pool = base.pool(p)
+                if pool is None or not tn.NEED_SEATS[pool] or not POOL_WEIGHT[0][pool] or not base.seated(i, p) \
+                        or not tn.healthy(base.rec(p)) or base.scan(i)[1][pool] < seats_of(pool) + 1:
+                    continue
+                r = base.rating(p)
+                top = max(base.rating(o) for o in base.roster(i) if base.pool(o) == pool)
+                men = [o for k in range(32) for o in base.roster(k) if o and base.pool(o) == pool]
+                if r >= q[pool][3] or r >= best or (tn.PREMIUM[pool] and r >= top) or r < q[pool][0] \
+                        or 10 * sum(1 for o in men if base.rating(o) < r) < 9 * len(men):
+                    continue
+                candidates.append((i, p, pool))
+
+        def edit(z, p, age):
+            self.veteran(z, p, pro=8)
+            z.m.uc.mem_write(p + 0x24, bytes([z.b(p + 0x24) & 0xF0 | 1]))          # one contract year left
+            word = struct.unpack_from("<I", z.rec(p), 0x18)[0] & ~(127 << 21) | ((season - age) % 100) << 21
+            z.m.uc.mem_write(p + 0x18, struct.pack("<I", word))
+        for i, p, pool in candidates[:4]:
+            for k in range(3):
+                results = {}
+                for age in (26, 31):
+                    y, twin = self.fresh(), self.fresh()
+                    buyers = [b for b in self.buyers(twin) if b != i and self.needs(twin, b, pool, True)[0][1] == pool]
+                    if k >= len(buyers):
+                        break
+                    b = buyers[k]
+                    for z in (y, twin):
+                        edit(z, p, age)
+                        self.only_one_at(z, pool, p)
+                        self.need_at(z, b, pool)
+                        self.cap_room(z, b)
+                    self.assertEqual(twin.age(p), age)
+                    y.install(7)
+                    y.run()
+                    row = next((e for e in self.page_rows(y) if e["player"] == (p - y.table) // 0x54), None)
+                    if row is None or row["buyer"] != b or not row["word"]:
+                        break
+                    expected = lambda ruled: ruled if twin.pick_owner(ruled | b << 6) == b else ruled - 1
+                    _packages, q2 = model(twin, 8, self.page_rows(y))       # the scale the page read (edits in)
+                    ladder = twin.price(p, row["rating"], q2[pool], 8, floor=False)
+                    ruled = twin.price(p, row["rating"], q2[pool], 8)
+                    results[age] = (row["word"] & 0x3F, ladder, ruled, expected(ruled))
+                if len(results) < 2:
+                    continue
+                self.assertGreater(results[26][1], 3, results)              # the ladder: a 4th or later
+                self.assertEqual(results[26][2], 3, results)                # the floor
+                self.assertEqual(results[31][2], results[31][1], results)   # none at 31
+                for age, (page_round, _ladder, _ruled, want) in results.items():
+                    self.assertEqual(page_round, want, (age, results))
+                return
+        self.fail(f"no forced top-tenth case ({len(candidates)} candidates)")
+
+    def test_a_buyer_at_the_limit_never_releases_a_man_out_one_or_two_weeks(self):
+        """TR15 (found 11/29: the economy's #46c in this page): M3's release ranks by the healthy rating and never takes
+        a man out 1 or 2 weeks (TR8: he holds his seat). Before, it ranked by 0x246D80(p, 1), which in the composed
+        executable discounts an injured man (here 85 at flag 0, 20 at flag 1), so a hurt starter, buried by the chart and
+        so not seated, went first. Forced: the man a buyer at the limit releases here is given a real injury (another
+        man's medical and status words, out 1 week): the rule before TR15 still releases him, the page keeps him and
+        releases the design's man instead. Fails on cb688cea9 and 4da4a8f22."""
+        tn = _tn()
+        x = self.x
+        weeks = lambda z, p: struct.unpack_from("<I", z.rec(p), 0x20)[0] >> 22 & 255
+        donor = next(p for i in range(32) for p in x.roster(i) if weeks(x, p) == 1 and not tn.present(x.rec(p)))
+        medical, contract = struct.unpack_from("<II", x.rec(donor), 0x20)
+        x.install(7)
+        x.run()
+        cases = [(r["buyer"], r["position"]) for r in self.rows() if r["flags"] & 2 and r["result"] == 1
+                 and not r["flags"] & 8]
+        self.assertTrue(cases, "no make-room release here")
+        for b, pool in cases:
+            twin = self.fresh()
+            _load, ledger_players = twin.ledger()
+            _clubs, board_players = twin.board_names()
+            v = twin.release_of(b, pool, ledger_players, board_players)
+            if v is None:
+                continue
+
+            def edit(z, v=v):
+                rec = z.rec(v)
+                own_medical, own_contract = struct.unpack_from("<II", rec, 0x20)
+                z.m.uc.mem_write(v + 0x20, struct.pack("<II", medical, own_contract & 0x8FFFFFFF | contract & 0x70000000))
+            y, t2 = self.fresh(), self.fresh()
+            edit(y)
+            edit(t2)
+            _load, ledger_players = t2.ledger()
+            _clubs, board_players = t2.board_names()
+            old = t2.release_of(b, pool, ledger_players, board_players, tr15=False)
+            new = t2.release_of(b, pool, ledger_players, board_players)
+            if old != v or new == v:
+                continue
+            before = y.roster(b)
+            y.install(7)
+            y.run()
+            row = next((r for r in self.rows(page=y.page()) if r["buyer"] == b and not r["flags"] & 8), None)
+            if row is None or row["position"] != pool:
+                continue
+            self.assertIn(v, y.roster(b))
+            released = [o for o in before if o not in y.roster(b)]
+            self.assertEqual(released, [new] if new and row["result"] == 1 else [], (row, new))
+            return
+        self.fail(f"no forced case among {cases}")
+
+    def test_a_losing_club_sells_a_seated_wr_below_q75_at_any_age(self):
+        """TR1 A (the owner's ruling 11/29): a losing club may sell a seated WR below q75 whatever his years (its best
+        WR stays: the premium guard). Forced: such a WR (under 8 years pro) is the only WR that can be offered and a
+        buyer's WR seats are empty: the page sells him as a rebuild sale (the design with TR1); without TR1 nobody.
+        Fails on cb688cea9 (a seated WR under 8 years was never sold)."""
+        tn = _tn()
+        base = self.fresh()
+        _packages, q = model(base, 8, [])
+        for i in self.losing(base):
+            best = base.scan(i)[2]
+            for p in base.roster(i):
+                rec = base.rec(p)
+                if base.pool(p) != 3 or not base.seated(i, p) or not 2 <= rec[0x25] & 31 < 8 \
+                        or base.rating(p) >= q[3][2] or not self.sellable(base, i, p, q, best) \
+                        or base.scan(i)[1][3] < seats_of(3) + 1:
+                    continue
+                for k in range(3):
+                    y, twin = self.fresh(), self.fresh()
+                    buyers = [b for b in self.buyers(twin) if b != i and self.needs(twin, b, 3, True)[0][1] == 3]
+                    if k >= len(buyers):
+                        break
+                    for z in (y, twin):
+                        self.only_one_at(z, 3, p)
+                        self.need_at(z, buyers[k], 3)
+                        self.cap_room(z, buyers[k])
+                    y.install(7)
+                    y.run()
+                    first = self.page_rows(y)
+                    new, _q = model(twin, 8, first)
+                    if not any(pl == p for _b, _s, pl, _pool, _h in new):
+                        continue
+                    self.assert_page_is_the_model(y, first, new)
+                    row = next(r for r in first if r["player"] == (p - y.table) // 0x54)
+                    self.assertEqual((row["seller"], row["position"], row["flags"] & 1), (i, 3, 1))
+                    self.assertFalse(self.without(twin, first, p, tr1=False))
+                    return
+        self.fail("no losing club's seated WR below q75 under 8 years here")
+
+
 THIRD_SEASON = {"rost.body": "70813bd95d1265b40009fb611569e2e1ffcce02bf17a5f73476e8f55ffa3d157",
                 "third-season/SAVEGAME.DAT": "b836dcef8c6c5e67092d0d595e175ea43c2912fe96b4a45cfd065009ff09d305"}
 
@@ -1296,6 +2053,23 @@ class PagesAndLayout(unittest.TestCase):
                 code.settings_record(bad, p8_ppm=1, p7_ppm=1)
         with self.assertRaises(ValueError):
             code.parse_settings(b"CPUTRDv2" + record[8:])
+
+    def test_no_sse_and_no_stack_realignment_in_the_code(self):
+        """trades-ledger: built with -mpreferred-stack-boundary=2. On the built bytes, no instruction touches an SSE
+        register (so no aligned movaps/movdqa or any other alignment-dependent access) and none realigns or masks ESP."""
+        from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+        code = _code()
+        page = code.page_bytes(VA, code.settings_record(7, p8_ppm=1, p7_ppm=1))
+        md = Cs(CS_ARCH_X86, CS_MODE_32)
+        seen, end = 0, 0
+        for insn in md.disasm(page[:code.CODE_BYTES], VA):
+            text = f"{insn.mnemonic} {insn.op_str}"
+            self.assertNotRegex(text, r"xmm|ymm|mxcsr|movap|movdq|movntp|fxsave|fxrstor|ldmxcsr|stmxcsr", hex(insn.address))
+            self.assertFalse(insn.mnemonic in ("and", "or", "xor") and insn.op_str.startswith("esp,"), hex(insn.address))
+            seen += 1
+            end = insn.address + insn.size - VA
+        self.assertGreater(seen, 1000)
+        self.assertGreaterEqual(end, code.LABELS["story_is_ours"])        # the whole code decoded, not a prefix
 
     def test_template_is_the_built_source(self):
         import shutil
