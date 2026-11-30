@@ -447,7 +447,7 @@ PREVIOUS_REVISION_9 = {             # the sites revision 10 rewrites, as revisio
     0x3E9740: "569b2f5f0a7f1525246dd3aa3c8acb121fe1398affde306eac2bb68bfd370bb6",   # roster_k, the smart cut's pick as revisions 4-9 installed it (b81 #46c: healthy rating, no hurt starter)
     0x3E9A90: "0ccb3d08078a4b6f3959263383d321c3077c0ac1420e0d9b25c1e75d84722ff4",   # roster_s, squad expiry as revisions 8-9 installed it (b81 #46: its club walk now calls the economy's n_teams)
 }
-REVISION = 12
+REVISION = 13
 # b81 #49 (the quarterback floor's F1; coordinator 11/28 and the independent review), revision 12: no CPU signing takes, or
 # is stopped by, a man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
 # - The native CPU signing 0x322BB0 (every CPU caller: the weekly fill, upkeep and camp fills, the K/P cover, the
@@ -525,6 +525,75 @@ def with_current_rank_windows(payload: bytes, previous: dict | None = None) -> b
     return bytes(out)
 
 
+# b81 squads (revision 13; Noah 11/29 "Go with recs": PS5 practice squads of 16 on the roster capacity layout, PS2 "promote
+# our own squad man before signing a free agent"). tools/franchise_economy/runtime.c:
+# - the squad fill tops a club no person manages up to 16 when the arena's reserve block has its reserves on (the capacity
+#   layout, nfl2k5_roster_arena.capacity_layout; the arena runtime turns them on when an earlier save loads), else to 12 as
+#   revision 12 did over the same first 12 slots of the mix and the same club order; reserves past the 65 physical slots are
+#   read and written through the block's overflow rows (sealed after each change), in the fill's storage test, the
+#   rollover's expiry and the promotion;
+# - the native CPU signing 0x322BB0, once its scans have chosen the man it would sign, comes to economy_promote_first at
+#   0x322CD6 (`cmp ebx, -1; je 0x322DE2`, 9 bytes): the club's best fully healthy squad man at the position is promoted
+#   instead when he rates within 3 points of that man (or nobody was found) and the budget covers his league minimum; a
+#   young free agent at his position takes his squad place first.
+# Code: the six squad windows rewritten, and new unreferenced retail functions (dead_code.py WINDOWS). An image with the
+# squad windows as revision 12 left them (roster_s as revisions 10-12, or 8-9, which the revision-10 rules read) and the
+# new windows and hook retail reads as the same image with revision 13's, but "legacy" where that reads "applied", so
+# apply() upgrades it in place.
+PROMOTE_SITE = 0x322CD6
+PROMOTE_RETAIL = bytes.fromhex("83fbff0f8403010000")              # cmp ebx, -1; je 0x322DE2
+PINS[PROMOTE_SITE] = hashlib.sha256(PROMOTE_RETAIL).hexdigest()
+R13_WINDOW_PINS = {                # retail sha256 of each new window (dead_code.py WINDOWS)
+    0x3F59D0: "4aab5e9d80784923f89929283070fbd5b38256a7fd306950bdc35eb9f8a20ad2",   # sq_a: the promotion
+    0x2B7D90: "77a58dc1ef94603559ff40d980f1edb123687e9843c4a85ac0a5b4b0b7a84f13",   # sq_b: squad storage test, release
+    0x179070: "09d8c4065034ebe646672f8b2573b0226ae31bcf76c705dc80873b95a3e69e52",   # sq_c: overflow-row reader, block check
+}
+PINS.update(R13_WINDOW_PINS)
+REVISION_13_NEW = frozenset(R13_WINDOW_PINS) | frozenset({PROMOTE_SITE})
+PREVIOUS_REVISION_12 = {           # sha256 of each window revision 13 rewrites, as revision 12 left it (roster_q, t, u as
+    0x1C62E0: "af77b452c9e448c4c99895c4aafaf8d63465607baa75c9d058774c3cdb51c633",   # revisions 8-12; roster_s as 10-12)
+    0x3E9A90: "e02e03d6507cd332fd542fb04138c7bb0ac5ee7ee7fcfa4abc6a6c878b97a515",
+    0x3E9CD0: "a36b3dc99b1206570396968f352b31371c8fe97ae64e4d2d185a48489fa09263",
+    0x3220B0: "e06ca649c607d0af577106c57edebf0c5509b4d281fbb87269ab4ca45fccc63b",
+}
+
+
+def with_current_squad_windows(payload: bytes) -> bytes | str | None:
+    """b81 squads: the image with its squad windows as revision 12 (or earlier) left them replaced by revision 13's and the
+    new windows and hook installed, when those are all retail; "foreign" for a mix (new sites partly applied, or a squad
+    window current while they are retail); None otherwise (the new sites applied, or an image of revision 7 or older or
+    retail: the revision-6 rules leave revision 13's sites out). roster_s as revisions 8-9 left it stays (the
+    revision-10 rules read it)."""
+    image = XbeImage(payload)
+    new = [site for site in sites() if site.va in REVISION_13_NEW]
+    states = {_site_state(image, site) for site in new}
+    if states != {"retail"}:
+        return None if states == {"applied"} else "foreign"
+    out, touched = bytearray(payload), []
+    for va, digest in PREVIOUS_REVISION_12.items():
+        window = WINDOWS[va]
+        at = image.offset(va, len(window))
+        current = hashlib.sha256(payload[at:at + len(window)]).hexdigest()
+        if current == digest:
+            out[at:at + len(window)] = window
+            touched.append(at)
+        elif current == hashlib.sha256(window).hexdigest():
+            return "foreign"
+        elif not (va == 0x3E9A90 and current == PREVIOUS_REVISION_9.get(va)) and current != PINS[va]:
+            return None
+    if not touched:
+        return None          # revision 7 or older, or retail: no squad windows; the rules below leave revision 13's out
+    for site in new:
+        at = image.offset(site.va, len(site.patched))
+        out[at:at + len(site.patched)] = site.patched
+        touched.append(at)
+    sections = _sections(payload)
+    for index in {_section_for_offset(sections, at).index for at in touched}:
+        section = next(x for x in sections if x.index == index)
+        out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
 def with_current_class_window(payload: bytes) -> bytes | None:
     """The image with its 9/9 class window replaced by the current one, or None when it does not carry that window."""
     image = XbeImage(payload)
@@ -551,13 +620,13 @@ class Site:
 
 
 def sites(revision: int = REVISION) -> tuple[Site, ...]:
-    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
         raise EconomyError("unknown economy revision")
     windows = {va: code for va, code in WINDOWS.items()
                if (revision >= 3 or va not in REVISION_3_SITES) and (revision >= 4 or va not in REVISION_4_SITES)
                and (revision >= 7 or va not in REVISION_7_NEW) and (revision >= 8 or va not in REVISION_8_NEW)
                and (revision >= 9 or va not in REVISION_9_NEW) and (revision >= 10 or va not in R10_WINDOWS)
-               and (revision >= 12 or va not in REVISION_12_NEW)}
+               and (revision >= 12 or va not in REVISION_12_NEW) and (revision >= 13 or va not in REVISION_13_NEW)}
     replacements = {**windows, ROOKIE_TABLE_VA: ROOKIE_TABLE,
                     0x13EF17: bytes.fromhex("c70578c2e300") + struct.pack("<I", GAME_CAP),
                     0x4FE7A0: struct.pack("<f", CAP_GROWTH if revision >= 10 else PREVIOUS_CAP_GROWTH),
@@ -607,6 +676,9 @@ def sites(revision: int = REVISION) -> tuple[Site, ...]:
         for address, symbol in ((PICKER_LIST_SITE, "economy_picker_list"), (PICKER_OFFER_SITE, "economy_picker_offer"),
                                 (BEST_SITE, "economy_best_at")):
             replacements[address] = b"\xe8" + struct.pack("<i", SYMBOLS[symbol] - address - 5)
+    if revision >= 13:                                     # b81 squads: the signing's decision, promotion first
+        replacements[PROMOTE_SITE] = (b"\xe9" + struct.pack("<i", SYMBOLS["economy_promote_first"] - PROMOTE_SITE - 5)
+                                      + b"\x90" * (len(PROMOTE_RETAIL) - 5))
     if revision >= 8:
         replacements[SQUAD_GATE] = b"\xe8" + struct.pack("<i", SYMBOLS["economy_squad_gate"] - SQUAD_GATE - 5)
         replacements[SQUAD_EXPIRE] = b"\xe8" + struct.pack("<i", SYMBOLS["economy_squad_expire"] - SQUAD_EXPIRE - 5)
@@ -625,6 +697,15 @@ def _standalone_status(payload: bytes) -> str:
     new sites retail and the rewritten ones as revision 8 or 9 left them reads "legacy" where those rules read "applied"
     or "legacy" (it upgrades in place); a mix is foreign. b81 revision 10 part 1: an image with the 9/9 class window reads
     as it would with the current window, "legacy" where that reads "applied" (a draft-class-only image reads "retail")."""
+    try:                                                    # b81 squads: revision 12's squad windows
+        swapped = with_current_squad_windows(payload)
+    except (ValueError, struct.error, IndexError, KeyError):
+        return "foreign"
+    if swapped == "foreign":
+        return "foreign"
+    if swapped is not None:
+        state = _standalone_status(swapped)
+        return "legacy" if state == "applied" else state
     try:
         swapped = with_current_class_window(payload)
     except (ValueError, struct.error, IndexError):
@@ -761,7 +842,7 @@ def _status_before_7(image: XbeImage, revision_6: frozenset) -> str:
         states = {}
         for site in sites():
             if site.va in REVISION_7_NEW or site.va in REVISION_8_NEW or site.va in REVISION_9_NEW or \
-                    site.va in REVISION_10_NEW:
+                    site.va in REVISION_10_NEW or site.va in REVISION_13_NEW:   # b81 squads: read by its own step
                 continue
             state = "applied" if site.va in revision_6 else _site_state(image, site)
             if state == "foreign" and site.va in PREVIOUS and \

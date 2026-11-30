@@ -970,23 +970,75 @@ SECTION(".roster_o") unsigned club_level(u8 *team, unsigned pos, float him, unsi
  * rollover the squad's one-year deals expire (economy_squad_expire): the reserves of a club no person manages go back to the
  * free-agent list, so squads re-form every year from young players and camps keep their full offseason roster.
  * --------------------------------------------------------------------------------------------------------------------- */
-#define SQUAD 12
+/* b81 squads (revision 13; Noah 11/29 "Go with recs": PS5 "Practice squads go to 16 (real 16 + 1 international if the
+ * layout allows)", PS2 "promote our own squad man before signing a free agent"). The roster capacity layout now carries the
+ * reserve schema's overflow block with its reserves on (nfl2k5_roster_arena.capacity_layout; the arena runtime turns them on
+ * when an earlier save loads): 16 reserves a club and every club's international 17th, a club's 53 + 17 in its 65 physical
+ * slots and five overflow rows of the block (root + [0xB72808] - 0x400, u16 primary indices at +32 + 10 x club). The fill
+ * tops a club up to SQUAD (16) when the block's reserves are on, else to SQUAD_OFF (12, as revision 12 did, over the same
+ * first 12 slots of the mix and the same club order). The 17th stays open: the game has no player's nationality, and in
+ * the real league only a handful of international pathway players are on squads at a time. The squad's storage is read
+ * and written through the block's rows past the 65th slot (squad_slot, squad_put), the block sealed after each change, as
+ * the arena runtime does it (tools/roster_arena/storage.h). */
+#define SQUAD 16
+#define SQUAD_OFF 12
+#define SLOTS 65
 extern unsigned FAST ps_append(u8 *team, u8 *p);                  /* nfl2k5_practice_squad SYMBOLS (bridged by the arena) */
 extern unsigned FAST ps_demote(u8 *team, u8 *p);
+extern unsigned FAST ps_promote(u8 *team, u8 *p);
 extern unsigned FAST n_fa_remove(u32 *list, u8 *p);               /* 0x2425C0 */
 extern unsigned FAST n_fa_add(u32 *list, u8 *p);                  /* 0x242560 (the squad runtime's ps_fa_add) */
 extern unsigned FAST retail_fa_add(u32 *list, u8 *p);             /* 0x2952FC: the retail append, no ownership test */
 extern unsigned FAST n_append(u8 *team, u8 *p);                   /* 0xC3EE0 */
 extern unsigned FAST n_remove(u8 *team, u8 *p);                   /* 0xC3EB0 */
 extern void n_ir_return(void);                                    /* 0x246F90 the rollover's return from injured reserve */
-/* WR, CB, T, DE, HB, LB (OLB or ILB), C or G, DT, TE, S (FS or SS), WR, any lineman (C, G or T): position masks by the
- * +0x35 codes; no quarterback (coordinator 11/20). Three rounds written out: the mix, the mix again for clubs still
- * short, and the mix with a K, P or FB (bits 1, 2, 8) for clubs short after two. */
-#define SQUAD_MIX 1u << 3, 1u << 4, 1u << 14, 1u << 16, 1u << 7, 3u << 10, 3u << 12, 1u << 15, 1u << 9, 3u << 5, 1u << 3, 7u << 12
-#define SQUAD_MIX_KP (1u << 3) | 0x106, (1u << 4) | 0x106, (1u << 14) | 0x106, (1u << 16) | 0x106, (1u << 7) | 0x106, \
-    (3u << 10) | 0x106, (3u << 12) | 0x106, (1u << 15) | 0x106, (1u << 9) | 0x106, (3u << 5) | 0x106, (1u << 3) | 0x106, \
-    (7u << 12) | 0x106
-SECTION(".roster_q_rodata") __attribute__((aligned(4))) const u32 squad_mix[3 * SQUAD] = {SQUAD_MIX, SQUAD_MIX, SQUAD_MIX_KP};
+void FAST kp_deal(u8 *q);                                         /* below: a one-year deal at his league minimum */
+/* The first 12 slots are revision 12's mix: WR, CB, T, DE, HB, LB (OLB or ILB), C or G, DT, TE, S (FS or SS), WR, any
+ * lineman (C, G or T); a 16-man squad adds CB, a defensive lineman (DE or DT), LB and WR (real squads: about three
+ * receivers, three backs in the secondary, three on each line, two linebackers). Position masks by the +0x35 codes; no
+ * quarterback (coordinator 11/20). Three rounds over the mix: the mix, the mix again for clubs still short, and the mix
+ * with a K, P or FB (bits 1, 2, 8) for clubs short after two. */
+SECTION(".roster_q_rodata") __attribute__((aligned(4))) const u32 squad_mix[SQUAD] = {
+    1u << 3, 1u << 4, 1u << 14, 1u << 16, 1u << 7, 3u << 10, 3u << 12, 1u << 15, 1u << 9, 3u << 5, 1u << 3, 7u << 12,
+    1u << 4, 3u << 15, 3u << 10, 1u << 3};
+
+#define ROSTER_RESERVE_CRC squad_crc
+#include "../roster_arena/reserve_crc.h"
+#undef ROSTER_RESERVE_CRC
+/* The arena's overflow block when it reads as the arena runtime's (storage.h block(): its header, known feature bits and
+ * its seal), else 0. */
+SECTION(".sq_block") __attribute__((noinline)) static u8 *squad_block(void) {
+    u8 *root = *(u8 **)0xB72918, *b;
+    if (!root) return 0;
+    b = root + *(u32 *)0xB72808 - 0x400;
+    if (*(u32 *)b != 0x52354b32 || *(u32 *)(b + 4) != 0x00325653 || *(u32 *)(b + 8) != 0x00200002 ||
+        *(u32 *)(b + 12) != 0x00020005 || (*(u32 *)(b + 28) & ~0x102u) || squad_crc(b) != *(u32 *)(b + 20)) return 0;
+    return b;
+}
+/* Reserve slot i of a club (i >= 65: its overflow row in the block). Null when empty or unreadable. */
+SECTION(".sq_slot") __attribute__((noinline)) static u8 *squad_slot(u8 *team, u32 i) {
+    u8 *root = *(u8 **)0xB72918, *b;
+    u32 club = (u32)(team - *(u8 **)(root + 0x1c)) / 500u, id;
+    if (i < SLOTS) return ((u8 **)team)[i];
+    if (club >= 32 || !(b = squad_block())) return 0;
+    id = *(u16 *)(b + 32 + 10 * club + 2 * (i - SLOTS));
+    return id < *(u32 *)root ? *(u8 **)(root + 4) + 84 * id : 0;
+}
+/* Write reserve slot i (a block row past the 65th) and seal the block. */
+SECTION(".roster_u") __attribute__((noinline)) static void squad_put(u8 *team, u32 i, u8 *p) {
+    u8 *root = *(u8 **)0xB72918, *b = squad_block();
+    if (i < SLOTS) ((u8 **)team)[i] = p;
+    else if (b) *(u16 *)(b + 32 + 10 * ((u32)(team - *(u8 **)(root + 0x1c)) / 500u) + 2 * (i - SLOTS)) =
+                    p ? (u16)((u32)(p - *(u8 **)(root + 4)) / 84u) : 0xffff;
+    if (b) *(u32 *)(b + 20) = squad_crc(b);
+}
+/* With team 0, the fill's target: 16 with the block's reserves on, else 12. With a club, its native reserve limit (the
+ * arena runtime's reserve_limit): 16 plus its international bit, else 12. */
+SECTION(".sq_slot") __attribute__((noinline)) static u32 squad_size(u8 *team) {
+    u8 *b = squad_block(), *root = *(u8 **)0xB72918;
+    if (!b || !(*(u32 *)(b + 28) & 0x100)) return SQUAD_OFF;
+    return team ? SQUAD + (*(u32 *)(b + 24) >> ((u32)(team - *(u8 **)(root + 0x1c)) / 500u & 31) & 1) : SQUAD;
+}
 
 /* The eligible free agent at a position in `mask` with the lowest hash of (his record offset, the club's record offset):
  * a pseudo-random pick fixed by the league state (record offsets, not memory addresses, so a reloaded save picks the
@@ -1030,56 +1082,109 @@ SECTION(".roster_r") __attribute__((noinline)) static u32 FAST squad_sign(u8 *te
     return 0;
 }
 
-/* The squad's storage as the fill and the release may change it: the practice-squad runtime installed (0xC3EE0 is its
- * append), a club no person manages (coordinator 11/20: never a human club, whatever the auto sign and cut setting; the
- * gate's own cut still follows that setting), and its reserve bytes in the squad's own form (none yet, or the A5 marker
- * with at most SQUAD reserves), every reserve a player in the 65 physical slots (a null slot skips the club). */
-SECTION(".roster_u") __attribute__((noinline)) static u32 FAST squad_ok(u8 *team) {
+/* The squad's storage as the fill, the release and the promotion may change it: the practice-squad runtime installed
+ * (0xC3EE0 is its append), a club no person manages (coordinator 11/20: never a human club, whatever the auto sign and
+ * cut setting; the gate's own cut still follows that setting), and its reserve bytes in the squad's own form (none yet,
+ * or the A5 marker with at most 17 reserves in its 65 physical slots, or in 70 with the overflow-aware form and a sealed
+ * block), every reserve a player (a null slot skips the club). */
+SECTION(".sq_ok") __attribute__((noinline)) static u32 FAST squad_ok(u8 *team) {
     u32 a = team[0x11c], r = team[0x1f2];
     if (n_human(team) || *(u8 *)0xC3EE0 != 0xE9 || *(int *)0xC3EE1 != (int)ps_append - 0xC3EE5 ||
-        (team[0x1f3] == 0xa5 ? r > SQUAD || a + r > 65u : (team[0x19b] | r) != 0))
+        (team[0x1f3] == 0xa5 ? r > SQUAD + 1 || a + r > (team[0x19b] == 2 && squad_block() ? SLOTS + 5 : SLOTS)
+                             : (team[0x19b] | r) != 0))
         return 0;
-    while (r--) if (!((u8 **)team)[a + r]) return 0;
+    while (r--) if (!squad_slot(team, a + r)) return 0;
     return 1;
 }
 
 /* 0x247B79 in the rollover 0x247B40, after the retirements and before the injured players return (ECX/EDX unused): was
  * call 0x246F90 (the return from injured reserve). Real squad deals last one season: every club no person manages lets them
  * expire here, every reserve back on the free-agent list with no contract (as the native release leaves a player), so
- * camp has the full offseason roster again and the next gate forms a new squad. At this point a club holds its 53 and at
- * most SQUAD reserves, all in physical slots. Holding 12 reserves through the offseason caps a camp at 53 (65 physical
- * slots): the second ten-season panel then opened 7 seasons with a club that could not sign a kicker or punter in camp. */
+ * camp has the full offseason roster again and the next gate forms a new squad. The last reserve leaves first: his slot
+ * (a block row past the 65th) is cleared and the count lowered before the squad runtime's free-agent append is asked (its
+ * ownership test reads the club's storage); a refusal puts him back. */
+SECTION(".sq_release") __attribute__((noinline)) static void FAST squad_release(u8 *team) {
+    while (team[0x1f2]) {
+        u32 i = team[0x11c] + --team[0x1f2];
+        u8 *p = squad_slot(team, i);
+        squad_put(team, i, 0);
+        if (!n_fa_add(FA_LIST, p)) { ++team[0x1f2]; squad_put(team, i, p); return; }
+        *(u16 *)(p + 10) = 0;
+        p[0x24] &= 0xf0;
+        p[0x27] &= 0xf0;
+    }
+}
 SECTION(".roster_s") void FAST economy_squad_expire(void) {
     for (unsigned t = 0; t < n_teams(); ++t) {
         u8 *team = n_team(t);
-        if (squad_ok(team))
-            while (team[0x1f2]) {
-                u8 **slot = (u8 **)team + team[0x11c] + --team[0x1f2], *p = *slot;
-                *slot = 0;                                    /* the squad's own form: the slots past the last are null */
-                if (!n_fa_add(FA_LIST, p)) { *slot = p; ++team[0x1f2]; break; }
-                *(u16 *)(p + 10) = 0;
-                p[0x24] &= 0xf0;
-                p[0x27] &= 0xf0;
-            }
+        if (squad_ok(team)) squad_release(team);
     }
     n_ir_return();
 }
 
 /* 0x2485E0 in the stage-7 action, right after the gate's call 0x2485DB (no register arguments): was call 0x2BF8B0, the
  * next draft class (0x2485DB itself lies in nfl2k5_progression's guarded "Preseason calls" span). Round r, slot j: the 32
- * clubs in turn from (7 x season + 11 x (12 r + j)) modulo 32 (the league's 32 clubs, as the gate's own loop); a club
+ * clubs in turn from (7 x season + 11 x (size x r + j)) modulo 32 (the league's 32 clubs, as the gate's own loop); a club
  * full or managed by a person is passed over; a refused signing stops the fill. Then the class. */
 extern void n_next_class(void);                                   /* 0x2BF8B0 */
+SECTION(".roster_s_tail") __attribute__((noinline)) static u32 FAST squad_round(u32 turn, u32 mask, u32 size) {
+    for (u32 k = 0; k < 32; ++k) {
+        u8 *team = n_team((turn + k) & 31);
+        if (team[0x1f2] < size && squad_ok(team) && !squad_sign(team, mask))
+            return 0;                                         /* a refused signing stops the whole fill (re-check R1) */
+    }
+    return 1;
+}
 SECTION(".roster_t") void FAST economy_squad_gate(void) {
-    u32 turn = *(u32 *)0xE576B8 * 7;
-    for (u32 j = 0; j < 3 * SQUAD; ++j, turn += 11)
-        for (u32 k = 0; k < 32; ++k) {
-            u8 *team = n_team((turn + k) & 31);
-            if (team[0x1f2] < SQUAD && squad_ok(team) && !squad_sign(team, squad_mix[j]))
-                goto done;                                    /* a refused signing stops the whole fill (re-check R1) */
-        }
+    u32 turn = *(u32 *)0xE576B8 * 7, size = squad_size(0);
+    for (u32 round = 0; round < 3; ++round)
+        for (u32 j = 0; j < size; ++j, turn += 11)
+            if (!squad_round(turn, squad_mix[j] | (round == 2 ? 0x106u : 0u), size))
+                goto done;
 done:
     n_next_class();
+}
+
+/* PS2 (Noah 11/29 "Go with recs": "Build 'promote our own squad man before signing a free agent'"): a CPU club fills a
+ * need from its own practice squad first, as real clubs do. Every CPU signing goes through the native 0x322BB0 (the
+ * weekly and floor fills, the K/P cover, the prove-it deal, the quarterback room's signings); after its two scans have
+ * chosen the man it would sign (the best 0x246D80(p, 1) at the position whose price fits the budget, [esp + 0x10]; nobody:
+ * EBX = -1), 0x322CD6 (`cmp ebx, -1; je 0x322DE2`, 9 bytes) comes here. The club's best fully healthy squad man at the
+ * position is promoted instead when he rates within promote_margin (3 points) of that man (or nobody was found) and the budget
+ * covers his league minimum: first a young free agent at his position takes his squad place (the squad's 17th slot
+ * holds the newcomer for that moment, so the squad stays at its size; nobody eligible, or a squad already at its limit:
+ * the squad is one short until the next gate), then ps_promote moves him to the active list and kp_deal gives him a one-year deal at his league minimum.
+ * The native signing then returns 1 (0x322DD0) as when it signs. A club a person manages, a full active list (53) or
+ * unreadable squad storage: the native signing goes on as before. A refusal after the replacement's signing (which takes
+ * a man off the free-agent list the native scan indexed) signs nobody this time (0x322DE2, returns 0). No game RNG; no transaction row (squad moves write
+ * none). Measured motive (practice-squad arm 6 vs control): first-year men on active rosters 2027-2031 ran 0-8 below the
+ * control, because the best young free agents sit on squads while in-season fills took older free agents. */
+/* The margin, in this window (an anonymous float constant would go to .rodata, which is the value window's) */
+SECTION(".sq_a_rodata") __attribute__((aligned(4))) const volatile float promote_margin = 3.0f;   /* volatile: read here, never folded into .rodata */
+SECTION(".sq_promote") __attribute__((noinline)) unsigned FAST economy_promote(u8 *team, unsigned pos, float best, int budget) {
+    u8 *s = 0, *q;
+    float top = 0.0f, r;
+    u32 a = team[0x11c], n = team[0x1f2], i;
+    if (a >= 53 || !squad_ok(team)) return 0;
+    for (i = 0; i < n; ++i) {
+        q = squad_slot(team, a + i);
+        if (q[0x35] != pos || (q[8] & 0x1c) != 4 || q[0x28] == 0xee || (*(u32 *)(q + 0x20) & 0xbfc00000u) ||
+            (*(u32 *)(q + 0x24) & 0x70000000u)) continue;     /* ps_promote's record test; fully healthy (economy_unfit) */
+        r = n_rating(q, 1);
+        if (!s || r > top) { s = q; top = r; }
+    }
+    if (!s || top + promote_margin < best || (int)(u16)budget <= (int)floor_of(s[0x25] & 31)) return 0;
+    /* Once the replacement's signing has run, the free-agent list may have changed under the native scan's chosen index:
+     * from there on any refusal signs nobody this time (2), never the native's man by a stale index. */
+    if (n < squad_size(team) && !squad_sign(team, 1u << pos)) return 2;
+    if (!ps_promote(team, s)) return 2;
+    kp_deal(s);
+    n_recount(team);
+    return 1;
+}
+SECTION(".roster_q_tail") __attribute__((naked)) void economy_promote_first(void) {
+    __asm__("mov 0x128(%esp), %ecx\nmov 0x12c(%esp), %edx\npushl 0x130(%esp)\npushl 0x14(%esp)\n"
+            "call economy_promote\ncmp $1, %eax\nje 0x322dd0\nja 0x322de2\ncmp $-1, %ebx\nje 0x322de2\njmp 0x322cdf\n");
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
