@@ -711,16 +711,31 @@ def finish_coach(raw, spec, template):
     team = rr.RosterDocument(bytes(body)).teams[0]
     at = team.coach_offset
     require(at is not None and at + staff.RECORD_SIZE <= len(body), "finish_coach: the team has no coach record")
-    content = staff.created_record({"body": staff.CREATED_BODY, "photo": staff.NO_PHOTO}, template, None)
+    content = bytearray(staff.created_record({"body": staff.CREATED_BODY, "photo": staff.NO_PHOTO}, template, None))
+    # b81 art2 (SM2 witness 11/30): in game the first version showed the main roster's spare record (asterisk names, no
+    # tendencies) instead of this coach: its strings were appended after the file's text and its announcer flag was set.
+    # The record now keeps the template coach's flag byte as it was (no generic bit; the Seamen's speech id is already
+    # the generic 99, so no recorded coach line can name him) and its strings are written INSIDE the old coach's own
+    # string span (first name .. end of the last biography line), so every pointer stays in the file's text region and
+    # the file keeps its size.
+    content[staff.FLAGS - staff.CONTENT_START] = body[at + staff.FLAGS] & ~staff.FLAG_FREE & 0xFF
     body[at + staff.CONTENT_START:at + staff.RECORD_SIZE] = content
+    targets = [at + field + struct.unpack_from("<i", body, at + field)[0] - 1 for field in staff.STRING_FIELDS]
+    start = min(targets)
+    end = max(targets)
+    while bytes(body[end:end + 2]) != b"\0\0":
+        end += 2
+    end += 2                                                    # the old span: first string .. last terminator
     texts = (spec["first"], spec["last"], "", "", "")
-    for field, text in zip(staff.STRING_FIELDS, texts):
-        where = len(body)
-        body.extend(text.encode("utf-16le") + b"\0\0")
-        struct.pack_into("<i", body, at + field, where - (at + field) + 1)
-    body.extend(bytes(-len(body) % 16))
+    packed, where = bytearray(), []
+    for text in texts:
+        where.append(start + len(packed))
+        packed += text.encode("utf-16le") + b"\0\0"
+    require(len(packed) <= end - start, "finish_coach: the new coach strings do not fit the old coach's string span")
+    body[start:end] = bytes(packed) + bytes(end - start - len(packed))
+    for field, target in zip(staff.STRING_FIELDS, where):
+        struct.pack_into("<i", body, at + field, target - (at + field) + 1)
     out = bytearray(raw[:32])
-    struct.pack_into("<II", out, 4, len(body), len(body))
     out.extend(body)
     return bytes(out)
 

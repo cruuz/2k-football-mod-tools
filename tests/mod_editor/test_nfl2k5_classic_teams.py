@@ -792,8 +792,9 @@ class NativeTests(unittest.TestCase):
         # b81 art2 (SM2; coordinator's ruling 11/29): the Dolphins' template carries the 2004 Dolphins' coach (Dave
         # Wannstedt: name, biography, 81-79 career, model c14, photo 7014). "coach": {"created": true, "first", "last"}
         # makes him the game's own created-team coach from the user's roster (model c50, no photo, generic-announcer
-        # flag, career zeroed) named "Head Coach"; only the coach record, its five string pointers and the appended
-        # strings change, and every other classic team's file is byte for byte as before.
+        # flag, career zeroed) named "Head Coach"; only the coach record and the old coach's own string span change
+        # (11/30: the strings are rewritten in place, no generic flag; see finish_coach), and every other classic
+        # team's file is byte for byte as before.
         import copy
         from mod_editor.core import nfl2k5_coach_staff as staff
         from mod_editor.core import nfl2k5_roster_records as rr
@@ -823,14 +824,24 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(staff._strings(new, at), ["Head", "Coach", "", "", ""])
             self.assertEqual(struct.unpack_from("<H", new, at + staff.BODY)[0], staff.CREATED_BODY)
             self.assertEqual(struct.unpack_from("<H", new, at + staff.PHOTO)[0], staff.NO_PHOTO)
-            self.assertEqual(new[at + staff.FLAGS] & (staff.FLAG_FREE | staff.FLAG_GENERIC), staff.FLAG_GENERIC)
+            # 11/30 (in-game witness): the flag byte stays the template coach's (no generic bit: with it the game showed
+            # the spare record's asterisk name), and the strings stay inside the old coach's span (same file size)
+            self.assertEqual(new[at + staff.FLAGS], old[at + staff.FLAGS] & ~staff.FLAG_FREE & 0xFF)
+            self.assertEqual(len(new), len(old))
+            spans = [at + f + struct.unpack_from("<i", old, at + f)[0] - 1 for f in staff.STRING_FIELDS]
+            news = [at + f + struct.unpack_from("<i", new, at + f)[0] - 1 for f in staff.STRING_FIELDS]
+            self.assertTrue(min(spans) <= min(news) and max(news) <= max(spans) + 2, (spans, news))
             for field, where in staff._CAREER_FIELDS.items():
                 self.assertEqual(struct.unpack_from("<H", new, at + where)[0], 0, field)
             template = ct.created_coach_template(_main_roster())
             self.assertEqual(bytes(new[at + staff.RATINGS:at + staff.RECORD_SIZE]),
                              template[staff.RATINGS:staff.RECORD_SIZE])     # the created coach's ratings, tendencies
             changed = {i for i in range(len(old)) if new[i] != old[i]}
-            self.assertTrue(changed <= set(range(at, at + staff.RECORD_SIZE)), sorted(changed)[:8])
+            span_end = max(spans)
+            while bytes(old[span_end:span_end + 2]) != b"\0\0":
+                span_end += 2
+            allowed = set(range(at, at + staff.RECORD_SIZE)) | set(range(min(spans), span_end + 2))
+            self.assertTrue(changed <= allowed, sorted(changed - allowed)[:8])
             self.assertEqual(rr.RosterDocument(bytes(new)).teams[0].player_count, 53)
         for bad_spec in ({"first": "Head", "last": "Coach"}, {"created": True, "first": "", "last": "Coach"},
                          {"created": True, "first": "Head", "last": "Coach", "photo": 7014}):
@@ -838,6 +849,38 @@ class NativeTests(unittest.TestCase):
             bad.presentation["seamen_2006"]["coach"] = bad_spec
             with self.assertRaises(ValueError):
                 bad.validate()
+
+    def test_the_seamen_coach_strings_stay_in_the_old_coach_span(self):
+        # b81 art2 (SM2 in-game witness 11/30): with the strings appended after the file's text the game showed the main
+        # roster's spare coach (asterisk names). The rule: every coach string pointer lands inside the old coach's own
+        # string span (first name .. the last biography line's terminator) and the file keeps its size.
+        import copy
+        from mod_editor.core import nfl2k5_coach_staff as staff
+        from mod_editor.core import nfl2k5_roster_records as rr
+        main = _main_roster()
+        if main is None:
+            self.skipTest("the retail extraction is not on this machine")
+        with rr._outer_image()(self.retail_dir) as archive:
+            by_id = {x.name_id: x for x in archive.entries}
+            templates = {k: archive.read(by_id[mm.name_id(self.data.teams[k]["template"])].virtual_offset,
+                                         by_id[mm.name_id(self.data.teams[k]["template"])].size)
+                         for k in self.data.order()}
+        plain_data = copy.deepcopy(self.data)
+        del plain_data.presentation["seamen_2006"]["coach"]
+        files, receipts = ct.compile_files(main, templates, self.data, spares={}, has_kit=lambda c, s: True)
+        plain, _ = ct.compile_files(main, templates, plain_data, spares={}, has_kit=lambda c, s: True)
+        name = receipts["seamen_2006"]["file"]
+        new, old = bytes(dict(files)[name][32:]), bytes(dict(plain)[name][32:])
+        at = rr.RosterDocument(new).teams[0].coach_offset
+        olds = [at + f + struct.unpack_from("<i", old, at + f)[0] - 1 for f in staff.STRING_FIELDS]
+        end = max(olds)
+        while old[end:end + 2] != b"\0\0":
+            end += 2
+        news = [at + f + struct.unpack_from("<i", new, at + f)[0] - 1 for f in staff.STRING_FIELDS]
+        self.assertEqual(len(new), len(old))
+        for target in news:
+            self.assertTrue(min(olds) <= target < end + 2, (hex(target), hex(min(olds)), hex(end)))
+        self.assertEqual(staff._strings(bytearray(new), at), ["Head", "Coach", "", "", ""])
 
     def test_the_created_coach_template_reads_a_grown_roster(self):
         # b81 art2 (SM2 witness, 11/30): the classic step reads the build's FINAL main roster, grown by the capacity
