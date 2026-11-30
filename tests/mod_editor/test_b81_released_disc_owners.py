@@ -131,8 +131,12 @@ class ReleaseLabel(unittest.TestCase):
     def test_a_copy_with_one_member_changed_is_not_named(self):
         from mod_editor.core import nfl2k5_disc_check as check
         result = check.check(ONE_MEMBER_COPY)
-        self.assertEqual((result["release"], len(result["differing"]), result["missing"], result["extra"]),
-                         ("SOFTDRINK 2K28 v0.9", 1, [], []))   # the fixture: exactly one member differs
+        # the fixture: one byte changed inside dashupdate.xbe, the dashboard updater. b81 ED1 review fix: that file is
+        # optional (nfl2k5_disc_identity.OPTIONAL_FILES, read by nothing), so Check Disc names it under "optional" and
+        # the game files match; the release label below still needs the whole image.
+        self.assertEqual((result["release"], result["state"], result["differing"], result["missing"], result["extra"],
+                          [(o["file"], o["reason"]) for o in result["optional"]]),
+                         ("SOFTDRINK 2K28 v0.9", "matches", [], [], [], [("dashupdate.xbe", "content")]))
         self.assertEqual(Path(ONE_MEMBER_COPY).stat().st_size, V09_DISC.stat().st_size if V09_DISC.is_file() else 6338576384)
         self.assertEqual(mod_build._xbe_bytes(ONE_MEMBER_COPY)[:4], b"XBEH")
         self.assertIsNone(mod_build.released_disc_name(ONE_MEMBER_COPY))
