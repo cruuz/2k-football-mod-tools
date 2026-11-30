@@ -27,6 +27,8 @@ def f32(value):
 
 
 HOME_SIDE, AWAY_SIDE = 0x00A96B68, 0x00A96E80
+# the breakaway chance the block pushes for the test receiver (trait 0.75) x BREAKAWAY_CHANCE_SCALE (b81 scoring2: 0.06)
+TRAIT_CHANCE = struct.unpack("<f", struct.pack("<f", struct.unpack("<f", struct.pack("<f", 0.75))[0] * struct.unpack("<f", struct.pack("<f", scoring.BREAKAWAY_CHANCE_SCALE))[0]))[0]
 
 
 class _Machine:
@@ -232,13 +234,13 @@ class Completion(unittest.TestCase):
                     self.assertAlmostEqual(got, f32(f32(line - 0.5) * f32(p + 0.01)), places=4)
                     self.assertLess(math.floor(got + 0.5), line)              # credited short of the line
         # outside the 20 the page answers nothing and the block goes on (a stopped breakaway here)
-        self.assertEqual(self.complete(9.0, 60.0, 0.07), (f32(60.0 - scoring.REVISION_2_STOP_AT), f32(0.075)))
+        self.assertEqual(self.complete(9.0, 60.0, 0.04), (f32(60.0 - scoring.REVISION_2_STOP_AT), TRAIT_CHANCE))
 
     def test_without_the_revision_4_page_the_block_goes_on_as_before(self):
         # an empty outcomes page: the gate answers 0, a short red-zone catch keeps the receiver-trait roll (no score
         # inside the 20 from that roll now: line + 1, which the commit and any scale leave short or exact)
         got, chance = self.complete(4.0, 14.0, 0.5, outcomes=False)
-        self.assertEqual((got, chance), (f32(4.0), f32(0.075)))
+        self.assertEqual((got, chance), (f32(4.0), TRAIT_CHANCE))
 
     def test_breakaways_use_the_receiver_trait_score_inside_the_threshold_and_stop_beyond_it(self):
         stop, at = scoring.BREAKAWAY_STOP_BEYOND, scoring.REVISION_2_STOP_AT
@@ -246,11 +248,11 @@ class Completion(unittest.TestCase):
                  (9.0, stop + 0.5, f32(stop + 0.5 - at)), (9.0, 75.0, f32(75.0 - at)))
         for gain, line, want in cases:              # (the page's catch extension is off here: outcomes=False)
             with self.subTest(line=line):
-                self.assertEqual(self.complete(gain, line, 0.07, outcomes=False), (want, f32(0.075)))
-                self.assertEqual(self.complete(gain, line, 0.08, outcomes=False), (f32(gain), f32(0.075)))
+                self.assertEqual(self.complete(gain, line, 0.04, outcomes=False), (want, TRAIT_CHANCE))
+                self.assertEqual(self.complete(gain, line, 0.05, outcomes=False), (f32(gain), TRAIT_CHANCE))
         # revision 1 scored from up to 68 yards
-        self.assertEqual(self.complete(9.0, 60.0, 0.07, code=scoring.breakaway_bytes(68.0), outcomes=False)[0], f32(61.0))
-        self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(60.0 - scoring.REVISION_2_STOP_AT))
+        self.assertEqual(self.complete(9.0, 60.0, 0.07, code=scoring.breakaway_bytes(68.0), outcomes=False)[0], f32(61.0))   # (revision 1: 0.10)
+        self.assertEqual(self.complete(9.0, 60.0, 0.04)[0], f32(60.0 - scoring.REVISION_2_STOP_AT))
 
     def test_a_stopped_breakaway_ends_at_the_30_read_from_the_code_windows(self):
         # b81 scoring2: the stop is a constant in the code windows (no retail 30.0 is a referenced constant). Pilots c3-c5
@@ -263,26 +265,26 @@ class Completion(unittest.TestCase):
         windows = dict((va, enabled) for name, va, _, enabled in scoring.edits() if name.startswith("simulated scoring window"))
         base = max(va for va in windows if va <= labels["k_stop_at"])
         self.assertEqual(windows[base][labels["k_stop_at"] - base:labels["k_stop_at"] - base + 4], struct.pack("<f", 30.0))
-        self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(30.0))
-        self.assertEqual(self.complete(9.0, 75.0, 0.07)[0], f32(45.0))
+        self.assertEqual(self.complete(9.0, 60.0, 0.04)[0], f32(30.0))
+        self.assertEqual(self.complete(9.0, 75.0, 0.04)[0], f32(45.0))
         for stop_at in (0.5, 40.5, 48.0):
             with self.subTest(stop_at=stop_at), self.assertRaises(scoring.SimScoringError):
                 scoring.completion_bytes(48.0, stop_at)
 
     def test_kept_catches_outside_the_20_get_the_pages_catch_extension(self):
-        """The coordinator's (3) (b81 scoring2): a catch the block keeps (its breakaway roll fails) gains E = 10 + u x
-        12 / 0.12 more yards when u < 0.12, unless that would reach the goal line; then the matchup scale. Failing first:
+        """The coordinator's (3) (b81 scoring2): a catch the block keeps (its breakaway roll fails) gains E = EXT_MIN + u x
+        EXT_SPAN / EXT_CHANCE more yards when u < EXT_CHANCE, unless that would reach the goal line; then the matchup scale. Failing first:
         the earlier block called the matchup scale directly. (The test machine's draws all read one word, u.)"""
         from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
         p, lo, span = outcomes_page.EXT_CHANCE, outcomes_page.EXT_MIN, outcomes_page.EXT_SPAN
-        for u in (0.08, 0.11):                       # the roll (trait 0.075) fails; the extension draws u < 0.12
+        for u in (0.08, 0.15):                       # the roll (trait x scale) fails; the extension draws u < 0.16
             want = f32(f32(f32(f32(u) * f32(span / p)) + f32(lo)) + f32(6.0))
             with self.subTest(u=u):
                 self.assertAlmostEqual(self.complete(6.0, 60.0, u)[0], want, places=4)
                 self.assertEqual(self.complete(6.0, 60.0, u, outcomes=False)[0], f32(6.0))
         self.assertEqual(self.complete(6.0, 60.0, 0.5)[0], f32(6.0))              # no extension (u >= 0.12)
-        self.assertEqual(self.complete(6.0, 22.0, 0.11)[0], f32(6.0))             # 6 + 21 would reach: none
-        self.assertEqual(self.complete(6.0, 60.0, 0.07)[0], f32(30.0))            # a breakaway: stopped at the 30
+        self.assertEqual(self.complete(6.0, 22.0, 0.15)[0], f32(6.0))             # 6 + 23 would reach: none
+        self.assertEqual(self.complete(6.0, 60.0, 0.04)[0], f32(30.0))            # a breakaway: stopped at the 30
 
     def test_eligibility_is_unchanged(self):
         # (outside the 20: inside it every completion goes to the outcomes page's red-zone model)

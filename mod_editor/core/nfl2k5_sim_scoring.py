@@ -243,8 +243,8 @@ REVISION_2_STOP_AT = 30.0                            # a stopped breakaway ends 
 # from 42 (revision 1's 36.0 to 41.5 was fitted to 2021-25 and kicked 50-yard tries about half as often as the NFL once
 # clubs also go for it). Pilot c3 at 37.5-42.5 kicked 29% / 16% of those fourth downs at the 40 / 41 (the ramp applies only
 # in quarters 1-3 or leading in the 4th) and 0.29 50+ attempts a club-game (NFL 0.43): one yard farther, 38.5-43.5.
-RAMP2_LOW = 38.5
-RAMP2_HIGH = 43.5
+RAMP2_LOW = 37.5                                     # pilot c6 at 38.5-43.5: 2.21 FG attempts a club-game (band to 2.20)
+RAMP2_HIGH = 42.5
 GOAL_LINE_ONE = 0.0                                  # was 30.0 (kept-state selector probe over the stored goal-line calls;
                                                      # pilot c2r at 2.0: 28.4% passes inside the 2, rushing TDs 1.04)
 GOAL_LINE_FIVE = -9.0                                # was 10.0 (pilot c2r at -7.0: 49.1% passes from the 2 to the 5)
@@ -253,6 +253,10 @@ RUN_BREAK_MEAN = 23.0
 # Matchup scale (KN2, club strength): a run or completion short of the goal line (beyond the 5 for runs) gains
 # (1 + MATCHUP_SCALE x (offense overall - defense overall)), the overall being the simulator's own per-game team composite
 # (side summary +0xAC: the mean of its pass-protection, run-blocking and three defensive unit ratings, 0..1).
+# The breakaway chance per eligible catch outside the 20: receiver trait x this (retail 0.10). Pilot c6 at 0.10: 0.46
+# breakaway touchdowns a club-game from 21-48 yards (pass TDs from 21-40 0.43 vs NFL 0.30; pass TDs 1.71, band to 1.62)
+# and 3.75 red-zone trips (NFL 3.19); 0.06 (the coordinator's (3) with the catch extension putting the yards back).
+BREAKAWAY_CHANCE_SCALE = 0.06
 MATCHUP_SCALE = 5.0                                  # pilots: 4.0 -> implied strength SD 4.6, 6.0 -> 7.3 (NFL 5.2)
 DEFENSE = 0x00A971A0
 # b81 scoring2: the red-zone completion model lives on the simulated outcomes page (nfl2k5_sim_outcomes revision 4, fixed
@@ -563,7 +567,7 @@ def _program(levers):
     a.label("rz_trait")                             # inside it the completion went to the outcomes page's model)
     a.b("6a0aba010000008bce")                       # push 10 ; mov edx, 1 ; mov ecx, esi
     a.j32("e8", FN_RATING)                          # receiver trait
-    a.b("d80d" + struct.pack("<I", BREAKAWAY_SCALE).hex())   # fmul 0.10
+    a.addr("d80d", "k_breakaway")                   # fmul [breakaway scale] (retail 0.10; b81 scoring2: BREAKAWAY_CHANCE_SCALE)
     a.b("c3")
     # the red-zone gate (called first by the completion block): the simulated outcomes page's revision 4 red-zone model
     # when that page is installed at revision 4 (its mark "SIMOUT4"), else eax = 0 (the block goes on as before)
@@ -583,6 +587,8 @@ def _program(levers):
     a.raw(_f32(lv["goal_line_one"]))
     a.label("k_goal_line_five")
     a.raw(_f32(lv["goal_line_five"]))
+    a.label("k_breakaway")
+    a.raw(_f32(lv.get("breakaway_scale", BREAKAWAY_CHANCE_SCALE)))
     a.label("k_stop_at")                            # revision 2: where a stopped breakaway ends (yards to goal)
     a.raw(_f32(lv.get("stop_at", REVISION_2_STOP_AT)))
     # ---- long runs (called from 0x107CBF; [esp+0x14] = the run's gain) ------------------------------------------------

@@ -422,8 +422,8 @@ class RevisionPins(unittest.TestCase):
     # piles gains up at the 1; the red-zone completion block and the catch extension at 0xE00, data and state moved up
     # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
     # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site.
-    PAGE = {(0.045, 0.08): "b780d1165e8678e23348378995a2166660d824c0f30c808709906a20729ae17a",
-            (0.07, 0.12): "e8f2f41b44f0a7b4f5c650229069665a7f207e6f260466a1302972f88f3c6464"}
+    PAGE = {(0.045, 0.08): "f9aa368a8e88ef73d4d3a5a14698d7e42330511a89390a1c5bbfc1bd9851c440",
+            (0.07, 0.12): "bca46968d976c087272d86386c40bb581a92cbf3cfc7620701875dca79a0b9a9"}
     SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
