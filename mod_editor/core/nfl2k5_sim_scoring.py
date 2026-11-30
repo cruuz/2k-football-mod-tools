@@ -36,11 +36,15 @@ club that trailed punt, which ended the game).  A go is a run with the NFL's fou
 (0.76 at 4th and 1) and otherwise a pass, through the selector's own play-call tail ``0x106FC9`` (which counts the
 fourth-down attempt).  Without a go the retail decision runs unchanged (its late-game and overtime branches included).
 
-**Red-zone completions and long breakaways (``0x109446..0x10949E``, 89 bytes, same layout as revision 1).**  A completion
-snapped 11 to 20 yards from goal now scores with chance ``RED_ZONE_CHANCE`` (instead of the receiver-trait breakaway
-roll), because the simulator's red-zone pass gains are short (5.8% of such completions scored against the NFL's 23%).
-A breakaway or red-zone score inside the 20 is committed as line to goal + 20, so it stays a touchdown after the season
-realism owner's red-zone pass scale (0.64); the commit credits the distance to goal.  Breakaways from beyond
+**Red-zone completions and long breakaways (``0x109446..0x10949E``, 89 bytes, same layout as revision 1).**  The block
+first calls a gate: a completion snapped inside the 20 goes to the simulated outcomes page's red-zone model
+(``nfl2k5_sim_outcomes`` revision 4, ``OUTCOMES_RZ``), which scores it with the NFL 2025 touchdown rate per completion
+for its distance band (1-5, 6-10, 11-20) and otherwise sets a non-scoring gain; the gate answers 0 (the block goes on)
+outside the 20 or when the page is not at revision 4.  This replaced, by the coordinator's ruling of Mon 11/30, both the
+pilot-c1 ``RED_ZONE_CHANCE`` (0.18 for short 11-20 catches) and season realism's flat 0.64 on every red-zone completion
+(retired there, ``RZ_PASS_SCALE`` 1.0): the flat scale had simulated clubs snapping 20-40% more plays inside the 20 than
+NFL clubs, and the extra goal-line snaps made about 0.1 rushing touchdowns a club-game too many.  A red-zone touchdown
+is committed as line to goal + 20 (the commit credits the distance to goal).  Breakaways from beyond
 ``BREAKAWAY_STOP_BEYOND`` yards (default 48, was 68) end at ``REVISION_2_STOP_AT`` (the 15, a constant in the code
 windows; revision 1: the 10) instead of scoring: 45% of simulated passing touchdowns came from 41+ yards out (NFL 9%).  The long field-goal ramp moves to 38.5-43.5 yards to goal
 (``RAMP2_LOW``, ``RAMP2_HIGH``: the NFL 2025 field-goal share of fourth-down kicks, one yard on for the simulator's
@@ -232,7 +236,6 @@ GO_STATE = (
 )
 GO_RUN = (0.76, 0.15, 0.08, 0.06, 0.07, 0.09)        # NFL 2025 fourth-down attempts that were runs, by distance bucket
 LATE = 1.0 / 3.0                                     # the last five minutes of a 15-minute quarter (clock fraction)
-RED_ZONE_CHANCE = 0.18
 REVISION_2_STOP_AT = 15.0                            # a stopped breakaway ends at the 15 (revision 1: the 10; pilot c2: the 20)
 # The long field-goal ramp of revision 2: NFL 2025 field-goal share of fourth-down kicks (quarters 1-3, or leading in the
 # 4th, outside the last two minutes of a half) by yards to goal: 0.80 at 38, 0.60 at 39, 0.47 at 40, 0.25 at 41, none
@@ -251,7 +254,11 @@ RUN_BREAK_MEAN = 23.0
 # (side summary +0xAC: the mean of its pass-protection, run-blocking and three defensive unit ratings, 0..1).
 MATCHUP_SCALE = 5.0                                  # pilots: 4.0 -> implied strength SD 4.6, 6.0 -> 7.3 (NFL 5.2)
 DEFENSE = 0x00A971A0
-LEVERS = dict(matchup_scale=MATCHUP_SCALE, go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN, red_zone_chance=RED_ZONE_CHANCE,
+# b81 scoring2: the red-zone completion model lives on the simulated outcomes page (nfl2k5_sim_outcomes revision 4, fixed
+# page 0x1534000): its mark and its rz_model entry (tests pin both against that module).
+OUTCOMES_MARK = 0x01534E80
+OUTCOMES_RZ = 0x01534E00
+LEVERS = dict(matchup_scale=MATCHUP_SCALE, go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN,
               goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE, run_break_chance=RUN_BREAK_CHANCE,
               run_break_mean=RUN_BREAK_MEAN)
 
@@ -443,7 +450,7 @@ def _program(levers):
     _require(len(state) == 9 and all(0.0 <= m < 127.0 and 0.0 <= d <= 1.0 for m, d in state),
              "the fourth-down game-state table is 9 (m, d) pairs")
     _require(len(run) == 6 and all(0.0 <= r <= 1.0 for r in run), "the fourth-down run shares are 6 probabilities")
-    _require(0.0 <= lv["red_zone_chance"] <= 1.0 and 0.0 <= lv["run_break_chance"] <= 1.0
+    _require(0.0 <= lv["run_break_chance"] <= 1.0
              and 0.0 < lv["run_break_mean"] < 100.0 and 0.0 <= lv["matchup_scale"] <= 20.0,
              "a red-zone, long-run or matchup lever is out of range")
     w = list(WINDOWS)
@@ -550,28 +557,18 @@ def _program(levers):
         a.raw(_i16(round(m * 256)) + _i16(round(d * 32767)))
     # ---- red-zone completion chance and score (called from the completion block 0x109446) ------------------------
     a.at(w[4])
-    a.label("rz_chance")                            # eax = line to goal (bits), esi = the receiver; st0 = the chance
-    a.b("3d" + _f32(20.0).hex())                    # cmp eax, 20.0
-    a.j8("77", "rz_trait")
-    a.b("3d" + _f32(10.0).hex())                    # cmp eax, 10.0
-    a.j8("76", "rz_trait")
-    a.addr("d905", "k_red_zone")                    # fld dword [red-zone chance]
-    a.b("c3")
-    a.label("rz_trait")
+    a.label("rz_chance")                            # esi = the receiver; st0 = the breakaway chance (outside the 20:
+    a.label("rz_trait")                             # inside it the completion went to the outcomes page's model)
     a.b("6a0aba010000008bce")                       # push 10 ; mov edx, 1 ; mov ecx, esi
     a.j32("e8", FN_RATING)                          # receiver trait
     a.b("d80d" + struct.pack("<I", BREAKAWAY_SCALE).hex())   # fmul 0.10
     a.b("c3")
-    a.label("rz_score")                             # st0 = line to goal: + 20 inside the 20, else + 1
-    a.b("813d" + struct.pack("<I", LINE_TO_GOAL).hex()); a.raw(_f32(20.0))   # cmp dword [line], 20.0
-    a.j8("77", "rz_far")
-    a.b("d805" + struct.pack("<I", TWENTY).hex())   # fadd 20.0
-    a.b("c3")
-    a.label("rz_far")
-    a.b("d805" + struct.pack("<I", ONE).hex())      # fadd 1.0
-    a.b("c3")
-    a.label("k_red_zone")
-    a.raw(_f32(lv["red_zone_chance"]))
+    # the red-zone gate (called first by the completion block): the simulated outcomes page's revision 4 red-zone model
+    # when that page is installed at revision 4 (its mark "SIMOUT4"), else eax = 0 (the block goes on as before)
+    a.label("rz_gate")
+    a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
+    a.j32("0f84", OUTCOMES_RZ)                      # je: the page's rz_model (it returns to the block)
+    a.b("31c0c3")                                   # xor eax, eax ; ret
     a.label("k_goal_line_one")
     a.raw(_f32(lv["goal_line_one"]))
     a.label("k_goal_line_five")
@@ -641,6 +638,11 @@ def completion_bytes(stop_beyond: float, stop_at: float = REVISION_2_STOP_AT, la
     labels = labels or _program({"stop_at": stop_at})[1]
     here = BREAKAWAY_VA
     code = bytearray()
+    # b81 scoring2 (coordinator ruling Mon 11/30): a completion snapped inside the 20 goes to the simulated outcomes
+    # page's red-zone model (nfl2k5_sim_outcomes revision 4) through the gate; eax = 1: its gain is set, nothing more here
+    code += b"\xe8" + _rel32(here + len(code) + 5, labels["rz_gate"])               # call gate
+    code += bytes.fromhex("85c0") + b"\x75\x00"                                    # test eax, eax ; jnz .done
+    fix_gate = len(code) - 1
     code += b"\xa1" + struct.pack("<I", LINE_TO_GOAL)                              # mov eax, [line to goal]
     code += bytes.fromhex("8b542410" "39c2") + b"\x7d\x00"                          # mov edx, gain ; cmp ; jge .done
     fix = [len(code) - 1]
@@ -656,12 +658,12 @@ def completion_bytes(stop_beyond: float, stop_at: float = REVISION_2_STOP_AT, la
     code += b"\xd9\x05" + struct.pack("<I", LINE_TO_GOAL)                         # fld line to goal
     code += b"\x81\x3d" + struct.pack("<I", LINE_TO_GOAL) + _f32(stop_beyond)      # cmp [ltg], stop_beyond
     code += b"\x76\x08"                                                            # jbe .score
-    code += b"\xd8\x25" + struct.pack("<I", labels["k_stop_at"]) + b"\xeb\x05"    # fsub [stop at] ; jmp .store
-    code += b"\xe8" + _rel32(here + len(code) + 5, labels["rz_score"])             # .score: call score
+    code += b"\xd8\x25" + struct.pack("<I", labels["k_stop_at"]) + b"\xeb\x06"    # fsub [stop at] ; jmp .store
+    code += b"\xd8\x05" + struct.pack("<I", ONE)                                   # .score: fadd 1.0 (beyond the 20)
     code += bytes.fromhex("d95c2410")                                            # .store: fstp [esp+0x10]
     done = len(code)
     code += b"\x90" * (BREAKAWAY_SIZE - len(code))
-    for at in fix:
+    for at in fix + [fix_gate]:
         code[at] = done - (at + 1)
     _require(len(code) == BREAKAWAY_SIZE, "the completion rule does not fit its site")
     return bytes(code)
@@ -792,7 +794,7 @@ def read_settings(payload: bytes) -> Mapping[str, object]:
            "breakaway_stop_beyond": kick["breakaway_stop_beyond"], "breakaway_stop_at": BREAKAWAY_STOP_AT}
     if revision == 2:
         out.update(ramp_low=RAMP2_LOW, ramp_high=RAMP2_HIGH, breakaway_stop_at=REVISION_2_STOP_AT)
-        out.update(red_zone_chance=RED_ZONE_CHANCE, goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE,
+        out.update(goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE,
                    run_break_chance=RUN_BREAK_CHANCE, run_break_mean=RUN_BREAK_MEAN)
     return out
 

@@ -419,10 +419,10 @@ class RevisionPins(unittest.TestCase):
     code or constants (here or in a module it reads) a deliberate new revision: freeze this one first so discs built with
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
     # Revision 4 (b81 scoring2: stopped goal-line runs keep a non-scoring result from their snap spot; the factor never
-    # piles gains up at the 1). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
+    # piles gains up at the 1; the red-zone completion block at 0xE00, data and state moved up 0x80). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
     # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site.
-    PAGE = {(0.045, 0.08): "9c19943b4abdb9136918eb77ba165b5eab12e2fd751e09fb3064706cf58d270a",
-            (0.07, 0.12): "898a66a51d226f5fb10b848d427bf061da30532e6ab93712c2a5a1817cd444a6"}
+    PAGE = {(0.045, 0.08): "d9596acd6c7ec3e0435f38ce258b2fe4f1b47fe66ea022f0f4432937bad858ec",
+            (0.07, 0.12): "5236ad8ae5dfe86edaf991307789ca8434d85bd01ec95485b075d69de1756467"}
     SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
@@ -1111,6 +1111,9 @@ class BlockedPunt(unittest.TestCase):
 # kick; club 3's last touchdown run is missing from its stats in the panel (rush TDs 21 played, 20 credited). And
 # 76003 2026 week 2 on 47b before club 22's punt that comes down 6.7 yards deep in club 26's end zone (review F3).
 STATES = Path(os.environ.get("NFL2K5_B81_STRICT_STATES", "") or "/nonexistent")
+# b81 scoring2: the kept-state tests of revisions 2-3 run revision 3's frozen page (its state block at 0xE80; revision 4
+# moved data and state up 0x80 for the red-zone block)
+R3_STATE_OFF = 0xE80
 STATE_FILES = {"default-7f13bf3f5.xbe": "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a",
                "default-841dddeb0.xbe": "a6ad0589351269010f8adba3319c97ac4230f1b9ca4e2f1f622a0bf090413dda",
                "onsidedrive-76003-2026-w11.b81mem.gz": "3f0bd7dfd4cc30df605e979799e8515ed9b1ba45546656232cb90717ea0c89f7",
@@ -1156,8 +1159,8 @@ class KeptStates(unittest.TestCase):
         if revision in (2, 3, 4, "r2"):
             page = bytearray(module.code_for(PAGE_VA))
             if threshold is not None:
-                page[so.DATA_OFF + so.D_BLOCK_TD:so.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
-            m.uc.mem_write(PAGE_VA, bytes(page[:so.STATE_OFF]))
+                page[module.DATA_OFF + so.D_BLOCK_TD:module.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
+            m.uc.mem_write(PAGE_VA, bytes(page[:module.STATE_OFF]))
             for label, va, retail, after in module.sites(PAGE_VA):
                 self.assertIn(bytes(m.uc.mem_read(va, len(retail))), (retail, after), label)
                 m.uc.mem_write(va, retail if label in without else after)
@@ -1227,6 +1230,10 @@ class KeptStates(unittest.TestCase):
         from mod_editor.core import mod_build
         from mod_editor.core import nfl2k5_sim_realism as realism
         built = (STATES / "default-7f13bf3f5.xbe").read_bytes()
+        # b81 scoring2: this build's season realism carries the red-zone pass scale 0.64 ("b81fb", legacy); the in-place
+        # routes update realism first (edit-sim-qb and update-v09 do), then the outcomes route runs on the result
+        self.assertEqual((realism.status(built), realism.revision(built), so.status(built)), ("legacy", "b81fb", "previous"))
+        built, _ = realism.apply(built)
         self.assertEqual((realism.status(built), so.status(built)), ("applied", "previous"))
         up, receipt = mod_build._sim_outcomes_with_realism(built)
         self.assertEqual((so.status(up), so.read_settings(up)["revision"], receipt["upgraded_from"]),
@@ -1262,7 +1269,7 @@ class KeptStates(unittest.TestCase):
         scrimmage = [(c, round(v, 2)) for c, k, v in m.snaps if k == 0]
         self.assertEqual(scrimmage[0], (11, 57.67))
         self.assertTrue(all(0 < v < 100 for _c, _k, v in m.snaps), m.snaps)
-        self.assertGreaterEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_TRY_KICKOFFS), 1)
+        self.assertGreaterEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_TRY_KICKOFFS), 1)
 
     def test_an_onside_recovery_leaves_every_record_inside_its_drive(self):
         """Week 6's onside kick after the try is recovered by the kicking club (club 11) in both revisions. Revision 1:
@@ -1349,7 +1356,7 @@ class KeptStates(unittest.TestCase):
         m = self._machine("onsidedrive-76003-2026-w11.b81mem.gz", 2, **args)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [])
-        self.assertGreaterEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 1)
+        self.assertGreaterEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_ONSIDE_KEPT), 1)
         for team, side in ((7, 0), (25, 1)):
             credited, runs, punted, punts, _t = self._merge_against_the_log(m, team, side)
             self.assertEqual((credited, punted), (runs, punts), team)
@@ -1409,7 +1416,7 @@ class KeptStates(unittest.TestCase):
         receiving = m.get(so.SIM_DEFENSE)
         returns = bytes(m.uc.mem_read(m.get(receiving + 0x314) + 0x83, 1))[0]
         self.assertEqual(self._next_snap_after(m, None)[1:], (0, 80.0))
-        self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+        self.assertEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
         # re-check R1: booked as the native touchback: no team punt return, the punt record flagged as a touchback with
         # no returner and no return yards, its net distance to the 20, and the punter's touchback in the merge
         self.assertEqual(bytes(m.uc.mem_read(m.get(receiving + 0x314) + 0x83, 1))[0], returns)
@@ -1432,7 +1439,7 @@ class KeptStates(unittest.TestCase):
         self.assertEqual(self._next_snap_after(m, "fair")[1:], (0, 106.7))
         m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 2)
         self.assertEqual(self._next_snap_after(m, "fair")[1:], (0, 80.0))
-        self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_PUNT_TOUCHBACKS), 1)
+        self.assertEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_PUNT_TOUCHBACKS), 1)
 
     def test_kickoff_and_free_kick_returns_held_in_the_end_zone_are_touchbacks(self):
         """Week 2's block state, the next kick put down at the receiving 2 and its return held at the 3 behind the goal
@@ -1445,7 +1452,7 @@ class KeptStates(unittest.TestCase):
             with self.subTest(what=what):
                 m = self._machine("block-76003-2026-w2.b81mem.gz", 2, threshold)
                 self.assertEqual(self._next_snap_after(m, "kick")[1:], (0, 80.0))
-                self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+                self.assertEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
 
     def test_revision_4_keeps_the_accounting_exact_where_the_goal_line_changes_the_game(self):
         """Revision 4 (scoring2): the same kept game played to the end with revision 4's goal-line runs (another flow
@@ -1498,7 +1505,7 @@ class KeptStates(unittest.TestCase):
                 team_line = [bytes(m.uc.mem_read(m.get(blocking + 0x314) + off, 1))[0] for off in (0x83, 0x1AC, 0x85)]
                 self._steps(m, 1)
                 self.assertEqual(self._score(m, punting), other)
-                st = PAGE_VA + so.STATE_OFF
+                st = PAGE_VA + R3_STATE_OFF
                 if outcome == "safety":
                     self.assertEqual(self._score(m, blocking), before + 2)
                     self.assertEqual(m.get(st + so.S_BLOCK_SAFETIES), 1)
@@ -1537,7 +1544,7 @@ class KickRulesInTheSimulator(KeptStates):
     96% of kickoffs to about the own 23. Revision 3 follows the kick rules (Advanced: the dynamic kickoff's gate off) and,
     with the dynamic kickoff, the 2025 outcome model; with the kick rules' gate off it is revision 2."""
 
-    KR = PAGE_VA + so.STATE_OFF
+    KR = PAGE_VA + R3_STATE_OFF
 
     def _kickoff_trials(self, m, n):
         """Force n kickoffs (state 7 from the retail spot, line 70) and step to the next snap: [(class, first snap

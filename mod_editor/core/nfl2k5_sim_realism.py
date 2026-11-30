@@ -29,7 +29,13 @@ read-only code and leaves the played game alone:
 * **Red-zone pass scale** (``PASS_SCALE_HOOK``): a completion snapped inside the opponent 20 has
   its yard value multiplied by ``RZ_PASS_SCALE`` before the native ``FN_YARD_CONVERT`` runs, so
   the engine moves the ball by fewer yards and some red-zone pass touchdowns become field goals
-  or rushing touchdowns.  This is the round-6 scoring lever and a real play-outcome change.
+  or rushing touchdowns.  This was the round-6 scoring lever (0.64).  b81 scoring2 retires it: the
+  current revision carries 1.0 (the code is unchanged) and red-zone completion outcomes come from
+  nfl2k5_sim_scoring's completion block and the simulated outcomes page (revision 4: the NFL 2025
+  touchdown rate per completion and non-scoring gains by distance). The flat 0.64 had simulated
+  clubs snapping 20-40% more plays inside the 20 than NFL clubs (11-20 yards out: 3.71 passes a
+  club-game against 2.67), and the extra snaps at the 1-5 made about 0.1 rushing touchdowns a
+  club-game too many. A disc with 0.64 reads "legacy" (``b81fb``) and is updated in place.
 * **Interceptions** (``INTERCEPT_HOOK``): the native interception probability ``0x102ad0`` (already
   built from the passer's and defender's ratings and clamped to 0.0015..0.035) is multiplied by
   ``INTERCEPT_SCALE`` just before its random draw.
@@ -122,7 +128,7 @@ HELP_TEXT = (
     "H-backs keep about one in three of the passes the game aims at them, half of the passes moved off backs and depth "
     "receivers go to the first tight end, and mobile quarterbacks "
     "carry more often. Team interceptions move toward 12.8, and tackle totals move toward the NFL leader and "
-    "top-10 levels. Red-zone passes gain fewer yards so scoring and the touchdown mix land near the modern NFL. "
+    "top-10 levels. A completion inside the opponent 20 scores about as often as in the modern NFL for its distance. "
     "Played games, ratings and rosters are unchanged. The numbers are calibrated from nflverse 2021-2025 regular "
     "seasons on 17-game simulated seasons."
 )
@@ -174,7 +180,8 @@ QB_BONUS_RZ_LINE = 20.0              # inside the opponent 20 is the red zone fo
 INTERCEPT_SCALE = 1.35
 PASS_SCALE = 0.91                    # returned-yard scale across the three pass-yard calls
 RUN_RZ_SCALE = 0.94              # red-zone run yardage (round 6: near-retail, small trim)
-RZ_PASS_SCALE = 0.64             # red-zone pass yardage before the native conversion (scoring lever)
+RZ_PASS_SCALE = 1.0              # b81 scoring2: retired (was 0.64, the round-6 scoring lever, frozen as "b81fb"); red-
+                                 # zone completion outcomes by distance belong to nfl2k5_sim_scoring's completion block
 RUSH_BONUS_PCT = 0               # post-game season rush-yard correction, lead backs only (b780 db2: 0, was 8 in b780 b5-sim,
                                  # 20 for every non-QB in b779-int1): it made up for the carries the fullbacks took, which
                                  # nfl2k5_sim_rb_injuries now hands back (see the docstring)
@@ -234,7 +241,12 @@ _B81_PRE_RULE = dict(MIX_BIAS=8.5, MIX_QB_PIVOT=87, MIX_QB_SLOPE=0.4, TARGET_RAT
                      RUSH_BONUS_PCT=0, TACKLE_BONUS_PCT=10, SKIP_TACKLE_POSITION=4, LEAD_BACK_POSITION=7,
                      FULLBACK_POSITION=None, FB_TARGET_KEEP_THRESHOLD=None, FB_TARGET_REDRAWS=None, TE1_SLOT=None,
                      HB1_SLOT=None)
+# b81 scoring2: the beta 81 revision with the fullback target rule as the cb688cea9 preview carries it (red-zone pass
+# scale 0.64); the current revision retires that scale (1.0), nothing else.
+_B81_FB = dict(_B81_PRE_RULE, TARGET_RATE=0.14, TARGET_WR1_SHARE=0.5, FULLBACK_POSITION=8, FB_TARGET_KEEP_THRESHOLD=21845,
+               FB_TARGET_REDRAWS=3, TE1_SLOT=40, HB1_SLOT=12)
 FROZEN_CONSTANTS = {
+    "b81fb": _B81_FB,                                           # beta 81 with the fullback target rule (cb688cea9)
     "b81": _B81_PRE_RULE,                                       # beta 81 before the fullback target rule (c4406481b)
     "beta80": {**_B81_PRE_RULE, "QB_SCRAMBLE_SCALE": 0.0036, "QB_BONUS_YARDS": 3.0, "PASS_SCALE": 0.86,
                "WR2_SHARE": None, "WR2_MIN_CATCH": None, "WR2_MAX_CATCH_GAP": None},     # beta 80 / v0.9
@@ -471,12 +483,13 @@ def _fullback_target(a, K):
     a.b("c3")
 
 
-def _assemble(code_va, data_va, *, beta80=False, fb=True):
+def _assemble(code_va, data_va, *, beta80=False, fb=True, frozen=None):
     """beta80: the beta 80 / v0.9 revision. fb=False: the beta 81 revision before the fullback target rule (same
-    896 bytes; everything before the tackle entry and the float pool are the same in both). Earlier revisions read
-    their frozen constants (FROZEN_CONSTANTS), the current one the live module constants."""
+    896 bytes; everything before the tackle entry and the float pool are the same in both). frozen="b81fb": the beta 81
+    revision with the fullback rule and the red-zone pass scale 0.64 (b81 scoring2: the same code, one pool float).
+    Earlier revisions read their frozen constants (FROZEN_CONSTANTS), the current one the live module constants."""
     fb = fb and not beta80
-    K = _revision_constants("beta80" if beta80 else "current" if fb else "b81")
+    K = _revision_constants(frozen if frozen else "beta80" if beta80 else "current" if fb else "b81")
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
     state, state_out = data_va, data_va + 8
@@ -831,6 +844,13 @@ def _revision(payload):
         tail = slice(label_offsets()["tackle_entry"], FLOAT_POOL)
         if raw[tail] == b81_code(code["va"], data["va"])[tail]:
             return CODE_SIZE, b81_code, lambda va: sites(va, fb=False), "b81"
+        # b81 scoring2: the revision with the fullback rule and the red-zone pass scale 0.64 (the cb688cea9 preview). It
+        # differs from this one only in that pool float, which the simulated QB injury option never edits.
+        def b81fb_code(va, state):
+            return _assemble(va, state, frozen="b81fb")[1]
+        at = slice(RZ_PASS_SCALE_OFF, RZ_PASS_SCALE_OFF + 4)
+        if raw[at] != code_for(code["va"], data["va"])[at] and raw[at] == b81fb_code(code["va"], data["va"])[at]:
+            return CODE_SIZE, b81fb_code, sites, "b81fb"
     return CODE_SIZE, code_for, sites, "applied"
 
 
@@ -879,7 +899,7 @@ def _recognize_physical(payload):
         states.add("retail" if raw == b"\xcc" * size else "applied" if raw == expected else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed sim realism site/code")
     state = next(iter(states))
-    if state == "applied" and installed in ("previous", "beta80", "b81"):
+    if state == "applied" and installed in ("previous", "beta80", "b81", "b81fb"):
         return installed
     require(state == "applied" or size == CODE_SIZE, "an empty beta-79 sim realism allocation; rebuild from retail")
     return state
@@ -896,8 +916,8 @@ def apply(payload):
         code, data = _allocations(payload)
         return payload, {"owner": OWNER, "status": "already_applied", "code_va": hex(code["va"]),
                          "data_va": hex(data["va"]), "changed_bytes": 0}
-    if state == "b81":
-        # b81 fb-targets: a beta 81 executable with the simulated QB injury option installed carries that option's
+    if state in ("b81", "b81fb"):
+        # b81 fb-targets (and b81 scoring2's "b81fb"): a beta 81 executable with the simulated QB injury option installed carries that option's
         # edits inside this owner's code (the mix block and the float pool). Update the physical executable beneath
         # it, then write the option again exactly as it was; none of its bytes is one this update changes.
         from . import nfl2k5_sim_qb_injuries as quarterback
@@ -924,9 +944,10 @@ def apply(payload):
     code, data = _allocations(payload)
     # In-place updates in the same allocation: the beta 80 / v0.9 revision and the beta 81 one before the fullback
     # target rule (b81 fb-targets).
-    revision = {"beta80": {"beta80": True}, "b81": {"fb": False}}.get(state)
+    revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"}}.get(state)
     previous = _assemble(code["va"], data["va"], **revision)[1] if revision else None
-    old_hooks = {va: after for _, va, _, after in sites(code["va"], **revision)} if revision else {}
+    site_revision = {k: v for k, v in (revision or {}).items() if k != "frozen"}      # "b81fb": this revision's sites
+    old_hooks = {va: after for _, va, _, after in sites(code["va"], **site_revision)} if revision else {}
     payload, _ = space.install_code(payload, OWNER, code_for(code["va"], data["va"]), previous=previous)
     image = XbeImage(payload)
     buf = bytearray(payload)
@@ -950,19 +971,20 @@ def apply(payload):
 
 
 def status(payload):
-    """retail | applied | legacy (the beta 80 / v0.9 revision, or beta 81's before the fullback target rule; apply()
-    updates both in place) | previous (beta 79; rebuild from retail) | foreign. Beta 81 review: the beta 80 revision used
+    """retail | applied | legacy (the beta 80 / v0.9 revision, beta 81's before the fullback target rule, or beta 81's
+    with the red-zone pass scale 0.64, "b81fb"; apply() updates them in place) | previous (beta 79; rebuild from retail) | foreign. Beta 81 review: the beta 80 revision used
     to read "applied", so a disc report could not tell v0.9 from v0.10."""
     try:
         state = _recognize(payload)
-        return "legacy" if state in ("beta80", "b81") else state
+        return "legacy" if state in ("beta80", "b81", "b81fb") else state
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
         return "foreign"
 
 
 def revision(payload):
     """b81 #49 ruling (11/28): which revision an executable carries, for the Studio's disc report: retail | current |
-    b81 (beta 81 before the fullback target rule) | beta80 (v0.9) | beta-79 (v0.8) | foreign."""
+    b81fb (beta 81 with the red-zone pass scale, the cb688cea9 preview) | b81 (beta 81 before the fullback target rule) |
+    beta80 (v0.9) | beta-79 (v0.8) | foreign."""
     try:
         state = _recognize(payload)
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):

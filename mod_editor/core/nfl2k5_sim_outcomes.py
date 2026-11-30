@@ -247,6 +247,19 @@ GOAL_LINE_KEEP = (0.69, 0.59, 0.54, 0.55)
 GOAL_LINE_MISS = ((6, 9, 26, 76, 0, 0, 0, 0), (3, 4, 12, 20, 35, 0, 0, 0), (8, 6, 8, 15, 20, 33, 0, 0),
                   (13, 7, 10, 20, 38, 37, 45, 13))
 GOAL_LINE_MISS_FIRST = -3        # the gain of each row's first column
+# Revision 4 (scoring2, coordinator ruling Mon 11/30 ~09:20): red-zone completions. Season realism's flat 0.64 on every
+# completion snapped inside the 20 is retired (its RZ_PASS_SCALE is 1.0 from b81 scoring2); instead a completion snapped
+# inside the 20 scores with the NFL 2025 touchdown rate per completion for its distance (1-5, 6-10, 11-20: 0.898,
+# 0.492, 0.231; nflverse, 2,072 red-zone completions) and otherwise gains u x (line - 0.5) yards, u uniform (NFL 2025
+# non-touchdown red-zone completions end between none and about nine tenths of the distance, near uniformly). The
+# completion block of nfl2k5_sim_scoring (revision 2) calls this through its gate; it answers eax = 1 when it set the gain.
+RZ_BOUNDS = (5.5, 10.5)              # yards to goal at the snap: 1-5, 6-10, 11-20
+RZ_TD_PER_COMPLETION = (0.898, 0.492, 0.231)
+RZ_LINE = 20.0
+FN_CHANCE = 0x00102030           # stdcall(float p) -> eax = a match-generator draw below p (the breakaway roll's)
+FN_UNIFORM = 0x00048B90          # thiscall(ecx = generator) -> st0 = u in [0, 1)
+MATCH_RNG = 0x00E5FCA0           # the match generator
+TWENTY = 0x004E6970              # 20.0 (retail read-only float)
 GOAL_LINE_BOUNDS = (1.5, 2.5, 3.5, 5.5)    # yards to goal at the snap: the 1, the 2, the 3, the 4-5
 GOAL_LINE_RUN_RETURNS = (0x00107D12,)   # the run handler's call of 0x106480 (0x107D0D); the only direct caller left
                                         # under season realism (0x1085BD/0x10921A go through its pass-yard cave)
@@ -402,14 +415,15 @@ KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x9C0, 0xA00    
 FAIR_CATCH_OFF, END_ZONE_OFF = 0xA40, 0xA80                                       # revision 2 (review F3)
 KICK_RULES_OFF, KICK_RESULT_OFF, KICK_TABLES_OFF = 0x560, 0xB60, 0xCE0               # revision 3
 INTERP_OFF, KICK_SMALL_OFF = 0x2B0, 0x330                                         # revision 3 (spare room)
-DATA_OFF = 0xE00
+RZ_OFF = 0xE00                  # revision 4 (scoring2): red-zone completions; data and state moved up 0x80 for it
+DATA_OFF = 0xE80
 MARK = b"SIMOUT4\0"
 D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20
 D_THRESHOLDS = 0x24             # 33 bytes: margins -16..+16
 D_GOAL_BOUNDS, D_GOAL_KEEP = 0x48, 0x58   # 4 floats; 4 dwords (the keep chance x 65536)
 D_HALF = 0x68                   # 0.5: the commit's rounding (retail [0x4E4184])
 D_BLOCK_TD, D_C100, D_C80 = 0x6C, 0x70, 0x74   # revision 2: the touchdown threshold (x 65536), 100.0 and 80.0
-STATE_OFF = 0xE80
+STATE_OFF = 0xF00
 S_KEY, S_FACTORS, S_SEED, S_FIXTURES, S_SCALED, S_TMP, S_PENDING = 0x00, 0x04, 0x0C, 0x10, 0x14, 0x18, 0x1C
 S_DEFERRED, S_FINAL, S_OVERTIME = 0x20, 0x24, 0x28   # counters: deferred regulation ends, decided final, overtime
 S_GOAL_SEEN, S_GOAL_STOPPED = 0x2C, 0x30            # goal-line runs drawn, and stopped short (revisions 1-3: at the 1)
@@ -427,6 +441,7 @@ S_KICKOFFS, S_ONSIDE_KICKS, S_TB35, S_TB20, S_SPOT40, S_RETURNS, S_MAPPED, S_TB_
     0x7C, 0x80, 0x84, 0x88, 0x8C, 0x90, 0x94, 0x98, 0x9C, 0xA0)
 S_REF_LINE, S_TRUE_LINE = 0xA4, 0xA8   # a dynamic return: where retail's kick would have come down; where this one did
 S_KR_TD_KEPT, S_KR_TD_STOPPED = 0xAC, 0xB0   # kickoff-return touchdowns that stood / were stopped (KR_TD_KEEP)
+S_RZ_SEEN, S_RZ_TD = 0xB4, 0xB8   # revision 4: red-zone completions decided here, and those that scored
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -736,6 +751,49 @@ def _regulation_code(a: _Asm, page: int) -> None:
     a.b("c705" + _u32(SIM_STATE) + "12000000")      # the game is over (whatever the play's handler wrote)
     a.b("ff05" + _u32(state + S_FINAL))
     a.jmp_abs(FN_DISPATCH)
+
+
+def _rz_code(a: _Asm, page: int) -> None:
+    """Revision 4: rz_model (entered by a jump from nfl2k5_sim_scoring's gate, so [esp] = the return into the completion
+    block 0x109446 and [esp+0x14] = the completion's gain). eax = 1 when the completion was snapped inside the 20 and its
+    gain is now set (a touchdown: line + 20, which the commit credits as the distance to goal; otherwise u x (line - 0.5),
+    which the commit's rounding credits short of the line); eax = 0 otherwise (nothing changed). Draws from the match
+    generator, as the breakaway roll it replaces inside the 20 did."""
+    data, state = page + DATA_OFF, page + STATE_OFF
+    a.label("rz_model")
+    a.b("a1" + _u32(SIM_LINE_TO_GOAL))              # mov eax, [line to goal]  (positive float bits order as numbers)
+    a.b("3d" + _f32(RZ_LINE).hex())                 # cmp eax, 20.0
+    a.j8("77", "rz_none")                           # ja: outside the red zone
+    a.b("31d2")                                     # xor edx, edx  (the distance band)
+    for bound in RZ_BOUNDS:
+        a.b("3d" + _f32(bound).hex())               # cmp eax, bound
+        a.j8("76", "rz_band")
+        a.b("42")                                   # inc edx
+    a.label("rz_band")
+    a.b("ff05" + _u32(state + S_RZ_SEEN))
+    a.b("ff3495" + _u32(page + _LABELS["rz_td"]))   # push dword [touchdown rate + edx*4]
+    a.call(FN_CHANCE)                               # stdcall: eax = (draw < rate), the argument popped
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # fld dword [line to goal]
+    a.b("85c0")                                     # test eax, eax
+    a.j8("74", "rz_short")
+    a.b("ff05" + _u32(state + S_RZ_TD))
+    a.b("d805" + _u32(TWENTY))                      # fadd 20.0  (line + 20: a touchdown whatever scales follow)
+    a.j8("eb", "rz_store")
+    a.label("rz_short")
+    a.b("d825" + _u32(data + D_HALF))               # fsub 0.5   (line - 0.5)
+    a.b("b9" + _u32(MATCH_RNG))                     # mov ecx, the match generator
+    a.call(FN_UNIFORM)                              # thiscall: st0 = u in [0, 1)
+    a.b("dec9")                                     # fmulp: u x (line - 0.5)
+    a.label("rz_store")
+    a.b("d95c2414")                                 # fstp dword [esp+0x14]  (the completion's gain)
+    a.b("31c040")                                   # eax = 1
+    a.b("c3")
+    a.label("rz_none")
+    a.b("31c0")
+    a.b("c3")
+    a.label("rz_td")
+    for rate in RZ_TD_PER_COMPLETION:
+        a.b(_f32(rate).hex())
 
 
 def _goal_line_code(a: _Asm, page: int) -> None:
@@ -1538,7 +1596,8 @@ def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
                             (KICK_SMALL_OFF, lambda a: _kick_small_code(a, page)),
                             (KICK_RULES_OFF, lambda a: _kick_rules_code(a, page)),
                             (KICK_RESULT_OFF, lambda a: _kick_result_code(a, page)),
-                            (KICK_TABLES_OFF, lambda a: _kick_tables(a, page))):
+                            (KICK_TABLES_OFF, lambda a: _kick_tables(a, page)),
+                            (RZ_OFF, lambda a: _rz_code(a, page))):
         a = _Asm(page + offset)
         builder(a)
         blocks.append((offset, a))
@@ -1556,7 +1615,7 @@ def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
 def _labels() -> dict[str, int]:
     """Label offsets inside the page (they do not depend on the page address)."""
     if not _LABELS:
-        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0,
+        _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0, "gl_miss": 0, "rz_model": 0, "rz_td": 0,
                         "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0, "fair_catch": 0,
                         "end_zone": 0, "kick_spots": 0, "kr_lines": 0, "ko_map": 0, "ko_entry": 0,
                         "onside_entry": 0, "ko_distance": 0, "post_kick": 0, "ko_touchback": 0, "pat_adjust": 0,

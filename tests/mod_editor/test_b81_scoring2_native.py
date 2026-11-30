@@ -30,7 +30,7 @@ HOME_SIDE, AWAY_SIDE = 0x00A96B68, 0x00A96E80
 
 
 class _Machine:
-    def __init__(self, stack, **levers):
+    def __init__(self, stack, outcomes=True, **levers):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
         from unicorn import x86_const as x
         self.x = x
@@ -41,6 +41,11 @@ class _Machine:
         self.map(0x00A97000, 0x1000)
         for name, va, _, enabled in scoring.edits(**levers):
             self.put(va, enabled)
+        # b81 scoring2: the simulated outcomes page (revision 4 carries the red-zone completion model the completion
+        # block's gate enters); outcomes=False leaves the page empty (int3), as on a disc without that revision
+        from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
+        page = outcomes_page.code_for(outcomes_page.PLACEHOLDER_VA) if outcomes else b"\xcc" * outcomes_page.CODE_SIZE
+        self.put(outcomes_page.PLACEHOLDER_VA, page)
         self.u32(scoring.OFFENSE, HOME_SIDE)
         self.u32(scoring.DEFENSE, AWAY_SIDE)
         self.f(HOME_SIDE + 0xAC, 0.70)
@@ -190,8 +195,9 @@ class FourthDown(unittest.TestCase):
 class Completion(unittest.TestCase):
     END = scoring.BREAKAWAY_VA + scoring.BREAKAWAY_SIZE    # 0x10949F
 
-    def complete(self, gain, line, u, *, positive=1.0, trait=0.75, code=None, overall=(0.70, 0.70), **levers):
-        m = _Machine(0x00200000, **levers)
+    def complete(self, gain, line, u, *, positive=1.0, trait=0.75, code=None, overall=(0.70, 0.70), outcomes=True,
+                 **levers):
+        m = _Machine(0x00200000, outcomes=outcomes, **levers)
         m.f(HOME_SIDE + 0xAC, overall[0])
         m.f(AWAY_SIDE + 0xAC, overall[1])
         if code is not None:
@@ -209,22 +215,34 @@ class Completion(unittest.TestCase):
         self.assertEqual(m.reg("ESP"), esp)
         return m.get_f(esp + 0x10), m.get_f(P_WORD)
 
-    def test_red_zone_completions_score_at_the_red_zone_chance_and_survive_the_red_zone_scale(self):
-        q = f32(scoring.RED_ZONE_CHANCE)
-        for line in (10.5, 14.0, 20.0):
-            with self.subTest(line=line):
-                self.assertEqual(self.complete(4.0, line, q - 0.01), (f32(line + 20.0), q))
-                self.assertEqual(self.complete(4.0, line, q + 0.01), (f32(4.0), q))
-                # revision 1: the receiver-trait chance (0.075) and a gain of line + 1, which the season realism owner's
-                # red-zone scale (0.64) then cuts short of the goal line
-                old, chance = self.complete(4.0, line, 0.05, code=scoring.breakaway_bytes(68.0))
-                self.assertEqual((old, chance), (f32(line + 1.0), f32(0.075)))
-                self.assertLess(old * 0.64, line)
-                self.assertGreaterEqual(f32(line + 20.0) * 0.64, line)
+    def test_red_zone_completions_follow_the_nfl_by_distance_through_the_outcomes_page(self):
+        """b81 scoring2 (coordinator ruling Mon 11/30): every completion snapped inside the 20, whatever its catch (short,
+        reaching the line, or not positive), takes the NFL 2025 touchdown rate per completion for its distance band
+        (1-5, 6-10, 11-20) from the simulated outcomes page (revision 4): a touchdown commits line + 20 (credited as the
+        distance), otherwise u x (line - 0.5), which the commit's rounding credits short of the line. Failing first on
+        the earlier block: 11-20 drew RED_ZONE_CHANCE only for short catches and 1-10 the receiver trait."""
+        from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
+        for line, band in ((1.0, 0), (5.5, 0), (5.6, 1), (10.5, 1), (10.6, 2), (14.0, 2), (20.0, 2)):
+            p = f32(outcomes_page.RZ_TD_PER_COMPLETION[band])
+            for gain, positive in ((4.0, 1.0), (line + 3.0, 1.0), (-2.0, 0.0)):
+                with self.subTest(line=line, gain=gain):
+                    self.assertEqual(self.complete(gain, line, p - 0.01), (f32(line + 20.0), p))
+                    got, chance = self.complete(gain, line, p + 0.01, positive=positive)
+                    self.assertEqual(chance, p)
+                    self.assertAlmostEqual(got, f32(f32(line - 0.5) * f32(p + 0.01)), places=4)
+                    self.assertLess(math.floor(got + 0.5), line)              # credited short of the line
+        # outside the 20 the page answers nothing and the block goes on (a stopped breakaway here)
+        self.assertEqual(self.complete(9.0, 60.0, 0.07), (f32(60.0 - scoring.REVISION_2_STOP_AT), f32(0.075)))
+
+    def test_without_the_revision_4_page_the_block_goes_on_as_before(self):
+        # an empty outcomes page: the gate answers 0, a short red-zone catch keeps the receiver-trait roll (no score
+        # inside the 20 from that roll now: line + 1, which the commit and any scale leave short or exact)
+        got, chance = self.complete(4.0, 14.0, 0.5, outcomes=False)
+        self.assertEqual((got, chance), (f32(4.0), f32(0.075)))
 
     def test_breakaways_use_the_receiver_trait_score_inside_the_threshold_and_stop_beyond_it(self):
         stop, at = scoring.BREAKAWAY_STOP_BEYOND, scoring.REVISION_2_STOP_AT
-        cases = ((6.0, 7.5, f32(27.5)), (9.0, 32.0, f32(33.0)), (9.0, stop, f32(stop + 1.0)),
+        cases = ((9.0, 32.0, f32(33.0)), (9.0, stop, f32(stop + 1.0)),          # (inside the 20: the page's model)
                  (9.0, stop + 0.5, f32(stop + 0.5 - at)), (9.0, 75.0, f32(75.0 - at)))
         for gain, line, want in cases:
             with self.subTest(line=line):
@@ -251,10 +269,18 @@ class Completion(unittest.TestCase):
                 scoring.completion_bytes(48.0, stop_at)
 
     def test_eligibility_is_unchanged(self):
-        for gain, line, positive in ((14.0, 14.0, 1.0), (30.0, 12.0, 1.0), (5.0, 15.0, 0.0), (5.0, 15.0, -1.0),
+        # (outside the 20: inside it every completion goes to the outcomes page's red-zone model)
+        for gain, line, positive in ((34.0, 34.0, 1.0), (50.0, 32.0, 1.0), (5.0, 35.0, 0.0), (5.0, 35.0, -1.0),
                                      (-2.0, 40.0, 0.0)):
             with self.subTest(gain=gain, line=line, positive=positive):
                 self.assertEqual(self.complete(gain, line, 0.0, positive=positive), (f32(gain), -1.0))
+
+    def test_the_gate_names_the_outcomes_pages_mark_and_red_zone_entry(self):
+        from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
+        self.assertEqual(scoring.OUTCOMES_MARK, outcomes_page.PLACEHOLDER_VA + outcomes_page.DATA_OFF)
+        self.assertEqual(scoring.OUTCOMES_RZ, outcomes_page.PLACEHOLDER_VA + outcomes_page.labels()["rz_model"])
+        page = outcomes_page.code_for(outcomes_page.PLACEHOLDER_VA)
+        self.assertEqual(page[outcomes_page.DATA_OFF:outcomes_page.DATA_OFF + 8], b"SIMOUT4\0")
 
     def test_the_season_harness_layout_contract_holds(self):
         from capstone import Cs, CS_ARCH_X86, CS_MODE_32
@@ -331,7 +357,7 @@ class MatchupScale(unittest.TestCase):
                          f32(6.0 * (1 + scoring.MATCHUP_SCALE * f32(f32(0.74) - f32(0.68)))) if scoring.MATCHUP_SCALE
                          else f32(6.0))
         self.assertEqual(LongRuns().run_play(2.0, 4.0, 0.99, overall=(0.74, 0.68), matchup_scale=scale)[0], f32(2.0))
-        self.assertEqual(Completion().complete(30.0, 12.0, 0.99, overall=(0.74, 0.68), matchup_scale=scale)[0], f32(30.0))
+        self.assertEqual(Completion().complete(40.0, 32.0, 0.99, overall=(0.74, 0.68), matchup_scale=scale)[0], f32(40.0))
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
@@ -368,9 +394,11 @@ class Layout(unittest.TestCase):
 
     def test_levers_are_checked(self):
         with self.assertRaises(scoring.SimScoringError):
-            scoring.edits(red_zone_chance=1.5)
+            scoring.edits(run_break_chance=1.5)
         with self.assertRaises(scoring.SimScoringError):
-            scoring.edits(revision=1, red_zone_chance=0.2)
+            scoring.edits(red_zone_chance=0.2)            # retired with the page's red-zone model (b81 scoring2)
+        with self.assertRaises(scoring.SimScoringError):
+            scoring.edits(revision=1, run_break_chance=0.2)
         with self.assertRaises(scoring.SimScoringError):
             scoring.completion_bytes(19.0)
 

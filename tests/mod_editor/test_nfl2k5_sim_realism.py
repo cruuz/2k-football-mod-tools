@@ -35,7 +35,7 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual(r.QB_BONUS_RZ_LINE, 20.0)
         self.assertEqual(r.PASS_SCALE, 0.91)
         self.assertEqual(r.RUN_RZ_SCALE, 0.94)
-        self.assertEqual(r.RZ_PASS_SCALE, 0.64)  # b779-int1 rebalance
+        self.assertEqual(r.RZ_PASS_SCALE, 1.0)   # b81 scoring2: retired (b779-int1's 0.64 is frozen as "b81fb")
         self.assertEqual(r.RUSH_BONUS_PCT, 0)  # b780 db2: 0 with the fullback rule (b5-sim 8 lead backs; b779-int1 20)
         self.assertEqual(r.INTERCEPT_SCALE, 1.35)
         self.assertEqual(r.TACKLE_BONUS_PCT, 10)
@@ -62,8 +62,8 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual([r.run_rz_scale(s) for s in (None, 1, 20, 21, 80)],
                          [1.0, 0.94, 0.94, 1.0, 1.0])        # round 6: near-retail red-zone runs
         self.assertEqual([r.pass_rz_scale(s) for s in (None, 1, 20, 21, 80)],
-                         [1.0, 0.64, 0.64, 1.0, 1.0])        # the scoring cut is red-zone passes
-        self.assertLess(r.pass_rz_scale(10), r.run_rz_scale(10))
+                         [1.0, 1.0, 1.0, 1.0, 1.0])          # b81 scoring2: no red-zone pass cut (outcomes by distance)
+        self.assertEqual(r.FROZEN_CONSTANTS["b81fb"]["RZ_PASS_SCALE"], 0.64)
         self.assertGreater(r.run_rz_scale(10), 0.9)
 
     def test_qb_carry_rate_follows_the_scramble_byte(self):
@@ -136,7 +136,7 @@ class CodeTests(unittest.TestCase):
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.PASS_SCALE_OFF)[0], r.PASS_SCALE, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.RUN_RZ_SCALE_OFF)[0], 0.94, places=6)
-        self.assertAlmostEqual(_s.unpack_from("<f", code, r.RZ_PASS_SCALE_OFF)[0], 0.64, places=6)
+        self.assertAlmostEqual(_s.unpack_from("<f", code, r.RZ_PASS_SCALE_OFF)[0], 1.0, places=6)   # b81 scoring2
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.RUSH_BONUS_PCT_OFF)[0], 0.0, places=6)
 
     def test_code_has_no_self_reference_shortcut(self):
@@ -204,7 +204,8 @@ class InstallTests(unittest.TestCase):
                          r.code_for(code["va"], state["va"])[:r.label_offsets()["tackle_entry"]])
         pool_diff = [i for i in range(r.FLOAT_POOL, r.CODE_SIZE)
                      if old_body[i] != r.code_for(code["va"], state["va"])[i]]
-        self.assertTrue(set(pool_diff) <= set(range(r.TARGET_RATE_OFF, r.TARGET_WR1_OFF + 4)), pool_diff)  # the retune
+        self.assertTrue(set(pool_diff) <= set(range(r.TARGET_RATE_OFF, r.TARGET_WR1_OFF + 4))  # the retune
+                        | set(range(r.RZ_PASS_SCALE_OFF, r.RZ_PASS_SCALE_OFF + 4)), pool_diff)   # b81 scoring2
         old = space.install_code(allocated, r.OWNER, old_body)[0]
         old = rdata.apply(old, r.sites(code["va"], fb=False), r.OWNER)[0]
         self.assertEqual(r.status(old), "legacy")
@@ -386,13 +387,15 @@ class FrozenRevisionTests(unittest.TestCase):
     """Review S1: the earlier revisions are rebuilt from frozen constants, so tuning a live constant (game-outcomes will
     refit the red-zone pass scale) cannot turn a v0.9 or pre-rule beta 81 disc foreign."""
 
-    PINS = {"b81": "a2d6fdc0bbf3983a96cb5b5b6cca9ab21d92401df0e27221fd1efc82928078f6",      # c4406481b's code_for
+    PINS = {"b81fb": "5e46bda5eeca4e80909b3dd6c9286f3409c9cd3017eed5d52b64ebe452bd842d",    # cb688cea9's code_for
+            "b81": "a2d6fdc0bbf3983a96cb5b5b6cca9ab21d92401df0e27221fd1efc82928078f6",      # c4406481b's code_for
             "beta80": "c89d42e3f4fa73abb05718e1ac7d246d1829b072785d34264d62b6252bbf15a7"}   # beta-80 / v0.9
     TUNED = {"RZ_PASS_SCALE": 0.60, "MIX_BIAS": 9.25, "PASS_SCALE": 0.95, "TARGET_RATE": 0.2, "TACKLE_BONUS_PCT": 12,
              "INTERCEPT_SCALE": 1.2, "RUN_RZ_SCALE": 0.9, "WR2_SHARE": 0.3}
 
     def bodies(self):
-        return {"b81": r._assemble(0x14DA000, 0x14DC000, fb=False)[1],
+        return {"b81fb": r._assemble(0x14DA000, 0x14DC000, frozen="b81fb")[1],
+                "b81": r._assemble(0x14DA000, 0x14DC000, fb=False)[1],
                 "beta80": r._assemble(0x14DA000, 0x14DC000, beta80=True)[1]}
 
     def test_the_earlier_bodies_are_pinned(self):
@@ -406,9 +409,10 @@ class FrozenRevisionTests(unittest.TestCase):
         allocated = space.apply(data, r.REQUESTS, scaleout=True)[0]
         code, state = r._allocations(allocated)
         installs = {}
-        for revision, kw in (("b81", {"fb": False}), ("beta80", {"beta80": True})):
+        for revision, kw in (("b81fb", {"frozen": "b81fb"}), ("b81", {"fb": False}), ("beta80", {"beta80": True})):
             old = space.install_code(allocated, r.OWNER, r._assemble(code["va"], state["va"], **kw)[1])[0]
-            installs[revision] = rdata.apply(old, r.sites(code["va"], **kw), r.OWNER)[0]
+            site_kw = {k: v for k, v in kw.items() if k != "frozen"}
+            installs[revision] = rdata.apply(old, r.sites(code["va"], **site_kw), r.OWNER)[0]
         with mock.patch.multiple(r, **self.TUNED):
             r._LABEL_CACHE = None
             self.assertEqual({k: hashlib.sha256(v).hexdigest() for k, v in self.bodies().items()}, self.PINS)
@@ -420,6 +424,29 @@ class FrozenRevisionTests(unittest.TestCase):
                 pool = XbeImage(upgraded).read(code["va"] + r.RZ_PASS_SCALE_OFF, 4)
                 self.assertAlmostEqual(struct.unpack("<f", pool)[0], 0.60, places=6)
         r._LABEL_CACHE = None
+
+    def test_the_red_zone_pass_scale_is_retired_and_the_preview_revision_updates_in_place(self):
+        """b81 scoring2 (coordinator ruling Mon 11/30): the current revision carries RZ_PASS_SCALE 1.0 (failing first: the
+        live module had 0.64); a cb688cea9-preview install ("b81fb", 0.64) reads legacy / b81fb and updates in place to
+        the fresh install, the code otherwise byte for byte the same."""
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        self.assertEqual(r.RZ_PASS_SCALE, 1.0)
+        self.assertEqual(r.FROZEN_CONSTANTS["b81fb"]["RZ_PASS_SCALE"], 0.64)
+        data = retail_bytes()
+        allocated = space.apply(data, r.REQUESTS, scaleout=True)[0]
+        code, state = r._allocations(allocated)
+        old = space.install_code(allocated, r.OWNER, r._assemble(code["va"], state["va"], frozen="b81fb")[1])[0]
+        old = rdata.apply(old, r.sites(code["va"]), r.OWNER)[0]
+        self.assertEqual((r.status(old), r.revision(old)), ("legacy", "b81fb"))
+        new, receipt = r.apply(old)
+        self.assertEqual((r.status(new), r.revision(new)), ("applied", "current"))
+        self.assertEqual(new, r.apply(data)[0])
+        cur = r.code_for(code["va"], state["va"])
+        prev = r._assemble(code["va"], state["va"], frozen="b81fb")[1]
+        differ = [i for i in range(len(cur)) if cur[i] != prev[i]]
+        self.assertTrue(differ and set(differ) <= set(range(r.RZ_PASS_SCALE_OFF, r.RZ_PASS_SCALE_OFF + 4)), differ)
+        pool = XbeImage(new).read(code["va"] + r.RZ_PASS_SCALE_OFF, 4)
+        self.assertEqual(struct.unpack("<f", pool)[0], 1.0)
 
     def test_a_non_zero_rush_correction_is_refused(self):
         from unittest import mock
