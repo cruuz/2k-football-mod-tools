@@ -92,6 +92,10 @@ CLASS_III = {
     "b81u-MIN-road-pants-stripe-reversed-widths": "pants stripe drawn by rule at its real widths",
     "b81u-BUF-road-sleeve-stripes": "sleeve stripes drawn by rule to the real set",
     "b81u-BUF-home-sleeve-stripes": "sleeve stripes drawn by rule to the real set",
+    # b81 art2 UN1 (owner 11/29, the gap list in scope): the Packers Rivalries stripe drawn by code in flat colours at the
+    # 2026 widths (green 6, gold 7, green 6) over the old stripe cleared by rule; the wider bands land on the old edges
+    "b81un1-GB-rivalries-pants-stripe-thin": "pants stripe drawn by rule at the widths read off 2026 photographs "
+                                             "(green 6, gold 7, green 6) over the old stripe cleared by rule",
     # families whose base-derived part is now a build-time rule (nfl2k5_kit_rule_recolour: ramp, scale, map, move,
     # cols) and whose remaining texels are the authored art named here
     "b81u-chest-wordmark-vs-true-shield": "chest wordmark moved by rule (move); only the drawn collar shield ships",
@@ -267,12 +271,21 @@ def small_box_mask(ops, shape):
     return m
 
 
+def _level0(span, row):
+    """Level 0 of the texture a row edits. A name-strip row of the glyph document goes through the glyph module's own
+    reader (b81 art2: UN1's name-strip rows are the first to carry small boxes, and a strip is not a texture kc.level0
+    reads); every other row as before."""
+    if row.get('kind', '').startswith('names'):
+        return gf.names_level0(span)
+    return kc.level0(span, row)
+
+
 def small_box_line(row, ops, raw):
     """The reviewer's per-row rule: the small boxes' edge overlap against the base the step holds (the released disc,
     where every b81u input is its before pin) and against the retail texture of the same slot."""
     c = kf._chunk_for(raw, row['chunk'])
     span = raw[c.offset:c.end_offset]
-    base = kc.level0(span, row) if sha(span) == row['before_sha256'] else None
+    base = _level0(span, row) if sha(span) == row['before_sha256'] else None
     if base is None:
         # a row pinned to an earlier step's output (the swoosh step's sleeves): its base is the texture that step
         # writes, read from a build of the branch base (B81_TEXEL_INPUTS), as kit_line reads it
@@ -281,14 +294,14 @@ def small_box_line(row, ops, raw):
             ca = kf._chunk_for(alt, row['chunk'])
             alt_span = alt[ca.offset:ca.end_offset]
             if sha(alt_span) == row['before_sha256']:
-                base = kc.level0(alt_span, row)
+                base = _level0(alt_span, row)
     shape = base.shape[:2] if base is not None else None
     retail = None
     source = RETAIL(row['selector'])
     if source is not None:
         try:
             rc = kf._chunk_for(source, row['chunk'])
-            retail = kc.level0(source[rc.offset:rc.end_offset], row)
+            retail = _level0(source[rc.offset:rc.end_offset], row)
         except Exception:                                 # noqa: BLE001 - a slot the retail disc does not hold
             retail = None
     shape = shape or (retail.shape[:2] if retail is not None else None)
@@ -395,9 +408,11 @@ def kit_line(row, raw):
 def glyph_line(row, raw):
     c = gf._chunk_for(raw, row['chunk'])
     span = raw[c.offset:c.end_offset]
-    if row['kind'] != 'digit_derived' or sha(span) != row['before_sha256']:
+    if row['kind'] not in ('digit_derived', 'names_derived') or sha(span) != row['before_sha256']:
         return dict(measured=False)
-    base = gf.digit_level0(span)
+    # b81 art2: a name strip row that paints (UN1: our own X in the strip's X cell, cleared by rule) is measured on the
+    # strip the build holds, as a digit row is on its glyph
+    base = gf.names_level0(span) if row['kind'] == 'names_derived' else gf.digit_level0(span)
     final = gf.derive_digit(base, row['derive'])
     shipped = gd.paint_positions(row['derive'], base.shape)
     same = base.shape == final.shape

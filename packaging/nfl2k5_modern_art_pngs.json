@@ -79,7 +79,7 @@
     "data/nfl2k5_gillette_model/footprint.json": null,
     "data/nfl2k5_gillette_model/pins.json": null,
     "data/nfl2k5_glyph_fixes_2026.json": "a709d39b5fb5ab4a6f6793e6626d36771197c6a196c410b8057e58f899148387",
-    "data/nfl2k5_glyph_fixes_2026_b81u.json": "99d6566290c3ba4e34ab49fa810e6f690d46e6acca336d19a860d72141c75ab0",
+    "data/nfl2k5_glyph_fixes_2026_b81u.json": "a10a0ecaf2fed66ca133846cab69031a5dba002061394e792843de34c7b0707a",
     "data/nfl2k5_hair_styles/geometry.json": null,
     "data/nfl2k5_hair_styles/numbers.json": "610ebfab61c3992c21583f3803dfff9db4f5a7df23b2ca4db63eafc4e1230ede",
     "data/nfl2k5_hair_styles/pins.json": null,
@@ -101,7 +101,7 @@
     "data/nfl2k5_kit_fixes_2026.json": "d33818434feb3f30e5d2515eaae1b186f97bfc6344bd477298550885bce96156",
     "data/nfl2k5_kit_fixes_2026_alts.json": "8a15681861c8abbe4c66c25e27fae776e3d37495f8e0ecf68fa4ffc6660ed7f5",
     "data/nfl2k5_kit_fixes_2026_b81.json": "d2a9e3239050947bc69a4ade58491b3578e3859d841831749dfd163ef24d2da7",
-    "data/nfl2k5_kit_fixes_2026_b81u.json": "f849672186a91d3aa91d4220cce802ad9015e3d08d7f3eefe7514778df2f03c8",
+    "data/nfl2k5_kit_fixes_2026_b81u.json": "4a1613821bb152ca997816437d1d0c42a5667e0c5bda3ce0c4cb95295f5bf298",
     "data/nfl2k5_kit_fixes_2026_ku1.json": "9227fb1ef129725bcf72cc8c208a0433eb45b69af14fe5b8a1f99d3c381f62cb",
     "data/nfl2k5_kit_fixes_2026_names.json": "cb354c62aa6b6e8de0ff01e9f25937f0a2e54169bfc37932bd689599529693fb",
     "data/nfl2k5_kit_fixes_2026_ov1.json": "506d9592290de13e4aeb17a23a0febf147e4392b985646ef9c0df5e15765c9c4",
@@ -582,8 +582,8 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_names.png": {
       "height": 32,
-      "sha256": "c8dd32e3df3797b645191583efe042172e6d1e8da652ad50765ec2846cc9fcf2",
-      "size": 2862,
+      "sha256": "ec0934c56daaf532f8b0d5779779ed22af757456fbd931da6695ca280a60c109",
+      "size": 3242,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_arm_0.png": {
@@ -708,8 +708,8 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_names.png": {
       "height": 32,
-      "sha256": "2307808e6e9fcc58fcd029283e043a565e7d098823ba853f40259387dfcd1485",
-      "size": 2892,
+      "sha256": "88eb3ccc330f4273f45f20cd532065bfd45f2ef5c91129aebe745c7e1f1bc6b7",
+      "size": 3237,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ATL_01A9_names.png": {
@@ -1186,6 +1186,12 @@
       "size": 530,
       "width": 64
     },
+    "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_names.png": {
+      "height": 32,
+      "sha256": "b987e0312fa847135f637ad644cf029e0ca55eb246d6475d27167d53fbc8ac70",
+      "size": 3540,
+      "width": 1024
+    },
     "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_0.png": {
       "height": 64,
       "sha256": "88a51bd17650b4e3096a98a1de87d68ad9b0f37b864c66b7c2c08ec3fd5f1367",
@@ -1365,6 +1371,12 @@
       "sha256": "4d0cb29b471686cb30b899348b2ef9dc545efbde6408b8c7c3d4338db68d94ad",
       "size": 530,
       "width": 64
+    },
+    "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_names.png": {
+      "height": 32,
+      "sha256": "0ea821bfaf75bacd2655b15eab69367ae73ce16485bc9b8081096c38343f8f32",
+      "size": 3513,
+      "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_0.png": {
       "height": 64,
@@ -1902,62 +1914,62 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_0.png": {
       "height": 64,
-      "sha256": "891e4d0645aca00b91b1fe6a308445467a978711b82f5256b47f0814e12d2c54",
-      "size": 443,
+      "sha256": "870c5077665b98ecce85397c0dba3aa535b084783c7215f1befc32de01e8d17a",
+      "size": 446,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_1.png": {
       "height": 64,
-      "sha256": "15fd02429d8c881254d33cb567f4dfa36b880cfddd687f3252e754a67d0d0cec",
+      "sha256": "7267a141252287db2eb74d74765d50660f029bf973da824e9ca2d3a5f0090f20",
       "size": 346,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_2.png": {
       "height": 64,
-      "sha256": "f2947f4d0674cc51528f848f2a2e4306f35c65066ae75f22ecd9416f073c189d",
-      "size": 716,
+      "sha256": "16c30f2dc2721cfdc8807d3d23e0b96ab9b462f6af96582a1fbbdf4f1b325680",
+      "size": 717,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_3.png": {
       "height": 64,
-      "sha256": "c519e11a879d7b000608237dd32a9def57065779834215f667fa01fdb6dd29f8",
+      "sha256": "b0a1a10761de725fd7545b9c6a2036431982a67e22e5fb57c0b3473113b029e1",
       "size": 561,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_4.png": {
       "height": 64,
-      "sha256": "9543b6eba7f37fdc58af469eb52e2124645f24225bc204a994bd347b9b8a3f3b",
-      "size": 408,
+      "sha256": "61c64a0e049b40738abfdd149db30f072af80e4b42e2ba75c6a7e6cc2d667168",
+      "size": 409,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_5.png": {
       "height": 64,
-      "sha256": "5fb68b1f8f2979ab1ac2e6686f8c9ba0034936a5679a3e308a2da5f02d240daf",
+      "sha256": "b610938935dc9192539eda31c702ee07d92552bf223c9320d06065927295f183",
       "size": 449,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_6.png": {
       "height": 64,
-      "sha256": "c455a918c11e199e750d71c9ed09eb9c40594b2760e9388f335b962df19395a7",
+      "sha256": "f1d8c583dc504e16588f54637635b85b41d0d511c27ce42af777ca51925a05e1",
       "size": 538,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_7.png": {
       "height": 64,
-      "sha256": "a2c0d3bddaa4118019ae7424433020c9304bcecafcde95552005908c9bbb83b3",
-      "size": 692,
+      "sha256": "afd6bec10604815964c6b5116777ce817a33afdf1ae2b2b9cb772693623bc35a",
+      "size": 690,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_8.png": {
       "height": 64,
-      "sha256": "a43057a5781aa22f9c501800dd9d367ac86a0f5061ae0ff32b968c2aa58c1e54",
-      "size": 791,
+      "sha256": "15c6dd24d30a9009e167b8bd1ff0fb5334529e68179bc1a3ca5787dac0e72035",
+      "size": 792,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_9.png": {
       "height": 64,
-      "sha256": "cc3ccb2d8925db2d28f66a98a87f4645b2f9ffadce4ac4408860ba03a27aaac8",
-      "size": 532,
+      "sha256": "cd521c36555ca7490df18b18d9c63fdb33d014ff405e865633c617f0a3092d8d",
+      "size": 533,
       "width": 64
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_0.png": {
@@ -9576,6 +9588,60 @@
           "sha256": "b3861c46a2ecffc66ba4f750627d0305e9563a8066e29bc8b703438adfa4b980",
           "texels": 88,
           "why": 0
+        },
+        "21A4:43:names_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0142,
+          "passes": true,
+          "sha256": "c66783965edeb3eda4f3e206169cea617ab281538a606366682994dc28ce2fb5",
+          "texels": 220,
+          "why": 0
+        },
+        "21H4:43:names_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0142,
+          "passes": true,
+          "sha256": "c66783965edeb3eda4f3e206169cea617ab281538a606366682994dc28ce2fb5",
+          "texels": 220,
+          "why": 0
+        },
+        "25H2:43:names_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0142,
+          "passes": true,
+          "sha256": "c66783965edeb3eda4f3e206169cea617ab281538a606366682994dc28ce2fb5",
+          "texels": 220,
+          "why": 0
+        },
+        "37A2:43:names_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0158,
+          "passes": true,
+          "sha256": "8a1c3edc9d18c83e27881d2c0702ec8dd26d5949fd5d234275203f2f383b3627",
+          "texels": 222,
+          "why": 0
+        },
+        "37H0:43:names_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0158,
+          "passes": true,
+          "sha256": "8a1c3edc9d18c83e27881d2c0702ec8dd26d5949fd5d234275203f2f383b3627",
+          "texels": 222,
+          "why": 0
+        },
+        "37H2:43:names_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0158,
+          "passes": true,
+          "sha256": "8a1c3edc9d18c83e27881d2c0702ec8dd26d5949fd5d234275203f2f383b3627",
+          "texels": 222,
+          "why": 0
         }
       }
     },
@@ -9872,9 +9938,9 @@
     "data/nfl2k5_kit_fixes_2026_b81u.json": {
       "reasons": [
         "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
+        "the base is built from the user's retail disc at build time",
         "authored on a region cleared by rule: chest wordmark moved by rule (move); only the drawn collar shield ships; league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
         "authored on a region cleared by rule: lettering moved by rule (move); only the drawn shield ships",
-        "the base is built from the user's retail disc at build time",
         "authored on a region cleared by rule: collar band (royal, red inner edge) drawn by work/BUF/tools/bufcollar.py by distance from the neck opening at 4x, 4 blend steps; the old one-texel lines cleared by rule; league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
         "authored on a region cleared by rule: sleeve stripes drawn by rule to the real set",
         "authored on a region cleared by rule: the league shield drawn from the repo's shield art below the collar point",
@@ -9886,6 +9952,7 @@
         "authored on a region cleared by rule: band drawn by S/work/DAL/tools/dal_sleeve.py white / grey / white at the photographed proportions; read on the texture: its path and depth are the part 0.119..0.833 of the old band's footprint (distance fields at 4x); five-point star drawn by S/work/DAL/tools/dal_sleeve.py (pentagram, tip radius 3.98 cm, white border and navy keyline widths from the photographs) at 4x, 4 blend steps",
         "authored on a region cleared by rule: BRONCOS drawn from nothing by code (7 letters 6 x 6, 2-texel stems, one colour)",
         "authored on a region cleared by rule: Defend the Den base recolour retargeted to neutral grey by rule (ramp); only the authored art ships; base recolour by rule (ramp); only authored art ships; DETROIT drawn italic by code (Noah's decision 6)",
+        "authored on a region cleared by rule: pants stripe drawn by rule at the widths read off 2026 photographs (green 6, gold 7, green 6) over the old stripe cleared by rule",
         "authored on a region cleared by rule: AFL chest patch drawn by work/tools/paint_patch.py and patch_design.py as shapes in the patch's own plane on the posed model (red edge, cream field, red eagle, navy stars, slab-serif A, red ball with LH; size and place from the 2026 photographs against the collar shield), 8x supersampled, 4 coverage levels; the old patch cleared by rule; league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
         "authored on a region cleared by rule: swoosh recoloured by rule (ramp); Dolphins sleeve logo drawn from the repo's data/nfl2k5_scorebug_assets/logos/mia.png (the mod's own logo) at its 2026 size",
         "authored on a region cleared by rule: Dolphins sleeve logo drawn from the repo's data/nfl2k5_scorebug_assets/logos/mia.png (the mod's own logo) at its 2026 size",
@@ -9937,6 +10004,15 @@
           "texels": 156,
           "why": 0
         },
+        "00A6:2:tset": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0,
+          "passes": true,
+          "sha256": "293f8c4f9e00c54495f9ccebe6c684b42fa09a78ca77d221f9f76fcd55534c14",
+          "texels": 8440,
+          "why": 1
+        },
         "00A7:1:tset": {
           "base_equal": 0,
           "cls": "iii",
@@ -9944,6 +10020,15 @@
           "passes": true,
           "sha256": "dda8fee120ad7afc3fec9117c727e9cc0f0c95241e94fd9153e0058623bb054c",
           "texels": 156,
+          "why": 2
+        },
+        "00A7:2:tset": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0261,
+          "passes": true,
+          "sha256": "e46830bcb280f4e12d069fe3ff2dc97712d58adcfba3ccb8aa626f63cde2938b",
+          "texels": 2544,
           "why": 1
         },
         "00H0:1:tset": {
@@ -9964,6 +10049,15 @@
           "texels": 156,
           "why": 0
         },
+        "00H6:2:tset": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0,
+          "passes": true,
+          "sha256": "293f8c4f9e00c54495f9ccebe6c684b42fa09a78ca77d221f9f76fcd55534c14",
+          "texels": 8440,
+          "why": 1
+        },
         "00H7:1:tset": {
           "base_equal": 0,
           "cls": "iii",
@@ -9971,6 +10065,15 @@
           "passes": true,
           "sha256": "dda8fee120ad7afc3fec9117c727e9cc0f0c95241e94fd9153e0058623bb054c",
           "texels": 156,
+          "why": 2
+        },
+        "00H7:2:tset": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.0261,
+          "passes": true,
+          "sha256": "e46830bcb280f4e12d069fe3ff2dc97712d58adcfba3ccb8aa626f63cde2938b",
+          "texels": 2544,
           "why": 1
         },
         "01A0:1:tset": {
@@ -9980,7 +10083,7 @@
           "passes": true,
           "sha256": "7266334de6ea398b514ff4e033c1be1624ebcd43b517dd88e599d5bc2bd5df95",
           "texels": 156,
-          "why": 2
+          "why": 3
         },
         "01A9:1:tset": {
           "base_equal": 0,
@@ -9998,7 +10101,7 @@
           "passes": true,
           "sha256": "ee5a8b4615411c3dad1790909886d9f715a03914d406c9a0f130d1a93a8ea95a",
           "texels": 156,
-          "why": 2
+          "why": 3
         },
         "01H9:1:tset": {
           "base_equal": 0,
@@ -10025,7 +10128,7 @@
           "passes": true,
           "sha256": "ef56fab57c012a308cf271d264b01189a11cf61018eea9bb27ca169ebc55e57e",
           "texels": 5908,
-          "why": 3
+          "why": 1
         },
         "02A2:1:tset": {
           "base_equal": 0,
@@ -10034,7 +10137,7 @@
           "passes": true,
           "sha256": "072f8b5ed00aeceeb3eb0bb865bb9ec0870daf219abddfa1f59cd9e2ee784afd",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "02A3:1:tset": {
           "base_equal": 0,
@@ -10043,7 +10146,7 @@
           "passes": true,
           "sha256": "eb0a7e4f37a12e38be554263288d3d73318f50a4bcaadae8296423dba9df5455",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "02H0:1:tset": {
           "base_equal": 0,
@@ -10061,7 +10164,7 @@
           "passes": true,
           "sha256": "ed461a969a591803f788fd85e584c4c49d865bb5184951c50e58834beeefdccc",
           "texels": 5898,
-          "why": 3
+          "why": 1
         },
         "02H2:1:tset": {
           "base_equal": 0,
@@ -10070,7 +10173,7 @@
           "passes": true,
           "sha256": "53e9dc31f4a91afcda93a81e765cdae0c33024aa69a641b678a95cb4405a9440",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "02H3:1:tset": {
           "base_equal": 0,
@@ -10079,7 +10182,7 @@
           "passes": true,
           "sha256": "eb0a7e4f37a12e38be554263288d3d73318f50a4bcaadae8296423dba9df5455",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "03A0:1:tset": {
           "base_equal": 0,
@@ -10127,7 +10230,7 @@
           "small_box_edge_retail": 0.1724,
           "small_box_texels": 17,
           "texels": 171,
-          "why": 1
+          "why": 2
         },
         "03H0:1:tset": {
           "base_equal": 0,
@@ -10175,7 +10278,7 @@
           "small_box_edge_retail": 0.1724,
           "small_box_texels": 17,
           "texels": 171,
-          "why": 1
+          "why": 2
         },
         "04A0:1:tset": {
           "base_equal": 0,
@@ -10379,7 +10482,7 @@
           "passes": true,
           "sha256": "74bd611a06682f02e31c463b670aea4b368a69fc77337de904cbe028cce72237",
           "texels": 2558,
-          "why": 3
+          "why": 1
         },
         "07A0:3:tset": {
           "base_equal": 0,
@@ -10418,7 +10521,7 @@
           "passes": true,
           "sha256": "d0b5ea6d762efa9ee7b916e1a3c2d1a712fe02c9cc1847f2d49357f279f0524c",
           "texels": 2568,
-          "why": 3
+          "why": 1
         },
         "07H0:3:tset": {
           "base_equal": 5,
@@ -10529,7 +10632,7 @@
           "passes": true,
           "sha256": "17ada86976d9b17abecdc0cc4136c9cd20042b0abcdf54b21cb78a6832ef5149",
           "texels": 2918,
-          "why": 3
+          "why": 1
         },
         "09H0:1:tset": {
           "base_equal": 0,
@@ -10568,7 +10671,7 @@
           "passes": true,
           "sha256": "17ada86976d9b17abecdc0cc4136c9cd20042b0abcdf54b21cb78a6832ef5149",
           "texels": 2918,
-          "why": 3
+          "why": 1
         },
         "10A0:1:tset": {
           "base_equal": 0,
@@ -10587,6 +10690,15 @@
           "sha256": "068b24cdd77584d4ae8dfc2fe2d0930a2d24e4c10dff1b657924ebc4e44ec3c4",
           "texels": 156,
           "why": 0
+        },
+        "10A5:2:tset": {
+          "base_equal": 0,
+          "cls": "iii",
+          "edge_overlap": 0.2976,
+          "passes": true,
+          "sha256": "9be13dbb88b9079d305376e872bff91923ee6bf7afe07916f334548d204033f0",
+          "texels": 3618,
+          "why": 15
         },
         "10A6:1:tset": {
           "base_equal": 0,
@@ -10617,6 +10729,15 @@
           "sha256": "068b24cdd77584d4ae8dfc2fe2d0930a2d24e4c10dff1b657924ebc4e44ec3c4",
           "texels": 156,
           "why": 0
+        },
+        "10H5:2:tset": {
+          "base_equal": 0,
+          "cls": "iii",
+          "edge_overlap": 0.2976,
+          "passes": true,
+          "sha256": "9be13dbb88b9079d305376e872bff91923ee6bf7afe07916f334548d204033f0",
+          "texels": 3618,
+          "why": 15
         },
         "10H6:1:tset": {
           "base_equal": 0,
@@ -10700,7 +10821,7 @@
           "passes": true,
           "sha256": "3aa79d482dc1cfd69574947f22e10cac446e0c8e6cfd4d3c5c71b30fdbfa407b",
           "texels": 43,
-          "why": 3
+          "why": 1
         },
         "12H6:1:tset": {
           "base_equal": 0,
@@ -10718,7 +10839,7 @@
           "passes": true,
           "sha256": "73a5320cdd4b05c8c5f5d988e36c7eaaa44f21a0c77a95cfb1aef86702542197",
           "texels": 729,
-          "why": 15
+          "why": 16
         },
         "13H0:1:tset": {
           "base_equal": 0,
@@ -10727,7 +10848,7 @@
           "passes": true,
           "sha256": "318ded4ba50fea2b345bb981054c240976637d5eba0fe4b9bda730450bfbb07c",
           "texels": 569,
-          "why": 15
+          "why": 16
         },
         "14A0:1:tset": {
           "base_equal": 0,
@@ -10748,7 +10869,7 @@
           "small_box_edge_retail": 0.1504,
           "small_box_texels": 346,
           "texels": 946,
-          "why": 16
+          "why": 17
         },
         "14A10:1:tset": {
           "base_equal": 3,
@@ -10778,7 +10899,7 @@
           "small_box_edge_retail": 0.1611,
           "small_box_texels": 462,
           "texels": 1256,
-          "why": 17
+          "why": 18
         },
         "14H10:1:tset": {
           "base_equal": 3,
@@ -10805,7 +10926,7 @@
           "passes": true,
           "sha256": "6f1b6d019bc44e2bc724622c2d0d95d3c2270b0c6141803ae2ba9fce830f63d2",
           "texels": 11102,
-          "why": 18
+          "why": 19
         },
         "15A5:1:tset": {
           "base_equal": 0,
@@ -10841,7 +10962,7 @@
           "passes": true,
           "sha256": "213ba05d2e963516118eefebd4b2a65bda390b2eb6a68ed5eb64102c48025e1f",
           "texels": 11977,
-          "why": 19
+          "why": 20
         },
         "15H5:1:tset": {
           "base_equal": 0,
@@ -10868,7 +10989,7 @@
           "passes": true,
           "sha256": "7614c825a01f20adb5361844941a5477723070298217a0db04419f06fc2df48b",
           "texels": 3420,
-          "why": 20
+          "why": 21
         },
         "16A4:1:tset": {
           "base_equal": 0,
@@ -10895,7 +11016,7 @@
           "passes": true,
           "sha256": "b9218ad0db624272e0664e2e2c6cc3f884eeca0a7c70c87ef9c1cd651a98efe0",
           "texels": 3414,
-          "why": 20
+          "why": 21
         },
         "16H4:1:tset": {
           "base_equal": 0,
@@ -10922,7 +11043,7 @@
           "passes": true,
           "sha256": "a0d42c5b3e73157ff4dc13659cb1f5a1afad5a426e56c6e614f15472d55e46f3",
           "texels": 1444,
-          "why": 21
+          "why": 22
         },
         "17A0:3:tset": {
           "base_equal": 0,
@@ -10931,7 +11052,7 @@
           "passes": true,
           "sha256": "467fa5726f4f1bfebe3ef098d3821afdbee95b2be4e6b6e8e429a5cd40efc12a",
           "texels": 310,
-          "why": 22
+          "why": 23
         },
         "17A1:1:tset": {
           "base_equal": 0,
@@ -10949,7 +11070,7 @@
           "passes": true,
           "sha256": "f4dfbd050a0023151a43b88a200c22f21ecdc1eed4ad06b15fcde778a65956dc",
           "texels": 1472,
-          "why": 21
+          "why": 22
         },
         "17A8:1:tset": {
           "base_equal": 0,
@@ -10958,7 +11079,7 @@
           "passes": true,
           "sha256": "508d4b0e6e35be55d45507f339e66700380448c5c51be153c25b876e6f83d8b1",
           "texels": 738,
-          "why": 23
+          "why": 24
         },
         "17H0:1:tset": {
           "base_equal": 0,
@@ -10967,7 +11088,7 @@
           "passes": true,
           "sha256": "a35791ff4bea41cd0d052534acd9be29ab610b798fe579eea31fef895bc903f2",
           "texels": 1472,
-          "why": 21
+          "why": 22
         },
         "17H1:1:tset": {
           "base_equal": 0,
@@ -10985,7 +11106,7 @@
           "passes": true,
           "sha256": "f4dfbd050a0023151a43b88a200c22f21ecdc1eed4ad06b15fcde778a65956dc",
           "texels": 1472,
-          "why": 21
+          "why": 22
         },
         "17H8:1:tset": {
           "base_equal": 0,
@@ -10994,7 +11115,7 @@
           "passes": true,
           "sha256": "508d4b0e6e35be55d45507f339e66700380448c5c51be153c25b876e6f83d8b1",
           "texels": 738,
-          "why": 23
+          "why": 24
         },
         "18A0:1:tset": {
           "base_equal": 3,
@@ -11006,7 +11127,7 @@
           "small_box_edge_retail": 0.194,
           "small_box_texels": 26,
           "texels": 271,
-          "why": 24
+          "why": 25
         },
         "18A0:2:tset": {
           "base_equal": 0,
@@ -11015,7 +11136,7 @@
           "passes": true,
           "sha256": "47277d70790d1e873ad6b690abb9facd32b6ce5afc185f732b61f06827ff0b89",
           "texels": 866,
-          "why": 3
+          "why": 1
         },
         "18A7:1:tset": {
           "base_equal": 5,
@@ -11024,7 +11145,7 @@
           "passes": true,
           "sha256": "b098d9c00dc0fb710269dc0af3d729e9e523fd52ec2db1425b544b5803e13c9a",
           "texels": 252,
-          "why": 24
+          "why": 25
         },
         "18H0:1:tset": {
           "base_equal": 3,
@@ -11036,7 +11157,7 @@
           "small_box_edge_retail": 0.194,
           "small_box_texels": 26,
           "texels": 271,
-          "why": 24
+          "why": 25
         },
         "18H0:2:tset": {
           "base_equal": 0,
@@ -11045,7 +11166,7 @@
           "passes": true,
           "sha256": "b64ac5f01a1864a2452a07a38db2f66d14fcb1dd9b38bc94055c1ac63d57f0a9",
           "texels": 1708,
-          "why": 3
+          "why": 1
         },
         "18H7:1:tset": {
           "base_equal": 5,
@@ -11054,7 +11175,7 @@
           "passes": true,
           "sha256": "b098d9c00dc0fb710269dc0af3d729e9e523fd52ec2db1425b544b5803e13c9a",
           "texels": 252,
-          "why": 24
+          "why": 25
         },
         "19A0:1:tset": {
           "base_equal": 0,
@@ -11072,7 +11193,7 @@
           "passes": true,
           "sha256": "9a567aea8fd094b642c3104c38ee50a4808b580eb2cd3fc0e8f3de5ceb8f6136",
           "texels": 844,
-          "why": 3
+          "why": 1
         },
         "19A2:1:tset": {
           "base_equal": 0,
@@ -11117,7 +11238,7 @@
           "passes": true,
           "sha256": "1dc69eef11e07e61a7cb63b35de61b6380e0084a8390d20bd544285c9257b1e1",
           "texels": 844,
-          "why": 3
+          "why": 1
         },
         "19H2:1:tset": {
           "base_equal": 0,
@@ -11189,7 +11310,7 @@
           "passes": true,
           "sha256": "7ae0532c881a7356758d3642250b78178621db32a0993fa7dd473ae78898a350",
           "texels": 1793,
-          "why": 25
+          "why": 26
         },
         "21A10:1:tset": {
           "base_equal": 0,
@@ -11198,7 +11319,7 @@
           "passes": true,
           "sha256": "7ae0532c881a7356758d3642250b78178621db32a0993fa7dd473ae78898a350",
           "texels": 1793,
-          "why": 25
+          "why": 26
         },
         "21A12:1:tset": {
           "base_equal": 0,
@@ -11207,7 +11328,7 @@
           "passes": true,
           "sha256": "7ae0532c881a7356758d3642250b78178621db32a0993fa7dd473ae78898a350",
           "texels": 1793,
-          "why": 25
+          "why": 26
         },
         "21A13:1:tset": {
           "base_equal": 0,
@@ -11216,7 +11337,7 @@
           "passes": true,
           "sha256": "ee81a5240b5e33745e864518879d05f835ffd402f84edd8340815e4d25e5665d",
           "texels": 155,
-          "why": 1
+          "why": 2
         },
         "21A4:1:tset": {
           "base_equal": 0,
@@ -11237,7 +11358,7 @@
           "passes": true,
           "sha256": "eeb8249c13ad02164286c6ab7d8bbb4e1b32853ea8a7c640e60d5489273c1253",
           "texels": 1810,
-          "why": 25
+          "why": 26
         },
         "21H10:1:tset": {
           "base_equal": 0,
@@ -11246,7 +11367,7 @@
           "passes": true,
           "sha256": "7ae0532c881a7356758d3642250b78178621db32a0993fa7dd473ae78898a350",
           "texels": 1793,
-          "why": 25
+          "why": 26
         },
         "21H12:1:tset": {
           "base_equal": 0,
@@ -11255,7 +11376,7 @@
           "passes": true,
           "sha256": "7ae0532c881a7356758d3642250b78178621db32a0993fa7dd473ae78898a350",
           "texels": 1793,
-          "why": 25
+          "why": 26
         },
         "21H13:1:tset": {
           "base_equal": 0,
@@ -11264,7 +11385,7 @@
           "passes": true,
           "sha256": "ee81a5240b5e33745e864518879d05f835ffd402f84edd8340815e4d25e5665d",
           "texels": 155,
-          "why": 1
+          "why": 2
         },
         "21H4:1:tset": {
           "base_equal": 0,
@@ -11321,7 +11442,7 @@
           "passes": true,
           "sha256": "cb388efdbc55050563a17f3407a772903afc6651cdf74e4f55036b414c20b365",
           "texels": 1070,
-          "why": 26
+          "why": 27
         },
         "23A0:2:tset": {
           "base_equal": 0,
@@ -11333,7 +11454,7 @@
           "small_box_edge_retail": 0.0,
           "small_box_texels": 43,
           "texels": 7323,
-          "why": 27
+          "why": 28
         },
         "23A0:3:tset": {
           "base_equal": 0,
@@ -11342,7 +11463,7 @@
           "passes": true,
           "sha256": "a75a175f5672992a6b8b38e3bf4958f1cf0ff58e8c2dfdfd62895d956a366b15",
           "texels": 1420,
-          "why": 28
+          "why": 29
         },
         "23A10:1:tset": {
           "base_equal": 0,
@@ -11378,7 +11499,7 @@
           "passes": true,
           "sha256": "9a944e195cc565b960840dc7359606935349d0c2d20b6d42779855d97ee20327",
           "texels": 1214,
-          "why": 26
+          "why": 27
         },
         "23H0:3:tset": {
           "base_equal": 0,
@@ -11387,7 +11508,7 @@
           "passes": true,
           "sha256": "2eca0ffa2eea13ba17a48ddd8c58fa63f1dcfeaf3bae9bda7eed7db6a7100349",
           "texels": 1419,
-          "why": 28
+          "why": 29
         },
         "23H10:1:tset": {
           "base_equal": 0,
@@ -11423,7 +11544,7 @@
           "passes": true,
           "sha256": "9fa165a148c9f0987e6e360530333f76a739bc5f6b17310519e1b34b101174a0",
           "texels": 7811,
-          "why": 29
+          "why": 30
         },
         "24A0:2:tset": {
           "base_equal": 0,
@@ -11432,7 +11553,7 @@
           "passes": true,
           "sha256": "70949168a4d657ddb2c167c46f323a1e25fb91270a3684da072538c6f1da606b",
           "texels": 4130,
-          "why": 30
+          "why": 31
         },
         "24A0:3:tset": {
           "base_equal": 0,
@@ -11441,7 +11562,7 @@
           "passes": true,
           "sha256": "f167c797dd3e9271e1a8f592ee33ed1f95613c371ceb202183fe907d0143b499",
           "texels": 897,
-          "why": 3
+          "why": 1
         },
         "24A10:1:tset": {
           "base_equal": 0,
@@ -11450,7 +11571,7 @@
           "passes": true,
           "sha256": "c498083e50ee8c9b6f39d07b538da47d3f2ec906bc168ec2e6e3299181525794",
           "texels": 7662,
-          "why": 29
+          "why": 30
         },
         "24A10:3:tset": {
           "base_equal": 0,
@@ -11459,7 +11580,7 @@
           "passes": true,
           "sha256": "f167c797dd3e9271e1a8f592ee33ed1f95613c371ceb202183fe907d0143b499",
           "texels": 897,
-          "why": 3
+          "why": 1
         },
         "24A11:1:tset": {
           "base_equal": 0,
@@ -11486,7 +11607,7 @@
           "passes": true,
           "sha256": "f3aa187ab402934e61288ced496ac96be15951446cc127e5871c2d4d6c027104",
           "texels": 7683,
-          "why": 29
+          "why": 30
         },
         "24H0:2:tset": {
           "base_equal": 0,
@@ -11495,7 +11616,7 @@
           "passes": true,
           "sha256": "75bf8888ae619f43742c4815382e95f051e9fc8599ea15156052ba739e8d72a8",
           "texels": 4130,
-          "why": 30
+          "why": 31
         },
         "24H0:3:tset": {
           "base_equal": 0,
@@ -11504,7 +11625,7 @@
           "passes": true,
           "sha256": "8f4b125035db1a6f80eb126aa10c725fba1a1179460df883eeb6c7fadef75f22",
           "texels": 897,
-          "why": 3
+          "why": 1
         },
         "24H10:1:tset": {
           "base_equal": 0,
@@ -11513,7 +11634,7 @@
           "passes": true,
           "sha256": "56b1cc89ee3bb1d182879f3c8338dd82a1c3ced300de4bd3370d19fa95650b30",
           "texels": 7662,
-          "why": 29
+          "why": 30
         },
         "24H10:3:tset": {
           "base_equal": 0,
@@ -11522,7 +11643,7 @@
           "passes": true,
           "sha256": "8f4b125035db1a6f80eb126aa10c725fba1a1179460df883eeb6c7fadef75f22",
           "texels": 897,
-          "why": 3
+          "why": 1
         },
         "24H11:1:tset": {
           "base_equal": 0,
@@ -11567,7 +11688,7 @@
           "passes": true,
           "sha256": "9f45f52c04361fc91900822beccdb9adf3a8029ed9925c40806b0eaf87e6be17",
           "texels": 9264,
-          "why": 31
+          "why": 32
         },
         "26A0:1:tset": {
           "base_equal": 0,
@@ -11576,7 +11697,7 @@
           "passes": true,
           "sha256": "73a4eb6ab10e98d2e825f6b5f890d0cbea4086ef17a64ba67753694ae8bf5415",
           "texels": 7513,
-          "why": 32
+          "why": 33
         },
         "26A0:2:tset": {
           "base_equal": 0,
@@ -11588,7 +11709,7 @@
           "small_box_edge_retail": 0.2,
           "small_box_texels": 15,
           "texels": 6531,
-          "why": 33
+          "why": 34
         },
         "26A0:3:tset": {
           "base_equal": 1,
@@ -11600,7 +11721,7 @@
           "small_box_edge_retail": 0.0303,
           "small_box_texels": 15,
           "texels": 3198,
-          "why": 34
+          "why": 35
         },
         "26A3:1:tset": {
           "base_equal": 0,
@@ -11624,7 +11745,7 @@
           "small_box_edge_retail": 0.2222,
           "small_box_texels": 4,
           "texels": 7397,
-          "why": 32
+          "why": 33
         },
         "26A4:3:tset": {
           "base_equal": 0,
@@ -11633,7 +11754,7 @@
           "passes": true,
           "sha256": "d262a0e1a1d1827d7338a277333a1cb4d67c691596d1a2b1de8a1affd57e9c82",
           "texels": 4948,
-          "why": 34
+          "why": 35
         },
         "26H0:1:tset": {
           "base_equal": 0,
@@ -11645,7 +11766,7 @@
           "small_box_edge_retail": 0.1333,
           "small_box_texels": 10,
           "texels": 4553,
-          "why": 32
+          "why": 33
         },
         "26H0:2:tset": {
           "base_equal": 0,
@@ -11657,7 +11778,7 @@
           "small_box_edge_retail": 0.2,
           "small_box_texels": 15,
           "texels": 5336,
-          "why": 33
+          "why": 34
         },
         "26H0:3:tset": {
           "base_equal": 0,
@@ -11669,7 +11790,7 @@
           "small_box_edge_retail": 0.0,
           "small_box_texels": 2,
           "texels": 3851,
-          "why": 34
+          "why": 35
         },
         "26H3:1:tset": {
           "base_equal": 0,
@@ -11690,7 +11811,7 @@
           "passes": true,
           "sha256": "68a9cc1defe53e8ec8d9d800c51ec6a18d227890c0e5b3c2cf8df11a8144d278",
           "texels": 4953,
-          "why": 32
+          "why": 33
         },
         "26H4:3:tset": {
           "base_equal": 0,
@@ -11699,7 +11820,7 @@
           "passes": true,
           "sha256": "ca7b30019ebba64f75b785235ccc74da31b26d8af685f7e1c87cb29710a988cf",
           "texels": 4875,
-          "why": 34
+          "why": 35
         },
         "27A0:1:tset": {
           "base_equal": 0,
@@ -11717,7 +11838,7 @@
           "passes": true,
           "sha256": "89480263790ca7362ce4cc3aac084c55ba05c0b9afaee207d51aca98c6d93c82",
           "texels": 4317,
-          "why": 35
+          "why": 36
         },
         "27A2:1:tset": {
           "base_equal": 0,
@@ -11735,7 +11856,7 @@
           "passes": true,
           "sha256": "bd4614c27fc9522573d0eb6e0f351923fce39fe9538251a1b1915db7c47f519d",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "27H0:1:tset": {
           "base_equal": 0,
@@ -11753,7 +11874,7 @@
           "passes": true,
           "sha256": "34607fcb29aef5f3f5e774d07d63eef12b2f8181856a0216fcc281b4513f9113",
           "texels": 6312,
-          "why": 35
+          "why": 36
         },
         "27H2:1:tset": {
           "base_equal": 0,
@@ -11771,7 +11892,7 @@
           "passes": true,
           "sha256": "bd4614c27fc9522573d0eb6e0f351923fce39fe9538251a1b1915db7c47f519d",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "28A0:1:tset": {
           "base_equal": 0,
@@ -11780,7 +11901,7 @@
           "passes": true,
           "sha256": "754542336ee1f76a065a366509e6742b69b93e4c9b161eb09fe4aff6934420d2",
           "texels": 156,
-          "why": 1
+          "why": 2
         },
         "28A0:2:tset": {
           "base_equal": 0,
@@ -11789,7 +11910,7 @@
           "passes": true,
           "sha256": "225101e1e0316bd01b1100c7ff10494ed6a7e9ba04f13ff921fed181f0f93f82",
           "texels": 6808,
-          "why": 36
+          "why": 37
         },
         "28H0:1:tset": {
           "base_equal": 0,
@@ -11798,14 +11919,14 @@
           "passes": true,
           "sha256": "ba1d28f22903c224c668c9e5648114ec18a449d6d5eee6b05732dfdc9e4e2c63",
           "texels": 155,
-          "why": 37
+          "why": 38
         },
         "29A0:1:tset": {
           "cls": "iii",
           "passes": true,
           "sha256": "61e8c485751b5d2a696ddc9e158bb389f4014a2e0e2b1406f234ca721b64c806",
           "texels": 754,
-          "why": 38
+          "why": 39
         },
         "29A0:2:tset": {
           "base_equal": 0,
@@ -11814,7 +11935,7 @@
           "passes": true,
           "sha256": "ca5dd8c9dc0ebb748e5636ae0834989ec2f909581da3e9de537abce482fe2ce9",
           "texels": 10152,
-          "why": 39
+          "why": 40
         },
         "29A9:1:tset": {
           "base_equal": 0,
@@ -11841,7 +11962,7 @@
           "passes": true,
           "sha256": "0ca6249e817b91a7d93d0f7e386955cbe5cfdec3abe18764cd495d78713b5db0",
           "texels": 10160,
-          "why": 39
+          "why": 40
         },
         "29H9:1:tset": {
           "base_equal": 0,
@@ -11868,7 +11989,7 @@
           "passes": true,
           "sha256": "e028520ded18d2df2a45ed94cce3c84c6a3508c3b42c9306ce01c9d77b5ba442",
           "texels": 6092,
-          "why": 40
+          "why": 41
         },
         "30A0:3:tset": {
           "base_equal": 0,
@@ -11913,7 +12034,7 @@
           "passes": true,
           "sha256": "56107984c32a14a2262d28114d49867abf5f9e38bdaaa7f942af7012a7de3f4c",
           "texels": 11178,
-          "why": 41
+          "why": 42
         },
         "30H0:3:tset": {
           "base_equal": 0,
@@ -11949,7 +12070,7 @@
           "passes": true,
           "sha256": "6e5c347c0dbda37580e790d4efa500d42bcc75af90d947abdd999a68e07fe377",
           "texels": 1365,
-          "why": 42
+          "why": 43
         },
         "37A0:2:tset": {
           "base_equal": 0,
@@ -11958,7 +12079,7 @@
           "passes": true,
           "sha256": "df1194158c3bd5de6efae403cf925193cbf5d9511a49af1e3b353ea348b749e9",
           "texels": 5594,
-          "why": 43
+          "why": 44
         },
         "37A0:3:tset": {
           "base_equal": 0,
@@ -11967,7 +12088,7 @@
           "passes": true,
           "sha256": "55b14a09f628edaaceebe97fde8f4bb51799dde32ddecfaf86bef013f2b08dec",
           "texels": 1698,
-          "why": 44
+          "why": 45
         },
         "37A2:1:tset": {
           "base_equal": 0,
@@ -11985,7 +12106,7 @@
           "passes": true,
           "sha256": "ced83466099e0751e7c5c4a9a0c7fc0940e2779184ca4ee1dee75294b448e44c",
           "texels": 433,
-          "why": 45
+          "why": 46
         },
         "37H0:2:tset": {
           "base_equal": 0,
@@ -11994,7 +12115,7 @@
           "passes": true,
           "sha256": "165e30a971915f64bd0620012aee65c44db044a8cfa93b2d2fd7306c46468b1e",
           "texels": 5590,
-          "why": 43
+          "why": 44
         },
         "37H2:1:tset": {
           "base_equal": 0,
