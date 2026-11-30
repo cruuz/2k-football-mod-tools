@@ -14,6 +14,10 @@ cannot appear without being audited:
   bound that holds it;
 * the roster arena's own ``ps_export`` (``B(t,ACTIVE)+=reserves`` with up to 70 slots a club) is the one writer that
   could pass 65; it is dead code (the arena installs ``arena_export`` in its place), and stays unreferenced;
+* machine code held in mod_editor/core (assembled in Python with ``_Asm``, or compiled code kept as hex or bytes):
+  every module whose constants hold a byte write to [reg + 0x11C] is in ``CORE_WRITERS`` with its exact write set and
+  the bound that holds it (b81 SS3 review F1: the tools/ scan could not see nfl2k5_practice_reserves.py's
+  ``add byte [ebx+0x11C], al``, nor a planted unbounded ``inc``);
 * a standard build (env ``NFL2K5_B81_COUNT_WRITERS_XBE``, else ``NFL2K5_B81_KP_IMAGE_XBE``): every count write in its
   game code is a retail site or lies inside the compiled code of an audited owner.
 
@@ -21,10 +25,13 @@ Fixtures come only from the environment (copyrighted game data, never in the rep
 """
 from __future__ import annotations
 
+import ast
+from collections import Counter
 import os
 from pathlib import Path
 import re
 import struct
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -111,6 +118,73 @@ NATIVE = {
         "arena_import: a > 65 refused before",
 }
 
+_REMOVE = "RETAIL_REMOVE / PATCHED_REMOVE"
+#: mod_editor/core modules whose constants hold a byte write to [reg + 0x11C] (scan: ``core_writes``):
+#: module -> ({(mnemonic, operands): how many}, why the count stays within 65)
+CORE_WRITERS = {
+    "nfl2k5_depth_locks.py": (
+        {("mov", "byte ptr [eax + 0x11c], dl"): 1, ("dec", "byte ptr [eax + 0x11c]"): 1},
+        f"{_REMOVE}: the retail remove 0xC3A90's own bytes (kept to recognise it; retail site 0xC3AB1) and the same "
+        "remove rewritten with the locks: still count - 1, reached only after the index check (0xC3ECA)"),
+    "nfl2k5_franchise_ownership_code.py": (
+        {("dec", "byte ptr [eax + 0x11c]"): 1},
+        "compiled tools/franchise_ownership/load.h load_remove_slot (--club[0x11C]): removes a slot below the count"),
+    "nfl2k5_franchise_ownership_code_b81_prev.py": (
+        {("dec", "byte ptr [eax + 0x11c]"): 1},
+        "the previous revision of that compiled code, kept to recognise and upgrade it in place"),
+    "nfl2k5_historic_teams_quick_game_code.py": (
+        {("mov", "byte ptr [ebx + 0x11c], 0"): 2},
+        "the two 'mov byte ptr [ebx+ACTIVE], 0' of tools/nfl2k5_historic_teams_quick_game.S: an emptied slot, 0"),
+    "nfl2k5_historic_teams_quick_game_code_b778.py": (
+        {("mov", "byte ptr [ebx + 0x11c], 0"): 2},
+        "the beta 78 revision of that code (recognised and upgraded in place): 0"),
+    "nfl2k5_history_screen_code.py": (
+        {("mov", "byte ptr [esp + eax + 0x11c], dl"): 1},
+        "a stack buffer of the history screen ([esp + eax + 0x11C]), not a club"),
+    "nfl2k5_history_screen_code_b780.py": (
+        {("mov", "byte ptr [esp + eax + 0x11c], dl"): 1},
+        "the beta 780 revision: the same stack buffer"),
+    "nfl2k5_practice_reserves.py": (
+        {("add", "byte ptr [ebx + 0x11c], al"): 1},
+        "Franchise Free Practice staging (replaces retail 0x61730): adds reserve_count() to the disposable GAME COPY's "
+        "count. reserve_count (tools/practice_squad/runtime.c) returns -1 when active + reserves > 65 and the "
+        "staging skips on <= 0, so the copy holds at most 65. Live only in builds without the roster arena growth "
+        "(there 0x61730 jumps into arena_stage, which caps n at 65)"),
+    "nfl2k5_practice_squad_runtime.py": (
+        {("mov", "byte ptr [edx + 0x11c], al"): 2, ("mov", "byte ptr [ecx + 0x11c], al"): 1,
+         ("mov", "byte ptr [eax + 0x11c], dl"): 1, ("mov", "byte ptr [eax + 0x11c], cl"): 2,
+         ("inc", "byte ptr [ebx + 0x11c]"): 1},
+        "compiled tools/practice_squad/runtime.c: the seven practice-squad statements in NATIVE"),
+    "nfl2k5_qb_room_code.py": (
+        {("or", "byte ptr [0x11c], al"): 1},
+        "decode artifact: the bytes are 'mov eax, [esp+8]; add eax, 0x11C' (an address, not a store); absolute"),
+    "nfl2k5_qb_room_code_b81_383.py": ({("or", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
+    "nfl2k5_qb_room_code_b81_d1d2.py": ({("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
+    "nfl2k5_qb_room_code_b81_floor.py": ({("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
+    "nfl2k5_qb_room_code_b81_floor_review.py": (
+        {("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
+    "nfl2k5_roster_arena_code.py": (
+        {("inc", "byte ptr [ebx + 0x11c]"): 2, ("mov", "byte ptr [eax + 0x11c], dl"): 2,
+         ("mov", "byte ptr [eax + 0x11c], cl"): 4, ("mov", "byte ptr [esi + 0x11c], al"): 6,
+         ("mov", "byte ptr [ecx + 0x11c], al"): 4, ("mov", "byte ptr [edi + 0x11c], bl"): 2,
+         ("mov", "byte ptr [ebx + 0x11c], al"): 4},
+        "compiled tools/roster_arena, twice (CODE and CAPACITY_CODE, 12 stores each): the arena statements in NATIVE "
+        "(the dead ps_export's stores included; ArenaExportIsDead)"),
+    "nfl2k5_roster_arena_code_b78.py": (
+        {("inc", "byte ptr [ebx + 0x11c]"): 1, ("mov", "byte ptr [eax + 0x11c], dl"): 1,
+         ("mov", "byte ptr [eax + 0x11c], cl"): 2, ("mov", "byte ptr [esi + 0x11c], al"): 3,
+         ("mov", "byte ptr [ecx + 0x11c], al"): 2, ("mov", "byte ptr [edi + 0x11c], bl"): 1,
+         ("mov", "byte ptr [ebx + 0x11c], al"): 2},
+        "frozen beta 78 arena code (recognised and upgraded in place): the same 12 stores"),
+}
+#: modules another beta 81 branch adds: checked only when present, so this file needs no edit when that branch merges
+LATER_MODULES = {
+    "nfl2k5_roster_arena_code_b81.py": (            # job/b81-squads (73ebbe665): the frozen pre-squads capacity arena
+        dict(CORE_WRITERS["nfl2k5_roster_arena_code_b78.py"][0]),
+        "job/b81-squads: frozen copy of the cb688cea9 capacity arena (recognised and upgraded in place): the same 12 "
+        "stores"),
+}
+
 NUM = r"0x0*11[cC]u?"
 
 
@@ -179,6 +253,39 @@ def count_writes(blob: bytes, base: int) -> dict[int, tuple[str, str, str]]:
     return out
 
 
+_HEX = re.compile(r"[0-9a-fA-F]+")
+
+
+def code_blobs(text: str) -> list[bytes]:
+    """The bytes a Python module could hold machine code in: every string constant that is hex (white space ignored,
+    adjacent literals already joined by Python) joined in source order into one blob, so an instruction an ``_Asm``
+    builder splits over two ``a.b(...)`` calls is still whole, plus every bytes constant on its own."""
+    hexes, raw = [], []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bytes):
+                raw.append(node.value)
+            elif isinstance(node.value, str):
+                digits = "".join(node.value.split())
+                if len(digits) >= 2 and len(digits) % 2 == 0 and _HEX.fullmatch(digits):
+                    hexes.append((node.lineno, node.col_offset, digits))
+    hexes.sort()
+    return [bytes.fromhex("".join(d for _line, _col, d in hexes)), *raw]
+
+
+def core_writes(core: Path = CORE) -> dict[str, Counter]:
+    """module -> Counter of (mnemonic, operands) of every byte write to [regs + 0x11C] its constants hold."""
+    out: dict[str, Counter] = {}
+    for path in sorted(core.glob("*.py")):
+        found: Counter = Counter()
+        for blob in code_blobs(path.read_text(encoding="utf-8", errors="replace")):
+            for _va, (mnemonic, operands, _data) in count_writes(blob, 0).items():
+                found[(mnemonic, operands)] += 1
+        if found:
+            out[path.name] = found
+    return out
+
+
 def _image(path: Path):
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
     return XbeImage(path.read_bytes())
@@ -228,6 +335,58 @@ class NativeSources(unittest.TestCase):
         self.assertIn("if(n>65) return -1;", storage)                             # the arena's reserve_count
 
 
+class CoreModules(unittest.TestCase):
+    """b81 SS3 review F1: machine code assembled or kept as hex in mod_editor/core is outside the tools/ scan."""
+
+    @staticmethod
+    def expected(core: Path = CORE) -> dict[str, Counter]:
+        pins = {**CORE_WRITERS, **{name: pin for name, pin in LATER_MODULES.items() if (core / name).is_file()}}
+        return {name: Counter(writes) for name, (writes, _why) in pins.items()}
+
+    def test_every_core_module_count_writer_is_audited(self):
+        found = core_writes()
+        expected = self.expected()
+        self.assertEqual(sorted(set(found) - set(expected)), [], "a mod_editor/core module writes club +0x11C unaudited")
+        self.assertEqual(sorted(set(expected) - set(found)), [], "an audited core writer is gone: update CORE_WRITERS")
+        for name in sorted(expected):
+            self.assertEqual(dict(found[name]), dict(expected[name]), f"{name}: its count writes changed; audit them")
+
+    def test_the_scan_finds_a_planted_writer(self):
+        """The forms a core module holds code in: bytes.fromhex, an ``_Asm`` builder (one instruction split over two
+        calls), a bytes literal. Each planted unbounded writer is found, and the pin test would fail on it."""
+        probe = ('from .nfl2k5_draft_ai import _Asm\n'
+                 'BLOB = bytes.fromhex("fe831c010000c3")            # inc byte [ebx+0x11C]; ret\n'
+                 'def code():\n'
+                 '    a = _Asm(0x1000)\n'
+                 '    a.b("53 0083")\n'
+                 '    a.b("1c010000 5b c3")                           # add byte [ebx+0x11C], al (split)\n'
+                 '    return a.assemble()\n'
+                 'RAW = b"\\xfe\\x86\\x1c\\x01\\x00\\x00"                # inc byte [esi+0x11C]\n')
+        with tempfile.TemporaryDirectory() as folder:
+            core = Path(folder)
+            (core / "zz_probe.py").write_text(probe, encoding="utf-8")
+            found = core_writes(core)
+        self.assertEqual(dict(found["zz_probe.py"]), {("inc", "byte ptr [ebx + 0x11c]"): 1,
+                                                       ("add", "byte ptr [ebx + 0x11c], al"): 1,
+                                                       ("inc", "byte ptr [esi + 0x11c]"): 1})
+        self.assertNotIn("zz_probe.py", CORE_WRITERS)          # so the pin test above would name it
+
+    def test_the_new_writer_is_bounded_as_the_audit_says(self):
+        """practice_reserves: the add follows reserve_count() and a 'jle copy' on its result."""
+        from mod_editor.core import nfl2k5_practice_reserves as pr
+        from mod_editor.core import nfl2k5_practice_squad as ps
+        code = pr.code()
+        add = code.index(bytes.fromhex("00831c010000"))
+        call = code.rindex(b"\xe8", 0, add)
+        target = (pr.STAGE_VA + call + 5 + struct.unpack_from("<i", code, call + 1)[0]) & 0xFFFFFFFF
+        self.assertEqual(target, ps.SYMBOLS["reserve_count"])
+        self.assertEqual(code[call + 5:call + 8].hex(), "85c07e")                  # test eax, eax; jle copy
+        jump = call + 9 + code[call + 8]
+        self.assertEqual(code[jump:jump + 4].hex(), "8bcb8bd7")                    # copy: the retail active view
+        source = (ROOT / "tools/practice_squad/runtime.c").read_text(encoding="utf-8")
+        self.assertIn("if(n+r>65) return -1;", source)
+
+
 class ArenaExportIsDead(unittest.TestCase):
     """The roster arena's own ps_export adds a club's reserves to its active count for retail's exporter; with the
     arena's 70 slots a club that can reach 70. Nothing calls it: the arena growth bridges the practice squad's
@@ -245,10 +404,17 @@ class ArenaExportIsDead(unittest.TestCase):
                 self.assertNotRegex(text, r"\bcall\s+ps_export\b|\bjmp\s+ps_export\b", path.name)
         users = sorted(path.name for path in CORE.glob("*.py")
                        if re.search(r"['\"]ps_export['\"]", path.read_text(encoding="utf-8", errors="replace")))
-        # the symbol tables of the two compiled codes, the practice squad's own branch and the growth bridge
-        self.assertEqual(users, ["nfl2k5_practice_squad.py", "nfl2k5_practice_squad_runtime.py",
-                                 "nfl2k5_roster_arena_code.py", "nfl2k5_roster_arena_code_b78.py",
-                                 "nfl2k5_roster_arena_growth.py"])
+        # the symbol tables of the two compiled codes, the practice squad's own branch and the growth bridge; with
+        # job/b81-squads merged also its frozen copy of the pre-squads arena (a symbol table only, checked below)
+        frozen = [name for name in LATER_MODULES if (CORE / name).is_file()]
+        self.assertEqual(users, sorted(["nfl2k5_practice_squad.py", "nfl2k5_practice_squad_runtime.py",
+                                        "nfl2k5_roster_arena_code.py", "nfl2k5_roster_arena_code_b78.py",
+                                        "nfl2k5_roster_arena_growth.py", *frozen]))
+        for name in frozen:
+            tree = ast.parse((CORE / name).read_text(encoding="utf-8"))
+            keys = {id(k) for node in ast.walk(tree) if isinstance(node, ast.Dict) for k in node.keys if k is not None}
+            named = [node for node in ast.walk(tree) if isinstance(node, ast.Constant) and node.value == "ps_export"]
+            self.assertTrue(named and all(id(node) in keys for node in named), f"{name}: ps_export outside a symbol table")
         practice = (CORE / "nfl2k5_practice_squad.py").read_text(encoding="utf-8")
         self.assertIn("_branch(0xC0B90, 'ps_export', '83ec1c8bc1')", practice)   # the practice squad runtime's own
 
@@ -299,8 +465,10 @@ class StandardBuild(unittest.TestCase):
     #: roster arena (its import/export share functions with the practice squad runtime, so a site may match both),
     #: historic teams quick game, franchise ownership, and depth locks (the retail remove rewritten, still count - 1
     #: after the index check). The 11/27 standard build (kp-cover image A) has 23 such sites: 7, 12, 2, 1 and 1.
+    #: Free Practice staging (practice_reserves) is live only in builds without the arena growth: none in image A.
     OWNERS = ("nfl2k5_practice_squad_runtime.py", "nfl2k5_roster_arena_code.py",
-              "nfl2k5_historic_teams_quick_game_code.py", "nfl2k5_franchise_ownership_code.py", "nfl2k5_depth_locks.py")
+              "nfl2k5_historic_teams_quick_game_code.py", "nfl2k5_franchise_ownership_code.py", "nfl2k5_depth_locks.py",
+              "nfl2k5_practice_reserves.py")
 
     def test_a_standard_build(self):
         value = os.environ.get("NFL2K5_B81_COUNT_WRITERS_XBE") or os.environ.get("NFL2K5_B81_KP_IMAGE_XBE", "")
@@ -310,7 +478,8 @@ class StandardBuild(unittest.TestCase):
         blobs = {}
         for path in CORE.glob("*.py"):
             text = path.read_text(encoding="utf-8", errors="replace")
-            blobs[path.name] = "".join(re.findall(r"['\"]([0-9a-fA-F]{8,})['\"]", text)).lower()
+            blobs[path.name] = ("".join(re.findall(r"['\"]([0-9a-fA-F]{8,})['\"]", text)).lower() + "|"
+                                + "|".join(blob.hex() for blob in code_blobs(text)))      # _Asm code too
         attributed: dict[int, list[str]] = {}
         unexplained = []
         for section in image.sections:
