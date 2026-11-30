@@ -35,8 +35,8 @@
    assist) by a defender is drawn again among the defending club's men in its fourteen defensive lineup slots (15-28)
    who are credited with this game, by the real share of each role (nflverse 2021-2025, five roles by the lineup slot:
    corner, safety, linebacker, end, tackle) and within a role by the game's own derived ratings (0x246A80 categories 9
-   coverage, 4 pass rush, 11 tackling) raised to a power per role and stat (revision 3: fitted to how much of each
-   role's credit a club's top man takes in nflverse 2021-2025); a tenth of every interception draw goes to the
+   coverage, 4 pass rush, 11 tackling) raised to a power per role and stat (revisions 3 and 4: fitted to how much of
+   each role's credit a club's top man takes in nflverse 2021-2025); a tenth of every interception draw goes to the
    club's best coverage back. With the cornerback tackle owner installed (it adds a season-only corner bonus at
    0x1334C3) corners take a smaller share of the drawn tackles so the season total stays real. Every count, yard and
    flag in a record stays; only who is named changes. The draw uses its own generator seeded from the game, never the
@@ -352,23 +352,28 @@ enum { K_INT, K_SACK, K_TKL, K_N };
 typedef struct { u8 idx, role; float w[K_N]; } Man;
 typedef struct { u32 n; Man m[MAXD]; } Pool;
 
-/* real role shares in thousandths (corner, safety, linebacker, end, tackle; nflverse 2021-2025, defenders' most frequent
-   depth-chart role; tackles = solo + assists): interceptions, sacks, tackles, tackles beside the corner owner's bonus */
+/* real role shares in thousandths (corner, safety, linebacker, end, tackle; nflverse 2021-2025; tackles = solo + assists):
+   interceptions, sacks, tackles, tackles beside the corner owner's bonus. Revision 4 counts each real defender under the
+   position THIS roster gives him (defcredit conc/g5_reference: 13 of the 15 rostered men nflverse labels "LB" among the
+   sack top 20 are ends or tackles here), so sacks move from linebackers to ends and tackles, and tackles from ends to
+   tackles; the sack and corner-owner tackle rows are then scaled by pilot 4's measured season shares */
 static const u16 share[4][R_N] = {
     {403, 379, 160, 38, 20},
-    {30, 48, 197, 492, 233},
-    {209, 224, 284, 157, 126},
-    {120, 249, 316, 175, 140},
+    {30, 41, 140, 521, 268},
+    {210, 225, 286, 136, 143},
+    {115, 260, 328, 139, 158},
 };
 static const u8 category[K_N] = {9, 4, 11};
 /* within a role, weight = rating^power[role][stat] (interceptions, sacks, tackles). Revision 3 (pilot 3, 11/30: one
    power per stat made a club's top safety take 0.48 of its safeties' tackles, real 0.40, and its top linebacker 0.39,
-   real 0.43, so safeties led the league in tackles): safeties and corners flatter, linebackers steeper for tackles and
-   sacks, ends and tackles flat (a lineup holds two of each, where real clubs rotate four or more) */
+   real 0.43, so safeties led the league in tackles) gave each role its own power; revision 4 (pilot 4: top safety 0.43,
+   top linebacker 0.40, 5.7 safeties in the tackle top 20, real 2.0) flattens corners and safeties further and steepens
+   linebackers, whose ratings sit close together. Ends and tackles flat (a lineup holds two of each, where real clubs
+   rotate four or more). */
 static const u8 power[R_N][K_N] = {
-    {2, 2, 3},      /* corner */
-    {2, 2, 3},      /* safety */
-    {2, 4, 6},      /* linebacker */
+    {2, 2, 2},      /* corner */
+    {2, 2, 2},      /* safety */
+    {2, 8, 8},      /* linebacker */
     {2, 1, 1},      /* end */
     {2, 2, 1},      /* tackle */
 };

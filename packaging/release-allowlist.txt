@@ -1200,6 +1200,7 @@ mod_editor/core/nfl2k5_awards.py
 mod_editor/core/nfl2k5_awards_code.py
 mod_editor/core/nfl2k5_awards_code_b81v1.py
 mod_editor/core/nfl2k5_awards_code_b81v2.py
+mod_editor/core/nfl2k5_awards_code_b81v3.py
 data/nfl2k5_champions_2026.json
 data/nfl2k5_franchise_leaders_2026.json
 mod_editor/core/nfl2k5_honors.py

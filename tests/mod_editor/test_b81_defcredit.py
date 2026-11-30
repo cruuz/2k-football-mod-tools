@@ -48,6 +48,8 @@ SOURCE = ROOT / "tools/nfl2k5_awards/runtime.c"
 REVISION_1_PAGE_SHA256 = "b29afa97e8f670c9641c87c5702172724b2763b07160b2d3c9ffb5e8df9c0c81"
 # the credit with one rating power per stat (0b23355e1), carried by this job's pilot and panel builds (frozen)
 REVISION_2_PAGE_SHA256 = "e0ca37eec143c9f4ab178d62e8dc9739b06b495d13d623aa70e3f0f171439a49"
+# its first power per role and stat (3ddb20287), carried by pilot 4's build (frozen)
+REVISION_3_PAGE_SHA256 = "c3b7ee841ae31c2ef3608c5b08d7b2904f6f1d6965469404ac240fe165c43bd8"
 ROLES = ("CB", "S", "LB", "DE", "DT")
 SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
 LOG = 0xE53800
@@ -101,7 +103,13 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=2)).hexdigest(), REVISION_2_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=2), awards.sites())
         self.assertNotEqual(awards.code_for(revision=2), awards.code_for())
-        self.assertEqual(awards.CURRENT_REVISION, 3)
+        self.assertEqual(awards.CURRENT_REVISION, 4)
+
+    def test_revision_3_is_frozen_and_its_sites_are_the_current_ones(self):
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=3)).hexdigest(), REVISION_3_PAGE_SHA256)
+        self.assertEqual(awards.sites(revision=3), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=3), awards.code_for())
+        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3))
 
     def test_the_twin_powers_are_the_native_table(self):
         # revision 3 (pilot 3, 11/30): within a role, rating ** power[role][stat]; tackles steepest for linebackers and
@@ -145,6 +153,8 @@ class InstallTests(unittest.TestCase):
         cls.older = _with_revision_1(cls.patched)
         cls.rev2, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=2),
                                          previous=awards.code_for())
+        cls.rev3, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=3),
+                                         previous=awards.code_for())
 
     def test_honors_installs_both_sites_and_the_guards_hold(self):
         self.assertEqual((honors.status(self.patched), awards.status(self.patched)), ("applied", "applied"))
@@ -187,7 +197,7 @@ class InstallTests(unittest.TestCase):
         return problems
 
     def test_upgrades_give_a_fresh_page_and_touch_only_the_award_bytes(self):
-        for older in (self.older, self.rev2):
+        for older in (self.older, self.rev2, self.rev3):
             upgraded, _ = honors.apply(older)
             self.assertEqual(self._upgrade_problems(older, upgraded), [])
         # failing first: a deliberately wrong page, and a byte changed outside the reservations, are both caught
@@ -209,6 +219,14 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(receipt["awards"]["upgraded_from"], "revision 2 (credit, one power per stat)")
         self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
         self.assertEqual(space.layout(upgraded)["allocations"], space.layout(self.rev2)["allocations"])
+
+    def test_revision_3_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.rev3), honors.status(self.rev3)), ("previous", "previous"))
+        self.assertEqual(awards.previous_revision(self.rev3), 3)
+        self.assertTrue(awards.read_settings(self.rev3)["defensive_credit"])
+        upgraded, receipt = honors.apply(self.rev3)
+        self.assertEqual(receipt["awards"]["upgraded_from"], "revision 3 (credit, first power per role)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
 
     def test_the_history_owner_reads_applied_beside_a_revision_2_page(self):
         from mod_editor.core import nfl2k5_franchise_footer as footer
