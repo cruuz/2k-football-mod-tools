@@ -1067,12 +1067,13 @@ class CpuTradesImage(unittest.TestCase):
             x.m.put(x.club(buyer) + 0x124, cap - room)
 
     def buyers(self, x):
-        """Clubs with a vacancy (PLACES) that may buy on this image, in the page's visiting order: no person, under 3
-        ledger groups, in the race, 2+ healthy quarterbacks, fewer than 3 own picks gone."""
+        """Clubs that may buy on this image, in the page's visiting order (the first choose before anyone else can use
+        their seller): no person, under 3 ledger groups, in the race, 2+ healthy quarterbacks, fewer than 3 own picks
+        gone. A club at the limit releases a man first (M3) or, with nobody to release, logs its package unposted."""
         load, _named = x.ledger()
         start = fmix((x.m.get(YEAR) * 131 + x.m.get(WEEK) * 7 + 8) & 0xFFFFFFFF) % 32     # round 1's first buyer
         out = []
-        for i in sorted(self.PLACES, key=lambda b: (b - start) % 32):     # in the page's order: the first choose first
+        for i in sorted(range(32), key=lambda b: (b - start) % 32):        # in the page's order: the first choose first
             w, l, _t = x.record(i)
             if x.m.get(USER_FLAG + 4 * i) or load[i] >= 3 or w + 1 < l or x.scan(i)[3] < 2 \
                     or sum(1 for r in range(1, 8) if x.b(PICKS + 32 * r + i) != i) >= 3:
