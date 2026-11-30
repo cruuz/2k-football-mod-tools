@@ -46,6 +46,8 @@ from tests.mod_editor.test_nfl2k5_honors import _retail  # noqa: E402
 SOURCE = ROOT / "tools/nfl2k5_awards/runtime.c"
 # the vote-only page every beta 81 integration build before this job carries (frozen: never regenerate)
 REVISION_1_PAGE_SHA256 = "b29afa97e8f670c9641c87c5702172724b2763b07160b2d3c9ffb5e8df9c0c81"
+# the credit with one rating power per stat (0b23355e1), carried by this job's pilot and panel builds (frozen)
+REVISION_2_PAGE_SHA256 = "e0ca37eec143c9f4ab178d62e8dc9739b06b495d13d623aa70e3f0f171439a49"
 ROLES = ("CB", "S", "LB", "DE", "DT")
 SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
 LOG = 0xE53800
@@ -95,6 +97,26 @@ class StaticTests(unittest.TestCase):
         self.assertEqual([label for label, *_ in awards.sites(revision=1)], ["vote"])
         self.assertEqual(awards.sites(revision=1)[0], awards.sites()[0])       # the vote site bytes do not move
 
+    def test_revision_2_is_frozen_and_its_sites_are_the_current_ones(self):
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=2)).hexdigest(), REVISION_2_PAGE_SHA256)
+        self.assertEqual(awards.sites(revision=2), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=2), awards.code_for())
+        self.assertEqual(awards.CURRENT_REVISION, 3)
+
+    def test_the_twin_powers_are_the_native_table(self):
+        # revision 3 (pilot 3, 11/30): within a role, rating ** power[role][stat]; tackles steepest for linebackers and
+        # flat for the two ends and two tackles a lineup holds, safeties and corners flatter than linebackers
+        text = SOURCE.read_text(encoding="utf-8")
+        found = re.search(r"static const u8 power\[R_N\]\[K_N\] = \{(.*?)\};", text, re.S)
+        self.assertIsNotNone(found)
+        rows = [tuple(int(x) for x in r.split(",")) for r in re.findall(r"\{([^{}]*)\}", found.group(1))]
+        self.assertEqual(rows, [awards.CREDIT_POWERS[r] for r in ROLES])
+        at = runtime.LABELS["power"]
+        self.assertEqual(runtime.CODE[at:at + 15], bytes(v for r in ROLES for v in awards.CREDIT_POWERS[r]))
+        tackles = {r: awards.CREDIT_POWERS[r][2] for r in ROLES}
+        self.assertGreater(tackles["LB"], tackles["S"])
+        self.assertGreater(awards.CREDIT_POWERS["LB"][1], awards.CREDIT_POWERS["DE"][1])
+
     def test_the_credit_never_compares_pointers_signed(self):
         # console stacks and objects sit at 0xD0xxxxxx; the pool test is an unsigned offset range check
         text = SOURCE.read_text(encoding="utf-8")
@@ -121,6 +143,8 @@ class InstallTests(unittest.TestCase):
             raise unittest.SkipTest("pinned USA XBE required")
         cls.patched, cls.receipt = honors.apply(cls.retail)
         cls.older = _with_revision_1(cls.patched)
+        cls.rev2, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=2),
+                                         previous=awards.code_for())
 
     def test_honors_installs_both_sites_and_the_guards_hold(self):
         self.assertEqual((honors.status(self.patched), awards.status(self.patched)), ("applied", "applied"))
@@ -138,6 +162,65 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(honors.apply(upgraded)[0], upgraded)
         before = [r for r in space.layout(self.older)["allocations"]]
         self.assertEqual(space.layout(upgraded)["allocations"], before)  # nothing moves
+
+    def _upgrade_problems(self, older, upgraded):
+        """Coordinator ruling 11/30 (route b): an in-place upgrade must leave the page byte for byte a fresh build's page
+        at this commit (code_for()), and change no byte outside the award owner's reservations (the page and its two
+        sites) but the derived seals: the XBE headers (per-section SHA-1 digests) and the allocator's directory page
+        (its code SHA-256). -> list of problems, empty when the upgrade is right."""
+        problems = []
+        if XbeImage(upgraded).read(awards.CODE_VA, awards.CODE_SIZE) != awards.code_for():
+            problems.append("page differs from a fresh build's page")
+        image = XbeImage(upgraded)
+        owned = [(int(r["start"], 16), int(r["end"], 16)) for r in awards.reservations(older)]   # the same ranges
+        headers = struct.unpack_from("<I", upgraded, 0x108)[0]
+        directory = range(space.SCALE_DIRECTORY, space.SCALE_DIRECTORY + space.PAGE)
+        for i, (a, b) in enumerate(zip(older, upgraded)):
+            if a == b or i < headers or i in directory:
+                continue
+            va = image.va_for_offset(i)
+            if va is None or not any(lo <= va < hi for lo, hi in owned):
+                problems.append(f"byte {i:#x} outside the award reservations changed")
+                break
+        if len(older) != len(upgraded):
+            problems.append("size changed")
+        return problems
+
+    def test_upgrades_give_a_fresh_page_and_touch_only_the_award_bytes(self):
+        for older in (self.older, self.rev2):
+            upgraded, _ = honors.apply(older)
+            self.assertEqual(self._upgrade_problems(older, upgraded), [])
+        # failing first: a deliberately wrong page, and a byte changed outside the reservations, are both caught
+        upgraded, _ = honors.apply(self.rev2)
+        wrong = bytearray(upgraded)
+        wrong[XbeImage(upgraded).offset(awards.CODE_VA + 0x800)] ^= 0x01
+        self.assertIn("page differs from a fresh build's page", self._upgrade_problems(self.rev2, bytes(wrong)))
+        stray = bytearray(upgraded)
+        stray[XbeImage(upgraded).offset(0x1356F4 + 0x40)] ^= 0x01
+        self.assertTrue(any("outside the award reservations" in p for p in self._upgrade_problems(self.rev2, bytes(stray))))
+
+    def test_revision_2_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.rev2), honors.status(self.rev2)), ("previous", "previous"))
+        self.assertEqual(awards.previous_revision(self.rev2), 2)
+        self.assertTrue(awards.read_settings(self.rev2)["defensive_credit"])
+        self.assertEqual(awards.applied_sites(self.rev2), awards.sites())
+        upgraded, receipt = honors.apply(self.rev2)
+        self.assertEqual((awards.status(upgraded), honors.status(upgraded)), ("applied", "applied"))
+        self.assertEqual(receipt["awards"]["upgraded_from"], "revision 2 (credit, one power per stat)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
+        self.assertEqual(space.layout(upgraded)["allocations"], space.layout(self.rev2)["allocations"])
+
+    def test_the_history_owner_reads_applied_beside_a_revision_2_page(self):
+        from mod_editor.core import nfl2k5_franchise_footer as footer
+        from mod_editor.core import nfl2k5_history as history
+        base, _ = footer.apply(self.patched, static_body=True)
+        both = history.apply(base)[0]
+        older, _ = space.install_code(both, awards.OWNER, awards.code_for(revision=2), previous=awards.code_for())
+        self.assertEqual((history.status(older), awards.status(older), honors.status(older)),
+                         ("applied", "previous", "previous"))
+        upgraded, _ = honors.apply(older)
+        self.assertEqual(upgraded, both)
+        self.assertEqual(history.status(upgraded), "applied")
 
     def test_the_history_owner_still_reads_applied_beside_the_credit(self):
         # the history owner's "simulated commit tail" pin (0x1356F3, 17 bytes) spans the credit's call
@@ -201,6 +284,15 @@ class SnapshotMachine:
     def game_stat(self, live, stat):
         self.m.call(self.stub, ecx=live, edx=stat, budget=50_000_000)
         return struct.unpack("<f", self.m.uc.mem_read(0x3005000, 4))[0]
+
+    def rating(self, live, category):
+        """The derived rating the credit weighs by: 0x246A80 (ecx live row, edx 1, [esp] category)."""
+        m, stub = self.m, self.m.STOP + 0x140
+        m.uc.mem_write(stub, bytes([0x6A, category, 0xE8]) + struct.pack("<i", 0x246A80 - (stub + 7))
+                       + bytes.fromhex("d91d04500003c3"))      # push category; call 0x246A80; fstp dword [0x3005004]; ret
+        m.uc.ctl_flush_tb()
+        m.call(stub, ecx=live, edx=1, budget=50_000_000)
+        return struct.unpack("<f", m.uc.mem_read(0x3005004, 4))[0]
 
     def season(self, player, field):
         m = self.m
@@ -389,6 +481,61 @@ class NativeSnapshotTests(unittest.TestCase):
                     tol = max(0.02, 4 * (want * (1 - want) / n) ** 0.5)
                 self.assertAlmostEqual(got, want, delta=tol, msg=f"{k} {role} {dict(drawn[k])}")
         self.assertLess(drawn["sacks"]["LB"] / max(1, sum(drawn["sacks"].values())), 0.25)
+
+
+    def _within_role_deviations(self, machine, runs=300, revision=awards.CURRENT_REVISION):
+        """[(stat, side, role, worst |drawn share - rating ** power share|, tolerance)] over re-seeded draws: solo tacklers
+        (+5 of a run or catch) and sackers (+0xD of a sack), each man's draws within his role against
+        rating ** CREDIT_POWERS[role] / the role's total, for the pool (lineup slots 15..28 credited with the game)."""
+        m = machine.m
+        machine.restore()
+        roles = machine.pool_roles()
+        column, category = {"sacks": 1, "tackles": 2}, {"sacks": 4, "tackles": 11}
+        weight = {}
+        for b, role in roles.items():
+            live = machine.row(b)
+            if machine.game_stat(live, 99) < 0.5:
+                continue
+            for k in column:
+                x = max(machine.rating(live, category[k]), 0.05)
+                weight[(k, b)] = x ** awards.CREDIT_POWERS[role][column[k]]
+        drawn = collections.Counter()
+        for week in range(runs):
+            machine.restore()
+            m.put(0xE576B4, week)
+            m.call(awards.labels(revision=revision)["awards_credit"], budget=300_000_000)
+            for r in machine.records():
+                t = r[0] & 15
+                if t == 6 and r[13] >= 2:
+                    drawn[("sacks", r[13])] += 1
+                elif t in (1, 2) and r[5] >= 2 and r[13] >= 2 and (r[5] & 1) != (r[13] & 1):
+                    drawn[("tackles", r[5])] += 1
+        out = []
+        for k in column:
+            for side in (0, 1):
+                for role in ROLES:
+                    men = [b for b, rl in roles.items() if rl == role and b & 1 == side and (k, b) in weight]
+                    n = sum(drawn[(k, b)] for b in men)
+                    if len(men) < 2 or n < 150:
+                        continue
+                    total = sum(weight[(k, b)] for b in men)
+                    worst, tol = 0.0, 0.0
+                    for b in men:
+                        want, got = weight[(k, b)] / total, drawn[(k, b)] / n
+                        if abs(got - want) > worst:
+                            worst, tol = abs(got - want), max(0.03, 4 * (want * (1 - want) / n) ** 0.5)
+                    out.append((k, side, role, round(worst, 4), round(tol, 4)))
+        return out
+
+    def test_within_a_role_the_draws_follow_rating_to_the_role_power(self):
+        rows = self._within_role_deviations(self.new)
+        self.assertGreaterEqual(len({(k, role) for k, _s, role, _w, _t in rows}), 4, rows)
+        for k, side, role, worst, tol in rows:
+            self.assertLessEqual(worst, tol, (k, side, role, rows))
+        # failing first: the revision 2 page (one power per stat) misses the same check somewhere
+        path, payload = _snapshot()
+        older = SnapshotMachine(path, payload, awards.code_for(revision=2), awards.sites()[1][3])
+        self.assertTrue(any(worst > tol for *_k, worst, tol in self._within_role_deviations(older, revision=2)))
 
 
 # ---- AW8: the pass rush owner's view of simulated sacks ---------------------------------------------------------------

@@ -35,7 +35,8 @@
    assist) by a defender is drawn again among the defending club's men in its fourteen defensive lineup slots (15-28)
    who are credited with this game, by the real share of each role (nflverse 2021-2025, five roles by the lineup slot:
    corner, safety, linebacker, end, tackle) and within a role by the game's own derived ratings (0x246A80 categories 9
-   coverage, 4 pass rush, 11 tackling; squared, squared, fifth power); a tenth of every interception draw goes to the
+   coverage, 4 pass rush, 11 tackling) raised to a power per role and stat (revision 3: fitted to how much of each
+   role's credit a club's top man takes in nflverse 2021-2025); a tenth of every interception draw goes to the
    club's best coverage back. With the cornerback tackle owner installed (it adds a season-only corner bonus at
    0x1334C3) corners take a smaller share of the drawn tackles so the season total stays real. Every count, yard and
    flag in a record stays; only who is named changes. The draw uses its own generator seeded from the game, never the
@@ -360,7 +361,17 @@ static const u16 share[4][R_N] = {
     {120, 249, 316, 175, 140},
 };
 static const u8 category[K_N] = {9, 4, 11};
-static const u8 power[K_N] = {2, 2, 5};
+/* within a role, weight = rating^power[role][stat] (interceptions, sacks, tackles). Revision 3 (pilot 3, 11/30: one
+   power per stat made a club's top safety take 0.48 of its safeties' tackles, real 0.40, and its top linebacker 0.39,
+   real 0.43, so safeties led the league in tackles): safeties and corners flatter, linebackers steeper for tackles and
+   sacks, ends and tackles flat (a lineup holds two of each, where real clubs rotate four or more) */
+static const u8 power[R_N][K_N] = {
+    {2, 2, 3},      /* corner */
+    {2, 2, 3},      /* safety */
+    {2, 4, 6},      /* linebacker */
+    {2, 1, 1},      /* end */
+    {2, 2, 1},      /* tackle */
+};
 /* lineup slots 15..28: DE DE DT DT LB LB LB LB FS CB CB CB SS FS (the simulator's seat; retail tables 0x4F6AA4..) */
 static const u8 slot_role[14] = {R_DE, R_DE, R_DT, R_DT, R_LB, R_LB, R_LB, R_LB, R_S, R_CB, R_CB, R_CB, R_S, R_S};
 
@@ -395,8 +406,8 @@ static void build_pool(u32 side, Pool *pool, u32 cb_bonus) {
         m->role = slot_role[s - 15];
         present |= 1u << m->role;
         for (u32 k = 0; k < K_N; k++) {
-            float r = CATEGORY(p, 1, category[k]), x = r > 0.05f ? r : 0.05f, y = x;
-            for (u32 e = 1; e < power[k]; e++)
+            float r = CATEGORY(p, 1, category[k]), x = r > 0.05f ? r : 0.05f, y = 1.0f;
+            for (u32 e = 0; e < power[m->role][k]; e++)
                 y *= x;
             m->w[k] = y;
             sum[k][m->role] += y;
