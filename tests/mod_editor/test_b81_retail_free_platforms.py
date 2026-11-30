@@ -47,6 +47,9 @@ PINS = {
     "far_compose": "60a11e128bbca9da8ace186fb550806a0d5d1c309aa81d4498a1846a1e94a108",
     "far_compose_mips": "c216acee9a9f5f3c8ff8b2c4afcebcfa2e2e6eec350e03e2a2792c289e97c7e5",
     "far_compose_palette": "312e8a6c3d267f6f8a828a6d51e23508826d98dabf75a0c268a42ca76e0cbe58",
+    "fill_enclosed_31x33": "c013d0881aa4df40546e93bc6812a0ad1314005f476195e7c6aab40c85faa364",   # b81 art2
+    "fill_enclosed_32x32": "3aaebf536c93ed204b85619bc01217baa4c39695a1ac53e43babc3861a302339",
+    "fill_enclosed_64x64": "9ab09dbd74d050c8b3b9293324255c11836d98b49e55e7beeb16152524057dd3",
     "gauss_1.6": "2d49df4d46064df6076574cc24383e073e22fd81029c4d64dc6865bc1b720103",
     "gauss_10.0": "7566dfcc24ae03a802d04ed00c05092cf288fc3d8d646a4581ea18898173d1e7",
     "gauss_3.0": "faa5d937b558a8e001ba212a93fbf2f092b9586a0507d45ada73fd358fde3c70",
@@ -346,6 +349,7 @@ class GlyphInstructions(unittest.TestCase):
             self.run_ops("paint_" + tag, a, [dict(op="paint", runs=[[0, 0, "00000000FFFFFFFF"], [h - 1, w - 2, "D9642880FF00FF00"]])])
             self.run_ops("recolour_hidden_" + tag, a, [dict(op="recolour", pairs=[["#141414", "#A5ADB0"]], hidden=True)])
             self.run_ops("clear_rgb_" + tag, a, [dict(op="clear_rgb", colour="#102030")])
+            self.run_ops("fill_enclosed_" + tag, a, [dict(op="fill_enclosed", colour="#FAFAFA")])  # b81 art2
 
     def test_kit_clear_marks(self):
         """The kit-fix ``clear`` (an old mark removed by rule): integer distances and a 4-neighbour grow."""

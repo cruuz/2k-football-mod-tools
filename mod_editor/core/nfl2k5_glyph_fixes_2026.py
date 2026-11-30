@@ -63,7 +63,7 @@ ART = ROOT / "data/nfl2k5_glyph_fixes_2026"
 DATA_B81U = ROOT / "data/nfl2k5_glyph_fixes_2026_b81u.json"
 KINDS = ("names_retint", "digit_png", "digit_retint", "names_png", "name_widths", "digit_derived", "names_derived")
 DERIVE_OPS = ("remap", "embolden", "edge", "inline_fill", "inline_dark", "recolour", "paint", "thin_letters", "smooth_letters", "clear_rgb",
-              "hidden_from_base", "keep")
+              "hidden_from_base", "keep", "fill_enclosed")
 NAMES_CHUNK = 43
 NAME_CHUNK = 44                         # the raw NAME chunk: 29 (atlas offset, glyph width) pairs for ' - A..Z c
 NAME_METRICS = slice(0x2C, 0xA0)
@@ -290,6 +290,66 @@ def _colour(text):
     return None if text is None else np.array(hex_rgb(text), np.int64)
 
 
+def _regions(solid):
+    """4-connected regions of a boolean picture: (label per texel, solid flag per label). Pure integer work."""
+    h, w = solid.shape
+    label = np.full((h, w), -1, np.int64)
+    kinds = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if label[y0, x0] >= 0:
+                continue
+            k, flag = len(kinds), bool(solid[y0, x0])
+            kinds.append(flag)
+            label[y0, x0] = k
+            stack = [(y0, x0)]
+            while stack:
+                y, x = stack.pop()
+                for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= yy < h and 0 <= xx < w and label[yy, xx] < 0 and bool(solid[yy, xx]) == flag:
+                        label[yy, xx] = k
+                        stack.append((yy, xx))
+    return label, kinds
+
+
+def fill_enclosed(a, colour):
+    """b81 art2 (gap row 81, HS3): an outline-only digit becomes a solid one, by rule. The glyph's line (alpha >= 128)
+    is a ring round each stroke; the clear texels inside the ring (the stroke's own inside) take the line's colour at
+    full alpha, while the clear texels outside the digit and inside its counters stay as they are. Regions are 4-connected;
+    counting region steps from the clear surround (a region touching the picture's edge), a stroke inside is two steps
+    in (surround, line, inside) and a counter four (surround, line, inside, line, counter). Line texels touching a
+    filled texel and no clear texel take full alpha (the line's inner half); its outer edge keeps its alpha."""
+    out = np.array(a, np.uint8, copy=True)
+    line = out[..., 3] >= 128
+    label, kinds = _regions(line)
+    h, w = line.shape
+    neighbours = [set() for _ in kinds]
+    for y in range(h):
+        for x in range(w):
+            for yy, xx in ((y + 1, x), (y, x + 1)):
+                if yy < h and xx < w and label[yy, xx] != label[y, x]:
+                    neighbours[label[y, x]].add(int(label[yy, xx]))
+                    neighbours[label[yy, xx]].add(int(label[y, x]))
+    edge = set(label[0].tolist()) | set(label[-1].tolist()) | set(label[:, 0].tolist()) | set(label[:, -1].tolist())
+    steps = {k: 0 for k in sorted(edge) if not kinds[k]}
+    frontier = sorted(steps)
+    while frontier:
+        nxt = []
+        for k in frontier:
+            for n in sorted(neighbours[k]):
+                if n not in steps:
+                    steps[n] = steps[k] + 1
+                    nxt.append(n)
+        frontier = nxt
+    inside = sorted(k for k, n in steps.items() if n == 2 and not kinds[k])
+    fill = np.isin(label, inside)
+    out[fill, :3] = np.asarray(colour, np.int64)
+    out[fill, 3] = 255
+    clear = ~line & ~fill
+    out[line & _grow(fill) & ~_grow(clear), 3] = 255
+    return out
+
+
 def derive_digit(before_rgba, ops):
     """The digit picture an op list makes from the glyph the build holds (level-0 RGBA, uint8 h x w x 4)."""
     a = np.array(before_rgba, np.uint8, copy=True)
@@ -355,6 +415,8 @@ def derive_digit(before_rgba, ops):
         elif kind == "clear_rgb":
             # b81-retail-free-art: the colour stored under every clear texel (alpha 0), by rule, never by listing them
             a[a[..., 3] == 0, :3] = _colour(op["colour"])
+        elif kind == "fill_enclosed":
+            a = fill_enclosed(a, _colour(op["colour"]))
         elif kind == "paint":
             # the texels that differ from the glyph the build holds: [row, first column, "RRGGBBAA" per texel]
             for y, x0, values in op["runs"]:

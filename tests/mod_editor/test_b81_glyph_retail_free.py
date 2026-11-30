@@ -232,6 +232,41 @@ class Operations(unittest.TestCase):
         dark = gf.derive_digit(a, [dict(op="inline_dark", colour="#D96428")])
         self.assertTrue(np.array_equal(dark[..., 3], a[..., 3]))
 
+    def test_fill_enclosed_fills_the_stroke_inside_and_keeps_counters(self):
+        """b81 art2 (gap row 81, HS3): an outline-only digit (the Super Chargers helmet numerals) becomes solid by rule.
+        An outline '0' (a ring round a ring) and an outline '8' whose two loops touch at the waist: the inside of the
+        stroke takes the line colour at full alpha, the counters and the surround stay clear and untouched."""
+        def ring(a, y0, x0, y1, x1):
+            a[y0, x0:x1 + 1] = a[y1, x0:x1 + 1] = (255, 255, 255, 255)
+            a[y0:y1 + 1, x0] = a[y0:y1 + 1, x1] = (255, 255, 255, 255)
+        zero = np.zeros((20, 16, 4), np.uint8)
+        zero[..., :3] = (12, 34, 56)                       # colour stored under clear texels
+        ring(zero, 2, 3, 17, 12)                           # outer line
+        ring(zero, 5, 6, 14, 9)                            # inner line (round the counter)
+        out = gf.derive_digit(zero, [dict(op="fill_enclosed", colour="#FFFFFF")])
+        stroke = np.zeros((20, 16), bool)
+        stroke[3:17, 4:12] = True
+        stroke[5:15, 6:10] = False
+        self.assertTrue((out[stroke & (zero[..., 3] == 0)] == (255, 255, 255, 255)).all())
+        counter = np.zeros((20, 16), bool)
+        counter[6:14, 7:9] = True
+        self.assertTrue(np.array_equal(out[counter], zero[counter]))                # the counter stays clear
+        outside = np.ones((20, 16), bool)
+        outside[2:18, 3:13] = False
+        self.assertTrue(np.array_equal(out[outside], zero[outside]))                # the surround is untouched
+        eight = np.zeros((24, 14, 4), np.uint8)
+        ring(eight, 1, 2, 22, 11)                          # outer line
+        ring(eight, 3, 4, 9, 9)                            # upper counter's line
+        ring(eight, 13, 4, 20, 9)                          # lower counter's line
+        eight[11, 2:12] = (255, 255, 255, 255)             # the waist line joins the outer line (as the real 8 does)
+        out8 = gf.derive_digit(eight, [dict(op="fill_enclosed", colour="#FFFFFF")])
+        self.assertEqual(int((out8[4:9, 5:9, 3] == 0).sum()), 20)                  # both counters stay clear
+        self.assertEqual(int((out8[14:20, 5:9, 3] == 0).sum()), 24)
+        self.assertTrue((out8[2:11, 3, 3] == 255).all() and (out8[12:22, 10, 3] == 255).all())
+        self.assertTrue((out8[10, 3:11, 3] == 255).all() and (out8[12, 3:11, 3] == 255).all())  # both stroke insides
+        solid = self.glyph()                               # a solid digit has no inside to fill: unchanged
+        self.assertTrue(np.array_equal(gf.derive_digit(solid, [dict(op="fill_enclosed", colour="#FFFFFF")]), solid))
+
     def test_an_unknown_operation_is_refused(self):
         with self.assertRaises(ValueError):
             gf.derive_digit(self.glyph(), [dict(op="paste")])

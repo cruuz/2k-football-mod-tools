@@ -104470,6 +104470,446 @@
    "rgba_sha256": "448b2b2cc6d65e1fa66264c1f0d90430a583230fff15bb22acf009b20e52a1b8",
    "selector": "09H0",
    "texture": "hn57"
+  },
+  {
+   "after_sha256": "998ff9429205ab31d8203d79814b1d3fdf2e10f8dca47b912641380e4a3facdc",
+   "before_sha256": "639a8ac1287a5bd32776db92bd40e126dbdbccff79d28dc032681e74469fa8e1",
+   "chunk": 23,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 912,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 450224,
+   "resource_size": 1507584,
+   "rgba_sha256": "5fa5297765c99aea9d637c9377329c9f21b9d08683b022f1f66813c89631c366",
+   "selector": "24H11",
+   "texture": "hn48"
+  },
+  {
+   "after_sha256": "e78b6beaa7783b60e4bd1d9bd18c2ce66784dc4ad904f6a75b327a7bf68f2dab",
+   "before_sha256": "548ff0e7b600eb9b0a1134d48902e36e0f3f6fff8bb31a61efe602d7cfbad83d",
+   "chunk": 24,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 656,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 451136,
+   "resource_size": 1507584,
+   "rgba_sha256": "7a06de7957c8a0eb1630804256776b1f3e6877afbc302641ac185e2924e0d308",
+   "selector": "24H11",
+   "texture": "hn49"
+  },
+  {
+   "after_sha256": "e6ce668d84c2e2a70eb03fcc7f8838bdec38907299a6e79f1d9ec0d720b858b8",
+   "before_sha256": "ca64fb71325bce62c33d5c89f6e19d630312d144f4616c89651040399929611a",
+   "chunk": 25,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1152,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 451792,
+   "resource_size": 1507584,
+   "rgba_sha256": "f48733c393366c8dd40742e00f719a934ed3c578ff7f4bc49738df8476d8d2ef",
+   "selector": "24H11",
+   "texture": "hn50"
+  },
+  {
+   "after_sha256": "490d4cf4602694b0262a72a27c58a5856be8dcae9a6f8146581102edd0e45b7b",
+   "before_sha256": "2af2f552a6bfc6892914d074102fb70b99733b3ba852305a26c786281d688738",
+   "chunk": 26,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1104,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 452944,
+   "resource_size": 1507584,
+   "rgba_sha256": "5e2522f6741630e75e500d3320ac58b5b8b62756d91c632eff232e86ffb5f4b9",
+   "selector": "24H11",
+   "texture": "hn51"
+  },
+  {
+   "after_sha256": "33446875b1bcdaa6b876a27994d2372c43c889e74ad9d9119e1037dbda34dd8d",
+   "before_sha256": "295f96ddc3ba25cc6c01862a6de5ff5cb45a033910fe87d059c22b9d43f38722",
+   "chunk": 27,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1072,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 454048,
+   "resource_size": 1507584,
+   "rgba_sha256": "9c8acae5aba4211188599315c83199e8ebba97c34663ee9a1afc3f772332fa19",
+   "selector": "24H11",
+   "texture": "hn52"
+  },
+  {
+   "after_sha256": "a0917144a889397fcfe8b89ff988e1d987189fc8a7e51b068566c808c956469e",
+   "before_sha256": "e7d86211187bd1cb65c5de357adaf434779a38a5e66dff401df4d445e4c7f9df",
+   "chunk": 28,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1056,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 455120,
+   "resource_size": 1507584,
+   "rgba_sha256": "bbd147753bb07bd2a4be79fc7e7872b5e30df26e53ea501f33498ade9c688408",
+   "selector": "24H11",
+   "texture": "hn53"
+  },
+  {
+   "after_sha256": "1d8c295dfece4b9f3283e3288200cd5920673430ef9c1db785a04bc3d34adf28",
+   "before_sha256": "50c19e4256db51d05e45c002d81c3b23e7068340c952b0104bc1057ba3a16462",
+   "chunk": 29,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1040,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 456176,
+   "resource_size": 1507584,
+   "rgba_sha256": "4c066995900576644b009b269840863e7cdc2c73bf2fd6ab3fe1467b6da03695",
+   "selector": "24H11",
+   "texture": "hn54"
+  },
+  {
+   "after_sha256": "8e9d94146405242734d2bd76f93a20bf67a4c784c1d9bcc492e6dc101e3a5003",
+   "before_sha256": "33e039621cc8aacfd62926a635299243a5344d3201c5624c30b022c607ae520e",
+   "chunk": 30,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 992,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 457216,
+   "resource_size": 1507584,
+   "rgba_sha256": "f958fc1e752862ba3d78e85bea39817e9c6a01b760473b16019a0f4c9e1638f3",
+   "selector": "24H11",
+   "texture": "hn55"
+  },
+  {
+   "after_sha256": "325218b07834f7bf8df29ecc842d713a7ae007d0446948dcb59d674bf0a514f2",
+   "before_sha256": "de22c103bf504f61052325243669ed1b3cb0463be0b783534fcedb71bfd5dbb3",
+   "chunk": 31,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1152,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 458208,
+   "resource_size": 1507584,
+   "rgba_sha256": "2e24b1717236ec738c5dd5a21056a88e3ae860b3a808d9e58ba03da92a9945cb",
+   "selector": "24H11",
+   "texture": "hn56"
+  },
+  {
+   "after_sha256": "de6512f0fdb802aee12da63efaf1ba88c16f31b6abb9bfc4c0b24cbc9cdaa3d5",
+   "before_sha256": "6abde9bd1c06026ccd188c6a5ed1da6030c9c73c98be122afe3885a5feea9567",
+   "chunk": 32,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1024,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 459360,
+   "resource_size": 1507584,
+   "rgba_sha256": "bc46edcb43e2cf96d8f316dcb67273f1c92c86c1902a60c636e83b448a400e1b",
+   "selector": "24H11",
+   "texture": "hn57"
+  },
+  {
+   "after_sha256": "998ff9429205ab31d8203d79814b1d3fdf2e10f8dca47b912641380e4a3facdc",
+   "before_sha256": "639a8ac1287a5bd32776db92bd40e126dbdbccff79d28dc032681e74469fa8e1",
+   "chunk": 23,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 912,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 450224,
+   "resource_size": 1512960,
+   "rgba_sha256": "5fa5297765c99aea9d637c9377329c9f21b9d08683b022f1f66813c89631c366",
+   "selector": "24A11",
+   "texture": "hn48"
+  },
+  {
+   "after_sha256": "e78b6beaa7783b60e4bd1d9bd18c2ce66784dc4ad904f6a75b327a7bf68f2dab",
+   "before_sha256": "548ff0e7b600eb9b0a1134d48902e36e0f3f6fff8bb31a61efe602d7cfbad83d",
+   "chunk": 24,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 656,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 451136,
+   "resource_size": 1512960,
+   "rgba_sha256": "7a06de7957c8a0eb1630804256776b1f3e6877afbc302641ac185e2924e0d308",
+   "selector": "24A11",
+   "texture": "hn49"
+  },
+  {
+   "after_sha256": "e6ce668d84c2e2a70eb03fcc7f8838bdec38907299a6e79f1d9ec0d720b858b8",
+   "before_sha256": "ca64fb71325bce62c33d5c89f6e19d630312d144f4616c89651040399929611a",
+   "chunk": 25,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1152,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 451792,
+   "resource_size": 1512960,
+   "rgba_sha256": "f48733c393366c8dd40742e00f719a934ed3c578ff7f4bc49738df8476d8d2ef",
+   "selector": "24A11",
+   "texture": "hn50"
+  },
+  {
+   "after_sha256": "490d4cf4602694b0262a72a27c58a5856be8dcae9a6f8146581102edd0e45b7b",
+   "before_sha256": "2af2f552a6bfc6892914d074102fb70b99733b3ba852305a26c786281d688738",
+   "chunk": 26,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1104,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 452944,
+   "resource_size": 1512960,
+   "rgba_sha256": "5e2522f6741630e75e500d3320ac58b5b8b62756d91c632eff232e86ffb5f4b9",
+   "selector": "24A11",
+   "texture": "hn51"
+  },
+  {
+   "after_sha256": "33446875b1bcdaa6b876a27994d2372c43c889e74ad9d9119e1037dbda34dd8d",
+   "before_sha256": "295f96ddc3ba25cc6c01862a6de5ff5cb45a033910fe87d059c22b9d43f38722",
+   "chunk": 27,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1072,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 454048,
+   "resource_size": 1512960,
+   "rgba_sha256": "9c8acae5aba4211188599315c83199e8ebba97c34663ee9a1afc3f772332fa19",
+   "selector": "24A11",
+   "texture": "hn52"
+  },
+  {
+   "after_sha256": "a0917144a889397fcfe8b89ff988e1d987189fc8a7e51b068566c808c956469e",
+   "before_sha256": "e7d86211187bd1cb65c5de357adaf434779a38a5e66dff401df4d445e4c7f9df",
+   "chunk": 28,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1056,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 455120,
+   "resource_size": 1512960,
+   "rgba_sha256": "bbd147753bb07bd2a4be79fc7e7872b5e30df26e53ea501f33498ade9c688408",
+   "selector": "24A11",
+   "texture": "hn53"
+  },
+  {
+   "after_sha256": "1d8c295dfece4b9f3283e3288200cd5920673430ef9c1db785a04bc3d34adf28",
+   "before_sha256": "50c19e4256db51d05e45c002d81c3b23e7068340c952b0104bc1057ba3a16462",
+   "chunk": 29,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1040,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 456176,
+   "resource_size": 1512960,
+   "rgba_sha256": "4c066995900576644b009b269840863e7cdc2c73bf2fd6ab3fe1467b6da03695",
+   "selector": "24A11",
+   "texture": "hn54"
+  },
+  {
+   "after_sha256": "8e9d94146405242734d2bd76f93a20bf67a4c784c1d9bcc492e6dc101e3a5003",
+   "before_sha256": "33e039621cc8aacfd62926a635299243a5344d3201c5624c30b022c607ae520e",
+   "chunk": 30,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 992,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 457216,
+   "resource_size": 1512960,
+   "rgba_sha256": "f958fc1e752862ba3d78e85bea39817e9c6a01b760473b16019a0f4c9e1638f3",
+   "selector": "24A11",
+   "texture": "hn55"
+  },
+  {
+   "after_sha256": "325218b07834f7bf8df29ecc842d713a7ae007d0446948dcb59d674bf0a514f2",
+   "before_sha256": "de22c103bf504f61052325243669ed1b3cb0463be0b783534fcedb71bfd5dbb3",
+   "chunk": 31,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1152,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 458208,
+   "resource_size": 1512960,
+   "rgba_sha256": "2e24b1717236ec738c5dd5a21056a88e3ae860b3a808d9e58ba03da92a9945cb",
+   "selector": "24A11",
+   "texture": "hn56"
+  },
+  {
+   "after_sha256": "de6512f0fdb802aee12da63efaf1ba88c16f31b6abb9bfc4c0b24cbc9cdaa3d5",
+   "before_sha256": "6abde9bd1c06026ccd188c6a5ed1da6030c9c73c98be122afe3885a5feea9567",
+   "chunk": 32,
+   "defects": [
+    "b81a2-LAC-navy-helmet-numerals-solid"
+   ],
+   "derive": [
+    {
+     "colour": "#FFFFFF",
+     "op": "fill_enclosed"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1024,
+   "note": "b81 art2 (gap table row 81; HS3: these kits now wear the number on the sides): the Super Chargers navy helmet's numerals become solid white by rule (fill_enclosed: the inside of each stroke takes the line's white; counters and surround stay clear). The released glyphs are white outlines with a clear inside; this season's navy helmets carry solid white numerals on both sides (2026-11-08 HOU at LAC, helmet_left_0036/1616: 22, 2, 10, 40). No texel ships.",
+   "offset": 459360,
+   "resource_size": 1512960,
+   "rgba_sha256": "bc46edcb43e2cf96d8f316dcb67273f1c92c86c1902a60c636e83b448a400e1b",
+   "selector": "24A11",
+   "texture": "hn57"
   }
  ]
 }
