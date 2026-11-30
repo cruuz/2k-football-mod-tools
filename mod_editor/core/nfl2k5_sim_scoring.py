@@ -22,7 +22,7 @@ NFL 98.0, 93.4, 79.8, 73.4, 62.7, 47.2, 33.3).
 the play selector ``0x106A30`` kicks when a draw uniform between ``RAMP_LOW`` and ``RAMP_HIGH`` is beyond the line to
 goal: always inside 36 yards to goal, never beyond 41.5, linearly in between.
 
-Revision 2 (beta 81 scoring2 lane: Noah's rulings SC4 and SC1):
+Revision 2 (beta 81 scoring2: fourth downs, red zone, score spread, last-play stat credit):
 
 **Fourth-down decisions (``0x106D73``, 8 bytes, plus code windows).**  The retail selector never goes for it on fourth
 down in quarters 1 to 3 or when leading, and in the fourth quarter only in its hurry-up mode or inside the last 2:15
