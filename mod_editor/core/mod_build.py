@@ -10927,6 +10927,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             receipt["steps"].append({"step": "stale_speech", **{k: v for k, v in stale_receipt.items() if k != "edits"},
                                      "edit_count": len(stale_receipt.get("edits", ()))})
             receipt["result"]["stale_speech"] = stale_receipt["state"]
+            for note in stale_receipt.get("user_notes", ()):     # b81 SN1/SN4 review F4: a take left alone, named
+                if note not in receipt.setdefault("user_notes", []):
+                    receipt["user_notes"].append(note)
     if plan.team_number_scale:
         _step("team_number_scale")
         # b776-ns1: after every executable writer (the hair styles' late owner and the Super Bowl hosts' season codes): a late

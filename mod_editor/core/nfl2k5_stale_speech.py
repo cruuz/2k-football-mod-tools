@@ -90,16 +90,20 @@ model holds for them.
 SportsCenter takes (b81 SN1/SN4, sportscenter LATER items 1 and 4)
 -----------------------------------------------------------------
 A key of the index's second table has a stored first stream and a count of takes per speaker variant (rows of 16
-bytes: keys, take-count bytes, u16 key count, u16 variant mask, u8 variants). The speech picker (0x66E80) asks
-0x13CE60 for the key's count and picks a take among 1..count; 0x13CBA0 resolves take t to the first stream plus the
-earlier variants' counts plus t - 1 and refuses a take past the count. So lowering a single-variant key's count from 2
+bytes: keys, take-count bytes, u16 key count, u16 variant mask, u8 variants). The speech sequencer's picker is
+0x66FD0 (pushed into the sequencer setup 0xC2F60 at 0x59288, called through [esi+0x1044] at 0xC339E when a phrase asks
+for take -1): it first tries the context-handler table (0x139970; neither key below has a row there), then, like its
+range-limited copy 0x66E80 (called from 0x1386C3, 0x1386E1, 0x13D473, 0x270313), asks 0x13CE60 (through 0xDB3B0) for
+the key's count and picks a take among 1..count; 0x13CBA0 resolves take t to the first stream plus the earlier
+variants' counts plus t - 1 and refuses a take past the count. So lowering a single-variant key's count from 2
 to 1 leaves its first take only, and no other stream number moves (first streams are stored, not summed). ``TAKES``
 lists the two takes that are false on the 2026 calendar: the final playoff picture's outro (51655) "Time to see which
 of these 12 teams will emerge as Super Bowl champs" (11431; seven seeds a conference now) and the sign-off after the
 Super Bowl (38671) "Don't forget the Pro Bowl next week" (8156; the 2026 calendar has no Pro Bowl game). With the
 2026 season each keeps its first take (11430 "So the playoff match ups are set in stone ...", 8155 "What a season
 we've had. We'll see you next season ..."). A key whose dropped take the user replaced (``keep_streams``) keeps its
-count.
+count. A take count that is neither the retail one nor this module's (another tool's index) is left alone for that
+key only, with a report line and a build note; the other key and every list edit still apply.
 
 A disc whose roster this module cannot read, or on which no condition holds, is left alone. Data only: two bytes per
 (list, context) and one byte per take count in the one ``lines`` SPCI, stored uncompressed. Unwitnessed in game for these keys; the mechanism
@@ -556,17 +560,38 @@ def decide_takes(facts: dict[str, Any]) -> dict[int, str]:
             if cond == S and season}
 
 
+def _foreign_take(site: dict[str, int] | None, key: int) -> str | None:
+    """Why this key's take row is not one this module may change (None when it is retail or already lowered)."""
+    first, retail, lowered, _cond = TAKES[key]
+    if site is None:
+        return "the key is not in the speech index's take table"
+    if site["mult"] != 1 or site["first"] != first:
+        return (f"its take row is not the retail one (first stream {site['first']}, {site['mult']} speaker variants; "
+                f"retail: {first}, 1)")
+    if site["takes"] not in (retail, lowered):
+        return f"its take count is {site['takes']}, not the retail {retail}"
+    return None
+
+
 def patch_takes(body: bytes, decisions: dict[int, str],
                 keep_streams: Iterable[int] = ()) -> tuple[bytes, dict[str, Any]]:
     """The body with each decided key's take count lowered (retail or already lowered only), except a key whose
-    dropped take the user's own commentary replaced (``keep_streams``)."""
+    dropped take the user's own commentary replaced (``keep_streams``). A key whose take row is not the retail one
+    (another tool's speech index) is left alone and listed in ``skipped``; the other keys still apply (b81 SN1/SN4
+    review F4: one unexpected count used to stop the whole step, list edits included)."""
     keep = frozenset(keep_streams)
-    require(take_state(body) != "foreign", "the SportsCenter take counts are not the retail ones; refusing")
+    if not decisions:
+        return body, {"edits": [], "changed_bytes": 0, "kept_for_user_recordings": [], "skipped": []}
     sites = take_sites(body)
     out = bytearray(body)
-    edits, kept = [], []
+    edits, kept, skipped = [], [], []
     for key in sorted(decisions):
         first, retail, lowered, _cond = TAKES[key]
+        why = _foreign_take(sites.get(key), key)
+        if why is not None:
+            skipped.append({"key": key, "dropped_streams": list(range(first + lowered, first + retail)),
+                            "reason": why})
+            continue
         dropped = set(range(first + lowered, first + retail))
         if keep & dropped:
             kept.append({"key": key, "streams": sorted(keep & dropped)})
@@ -577,7 +602,15 @@ def patch_takes(body: bytes, decisions: dict[int, str],
     result = bytes(out)
     require(take_firsts(result) == take_firsts(body), "a take-count edit moved a stream number")
     changed = sum(1 for a, b in zip(body, result) if a != b)
-    return result, {"edits": edits, "changed_bytes": changed, "kept_for_user_recordings": kept}
+    return result, {"edits": edits, "changed_bytes": changed, "kept_for_user_recordings": kept, "skipped": skipped}
+
+
+def skipped_notes(skipped: Iterable[dict[str, Any]]) -> list[str]:
+    """One plain line per SportsCenter take left alone (for the build's notes)."""
+    return [f"SportsCenter line {item['key']} was left as it is: {item['reason']} (another tool changed this disc's "
+            f"commentary index), so its recording{'s' if len(item['dropped_streams']) != 1 else ''} "
+            f"{', '.join(map(str, item['dropped_streams']))} can still play. The other commentary fixes were applied."
+            for item in skipped]
 
 
 def _patch_all(body: bytes, decisions: dict[int, dict[int, str]], takes: dict[int, str],
@@ -587,7 +620,8 @@ def _patch_all(body: bytes, decisions: dict[int, dict[int, str]], takes: dict[in
     result, take_receipt = patch_takes(lists, takes, keep)
     return result, {**receipt, "changed_bytes": sum(1 for a, b in zip(body, result) if a != b),
                     "take_edits": take_receipt["edits"],
-                    "takes_kept_for_user_recordings": take_receipt["kept_for_user_recordings"]}
+                    "takes_kept_for_user_recordings": take_receipt["kept_for_user_recordings"],
+                    "takes_skipped": take_receipt["skipped"]}
 
 
 def disc_facts(path: Path | str) -> dict[str, Any]:
@@ -672,15 +706,19 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
         result, receipt = _patch_all(body, decisions, takes, keep_streams)
         if receipt["changed_bytes"]:
             say(f"Stale booth lines: {len(receipt['edits'])} team and stadium contexts now take the game's own line or "
-                f"none")
+                f"none; {len(receipt['take_edits'])} SportsCenter "
+                + ("line keeps its" if len(receipt["take_edits"]) == 1 else "lines keep their") + " first take only")
             start = entry.virtual_offset + at + 0x20
             for i in range(0, SPCI_STORED, 2):
                 if body[i:i + 2] != result[i:i + 2]:
                     require(archive.write(start + i, result[i:i + 2]) == 2, "short write in the speech index")
             back = archive.read(start, SPCI_STORED)
             require(back == result, "the speech index did not read back")
+        for note in skipped_notes(receipt["takes_skipped"]):
+            say(note)
     return {**head, "state": "applied", "decisions": {str(k): v for k, v in decisions.items()},
-            "take_decisions": {str(k): v for k, v in takes.items()}, **receipt}
+            "take_decisions": {str(k): v for k, v in takes.items()}, **receipt,
+            "user_notes": skipped_notes(receipt["takes_skipped"])}
 
 
 def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = ()) -> int:

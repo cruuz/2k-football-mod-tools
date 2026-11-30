@@ -284,6 +284,11 @@ class BuildWiring(unittest.TestCase):
                         "the pregame welcome for renamed stadiums did not survive the final passes",
                         "the stale team and stadium booth lines did not survive the final passes"):
             self.assertGreater(source.index(message), compact, message)
+        # b81 SN1/SN4 review F4: a SportsCenter take left alone reaches the build's notes (what the Studio shows)
+        step = source[source.index("stale_receipt = stale.apply_to_image("):]
+        step = step[:step.index("if plan.team_number_scale:")]
+        self.assertIn('for note in stale_receipt.get("user_notes", ()):', step)
+        self.assertIn('receipt["user_notes"].append(note)', step)
 
 
 @unittest.skipUnless(HAVE_RETAIL, "needs the user-owned USA disc folder")
@@ -385,8 +390,8 @@ class Retail(unittest.TestCase):
         self.assertEqual(twice, once)
 
     def test_the_false_sportscenter_takes_are_dropped(self):
-        """b81 SN1/SN4. The lines SPCI's second table (take-count keys): the speech picker 0x66E80 asks 0x13CE60 for a
-        key's take count and picks among takes 1..count; 0x13CBA0 resolves take t to the key's stored first stream +
+        """b81 SN1/SN4. The lines SPCI's second table (take-count keys): the sequencer's picker 0x66FD0 (and its
+        range-limited copy 0x66E80) asks 0x13CE60 for a key's take count and picks among takes 1..count; 0x13CBA0 resolves take t to the key's stored first stream +
         t - 1 and refuses t past the count. 51655 (final playoff picture outro) has 11430 "the playoff match ups are
         set in stone ..." and 11431 "Time to see which of these 12 teams ..." (seven seeds a conference now); 38671
         (the sign-off after the Super Bowl) has 8155 "What a season we've had. We'll see you next season" and 8156
@@ -410,11 +415,42 @@ class Retail(unittest.TestCase):
         kept, receipt = s.patch_takes(self.body, s.decide_takes(modern_facts()), keep_streams={11431})
         self.assertEqual({k: v["takes"] for k, v in s.take_sites(kept).items()}, {51655: 2, 38671: 1})
         self.assertEqual(receipt["kept_for_user_recordings"], [{"key": 51655, "streams": [11431]}])
-        # a count that is neither retail nor this owner's refuses
+        # a count that is neither retail nor this owner's: that key is left alone and named, the other still applies
         foreign = bytearray(self.body)
         foreign[sites[51655]["offset"]] = 3
-        with self.assertRaises(s.StaleSpeechError):
-            s.patch_takes(bytes(foreign), s.decide_takes(modern_facts()))
+        out, receipt = s.patch_takes(bytes(foreign), s.decide_takes(modern_facts()))
+        self.assertEqual({k: v["takes"] for k, v in s.take_sites(out).items()}, {51655: 3, 38671: 1})
+        self.assertEqual([(i["key"], i["reason"]) for i in receipt["skipped"]],
+                         [(51655, "its take count is 3, not the retail 2")])
+
+    def test_an_unexpected_take_count_skips_that_key_only(self):
+        """b81 SN1/SN4 review F4: one unexpected take count (another tool's lines index) stopped the whole stale-speech
+        step, so the Washington and stadium list edits were left out too, even on a 2004-season disc with no take
+        decision at all. Now that key is left alone with a plain build note and everything else applies."""
+        sites = s.take_sites(self.body)
+        foreign = bytearray(self.body)
+        foreign[sites[51655]["offset"]] = 3
+        foreign = bytes(foreign)
+        decisions = s.decide(modern_facts())
+        # 2004 season: no take decision, the list edits apply and the odd count is not even looked at
+        out, receipt = s._patch_all(foreign, decisions, {}, ())
+        self.assertEqual(receipt["changed_bytes"], 376)
+        self.assertEqual((receipt["take_edits"], receipt["takes_skipped"]), ([], []))
+        # 2026 season: 38671 lowered, 51655 left alone and named, the 376 list bytes applied
+        out, receipt = s._patch_all(foreign, decisions, s.decide_takes(modern_facts()), ())
+        self.assertEqual(receipt["changed_bytes"], 377)
+        self.assertEqual([e["key"] for e in receipt["take_edits"]], [38671])
+        self.assertEqual([i["key"] for i in receipt["takes_skipped"]], [51655])
+        self.assertEqual(out[sites[51655]["offset"]], 3)
+        notes = s.skipped_notes(receipt["takes_skipped"])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("SportsCenter line 51655 was left as it is: its take count is 3, not the retail 2", notes[0])
+        self.assertIn("11431 can still play", notes[0])
+        self.assertIn("The other commentary fixes were applied.", notes[0])
+        # a take row that is not the retail shape at all (first stream moved) is named the same way
+        moved = {**sites[38671], "first": 9999}
+        self.assertIn("first stream 9999", s._foreign_take(moved, 38671))
+        self.assertIsNone(s._foreign_take(sites[38671], 38671))
 
     def test_refuses_a_foreign_list(self):
         _by_key, _users, lists = s.context_lists(self.body)
@@ -445,6 +481,33 @@ class Retail(unittest.TestCase):
             with mock.patch.object(s, "disc_facts", side_effect=ValueError("no roster")):
                 self.assertEqual(s.apply_to_image(image.path)["state"], "skipped")
             self.assertEqual(image.path.read_bytes(), after)
+            self.assertEqual(receipt["user_notes"], [])
+
+    def test_a_disc_with_an_unexpected_take_count_still_gets_the_rest(self):
+        """b81 SN1/SN4 review F4, on a disc: the step applies, says which line it left and why (progress and the
+        build note), and the late-step survival check (pending_bytes) is satisfied."""
+        from nfl2k5_xiso_fixture import SyntheticXiso
+        offset = s.take_sites(self.body)[51655]["offset"]
+        outer3 = bytearray(self.outer3)
+        outer3[self.at + 0x20 + offset] = 3
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [(0, b"\x00" * 16), (1, b"\x01" * 16), (2, b"\x02" * 16), (3, bytes(outer3)), (4, b"\x04" * 16)]
+            size = 0x800 * 8 + len(outer3)
+            size += -size % 0x800
+            image = SyntheticXiso(Path(tmp), entries, pack_sizes=(size,), pack_sectors=(64,))
+            said = []
+            with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
+                receipt = s.apply_to_image(image.path, season_2026=True, progress=said.append)
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 377))
+                self.assertEqual(len(receipt["user_notes"]), 1)
+                self.assertIn("SportsCenter line 51655 was left as it is", receipt["user_notes"][0])
+                self.assertIn(receipt["user_notes"][0], said)
+                self.assertTrue(any("1 SportsCenter line keeps its first take only" in line for line in said), said)
+                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 0)
+                # a 2004-season disc with the same index: the list edits only, no note
+                image2 = SyntheticXiso(Path(tmp) / "b", entries, pack_sizes=(size,), pack_sectors=(64,))
+                receipt = s.apply_to_image(image2.path, season_2026=False)
+                self.assertEqual((receipt["state"], receipt["user_notes"]), ("applied", []))
 
 
 if __name__ == "__main__":
