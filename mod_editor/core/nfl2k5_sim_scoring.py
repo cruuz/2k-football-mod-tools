@@ -42,8 +42,9 @@ roll), because the simulator's red-zone pass gains are short (5.8% of such compl
 A breakaway or red-zone score inside the 20 is committed as line to goal + 20, so it stays a touchdown after the season
 realism owner's red-zone pass scale (0.64); the commit credits the distance to goal.  Breakaways from beyond
 ``BREAKAWAY_STOP_BEYOND`` yards (default 48, was 68) end at ``REVISION_2_STOP_AT`` (the 15, a constant in the code
-windows; revision 1: the 10) instead of scoring: 45% of simulated passing touchdowns came from 41+ yards out (NFL 9%).  The long field-goal ramp moves to 37.5-42.5 yards to goal
-(``RAMP2_LOW``, ``RAMP2_HIGH``: the NFL 2025 field-goal share of fourth-down kicks).
+windows; revision 1: the 10) instead of scoring: 45% of simulated passing touchdowns came from 41+ yards out (NFL 9%).  The long field-goal ramp moves to 38.5-43.5 yards to goal
+(``RAMP2_LOW``, ``RAMP2_HIGH``: the NFL 2025 field-goal share of fourth-down kicks, one yard on for the simulator's
+fourth downs that reach it only in quarters 1-3 or leading).
 
 **Goal-line play calls (``0x106F81`` and ``0x106F8D``, two 4-byte operands).**  The selector added 30 to its run draw
 inside the 2 (and beyond the own 10) and 10 inside the 5; simulated play calls inside the 2 were 7.6% passes (NFL 25%)
@@ -236,9 +237,10 @@ REVISION_2_STOP_AT = 15.0                            # a stopped breakaway ends 
 # The long field-goal ramp of revision 2: NFL 2025 field-goal share of fourth-down kicks (quarters 1-3, or leading in the
 # 4th, outside the last two minutes of a half) by yards to goal: 0.80 at 38, 0.60 at 39, 0.47 at 40, 0.25 at 41, none
 # from 42 (revision 1's 36.0 to 41.5 was fitted to 2021-25 and kicked 50-yard tries about half as often as the NFL once
-# clubs also go for it).
-RAMP2_LOW = 37.5
-RAMP2_HIGH = 42.5
+# clubs also go for it). Pilot c3 at 37.5-42.5 kicked 29% / 16% of those fourth downs at the 40 / 41 (the ramp applies only
+# in quarters 1-3 or leading in the 4th) and 0.29 50+ attempts a club-game (NFL 0.43): one yard farther, 38.5-43.5.
+RAMP2_LOW = 38.5
+RAMP2_HIGH = 43.5
 GOAL_LINE_ONE = 0.0                                  # was 30.0 (kept-state selector probe over the stored goal-line calls;
                                                      # pilot c2r at 2.0: 28.4% passes inside the 2, rushing TDs 1.04)
 GOAL_LINE_FIVE = -9.0                                # was 10.0 (pilot c2r at -7.0: 49.1% passes from the 2 to the 5)
@@ -247,7 +249,7 @@ RUN_BREAK_MEAN = 23.0
 # Matchup scale (KN2, club strength): a run or completion short of the goal line (beyond the 5 for runs) gains
 # (1 + MATCHUP_SCALE x (offense overall - defense overall)), the overall being the simulator's own per-game team composite
 # (side summary +0xAC: the mean of its pass-protection, run-blocking and three defensive unit ratings, 0..1).
-MATCHUP_SCALE = 6.0                                  # pilot c2r at 4.0: implied strength SD 4.64 (gate 4.70)
+MATCHUP_SCALE = 5.0                                  # pilots: 4.0 -> implied strength SD 4.6, 6.0 -> 7.3 (NFL 5.2)
 DEFENSE = 0x00A971A0
 LEVERS = dict(matchup_scale=MATCHUP_SCALE, go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN, red_zone_chance=RED_ZONE_CHANCE,
               goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE, run_break_chance=RUN_BREAK_CHANCE,

@@ -182,6 +182,15 @@ class SimulatedLongAttempts(unittest.TestCase):
             with self.subTest(line_to_goal=line_to_goal):
                 self.assertAlmostEqual(share, want, delta=1 / 40 + 1e-9)
 
+    def test_revision_2_kicks_linearly_from_38_5_to_43_5_yards_to_goal(self):
+        # b81 scoring2 (pilot c3): the revision 2 ramp is one yard farther than 37.5-42.5 (50+ attempts 0.29, NFL 0.43)
+        ramp = dict((name, enabled) for name, _, _, enabled in scoring.edits())["simulated long field-goal attempts"]
+        draws = [(k + 0.5) / 40 for k in range(40)]
+        for line_to_goal in (30.0, 38.4, 39.0, 40.0, 41.0, 42.0, 43.0, 43.6, 50.0):
+            share = sum(self.decide(ramp, line_to_goal, u) == "field goal" for u in draws) / len(draws)
+            with self.subTest(line_to_goal=line_to_goal):
+                self.assertAlmostEqual(share, min(1.0, max(0.0, (43.5 - line_to_goal) / 5.0)), delta=1 / 40 + 1e-9)
+
     def test_the_original_selector_almost_never_kicks_from_33_yards_or_farther(self):
         old = scoring.RETAIL_RAMP
         self.assertEqual(self.decide(old, 32.0, 0.5), "field goal")
