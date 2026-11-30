@@ -123,7 +123,7 @@ class StaticTests(unittest.TestCase):
             with self.subTest(step=step, ceiling=top, pin=pin[:8]):
                 self.assertEqual(hashlib.sha256(wp.code_for(0x1500000, step, rules, top)).hexdigest(), pin)
         self.assertEqual(hashlib.sha256(wp.code_for(0x1500000)).hexdigest(),
-                         "2c6388cd4fc54162ccc3358757d4bfc6712b57366871ac8081c3e665c8dc7266")   # #47h + credit thresholds
+                         "08719b6ee45ee9806893297c9a2d45b26f1615ea225894928b85e24dcfb0e85c")   # #47h + credit thresholds
 
     def test_47c_rules_and_ceiling(self):
         """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
@@ -140,13 +140,14 @@ class StaticTests(unittest.TestCase):
         self.assertNotIn(bytes.fromhex("803c16%02x" % (101 - wp.YOUNG_STEP)), earlier)
 
     def test_47h_thresholds_follow_the_defensive_credit(self):
-        """b81 #47h + def-credit (coordinator ruling 11/29 19:57): the award page revision 2 re-credits simulated
-        tackles, interceptions and sacks to real position shares before the merge this owner reads, so a young
-        linebacker's good game (8 tackles + half-sacks) fell from 19.5 % to 6.6 % of his starts and a young corner's
-        (6 tackles + INT) rose from 7.1 % to 24.7 %; old players' poor games moved the same way (season one, three
-        roots, league-aging r47/retune47hc). The thresholds restore the shares the #47 growth and decline were tuned
-        on: good CB 8, S 7, LB 5, DL 6; poor CB 2, S 2, LB 1, DL 0. Fields, kinds, ages and keys are unchanged."""
-        want = {"CB": (8, 2), "S": (7, 2), "LB": (5, 1), "DL": (6, 0)}
+        """b81 #47h + def-credit (coordinator rulings 11/29 19:57, 11/30): the award page re-credits simulated tackles,
+        interceptions and sacks to real position shares (and, revision 3 on, within a role by a rating power) before
+        the merge this owner reads, so a young linebacker's good game (8 tackles + half-sacks) fell from 19.5 % to
+        5.9 % of his starts and a young corner's (6 tackles + INT) rose from 7.1 % to 29.1 %; old players' poor games
+        moved too (season one, three roots, league-aging r47/retune-p4). The thresholds restore the shares the #47
+        growth and decline were tuned on: good CB 8, S 8, LB 5, DL 6; poor CB 2, S 2, LB 1, DL 1. Fields, kinds, ages
+        and keys are unchanged."""
+        want = {"CB": (8, 2), "S": (8, 2), "LB": (5, 1), "DL": (6, 1)}
         for cls, (good, poor) in want.items():
             self.assertEqual(wp.RULES[cls][2:4], (good, poor), cls)
             self.assertEqual(wp.RULES[cls][:2] + wp.RULES[cls][4:], wp.RULES_47D[cls][:2] + wp.RULES_47D[cls][4:], cls)
