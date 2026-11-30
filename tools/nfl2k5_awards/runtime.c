@@ -36,7 +36,7 @@
    who are credited with this game, by the real share of each role (nflverse 2021-2025, five roles by the lineup slot:
    corner, safety, linebacker, end, tackle) and within a role by the game's own derived ratings (0x246A80 categories 9
    coverage, 4 pass rush, 11 tackling) raised to a power per role and stat (revisions 3 and 4: fitted to how much of
-   each role's credit a club's top man takes in nflverse 2021-2025); a tenth of every interception draw goes to the
+   each role's credit a club's top man takes in nflverse 2021-2025); 15% of every interception draw goes to the
    club's best coverage back. With the cornerback tackle owner installed (it adds a season-only corner bonus at
    0x1334C3) corners take a smaller share of the drawn tackles so the season total stays real. Every count, yard and
    flag in a record stays; only who is named changes. The draw uses its own generator seeded from the game, never the
@@ -124,7 +124,11 @@ static u32 win_pct1000(u32 team) {
 /* tables by position code (QB K P WR CB FS SS HB FB TE OLB ILB C G T DT DE) */
 static const u16 opoy_ref[17] = {460, 0, 0, 315, 0, 0, 0, 355, 0, 310, 0, 0, 0, 0, 0, 0, 0};   /* points */
 static const u16 oroy_ref[17] = {250, 0, 0, 300, 0, 0, 0, 355, 0, 300, 0, 0, 0, 0, 0, 0, 0};
-static const u8 role_weight[17] = {0, 0, 0, 0, 130, 120, 120, 0, 0, 0, 80, 80, 0, 0, 0, 120, 100};
+/* DPOY / DROY role weights (revision 5, coordinator ruling 11/30): with the credit's real-share lines a 20-sack end won 8
+   of 8 on the panel's first season at DE 100 / CB 130 / S 120; real winners under this roster's positions 2006-2025 are
+   DE 11, DT 3, CB 3, S 2, LB 1 of 20. Ends 80, corners 150, safeties 110 (sized on the rev 4 panel's 2026 seasons,
+   defcredit conc/dpoy_fit.py); within an All-Pro category the weights are equal, so the All-Pro team does not move */
+static const u8 role_weight[17] = {0, 0, 0, 0, 150, 110, 110, 0, 0, 0, 80, 80, 0, 0, 0, 120, 80};
 /* All-Pro: category of each position and how many men it names */
 enum { A_QB, A_HB, A_FB, A_WR, A_TE, A_T, A_G, A_C, A_DE, A_DT, A_LB, A_CB, A_S, A_K, A_P, A_N };
 static const u8 ap_cat[17] = {A_QB, A_K, A_P, A_WR, A_CB, A_S, A_S, A_HB, A_FB, A_TE, A_LB, A_LB, A_C, A_G, A_T, A_DT, A_DE};
@@ -356,9 +360,12 @@ typedef struct { u32 n; Man m[MAXD]; } Pool;
    interceptions, sacks, tackles, tackles beside the corner owner's bonus. Revision 4 counts each real defender under the
    position THIS roster gives him (defcredit conc/g5_reference: 13 of the 15 rostered men nflverse labels "LB" among the
    sack top 20 are ends or tackles here), so sacks move from linebackers to ends and tackles, and tackles from ends to
-   tackles; the sack and corner-owner tackle rows are then scaled by pilot 4's measured season shares */
+   tackles; the sack and corner-owner tackle rows are then scaled by pilot 4's measured season shares. Revision 5: the
+   interception row is the draw share that lands the season on the game-position reference (CB .398, S .386, LB .158,
+   DE .039, DT .019) with 15% of every interception to the club's best coverage back (was a tenth): measured on the rev 4
+   panel's 2026, the bonus mostly went to corners (CB .436) */
 static const u16 share[4][R_N] = {
-    {403, 379, 160, 38, 20},
+    {349, 396, 188, 42, 25},
     {30, 41, 140, 521, 268},
     {210, 225, 286, 136, 143},
     {115, 260, 328, 139, 158},
@@ -433,7 +440,7 @@ static void build_pool(u32 side, Pool *pool, u32 cb_bonus) {
             Man *m = &pool->m[i];
             m->w[k] = (float)sh[m->role] / shares * m->w[k] / sum[k][m->role];
             if (k == K_INT && top < MAXD)
-                m->w[k] = m->w[k] * 0.9f + (i == top ? 0.1f : 0.0f);
+                m->w[k] = m->w[k] * 0.85f + (i == top ? 0.15f : 0.0f);
         }
     }
 }

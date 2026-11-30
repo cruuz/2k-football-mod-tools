@@ -46,7 +46,7 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
   defending club's fourteen defensive lineup slots (15-28) credited with the game, by the real share of each role
   (``CREDIT_SHARES``, nflverse 2021-2025: corner, safety, linebacker, end, tackle) and within a role by the game's own
   derived ratings (0x246A80 coverage, pass rush, tackling) raised to a power per role and stat (``CREDIT_POWERS``;
-  revisions 3 and 4 fit how much of each role's credit a club's top man takes in nflverse 2021-2025); a tenth of each interception
+  revisions 3 and 4 fit how much of each role's credit a club's top man takes in nflverse 2021-2025); 15% of each interception
   draw goes to the club's best coverage back. A man named this way is marked present like the engine marks him. With the
   cornerback tackle owner installed (its season-only corner bonus at 0x1334C3) corners take a smaller share of the drawn
   tackles (``CREDIT_SHARES_CB``). Counts, yards, flags, scores and every other player's line are unchanged; the draw has its
@@ -57,8 +57,8 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
 Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Not witnessed in game; the rule is proven on the
 stored seasons (native == twin, 40 of 40) and in a paired season panel (games byte for byte the control's). Revision 1
 (the vote and All-Pro only, frozen in ``nfl2k5_awards_code_b81v1``), revision 2 (the credit with one rating power per
-stat, ``nfl2k5_awards_code_b81v2``) and revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``) read
-"previous" and are upgraded in place to revision 4.
+stat, ``nfl2k5_awards_code_b81v2``), revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``) and
+revision 4 (game-position shares, ``nfl2k5_awards_code_b81v4``) read "previous" and are upgraded in place to revision 5.
 """
 from __future__ import annotations
 
@@ -70,6 +70,7 @@ from . import nfl2k5_awards_code as runtime
 from . import nfl2k5_awards_code_b81v1 as runtime_v1
 from . import nfl2k5_awards_code_b81v2 as runtime_v2
 from . import nfl2k5_awards_code_b81v3 as runtime_v3
+from . import nfl2k5_awards_code_b81v4 as runtime_v4
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -98,14 +99,15 @@ SITE_TABLE = (
 )
 CREDIT_SITE = 0x001356F4
 REVISION_1_SITES = ("vote",)          # the frozen vote-only page (nfl2k5_awards_code_b81v1)
-CURRENT_REVISION = 4                  # vote + All-Pro + the defensive credit with a rating power per role and stat
-PREVIOUS_REVISIONS = (1, 2, 3)        # frozen earlier pages, upgraded in place
-_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, CURRENT_REVISION: runtime}
+CURRENT_REVISION = 5                  # vote (DPOY weights) + All-Pro + the defensive credit (rating power per role and stat)
+PREVIOUS_REVISIONS = (1, 2, 3, 4)     # frozen earlier pages, upgraded in place
+_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, 4: runtime_v4, CURRENT_REVISION: runtime}
 _UPGRADED_FROM = {1: "revision 1 (vote only)", 2: "revision 2 (credit, one power per stat)",
-                  3: "revision 3 (credit, first power per role)"}
+                  3: "revision 3 (credit, first power per role)", 4: "revision 4 (credit, game-position shares)"}
 # real role shares of the drawn credit, thousandths: corner, safety, linebacker, end, tackle (the runtime's share table)
 # (revision 4: each real defender counted under this roster's position for him; defcredit conc/g5_reference)
-CREDIT_SHARES = {"int": (403, 379, 160, 38, 20), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
+CREDIT_SHARES = {"int": (349, 396, 188, 42, 25), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
+CREDIT_BEST_BACK = 0.15                 # share of every interception draw given to the club's best coverage back (rev 5)
 CREDIT_SHARES_CB = (115, 260, 328, 139, 158)    # tackles beside the cornerback tackle owner's season-only corner bonus
 # within a role, weight = rating ** power (the runtime's power table): role -> (interceptions, sacks, tackles)
 CREDIT_POWERS = {"CB": (2, 2, 2), "S": (2, 2, 2), "LB": (2, 8, 8), "DE": (2, 1, 1), "DT": (2, 2, 1)}
@@ -155,8 +157,9 @@ def _runtime(revision: int):
 
 
 def code_for(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> bytes:
-    """The page: the current runtime (revision 4: vote, All-Pro, defensive credit with a power per role and stat) or a
-    frozen earlier revision (1: vote only; 2: the credit with one power per stat; 3: its first power per role)."""
+    """The page: the current runtime (revision 5: vote with the revised DPOY weights, All-Pro, defensive credit with a power
+    per role and stat) or a frozen earlier revision (1: vote only; 2: the credit with one power per stat; 3: its first power
+    per role; 4: game-position shares)."""
     module = _runtime(revision)
     result = bytearray(module.CODE)
     for offset, kind, symbol, value in module.RELOCATIONS:
@@ -182,7 +185,7 @@ def sites(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> list[t
 
 
 def previous_revision(payload: bytes) -> int | None:
-    """1, 2 or 3 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
+    """1 to 4 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
     try:
         page = XbeImage(payload).read(CODE_VA, CODE_SIZE)
     except Exception:  # noqa: BLE001 - an image without the page has no earlier revision
@@ -238,7 +241,8 @@ def allocations(payload: bytes) -> dict[str, dict]:
 def owned_state(payload: bytes):
     """-> ("retail" | "previous" | "applied", allocations | None); anything else raises. "previous" is revision 1 (the
     vote-only page of the beta 81 integration builds before job b81-defcredit), revision 2 (that job's first credit, one
-    rating power per stat, in its pilot and panel builds) or revision 3 (its first power per role, pilot 4);
+    rating power per stat, in its pilot and panel builds), revision 3 (its first power per role, pilot 4) or revision 4
+    (game-position shares, the scout panel);
     ``install`` upgrades any of them in place."""
 
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
@@ -347,7 +351,8 @@ apply = install
 # ---- the rule on plain data (the native runtime's twin) -------------------------------------------------------------
 OPOY_REF = {P["QB"]: 460, P["WR"]: 315, P["HB"]: 355, P["TE"]: 310}          # offence points of an award season
 OROY_REF = {P["QB"]: 250, P["WR"]: 300, P["HB"]: 355, P["TE"]: 300}
-ROLE_WEIGHT = {P["CB"]: 130, P["FS"]: 120, P["SS"]: 120, P["OLB"]: 80, P["ILB"]: 80, P["DT"]: 120, P["DE"]: 100}
+# revision 5 (def-credit, coordinator ruling 11/30): DE 100 -> 80, CB 130 -> 150, S 120 -> 110 (runtime.c role_weight)
+ROLE_WEIGHT = {P["CB"]: 150, P["FS"]: 110, P["SS"]: 110, P["OLB"]: 80, P["ILB"]: 80, P["DT"]: 120, P["DE"]: 80}
 OFFENSE = frozenset(P[n] for n in ("QB", "HB", "FB", "WR", "TE"))
 DEFENSE = frozenset(ROLE_WEIGHT)
 NOT_VOTED = frozenset(P[n] for n in ("K", "P", "C", "G", "T"))
@@ -516,6 +521,6 @@ def all_pro(players, record) -> dict:
 
 
 __all__ = ["OWNER", "REQUESTS", "HELP_TEXT", "CODE_SIZE", "CODE_VA", "AwardsError", "code_for", "labels", "sites", "status",
-           "CURRENT_REVISION", "PREVIOUS_REVISIONS", "CREDIT_POWERS", "previous_revision",
+           "CURRENT_REVISION", "PREVIOUS_REVISIONS", "CREDIT_POWERS", "CREDIT_BEST_BACK", "previous_revision",
            "owned_state", "applied_sites", "read_settings", "reservations", "install", "apply", "guard_digests",
            "choose_awards", "all_pro", "offense_points", "defense_points"]

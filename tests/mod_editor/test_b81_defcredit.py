@@ -50,6 +50,8 @@ REVISION_1_PAGE_SHA256 = "b29afa97e8f670c9641c87c5702172724b2763b07160b2d3c9ffb5
 REVISION_2_PAGE_SHA256 = "e0ca37eec143c9f4ab178d62e8dc9739b06b495d13d623aa70e3f0f171439a49"
 # its first power per role and stat (3ddb20287), carried by pilot 4's build (frozen)
 REVISION_3_PAGE_SHA256 = "c3b7ee841ae31c2ef3608c5b08d7b2904f6f1d6965469404ac240fe165c43bd8"
+# game-position shares (14840e10c), carried by the #47h + credit scout panel's build (frozen)
+REVISION_4_PAGE_SHA256 = "a1d3eb910fd3b2e084f847411a1ac1914e536d766e169b3e292e053c38618395"
 ROLES = ("CB", "S", "LB", "DE", "DT")
 SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
 LOG = 0xE53800
@@ -103,13 +105,31 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=2)).hexdigest(), REVISION_2_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=2), awards.sites())
         self.assertNotEqual(awards.code_for(revision=2), awards.code_for())
-        self.assertEqual(awards.CURRENT_REVISION, 4)
+        self.assertEqual(awards.CURRENT_REVISION, 5)
 
     def test_revision_3_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=3)).hexdigest(), REVISION_3_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=3), awards.sites())
         self.assertNotEqual(awards.code_for(revision=3), awards.code_for())
-        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3))
+        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4))
+
+    def test_revision_4_is_frozen_and_its_sites_are_the_current_ones(self):
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=4)).hexdigest(), REVISION_4_PAGE_SHA256)
+        self.assertEqual(awards.sites(revision=4), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=4), awards.code_for())
+
+    def test_the_dpoy_weights_and_the_best_back_share_are_the_native_tables(self):
+        # revision 5 (coordinator ruling 11/30): ends 80, corners 150, safeties 110; equal within each All-Pro category
+        text = SOURCE.read_text(encoding="utf-8")
+        found = re.search(r"static const u8 role_weight\[17\] = \{([^}]*)\};", text)
+        self.assertEqual(tuple(int(x) for x in found.group(1).split(",")),
+                         tuple(awards.ROLE_WEIGHT.get(i, 0) for i in range(17)))
+        w = awards.ROLE_WEIGHT
+        P = {name: i for i, name in enumerate(("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C",
+                                               "G", "T", "DT", "DE"))}
+        self.assertEqual((w[P["DE"]], w[P["DT"]], w[P["ILB"]], w[P["CB"]], w[P["FS"]]), (80, 120, 80, 150, 110))
+        self.assertEqual((w[P["FS"]], w[P["OLB"]]), (w[P["SS"]], w[P["ILB"]]))
+        self.assertIn("m->w[k] * %.2gf + (i == top ? %.2gf : 0.0f)" % (1 - awards.CREDIT_BEST_BACK, awards.CREDIT_BEST_BACK), text)
 
     def test_the_twin_powers_are_the_native_table(self):
         # revision 3 (pilot 3, 11/30): within a role, rating ** power[role][stat]; tackles steepest for linebackers and
@@ -155,6 +175,8 @@ class InstallTests(unittest.TestCase):
                                          previous=awards.code_for())
         cls.rev3, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=3),
                                          previous=awards.code_for())
+        cls.rev4, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=4),
+                                         previous=awards.code_for())
 
     def test_honors_installs_both_sites_and_the_guards_hold(self):
         self.assertEqual((honors.status(self.patched), awards.status(self.patched)), ("applied", "applied"))
@@ -197,7 +219,7 @@ class InstallTests(unittest.TestCase):
         return problems
 
     def test_upgrades_give_a_fresh_page_and_touch_only_the_award_bytes(self):
-        for older in (self.older, self.rev2, self.rev3):
+        for older in (self.older, self.rev2, self.rev3, self.rev4):
             upgraded, _ = honors.apply(older)
             self.assertEqual(self._upgrade_problems(older, upgraded), [])
         # failing first: a deliberately wrong page, and a byte changed outside the reservations, are both caught
@@ -226,6 +248,13 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(awards.read_settings(self.rev3)["defensive_credit"])
         upgraded, receipt = honors.apply(self.rev3)
         self.assertEqual(receipt["awards"]["upgraded_from"], "revision 3 (credit, first power per role)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
+
+    def test_revision_4_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.rev4), honors.status(self.rev4)), ("previous", "previous"))
+        self.assertEqual(awards.previous_revision(self.rev4), 4)
+        upgraded, receipt = honors.apply(self.rev4)
+        self.assertEqual(receipt["awards"]["upgraded_from"], "revision 4 (credit, game-position shares)")
         self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
 
     def test_the_history_owner_reads_applied_beside_a_revision_2_page(self):
@@ -494,7 +523,7 @@ class NativeSnapshotTests(unittest.TestCase):
                 got = drawn[k][role] / n
                 want = share / 1000
                 if k == "int" and role in ("CB", "S"):
-                    tol = 0.12                                  # a tenth of each draw goes to the best coverage back
+                    tol = awards.CREDIT_BEST_BACK + 0.02        # 15% of each draw goes to the best coverage back
                 else:
                     tol = max(0.02, 4 * (want * (1 - want) / n) ** 0.5)
                 self.assertAlmostEqual(got, want, delta=tol, msg=f"{k} {role} {dict(drawn[k])}")
