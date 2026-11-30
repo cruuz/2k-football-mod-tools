@@ -31,8 +31,9 @@ decision: ``p = 1 - (1 - min(1, m x base)) x (1 - d)``, with ``base`` the NFL 20
 3, 4-5, 6-9, 10+) and field zone (1-9, 10-29, 30-39, 40-49, 50-59, 60-79, 80-99 yards to goal) and ``(m, d)`` by game
 state (quarters 1-3 leading by 9+, within 8, trailing by 9+; fourth quarter before the last five minutes leading, tied
 or trailing by up to 8, trailing by 9+; the last five minutes leading, tied, trailing), fitted so simulated attempts a
-club-game match the NFL's by game state.  Overtime uses the last-five-minutes states (the retail overtime branch made a
-club that trailed punt, which ended the game).  A go is a run with the NFL's fourth-down run share for its distance
+club-game match the NFL's by game state.  Overtime uses the last-five-minutes states, except that a club trailing in
+overtime always goes for it (SC5c): both clubs have had the ball by then, so its punt ends the game, and the retail
+overtime branch punted there, ending the game on a punt the native merge never credited (#47e root 76003 2027 week 10).  A go is a run with the NFL's fourth-down run share for its distance
 (0.76 at 4th and 1) and otherwise a pass, through the selector's own play-call tail ``0x106FC9`` (which counts the
 fourth-down attempt).  Without a go the retail decision runs unchanged (its late-game and overtime branches included).
 
@@ -469,7 +470,7 @@ def _program(levers):
     a.addr("f30f2c05", TO_GO)                       # cvttss2si eax, [to go]
     a.b("83f80a")                                   # cmp eax, 10
     a.j8("76", "go_tg")
-    a.b("b80a000000")                               # mov eax, 10
+    a.b("6a0a58")                                   # push 10 ; pop eax  (eax = 10; SC5c: 2 bytes shorter than mov)
     a.label("go_tg")
     a.addr("0fb690", "t_to_go")                     # movzx edx, byte [eax + to-go table]  (bucket 0..5)
     a.addr("f30f2c05", LINE_TO_GOAL)                # cvttss2si eax, [line to goal]
@@ -483,13 +484,22 @@ def _program(levers):
     a.b("db0424")                                   # fild dword [esp]       st0 = base (0..255)
     a.b("8b7c2420")                                 # mov edi, [esp+0x20]   score difference (two pushes)
     a.j32("e9", "go_group")
+    # SC5c (b81 scoring2): in overtime a club that trails ends the game if it punts (both clubs have had the ball), and
+    # retail punted there, which ended the game on a punt the native merge never credits (#47e root 76003 2027 week 10;
+    # replay dump: retail and the stat-credit guard both credit 3 of the club's 4 punts). So a trailing club in overtime
+    # always goes for it: st0 = 1 (the go chance), any state row (the d it reads cannot lower p = 1).
+    a.label("go_ot")
+    a.b("85ff")                                     # test edi, edi          the score difference
+    a.j32("0f89", "go_class")                       # jns: leading or tied: the late states (group 2, cl = 6)
+    a.b("ddd8d9e8")                                 # fstp st0 ; fld1        trailing: the go chance's base term is 1
+    a.j32("e9", "go_prob")
     a.at(w[1])
     a.label("go_group")
     a.b("31c9")                                     # xor ecx, ecx           group 0: quarters 1-3
     a.b("83fd03")                                   # cmp ebp, 3
     a.j8("72", "go_class")
     a.b("b106")                                     # mov cl, 6              group 2: overtime ...
-    a.j8("77", "go_class")
+    a.j32("0f87", "go_ot")                          # (SC5c: overtime first goes through go_ot)
     a.b("b103")                                     # mov cl, 3              group 1: fourth quarter
     a.b("813d" + struct.pack("<I", CLOCK).hex()) ; a.raw(_f32(LATE))       # cmp dword [clock], 1/3
     a.j8("77", "go_class")

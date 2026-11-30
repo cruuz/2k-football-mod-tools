@@ -118,6 +118,8 @@ def go_reference(to_go, line, quarter, clock, diff, u):
     m, d = scoring.GO_STATE[state]
     p = min(1.0, base * round(m * 256) / (255 * 256))
     p = p + (1 - p) * round(d * 32767) / 32767
+    if quarter > 3 and diff < 0:
+        p = 1.0                          # SC5c: trailing in overtime, a punt would end the game: always go
     if not u < p:
         return None
     return "run" if u < p * round(scoring.GO_RUN[bucket] * 32767) / 32767 else "pass"
@@ -179,7 +181,12 @@ class FourthDown(unittest.TestCase):
                 self.assertEqual(self.decide(*args, stack=0xD0040000), self.decide(*args))
 
     def test_overtime_uses_the_late_states_and_long_deep_fourth_downs_never_go(self):
-        # a club that trails in overtime goes for it far more than a tied one (retail always kicked or punted)
+        # SC5c (b81 scoring2, failing first: the late trailing state went 30-40% from deep): a club that trails in
+        # overtime always goes for it (its punt would end the game, and retail's did, on a punt the merge never credits);
+        # a tied or leading one uses the late states (retail always kicked or punted)
+        for to_go, line in ((8.0, 70.0), (15.0, 85.0), (1.0, 40.0)):
+            with self.subTest(to_go=to_go, line=line):
+                self.assertEqual(sum(self.decide(to_go, line, 4, 0.5, -3, (k + 0.5) / 40) is not None for k in range(40)), 40)
         trail = sum(self.decide(8.0, 70.0, 4, 0.5, -3, (k + 0.5) / 40) is not None for k in range(40))
         tied = sum(self.decide(8.0, 70.0, 4, 0.5, 0, (k + 0.5) / 40) is not None for k in range(40))
         self.assertGreater(trail, tied)
