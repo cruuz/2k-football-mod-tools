@@ -280,7 +280,7 @@ TWENTY = 0x004E6970              # 20.0 (retail read-only float)
 # shapes simulated completions toward the NFL 2025 length bins (0-9 / 10-19 / 20-29 / 30-39 / 40+: 0.566 / 0.296 / 0.088 /
 # 0.030 / 0.020; offline on pilot c5's 18,500 catches: 0.538 / 0.302 / 0.097 / 0.042 / 0.022, from 0.606 / 0.300 / 0.019 /
 # 0.033 / 0.042) and puts back the credited yards the realistic touchdown origins removed (+14 a club-game offline).
-EXT_CHANCE = 0.16                # pilot c6: 0.12 / 10 / 12 (with the breakaway chance at retail 0.10); c9 0.13; td2 0.16
+EXT_CHANCE = 0.13                # pilot c6: 0.12 / 10 / 12 (with the breakaway chance at retail 0.10); c9 and td1 0.13 (td2 0.16)
 EXT_MIN = 10.0
 EXT_SPAN = 14.0
 GOAL_LINE_BOUNDS = (1.5, 2.5, 3.5, 5.5)    # yards to goal at the snap: the 1, the 2, the 3, the 4-5
