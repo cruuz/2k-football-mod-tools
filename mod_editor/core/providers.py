@@ -598,7 +598,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "4870c5541453fb9c4eb8c3ecd5cc4db9b06e3c01d26129d9e8f5e2ee67fc801a",  # b791-h3: step context and optional steps
+        "mod_editor/core/build_steps.py": "d9d8984247582b4991957cacf803033cc21bf10230fc8fe6f13bba8b47fe7dda",  # b791-h3: step context and optional steps
         "mod_editor/core/mod_build.py": "23dfbd027b6afe32132482331a1da4099c4ce95ec256713ee236f6049f63361a",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
@@ -1027,7 +1027,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
         "mod_editor/core/nfl2k5_sim_realism.py": "7d48e3f090c7466068f347792e24b09f2ba369f680c4814a614acba63aef7e57",  # b779-sim2 r6
-        "mod_editor/core/nfl2k5_classic_crowd.py": "5d97ae9343197d23e449da76a7c28acd5cbb89b95a60bcfa0d4c6bf2a19a9c43",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
+        "mod_editor/core/nfl2k5_classic_crowd.py": "ecdbce4c88c4a10727e69ddde21b143a70397b4572d93de9a566e736117d86ed",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "52a5d68e411cf2651fc3a79752ed9f9ba7589e3f6509e3026b997d07d7ad525b",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
@@ -1071,7 +1071,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_scorebug_exact.py": "2d6f954868d78bb08c179ea3fb092f1de19f75c4087dd2ea58f75f4923c50a09",
         "mod_editor/core/nfl2k5_scorebug_fonts.py": "b292f93b7bc25b64a379069b77c9172c1b92cf79553bfe4a7be835d1ad7119e9",
         "mod_editor/core/nfl2k5_indicator_names.py": "6d55f821ae030d506a20b0c863bf060b9bc2285ba063535ac9a49dbbfed809ec",
-        "mod_editor/core/nfl2k5_scorebug_ingame.py": "092394682baf2c803e64d350a0fb85834a0b19b12ef0b60c14260839403fba34",
+        "mod_editor/core/nfl2k5_scorebug_ingame.py": "facc8a7697073a8a18a949175640df9b7c0bef0e614fac061829395257ad17d8",
         "mod_editor/core/nfl2k5_team_names_2026.py": "dbc2b15d73e7750fb4cf1f184690f976942695d4e5f555ce63f12ca8ac6a07be",
         "mod_editor/core/nfl2k5_scorebug_mnf_font.py": "4aab9c01ea57c255671d7c3dde9e473173cf1b28fdd0004a4e2c053330415709",
         "mod_editor/core/nfl2k5_scorebug_resources.py": "5f8ce5d164a98d96bc8a996c98a03b676200752f97f2e7ab6a52a0c142eabe11",

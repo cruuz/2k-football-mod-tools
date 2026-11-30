@@ -89,7 +89,9 @@ class DesignTests(unittest.TestCase):
         code, labels = crowd.code_for(0x1600000)
         self.assertEqual(len(code), crowd.CODE_SIZE)
         self.assertEqual(code[:6], "SM".encode("utf-16le") + b"\0\0")
-        self.assertLessEqual(len(code.rstrip(b"\xcc")), 256)
+        # b81 art2 SM2: the page also holds the Seamen's kit and colour block at SM2_OFFSET; the crowd keeps 256 bytes
+        self.assertEqual(crowd.SM2_OFFSET, 256)
+        self.assertLessEqual(len(code[:crowd.SM2_OFFSET].rstrip(b"\xcc")), 256)
         for name, va, retail in crowd.SITES:
             hook = crowd.site_bytes(name, labels)
             self.assertEqual((len(hook), hook[0]), (len(retail), 0xE8))
@@ -271,7 +273,9 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(crowd.apply_xbe(after)[1]["status"], "already_applied")
         self.assertEqual(ct.xbe_status(after), "applied")
         self.assertEqual(space.status(after), "applied")
-        self.assertEqual(len(receipt["edits"]), 6)
+        # the six crowd sites, then the thirteen SM2 sites (b81 art2: the Seamen's kit choice and menu colours)
+        self.assertEqual([e["label"] for e in receipt["edits"]][:6], [n for n, _v, _r in crowd.SITES])
+        self.assertEqual(len(receipt["edits"]), 6 + 13)
         before_rows = [a for a in space.layout(payload)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         after_rows = [a for a in space.layout(after)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         for row in before_rows:

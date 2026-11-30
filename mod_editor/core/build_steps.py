@@ -124,7 +124,7 @@ STEP_LABELS: dict[str, str] = {
     "sideline_2026_b81u": "the 2026 far-player uniforms",
     "relief_2026_b81u": "the 2026 jersey relief",
     "relief_2026_classic": "the classic Seamen jersey relief",
-    "classic_crowd": "the classic Seamen's crowd",
+    "classic_crowd": "the classic Seamen's crowd, uniform choice and menu colours",
     "sideline_2026": "the 2026 sideline uniform repair",
     "moment_kits": "the Anniversary moment kit pass",
     "nameplate_fixes_2026": "the 2026 nameplate fix",
@@ -292,7 +292,8 @@ KEPT: dict[str, str] = {
     "modern_goalposts": "Your disc keeps the goalposts as they were.",
     "modern_coaches": "Your disc keeps the coach models and pictures as they were.",
     "modern_fans": "Your disc keeps the crowds as they were.",
-    "classic_crowd": "Your disc keeps the Seamen's crowd in Dolphins gear, as before.",
+    "classic_crowd": ("Your disc keeps the Seamen's crowd in Dolphins gear, the Dolphins uniforms in their uniform "
+                      "choices and the Dolphins' menu colours, as before."),
     "modern_officials": "Your disc keeps the officials as they were.",
     "modern_helmets": "Your disc keeps the helmets and facemasks as they were.",
     "menu_icon_orientation": "Your disc keeps that picture as it was.",
