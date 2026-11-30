@@ -329,7 +329,8 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
         state = "different"
     return dict(state=state, release=target["name"], release_sha256=target.get("image_sha256"),
                 release_size=target.get("image_size"), differing=differing, missing=missing, extra=extra,
-                cut_short=cut, optional=optional, differing_share=round(share, 4), ranges=ranges,
+                cut_short=cut, optional=optional, updater_notes=_updater_notes(differing, cut),
+                differing_share=round(share, 4), ranges=ranges,
                 names_matching=len(names), sizes_matching=sizes_matching, files_matching=files_matching)
 
 
@@ -371,8 +372,18 @@ def _optional_note(optional: list[dict[str, Any]], *, retail: bool) -> str:
 def _updater_note(name: str) -> str:
     """The note under a same-size update program whose bytes differ (review re-check R1)."""
     role, what = UPDATER_ROLE.get(name.lower(), ("an Xbox Live update program", ""))
-    return (f"- {name} is {role}. {what} If you did not change it yourself, make a new copy of your disc.").replace(
+    return (f"{name} is {role}. {what} If you did not change it yourself, make a new copy of your disc.").replace(
         "  ", " ")
+
+
+def _updater_notes(differing: list[dict[str, Any]], cut: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """One note per update program that differs or that the image ends inside. A same-size updater the image ends
+    inside is in both lists; it is named once (b81 ED1 re-check 2)."""
+    names: list[str] = []
+    for item in [*differing, *cut]:
+        if item["file"].lower() in OPTIONAL_FILES and item["file"] not in names:
+            names.append(item["file"])
+    return [dict(file=name, note=_updater_note(name)) for name in names]
 
 
 def describe(result: dict[str, Any]) -> str:
@@ -433,9 +444,11 @@ def describe(result: dict[str, Any]) -> str:
         lines.append(f"- {m} is missing.")
     for e in result.get("extra", [])[:6]:
         lines.append(f"- {e} is not on the {'retail' if retail else 'released'} disc.")
-    for d in result.get("differing", []) + result.get("cut_short", []):
-        if d["file"].lower() in OPTIONAL_FILES:
-            lines.append(_updater_note(d["file"]))
+    notes = result.get("updater_notes")
+    if notes is None:
+        notes = _updater_notes(result.get("differing", []), result.get("cut_short", []))
+    for item in notes:
+        lines.append(f"- {item['note']}")
     if optional:
         lines.append(f"- Not a problem: {_optional_note(optional, retail=retail)}")
     return "\n".join(lines)

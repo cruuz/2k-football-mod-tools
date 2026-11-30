@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -452,6 +453,35 @@ class RetailDiscTests(unittest.TestCase):
                             mock.patch.object(dc, "load_releases", return_value=records["releases"]), \
                             mock.patch("sys.stdout"), mock.patch("sys.stderr"):
                         self.assertEqual(dc.main([str(self.root / f"{reference}-{name}.iso")]), 1)
+
+    def test_an_updater_the_image_ends_inside_is_named_once(self):
+        """b81 ED1 re-check 2: a same-size updater the image ends inside is in "differing" and in "cut_short", and its
+        note was printed once per list. One note per file, in the text and in the JSON result."""
+        full = self.with_updaters(self.disc())       # laid out by name: dashupdate, default, small, update, vc
+        record = [dc.make_entry("Retail test disc", self.write("retail-full3.iso", build_xdvdfs(full)))]
+        mod = dict(full, **{"default.xbe": full["default.xbe"] + b"native code"})
+        release = [dc.make_entry("Test release", self.write("release-full3.iso", build_xdvdfs(mod)))]
+        for reference, image, records in (("retail", self.write("r3.iso", build_xdvdfs(full)),
+                                           dict(releases=self.releases, retail=record)),
+                                          ("release", self.write("m3.iso", build_xdvdfs(mod)),
+                                           dict(releases=release, retail=self.retail))):
+            with self.subTest(reference=reference):
+                fd = os.open(image, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+                try:
+                    base, entries = dc._entries(fd, os.fstat(fd).st_size)
+                finally:
+                    os.close(fd)
+                cut = self.write(f"{reference}-cut-in-update.iso",
+                                 image.read_bytes()[:base + entries["update.xbe"].sector * 2048 + 1000])
+                result = dc.check(cut, **records)
+                self.assertEqual((result["state"], result["reference"]), ("damaged", reference), result)
+                self.assertIn("update.xbe", [d["file"] for d in result["differing"]])
+                self.assertIn("update.xbe", [c["file"] for c in result["cut_short"]])
+                text = dc.describe(result)
+                self.assertIn("- update.xbe is cut short", text)
+                self.assertEqual(text.count("update.xbe is an Xbox Live update program."), 1, text)   # the text: once
+                self.assertEqual([n["file"] for n in result.get("updater_notes", [])], ["update.xbe"])  # the JSON: once
+                self.assertEqual(json.loads(json.dumps(result))["updater_notes"], result["updater_notes"])
 
     def test_the_shipped_records_list_the_optional_files(self):
         """Every shipped record carries both updaters, so the rule above is what keeps a trimmed dump clean."""
