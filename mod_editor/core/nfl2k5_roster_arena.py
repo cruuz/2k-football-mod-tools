@@ -40,6 +40,13 @@ CAPACITY_MAGIC = b'2K5CAP\0\0'
 CAPACITY_DESCRIPTOR_SIZE = 16
 CAPACITY_TAIL = 0x400                     # reserve block (and the save's auxiliary tail) before the arena end
 CAPACITY_RECORD_BYTES = 84 + 68           # one appended primary record and its two private 34-byte names
+# b81 squads (PS5; Noah 11/29 "Go with recs": "Practice squads go to 16 (real 16 + 1 international if the layout allows):
+# rebuild the roster capacity layout"): the capacity layout carries the reserve schema's overflow block with its reserves
+# ON: 16 a club, and the international pathway's 17th for every club (every NFL club may carry one since 2024). A club's
+# 53 actives and 17 reserves fill its 65 physical slots and five overflow rows (u16 primary indices, which the 4,096-record
+# pool fits). It composes with the two extra created teams (capacity_layout). tools/roster_arena/lifecycle.h (reserves_on)
+# turns the same flag and mask on when an earlier capacity save or disc loads.
+CAPACITY_ELIGIBLE_MASK = 0xFFFFFFFF
 BLOCK_SIZE = 352
 BLOCK_OFFSET = 0x91C00
 CAPACITY_BLOCK_OFFSET = CAPACITY_ARENA_SIZE - CAPACITY_TAIL
@@ -255,9 +262,23 @@ def migrate(payload: bytes, *, reserves_16: bool = True, created_teams_extra: in
     require(type(reserves_16) is bool, 'reserves_16 must be a boolean')
     require(type(capacity_records) is int and capacity_records >= 0, 'invalid capacity record request')
     if capacity_records:
-        require(not reserves_16 and not created_teams_extra and not eligible_team_mask,
-                'capacity growth composes with neither the reserve overflow nor extra created teams')
-        return _migrate_capacity(payload, capacity_records, class_records)
+        # b81 squads: the capacity layout always carries 16 reserves and every club's international 17th
+        # (reserves_16 is implied) and composes with the two extra created teams
+        require(type(created_teams_extra) is int and created_teams_extra in (0, 2), 'extra teams must be zero or two')
+        require(eligible_team_mask in (0, CAPACITY_ELIGIBLE_MASK),
+                'the capacity layout gives every club the international 17th')
+        grown, receipt = _migrate_capacity(payload, capacity_records, class_records)
+        if created_teams_extra and class_records is None and receipt.get('class_records'):
+            # the two teams' 1,016 bytes and labels come out of the free draft-class records that would fill the arena
+            short = CREATED_TEAMS_BYTES - capacity_spare(grown)
+            if short > 0:
+                fewer = max(0, receipt['class_records'] - -(-short // CAPACITY_RECORD_BYTES))
+                grown, receipt = _migrate_capacity(payload, capacity_records, fewer)
+        laid, layout_receipt = capacity_layout(grown, created_teams_extra=created_teams_extra)
+        return laid, {**receipt, 'already_applied': receipt['already_applied'] and layout_receipt['already_applied'],
+                      'squads_layout': layout_receipt, 'reserves_16': True,
+                      'eligible_team_mask': CAPACITY_ELIGIBLE_MASK, 'created_teams_extra': created_teams_extra,
+                      'after_sha256': hashlib.sha256(laid).hexdigest()}
     require(reserves_16 or created_teams_extra, 'select at least one arena growth option')
     block = Overflow(eligible_mask=eligible_team_mask, extra_teams=created_teams_extra,
                      reserves_enabled=reserves_16)
@@ -597,8 +618,10 @@ def _migrate_capacity(payload: bytes, records: int, class_records: int | None = 
     descriptor_at = block_at - CAPACITY_DESCRIPTOR_SIZE
     out[descriptor_at:descriptor_at + CAPACITY_DESCRIPTOR_SIZE] = struct.pack(
         '<8sII', CAPACITY_MAGIC, total, old_end)
-    if prior is None:
-        write_block(out, root, Overflow(reserves_enabled=False), arena_size=arena_size)
+    # b81 squads (PS5): the capacity layout's block carries its reserves on (16 and every club's international 17th); an
+    # earlier capacity arena's block (its rows, epoch and extra-team flag kept) gets them on as it grows
+    write_block(out, root, replace(prior or Overflow(), reserves_enabled=True, eligible_mask=CAPACITY_ELIGIBLE_MASK),
+                arena_size=arena_size)
     if layout.wrapper is not None:
         struct.pack_into('<I', out, layout.wrapper + 4, root + arena_size - layout.preamble)
         if layout.version in (0, 1) and prior is None:
@@ -633,6 +656,164 @@ def _migrate_capacity(payload: bytes, records: int, class_records: int | None = 
                     'file_growth': len(result) - len(payload),
                     'before_sha256': hashlib.sha256(payload).hexdigest(),
                     'after_sha256': hashlib.sha256(result).hexdigest()}
+
+
+def capacity_layout(payload: bytes, *, created_teams_extra: int = 0) -> tuple[bytes, dict]:
+    """b81 squads (PS5): a capacity arena in the 16-reserve capacity layout, in place (the arena keeps its size).
+
+    The block's reserves go on (16 a club) with every club's international 17th (CAPACITY_ELIGIBLE_MASK); the clubs'
+    metadata is left as it is (the native runtime, the Studio's repack and the codec write the overflow-aware form
+    with a club's next squad change, so the retail-geometry view of the arena stays byte for byte the source's). With
+    ``created_teams_extra`` 2 the two extra created teams (USER3, USER4; CREATED_IDS) are inserted after the 52 teams and
+    their two labels after the 36 labels, as the reserve schema's migration makes them: everything after each insertion
+    moves up within the arena's spare bytes before the capacity descriptor, every pointer of the C0730 inventory is
+    rebased, and the descriptor's old end moves with the records. An arena already in this layout is returned as it is.
+    """
+    from .nfl2k5_save_rost import decode
+    from . import nfl2k5_practice_squad as ps
+    require(type(created_teams_extra) is int and created_teams_extra in (0, 2), 'extra teams must be zero or two')
+    payload = bytes(payload)
+    document = decode(payload)
+    layout = document.layout
+    require(is_capacity_size(layout.arena_size) and capacity_descriptor(payload, layout) is not None,
+            'the 16-reserve capacity layout needs a capacity arena')
+    block = read(payload, layout.root, layout.end, layout.version)
+    require(block is not None, 'capacity arena without its reserve block')
+    require(block.extra_teams in (0, created_teams_extra), 'arena settings differ; rebuild from the original')
+    ps.validate_save(payload)
+    out, changed = bytearray(payload), []
+    if not block.reserves_enabled or block.eligible_mask != CAPACITY_ELIGIBLE_MASK:
+        block = replace(block, reserves_enabled=True, eligible_mask=CAPACITY_ELIGIBLE_MASK)
+        write_block(out, layout.root, block, arena_size=layout.arena_size)
+        changed.append('reserves')
+    if created_teams_extra and not block.extra_teams:
+        out = bytearray(_capacity_insert_teams(bytes(out)))
+        changed.append('created_teams_extra')
+    result = bytes(out)
+    if changed:
+        final = decode(result)
+        require(final.overflow is not None and final.overflow.reserves_enabled
+                and final.overflow.eligible_mask == CAPACITY_ELIGIBLE_MASK
+                and final.overflow.extra_teams == created_teams_extra, 'capacity layout read-back differs')
+        require(len(final.teams) == 52 + created_teams_extra or not created_teams_extra, 'team count after the layout')
+        ps.validate_save(result)
+    return result, {'already_applied': not changed, 'changed': changed, 'reserve_limit': 16, 'eligible_reserve_limit': 17,
+                    'eligible_team_mask': CAPACITY_ELIGIBLE_MASK, 'created_teams_extra': created_teams_extra,
+                    'arena_size': layout.arena_size, 'changed_bytes': sum(a != b for a, b in zip(payload, result))}
+
+
+CREATED_TEXTS = tuple(f'Created {j + 3}' for j in range(2)) + tuple(f'USER{j + 3}' for j in range(2)) + \
+    tuple(f'User {chr(67 + j)}' for j in range(2))
+CREATED_TEAMS_BYTES = 1000 + 16 + sum(2 * len(t) + 2 for t in CREATED_TEXTS)   # two team records, two labels, six names
+
+
+def capacity_spare(payload: bytes) -> int:
+    """Bytes free between a capacity arena's data and its descriptor."""
+    from .nfl2k5_save_rost import decode
+    document = decode(bytes(payload))
+    layout = document.layout
+    descriptor_at = layout.root + block_offset(layout.arena_size) - CAPACITY_DESCRIPTOR_SIZE
+    return descriptor_at - _capacity_content_end(bytes(payload), document, pointer_fields(document))
+
+
+def _capacity_content_end(payload: bytes, document, fields) -> int:
+    """The first byte after everything the arena's data uses before the capacity descriptor: the descriptor's records
+    and names, any string a pointer selects (game-written saves keep more name buffers after them) and the last nonzero
+    byte, rounded up to even."""
+    layout = document.layout
+    records, old_end = capacity_descriptor(payload, layout)
+    names_end = ((old_end + records * 84 + 1) & ~1) + records * 68
+    descriptor_at = layout.root + block_offset(layout.arena_size) - CAPACITY_DESCRIPTOR_SIZE
+    end = descriptor_at
+    while end > names_end and not payload[end - 1]:
+        end -= 1
+    for field in fields:
+        target = document.rel(field)
+        if target is not None and names_end <= target < descriptor_at:
+            stop = target
+            while stop + 1 < descriptor_at and (payload[stop] or payload[stop + 1]):
+                stop += 2
+            end = max(end, stop + 2)
+    return min(descriptor_at, (max(end, names_end) + 1) & ~1)
+
+
+def _capacity_insert_teams(payload: bytes) -> bytes:
+    """The two extra created teams in a capacity arena (see capacity_layout). Same records, numbers, names and labels
+    as the reserve schema's migration (migrate) gives them."""
+    from .nfl2k5_save_rost import decode
+    from . import nfl2k5_practice_squad as ps
+    document = decode(payload)
+    layout = document.layout
+    root = layout.root
+    teams, labels = document.tables['teams'], document.tables['team_labels']
+    require(teams.count == 52 and labels.count == 36 and labels.offset is not None,
+            'extra-team proof requires the retail 52-team / 36-label layout')
+    by_id = {team.asset_id: team for team in document.teams}
+    require(len(by_id) == teams.count and not any(i in by_id for i in CREATED_IDS),
+            'duplicate or occupied created-team IDs')
+    require(90 in by_id and 91 in by_id, 'missing created-team templates')
+    templates = [by_id[90], by_id[91]]
+    require(all(struct.unpack_from('<I', payload, t.offset + 0x128)[0] == 2 for t in templates),
+            'foreign created-team kind')
+    fields = pointer_fields(document)
+    content_end = _capacity_content_end(payload, document, fields)
+    insertions = [(teams.offset + teams.count * 500, 1000), (labels.offset + labels.count * 8, 16)]
+
+    def moved(offset):
+        return offset + sum(size for at, size in insertions if offset >= at)
+
+    descriptor_at = root + block_offset(layout.arena_size) - CAPACITY_DESCRIPTOR_SIZE
+    require(content_end + CREATED_TEAMS_BYTES <= descriptor_at, 'the extra created teams do not fit the capacity arena')
+    region = bytearray(payload[root:content_end])
+    for at, size in sorted(insertions, reverse=True):
+        region[at - root:at - root] = bytes(size)
+    out = bytearray(payload)
+    out[root:root + len(region)] = region
+    targets = {field: document.rel(field) for field in fields}
+    for field, target in targets.items():
+        require(field < content_end and (target is None or target < content_end), 'pointer outside the arena data')
+        new_field = moved(field)
+        struct.pack_into('<i', out, new_field, 0 if target is None else moved(target) - new_field + 1)
+    records, old_end = capacity_descriptor(payload, layout)
+    struct.pack_into('<8sII', out, descriptor_at, CAPACITY_MAGIC, records, moved(old_end))
+    new_teams = moved(teams.offset)
+    struct.pack_into('<I', out, root + 0x18, teams.count + 2)
+    struct.pack_into('<I', out, root + 0x48, labels.count + 2)
+    text_cursor = root + len(region)
+
+    def name(field, text):
+        nonlocal text_cursor
+        encoded = text.encode('utf-16le') + b'\0\0'
+        out[text_cursor:text_cursor + len(encoded)] = encoded
+        struct.pack_into('<i', out, field, text_cursor - field + 1)
+        text_cursor += len(encoded)
+
+    for j, template in enumerate(templates):
+        dest = new_teams + (teams.count + j) * 500
+        out[dest:dest + 500] = payload[template.offset:template.offset + 500]
+        for f in TEAM_POINTERS:
+            target = document.rel(template.offset + f)
+            struct.pack_into('<i', out, dest + f, 0 if target is None else moved(target) - dest - f + 1)
+        out[dest:dest + 260] = bytes(260)
+        out[dest + ps.ACTIVE_COUNT] = 0
+        out[dest + ps.VERSION_OFFSET] = out[dest + ps.COUNT] = out[dest + ps.MARKER_OFFSET] = 0
+        struct.pack_into('<H', out, dest + 0x118, CREATED_IDS[j])
+        name(dest + 0x104, f'Created {j + 3}')
+        name(dest + 0x108, f'USER{j + 3}')
+        label = moved(labels.offset) + (labels.count + j) * 8
+        source_label = labels.offset + (34 + j) * 8
+        for f in (0, 4):
+            target = document.rel(source_label + f)
+            struct.pack_into('<i', out, label + f, 0 if target is None else moved(target) - label - f + 1)
+        name(label, f'User {chr(67 + j)}')
+    require(text_cursor <= descriptor_at, 'created-team labels exceed the capacity arena')
+    block = read(payload, root, layout.end, layout.version)
+    write_block(out, root, replace(block, extra_teams=2), arena_size=layout.arena_size)
+    result = bytes(out)
+    final = decode(result)
+    require(len(final.teams) == teams.count + 2, 'team migration count mismatch')
+    require(capacity_descriptor(result, final.layout) == (records, moved(old_end)), 'capacity descriptor after the teams')
+    return result
 
 
 def fill_class_records(payload: bytes, class_records: int | None = None) -> tuple[bytes, dict]:

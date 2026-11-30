@@ -34,6 +34,11 @@ CAPACITY_FLAG = 0x200
 LEGACY_FLAG = 0x10000
 # b780 modes2: marks the beta-78 .. v0.9 RC runtime (arena_stage compared league type 1) in _owned_state's answer only
 PREVIOUS_FLAG = 0x20000
+# b81 squads (PS5): marks the capacity runtime as beta 79 to the beta 81 previews installed it (frozen in
+# nfl2k5_roster_arena_code_b81: reserves stayed off in the capacity arena, 12 a club) in _owned_state's answer only.
+# apply() upgrades it in place to the current runtime (its code, the options word and every hook and bridge that names one
+# of its labels), which turns the capacity layout's 16 reserves and the international 17th on when an arena loads.
+PRE_SQUADS_FLAG = 0x40000
 UPGRADES_PREVIOUS = True
 _LEAGUE_TEST = bytes.fromhex('833da076e500')     # cmp dword ptr [0xE576A0], imm8 (arena_stage's league test is
                                                  # the only one against 2; the others test 0)
@@ -52,7 +57,8 @@ CAPACITY_RESOURCE_BODY_LIMIT = arena.CAPACITY_ARENA_SIZE + 0x40
 # (C7530 -> 133B80 -> C4C50, `cmp ecx, [eax+0x18]` at C4C6A) faulted at the SEGA logo.
 HELP_TEXT = ('EXPERIMENTAL / UNWITNESSED. Retail: 65 player slots and two created teams. '
              'Patch: a larger roster save supports 16 reserves, an explicitly eligible 17th, '
-             'and two optional extra created teams. Requires a migrated save.')
+             'and two optional extra created teams. Requires a migrated save. The roster capacity layout '
+             'always carries 16 reserves and the international 17th for every club.')
 GUARDS = (
     (0xc0500, 0x227, 'eb0e521db60f858a2012e8bf17e648f6d8e58ebcbae0abe7e5fce385caeacf44'),
     (0xc0730, 0x225, 'a36864f678485ca058c4506c0829984abdff8afe38920f0d8d627828db2d77c6'),
@@ -80,13 +86,13 @@ def require(ok, message):
 
 
 def options(reserves_16=True, created_teams_extra=0, capacity=False):
+    """The runtime's options word. b81 squads (PS5): the capacity layout always carries 16 reserves (and every club's
+    international 17th), so capacity growth implies 0x100; it composes with the two extra created teams."""
     require(type(reserves_16) is bool and type(created_teams_extra) is int
             and created_teams_extra in (0, 2) and type(capacity) is bool,
             'select 16 reserves, zero or two extra teams, and/or capacity growth')
     require(reserves_16 or created_teams_extra or capacity, 'select at least one arena growth option')
-    require(not (capacity and (reserves_16 or created_teams_extra)),
-            'capacity growth composes with neither 16 reserves nor extra created teams')
-    return (0x100 if reserves_16 else 0) | created_teams_extra | (CAPACITY_FLAG if capacity else 0)
+    return (0x100 if reserves_16 or capacity else 0) | created_teams_extra | (CAPACITY_FLAG if capacity else 0)
 
 
 def allocation(payload):
@@ -103,6 +109,11 @@ def _legacy():
     return legacy
 
 
+def _pre_squads():
+    from . import nfl2k5_roster_arena_code_b81 as frozen
+    return frozen
+
+
 def _league_at(blob):
     """Offset of arena_stage's league imm8 (the runtime holds exactly one test of [0xE576A0] against an imm8)."""
     test = _LEAGUE_TEST + b'\x02'
@@ -110,14 +121,19 @@ def _league_at(blob):
     return blob.index(test) + len(_LEAGUE_TEST)
 
 
-def code_for(va, flags, legacy=False, previous=False):
+def code_for(va, flags, legacy=False, previous=False, pre_squads=False):
     capacity = bool(flags & CAPACITY_FLAG)
     options(bool(flags & 0x100), flags & 255, capacity)
     require(flags & ~0x302 == 0, 'unknown arena executable options')
-    require(not legacy or capacity, 'only the capacity runtime has a beta-78 form')
+    require(not (legacy or pre_squads) or capacity, 'only the capacity runtime has a beta-78 or pre-squads form')
+    require(not (legacy and pre_squads), 'one earlier form at a time')
     if legacy:
         old = _legacy()
         blob, relocations = old.LEGACY_CAPACITY_CODE, old.LEGACY_CAPACITY_RELOCATIONS
+        option_offset = (len(blob) + 3) & ~3
+    elif pre_squads:
+        old = _pre_squads()
+        blob, relocations = old.PRE_SQUADS_CAPACITY_CODE, old.PRE_SQUADS_CAPACITY_RELOCATIONS
         option_offset = (len(blob) + 3) & ~3
     else:
         blob = assembly.CAPACITY_CODE if capacity else assembly.CODE
@@ -161,9 +177,10 @@ def _my_career_present(payload):
         return False
 
 
-def sites(va, capacity=False, my_career=False, legacy=False):
+def sites(va, capacity=False, my_career=False, legacy=False, pre_squads=False):
     from . import nfl2k5_practice_reserves as pr
     table = (_legacy().LEGACY_CAPACITY_LABELS if legacy else
+             _pre_squads().PRE_SQUADS_CAPACITY_LABELS if pre_squads else
              assembly.CAPACITY_LABELS if capacity else assembly.LABELS)
     labels = {name: va + offset for name, offset in table.items()}
     arena_size = (arena.LEGACY_CAPACITY_ARENA_SIZE if legacy else
@@ -262,8 +279,10 @@ def _owned_state(payload):
         require(ps._base_status(payload) != 'foreign', 'reserve bridge installed with empty arena allocation')
         return 'retail', site, None
     legacy_offset = (len(_legacy().LEGACY_CAPACITY_CODE) + 3) & ~3
-    for capacity, offset, legacy in ((False, OPTION_OFFSET, False), (True, CAPACITY_OPTION_OFFSET, False),
-                                     (True, legacy_offset, True)):
+    pre_offset = (len(_pre_squads().PRE_SQUADS_CAPACITY_CODE) + 3) & ~3
+    for capacity, offset, legacy, pre_squads in ((False, OPTION_OFFSET, False, False),
+                                                 (True, CAPACITY_OPTION_OFFSET, False, False),
+                                                 (True, legacy_offset, True, False), (True, pre_offset, False, True)):
         if offset + 4 > CODE_SIZE:
             continue
         flags = struct.unpack_from('<I', blob, offset)[0]
@@ -271,16 +290,17 @@ def _owned_state(payload):
             continue
         for previous in ((False,) if legacy else (False, True)):
             try:
-                candidate = code_for(site['va'], flags, legacy, previous)
+                candidate = code_for(site['va'], flags, legacy, previous, pre_squads)
             except ValueError:
                 continue
             if blob == candidate:
-                all_edits = sites(site['va'], capacity, False, legacy)
-                status_edits = sites(site['va'], capacity, my_career, legacy)
+                all_edits = sites(site['va'], capacity, False, legacy, pre_squads)
+                status_edits = sites(site['va'], capacity, my_career, legacy, pre_squads)
                 _check_guards(image, all_edits, payload, my_career)
                 require(rdata.status(payload, status_edits) == 'applied', 'mixed arena runtime bridges/hooks')
-                return ('previous' if previous else 'applied'), site, \
-                    flags | (LEGACY_FLAG if legacy else 0) | (PREVIOUS_FLAG if previous else 0)
+                return ('previous' if previous or pre_squads else 'applied'), site, \
+                    flags | (LEGACY_FLAG if legacy else 0) | (PREVIOUS_FLAG if previous else 0) | \
+                    (PRE_SQUADS_FLAG if pre_squads else 0)
     require(False, 'foreign arena runtime code/options')
 
 
@@ -294,7 +314,8 @@ def project(payload):
         return payload
     out = bytearray(payload)
     capacity = bool(flags & CAPACITY_FLAG)
-    for _, address, before, _after in sites(site['va'], capacity, False, bool(flags & LEGACY_FLAG)):
+    for _, address, before, _after in sites(site['va'], capacity, False, bool(flags & LEGACY_FLAG),
+                                            bool(flags & PRE_SQUADS_FLAG)):
         at = rdata.offset_of(payload, address)
         out[at:at + len(before)] = before
     for section in _sections(out):
@@ -321,8 +342,30 @@ def read_settings(payload):
     legacy = bool(flags & LEGACY_FLAG)
     return {'status': state, 'reserves_16': bool(flags & 0x100), 'created_teams_extra': flags & 255,
             'capacity': bool(flags & CAPACITY_FLAG), 'legacy_capacity': legacy,
+            'pre_squads': bool(flags & PRE_SQUADS_FLAG),
             'arena_size': (arena.LEGACY_CAPACITY_ARENA_SIZE if legacy else
                            arena.CAPACITY_ARENA_SIZE if flags & CAPACITY_FLAG else arena.ARENA_SIZE)}
+
+
+def _rewrite_sites(payload, old_sites, new_sites):
+    """Every hook and bridge from its earlier form to the current one (same names, addresses and retail bytes); the
+    touched sections' digests are repinned."""
+    from .nfl2k5_bump_strength import _section_for_offset
+    old = {name: (address, before, after) for name, address, before, after in old_sites}
+    require(set(old) == {name for name, *_ in new_sites}, 'arena hook set differs between the two runtime forms')
+    out, sections, touched = bytearray(payload), _sections(payload), set()
+    for name, address, before, after in new_sites:
+        o_address, o_before, o_after = old[name]
+        require((o_address, o_before) == (address, before) and len(o_after) == len(after), 'arena hook moved')
+        at = rdata.offset_of(payload, address)
+        require(bytes(out[at:at + len(after)]) == o_after, f'arena hook {name} is not the earlier runtime\'s')
+        out[at:at + len(after)] = after
+        touched.add(_section_for_offset(sections, at).index)
+    for section in sections:
+        if section.index in touched:
+            at = section.header_offset + 36
+            out[at:at + 20] = section_digest(bytes(out), section)
+    return bytes(out)
 
 
 def apply(payload, *, reserves_16=True, created_teams_extra=0, capacity=False):
@@ -344,8 +387,33 @@ def apply(payload, *, reserves_16=True, created_teams_extra=0, capacity=False):
     if state == 'applied':
         owned = _owned_state(payload)[2]
         require(not owned & LEGACY_FLAG, 'a beta-78 capacity runtime (0xB0000) is installed; rebuild from the original')
+        if owned != flags and owned & CAPACITY_FLAG and flags & CAPACITY_FLAG and owned | flags == flags:
+            # b81 squads: the capacity runtime gains the two extra created teams' option (the arena itself carries them)
+            site = allocation(payload)
+            old = XbeImage(payload).read(site['va'], CODE_SIZE)
+            result, _ = space.install_code(payload, OWNER, code_for(site['va'], flags), previous=old)
+            require(status(result) == 'applied' and _owned_state(result)[2] == flags, 'arena options upgrade failed')
+            return result, {**common, 'already_applied': False, 'upgraded': True, 'previous_options': owned,
+                            'changed_bytes': sum(a != b for a, b in zip(payload, result))}
         require(owned == flags, 'arena options differ; rebuild from original')
         return payload, {**common, 'already_applied': True, 'changed_bytes': 0}
+    if state == 'previous' and _owned_state(payload)[2] & PRE_SQUADS_FLAG:
+        # b81 squads (PS5): the capacity runtime of beta 79 to the beta 81 previews (and its league-1 form) becomes the
+        # current one in place: the owned code and options word, then every hook and bridge that names one of its labels.
+        owned = _owned_state(payload)[2]
+        base = owned & 0x3FF
+        require(capacity and base & CAPACITY_FLAG and (base | 0x100) | flags == flags,
+                'arena options differ; rebuild from original')
+        site = allocation(payload)
+        old = XbeImage(payload).read(site['va'], CODE_SIZE)
+        result, _ = space.install_code(payload, OWNER, code_for(site['va'], flags), previous=old)
+        result = _rewrite_sites(result, sites(site['va'], True, my_career, pre_squads=True),
+                                sites(site['va'], True, my_career))
+        require(status(result) == 'applied' and _owned_state(result)[2] == flags, 'arena growth upgrade read-back failed')
+        return result, {**common, 'already_applied': False, 'upgraded': True,
+                        'previous_revision': 'capacity runtime before the 16-reserve layout'
+                                             + (' (league 1)' if owned & PREVIOUS_FLAG else ''),
+                        'changed_bytes': sum(a != b for a, b in zip(payload, result))}
     if state == 'previous':
         # b780 modes2: the earlier runtime (league 1 in arena_stage) becomes this one in place: the owned code only
         owned = _owned_state(payload)[2]

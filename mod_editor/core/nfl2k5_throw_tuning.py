@@ -1489,8 +1489,8 @@ def _validate_r62_options(*, momentum_collisions=False, momentum_collision_level
              "Return blockers claiming distinct men need the 25th Anniversary kickoff gate (dynamic kickoff, disc image)")
     _require(type(roster_capacity) is bool, "roster_capacity must be a boolean")
     _require(type(sim_qb_standard) is bool, "sim_qb_standard must be a boolean")
-    _require(not (roster_capacity and (reserves_16 or created_teams_extra)),
-             "capacity growth composes with neither 16 reserves nor extra created teams")
+    # b81 squads (PS5): the capacity layout carries 16 reserves (and every club's international 17th) and composes with the
+    # two extra created teams (nfl2k5_roster_arena.capacity_layout)
     _validate_lever_flags(k128_memory, k128_roster_heap, k128_early)
     _require(k128_memory or not k128_roster_heap, "The roster heap needs the 128 MB memory option (K128)")
     _require(k128_memory or not k128_early, "The bigger graphics memory needs the 128 MB memory option (K128)")
