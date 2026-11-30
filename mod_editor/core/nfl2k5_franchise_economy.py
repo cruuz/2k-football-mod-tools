@@ -525,7 +525,7 @@ def with_current_rank_windows(payload: bytes, previous: dict | None = None) -> b
     return bytes(out)
 
 
-# b81 squads (revision 13; Noah 11/29 "Go with recs": PS5 practice squads of 16 on the roster capacity layout, PS2 "promote
+# b81 squads (revision 13; the owner's 11/29 ruling "Go with recs": PS5 practice squads of 16 on the roster capacity layout, PS2 "promote
 # our own squad man before signing a free agent"). tools/franchise_economy/runtime.c:
 # - the squad fill tops a club no person manages up to 16 when the arena's reserve block has its reserves on (the capacity
 #   layout, nfl2k5_roster_arena.capacity_layout; the arena runtime turns them on when an earlier save loads), else to 12 as
@@ -534,7 +534,7 @@ def with_current_rank_windows(payload: bytes, previous: dict | None = None) -> b
 #   rollover's expiry and the promotion;
 # - the native CPU signing 0x322BB0, once its scans have chosen the man it would sign, comes to economy_promote_first at
 #   0x322CD6 (`cmp ebx, -1; je 0x322DE2`, 9 bytes): the club's best fully healthy squad man at the position is promoted
-#   instead when he rates within 3 points of that man (or nobody was found) and the budget covers his league minimum; a
+#   instead when he rates within 3 points (0.03 of 0x246D80) of that man (or nobody was found) and the budget covers his league minimum; a
 #   young free agent at his position takes his squad place first.
 # Code: the six squad windows rewritten, and new unreferenced retail functions (dead_code.py WINDOWS). An image with the
 # squad windows as revision 12 left them (roster_s as revisions 10-12, or 8-9, which the revision-10 rules read) and the

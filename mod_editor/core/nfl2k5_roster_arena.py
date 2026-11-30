@@ -40,7 +40,7 @@ CAPACITY_MAGIC = b'2K5CAP\0\0'
 CAPACITY_DESCRIPTOR_SIZE = 16
 CAPACITY_TAIL = 0x400                     # reserve block (and the save's auxiliary tail) before the arena end
 CAPACITY_RECORD_BYTES = 84 + 68           # one appended primary record and its two private 34-byte names
-# b81 squads (PS5; Noah 11/29 "Go with recs": "Practice squads go to 16 (real 16 + 1 international if the layout allows):
+# b81 squads (PS5; the owner's 11/29 ruling "Go with recs": "Practice squads go to 16 (real 16 + 1 international if the layout allows):
 # rebuild the roster capacity layout"): the capacity layout carries the reserve schema's overflow block with its reserves
 # ON: 16 a club, and the international pathway's 17th for every club (every NFL club may carry one since 2024). A club's
 # 53 actives and 17 reserves fill its 65 physical slots and five overflow rows (u16 primary indices, which the 4,096-record

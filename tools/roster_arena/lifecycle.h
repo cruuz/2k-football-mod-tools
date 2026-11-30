@@ -64,7 +64,7 @@ static NOINLINE void initialize(u8 *r) {
     seal();
 }
 #if ARENA_CAPACITY
-/* b81 squads (PS5; Noah 11/29 "Go with recs": practice squads of 16, plus the international pathway's 17th if the layout
+/* b81 squads (PS5; the owner's 11/29 ruling "Go with recs": practice squads of 16, plus the international pathway's 17th if the layout
  * allows): the capacity layout carries 16 reserves a club and, as every club may since 2024, a 17th for an international
  * player. A save or disc of an earlier build has its block with them off (reserve limit 12); after its load they are turned
  * on here, once: the block's 16-reserve flag and every club's eligibility bit, then the block is sealed. A damaged block is

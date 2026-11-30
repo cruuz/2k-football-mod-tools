@@ -970,7 +970,7 @@ SECTION(".roster_o") unsigned club_level(u8 *team, unsigned pos, float him, unsi
  * rollover the squad's one-year deals expire (economy_squad_expire): the reserves of a club no person manages go back to the
  * free-agent list, so squads re-form every year from young players and camps keep their full offseason roster.
  * --------------------------------------------------------------------------------------------------------------------- */
-/* b81 squads (revision 13; Noah 11/29 "Go with recs": PS5 "Practice squads go to 16 (real 16 + 1 international if the
+/* b81 squads (revision 13; the owner's 11/29 ruling "Go with recs": PS5 "Practice squads go to 16 (real 16 + 1 international if the
  * layout allows)", PS2 "promote our own squad man before signing a free agent"). The roster capacity layout now carries the
  * reserve schema's overflow block with its reserves on (nfl2k5_roster_arena.capacity_layout; the arena runtime turns them on
  * when an earlier save loads): 16 reserves a club and every club's international 17th, a club's 53 + 17 in its 65 physical
@@ -1152,12 +1152,13 @@ done:
     n_next_class();
 }
 
-/* PS2 (Noah 11/29 "Go with recs": "Build 'promote our own squad man before signing a free agent'"): a CPU club fills a
+/* PS2 (the owner's 11/29 ruling "Go with recs": "Build 'promote our own squad man before signing a free agent'"): a CPU club fills a
  * need from its own practice squad first, as real clubs do. Every CPU signing goes through the native 0x322BB0 (the
  * weekly and floor fills, the K/P cover, the prove-it deal, the quarterback room's signings); after its two scans have
  * chosen the man it would sign (the best 0x246D80(p, 1) at the position whose price fits the budget, [esp + 0x10]; nobody:
  * EBX = -1), 0x322CD6 (`cmp ebx, -1; je 0x322DE2`, 9 bytes) comes here. The club's best fully healthy squad man at the
- * position is promoted instead when he rates within promote_margin (3 points) of that man (or nobody was found) and the budget
+ * position is promoted instead when he rates within promote_margin (3 points: 0.03, 0x246D80 rates 0 to 1 as CAMP_EDGE
+ * reads it) of that man (or nobody was found: the scans start from -FLT_MAX) and the budget
  * covers his league minimum: first a young free agent at his position takes his squad place (the squad's 17th slot
  * holds the newcomer for that moment, so the squad stays at its size; nobody eligible, or a squad already at its limit:
  * the squad is one short until the next gate), then ps_promote moves him to the active list and kp_deal gives him a one-year deal at his league minimum.
@@ -1167,7 +1168,9 @@ done:
  * none). Measured motive (practice-squad arm 6 vs control): first-year men on active rosters 2027-2031 ran 0-8 below the
  * control, because the best young free agents sit on squads while in-season fills took older free agents. */
 /* The margin, in this window (an anonymous float constant would go to .rodata, which is the value window's) */
-SECTION(".sq_a_rodata") __attribute__((aligned(4))) const volatile float promote_margin = 3.0f;   /* volatile: read here, never folded into .rodata */
+/* (review 11/30: 3.0f was 300 points, which promoted at every need; on the kept 2027 image the native's man rates 6-26
+ * points above the squad's best at the 10th-90th percentiles, median 16; evidence margin-calib.txt) */
+SECTION(".sq_a_rodata") __attribute__((aligned(4))) const volatile float promote_margin = 0.03f;   /* volatile: read here, never folded into .rodata */
 SECTION(".sq_promote") __attribute__((noinline)) unsigned FAST economy_promote(u8 *team, unsigned pos, float best, int budget) {
     u8 *s = 0, *q;
     float top = 0.0f, r;

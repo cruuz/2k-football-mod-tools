@@ -4305,7 +4305,7 @@ def _apply_league_aging_in_place(target, receipt, progress):
 
 
 def _squads_upgrade(payload):
-    """b81 squads (PS5, PS2; Noah 11/29 "Go with recs"): an in-place copy (update-v09, edit-sim-qb, edit-gadget) carries
+    """b81 squads (PS5, PS2; the owner's 11/29 ruling "Go with recs"): an in-place copy (update-v09, edit-sim-qb, edit-gadget) carries
     the 16-man practice squads as a full build does: the roster capacity runtime of beta 79 to the beta 81 previews
     (nfl2k5_roster_arena_growth "previous", pre-squads) is upgraded in place to the one that turns the 16 reserves and the
     international 17th on when an arena loads, and the franchise economy, when it reads "legacy", to its current
