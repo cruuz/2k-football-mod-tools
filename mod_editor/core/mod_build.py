@@ -3467,6 +3467,11 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         }
     if cpu_prepared:
         final = cpu_prepared[1]
+    # b81 sim kickoff (SC3): the CPU kicker range is a late pool owner, so it goes after this route's last allocator
+    # owner (the injured reserve of the QB floor, the room, the trades), as in every other route
+    final, range_receipt = _cpu_kick_range_with_kicking(final)
+    if range_receipt is not None:
+        receipt["cpu_kick_range_source_update"] = {"result_sha256": sha256(final).hexdigest(), **range_receipt}
     if preflight:
         return True
     _copy_private_build_source(source, target, receipt, progress, consume)
@@ -3478,6 +3483,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     _apply_sim_qb_injuries(plan, target, receipt, progress, prepared=(original, patched, patch))
     _apply_qb_room(plan, target, receipt, progress, prepared=room_prepared)
     _apply_cpu_trades(plan, target, receipt, progress, prepared=cpu_prepared)  # b81 trades-all (R6)
+    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): after the last allocator owner
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
     _compact_build_disc(target, reference, receipt, progress)
     _step("final_checks")
@@ -3487,7 +3493,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         _verify_qb_room(plan, room, _xbe_bytes(target))
     if cpu_prepared:
         _verify_cpu_trades(plan, cpu, _xbe_bytes(target))
-    if (room_prepared or cpu_prepared) and _xbe_bytes(target) != final:
+    if (room_prepared or cpu_prepared or range_receipt is not None) and _xbe_bytes(target) != final:
         raise ValueError("The quarterback edit did not read back as the prepared executable.")
     receipt["result"] = {**inspection, **receipt["result"], "path": str(target)}
     _verify_finished_game_disc(target, receipt, progress)
@@ -4171,6 +4177,33 @@ def _apply_cpu_kick_aim_in_place(target, receipt, progress):
     receipt["result"]["cpu_kick_aim"] = "applied"
 
 
+def _cpu_kick_range_with_kicking(payload):
+    """b81 sim kickoff (SC3, coordinator ruling 11/29): the CPU kicker range helper travels with the kicking fixes and the
+    CPU aim repair (CPU kickers of CPU teams only; a person's kicks are untouched). It is a late pool owner, so every
+    route installs it after its last allocator owner. (payload, None) when the image has no kicking fixes."""
+    from . import nfl2k5_cpu_kick_range as kick_range   # (a static import: the module is in the provider closure)
+    aim = _core_module("nfl2k5_cpu_kick_aim")
+    kick_rules = _core_module("nfl2k5_kick_rules")
+    if aim is None or kick_rules is None or aim.status(payload) != "applied" \
+            or kick_rules.status(payload) not in ("applied", "power_only") or not space_is_scaleout(payload):
+        return payload, None                            # (its pool page needs the sealed 128 MB scale-out image)
+    patched, result = kick_range.apply(payload)        # refuses bytes that are neither retail nor this owner's
+    return patched, {k: v for k, v in result.items() if k not in ("reservations", "allocation")}
+
+
+def _apply_cpu_kick_range_in_place(target, receipt, progress):
+    patched, range_receipt = _cpu_kick_range_with_kicking(_xbe_bytes(target))
+    if range_receipt is None:
+        return
+    progress("CPU kicker range", 0, 0)
+    if range_receipt.get("changed_bytes"):
+        _write_xbe_bytes(target, patched)
+        if _xbe_bytes(target) != patched:
+            raise ValueError("The CPU kicker range did not read back.")
+    receipt["steps"].append({"step": "cpu_kick_range", **range_receipt})
+    receipt["result"]["cpu_kick_range"] = "applied"
+
+
 def _verify_history_pool_final(target, receipt) -> None:
     """b81 round 6 (review R6.4): on the finished executable, the career history pool fix is applied, its site D form is
     the club form exactly when franchise history is installed, and the rollover's retail `call 0x14ED90` at 0x247C7D
@@ -4684,6 +4717,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, news_upgrade = _sportscenter_news_upgrade(expected)  # b81 sportscenter: every v0.9 update, as a full build
     if news_upgrade is not None:
         receipt["v09_update"].extend(sorted(news_upgrade))
+    expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): the last pool owner
+    if range_upgrade is not None:
+        receipt["v09_update"].append("cpu_kick_range")
     if preflight:
         from .modpack import hash_file
         if hash_file(source, progress=progress) != release["image_sha256"]:
@@ -4715,6 +4751,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_history_pool_in_place(target, receipt, progress)  # b81 history-pool
     _apply_overtime_crash_fix_in_place(target, receipt, progress)  # b81 ot-crash review D3 (the expected chain's order)
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
+    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _compact_build_disc(target, source, receipt, progress)
@@ -11095,6 +11132,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     # its gate call is the final one. Its code and table sit in the fixed gadget slots ahead of the cards.
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
+    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the last pool owner
 
     if tt.is_disc_image(target):
         compacted = _compact_build_disc(target, _retail_source or source, receipt, progress)
