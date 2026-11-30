@@ -117975,6 +117975,7726 @@
     15,
     12
    ]
+  },
+  {
+   "after_sha256": "b7546af2dbcd25334c607192c16cc72c9c21109f4c9bb611aee85f691c907245",
+   "before_sha256": "51c9fa80df4bc09c147638be054930fb7217dc21d66a792867f7fa9cc45618b5",
+   "chunk": 13,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 435840,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "d8d2581499f7f2416625a9e283524ba70861fbb568ccdd811296e4f3920c76ab",
+   "selector": "00H6",
+   "texture": "48"
+  },
+  {
+   "after_sha256": "5a3f173db2e65a962fb0f03377341301395b96a6bac1dbd8b72ded4b880519bd",
+   "before_sha256": "06d8bfb297f6c2233bf36a96e45655b6e024920e97eafcbc361505d496054b3a",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 720,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 436800,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "bd1f90db418acd5f82cffd957b9391b4017b67c1b9a34d9efbb8d4d1b6ffdf2d",
+   "selector": "00H6",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "fc22685d4c990c462876d2adb9ebd6b766c5b0709960c0217629adf6db611ace",
+   "before_sha256": "8e21f3e2229b31dbc2898302adb81f736ce924752256cab8e03b2c4743a713c7",
+   "chunk": 15,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1168,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 437520,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "b0247e1aac4a3b20fb2b88ebb6c074ceced68c2f28dc6f3072b81500c4cc9355",
+   "selector": "00H6",
+   "texture": "50"
+  },
+  {
+   "after_sha256": "cd4e99cb3e7656b2daf19bb248b90345e2e25bbe04033fdafa15ea70ada1a84e",
+   "before_sha256": "2bc44a0fe34f50c5350a7354cbae94ceaf25cfbd649c2745240284d692d8b106",
+   "chunk": 16,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1248,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 438688,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "c3c506aa13c93db8e95845aa1325fc43c9d444f883afd5b4a961450b186e0375",
+   "selector": "00H6",
+   "texture": "51"
+  },
+  {
+   "after_sha256": "d141ccbc16aa73fd63c683e118f37d7e3e8558d2c302c36ff9e87378ec6d3463",
+   "before_sha256": "07e4ad18a93f84e548d3c399e60d6a5bff04b891680d1fc2594167d815fdd995",
+   "chunk": 17,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1168,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 439936,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "103131a3f84cfda05c537754e07a2f64051311326505bc69de057e46861fb0f8",
+   "selector": "00H6",
+   "texture": "52"
+  },
+  {
+   "after_sha256": "b96c0bd55c1ef166105aaf6dc04031cfbdc97d2dd38247fb0e47c03154c33ca2",
+   "before_sha256": "18739da616dbb58d743acec1469e62005f0b16e9a7fb805ccb7d09d9f5ca810c",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 441104,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "b77ecfb3dcc81630432de2c77ab14b00c4bd0ef0e39f4bf54ba1707871cfdb12",
+   "selector": "00H6",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "6f41f46103ad9f71dc2101e6277774abfdbf1670a19366aecfb5880f01022711",
+   "before_sha256": "d7ef8a8721372aa7089e5fc598d523ebf4ab232a6f22f421dc801d177213c38f",
+   "chunk": 19,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 442240,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "d088c0187bd105ef52344676749dae5c46242823a4be1808b7c96e2a216f9993",
+   "selector": "00H6",
+   "texture": "54"
+  },
+  {
+   "after_sha256": "560a7cbdbc46f8343de181bc0aee2cdf5e75489cf5084a216f094883a9bdf5ba",
+   "before_sha256": "7cbe5251cba46724f935f503f046d81b8b410627b905988e2eb7e0521bd5df09",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 443376,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "173e67af6139821f0034efdd76a79655e14963ba5bc8aac57f1b3a370614f894",
+   "selector": "00H6",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "7130cefbc88e06c493c7d2df7241be8378f0a75649013dc74d294e04866f8df4",
+   "before_sha256": "f85b42ee2f9048378271bcc7df71b407de9f287df28731da10d7561dc7942f0b",
+   "chunk": 21,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1312,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 444512,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "1dda5e14d1bed4389460331ee4fb48bca1e55c6c09bb7a4a23a6ea5e6e0e906a",
+   "selector": "00H6",
+   "texture": "56"
+  },
+  {
+   "after_sha256": "b46b2b7e6886bbbeeddcb3e838d94a1c76d688c8c37e4350bbbb40e5c507f3aa",
+   "before_sha256": "0f653d2e66612245bf37441d5fc4f6f1fe58ecd395bd2bc0eadd036f73415171",
+   "chunk": 22,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 445824,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "52587d3e47d83de4d2442e7019adb012c178a2e173fd3f85e306c6e13c7f36a8",
+   "selector": "00H6",
+   "texture": "57"
+  },
+  {
+   "after_sha256": "b7546af2dbcd25334c607192c16cc72c9c21109f4c9bb611aee85f691c907245",
+   "before_sha256": "51c9fa80df4bc09c147638be054930fb7217dc21d66a792867f7fa9cc45618b5",
+   "chunk": 13,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 435840,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "d8d2581499f7f2416625a9e283524ba70861fbb568ccdd811296e4f3920c76ab",
+   "selector": "00A6",
+   "texture": "48"
+  },
+  {
+   "after_sha256": "5a3f173db2e65a962fb0f03377341301395b96a6bac1dbd8b72ded4b880519bd",
+   "before_sha256": "06d8bfb297f6c2233bf36a96e45655b6e024920e97eafcbc361505d496054b3a",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 720,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 436800,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "bd1f90db418acd5f82cffd957b9391b4017b67c1b9a34d9efbb8d4d1b6ffdf2d",
+   "selector": "00A6",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "fc22685d4c990c462876d2adb9ebd6b766c5b0709960c0217629adf6db611ace",
+   "before_sha256": "8e21f3e2229b31dbc2898302adb81f736ce924752256cab8e03b2c4743a713c7",
+   "chunk": 15,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1168,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 437520,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "b0247e1aac4a3b20fb2b88ebb6c074ceced68c2f28dc6f3072b81500c4cc9355",
+   "selector": "00A6",
+   "texture": "50"
+  },
+  {
+   "after_sha256": "cd4e99cb3e7656b2daf19bb248b90345e2e25bbe04033fdafa15ea70ada1a84e",
+   "before_sha256": "2bc44a0fe34f50c5350a7354cbae94ceaf25cfbd649c2745240284d692d8b106",
+   "chunk": 16,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1248,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 438688,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "c3c506aa13c93db8e95845aa1325fc43c9d444f883afd5b4a961450b186e0375",
+   "selector": "00A6",
+   "texture": "51"
+  },
+  {
+   "after_sha256": "d141ccbc16aa73fd63c683e118f37d7e3e8558d2c302c36ff9e87378ec6d3463",
+   "before_sha256": "07e4ad18a93f84e548d3c399e60d6a5bff04b891680d1fc2594167d815fdd995",
+   "chunk": 17,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1168,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 439936,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "103131a3f84cfda05c537754e07a2f64051311326505bc69de057e46861fb0f8",
+   "selector": "00A6",
+   "texture": "52"
+  },
+  {
+   "after_sha256": "b96c0bd55c1ef166105aaf6dc04031cfbdc97d2dd38247fb0e47c03154c33ca2",
+   "before_sha256": "18739da616dbb58d743acec1469e62005f0b16e9a7fb805ccb7d09d9f5ca810c",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 441104,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "b77ecfb3dcc81630432de2c77ab14b00c4bd0ef0e39f4bf54ba1707871cfdb12",
+   "selector": "00A6",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "6f41f46103ad9f71dc2101e6277774abfdbf1670a19366aecfb5880f01022711",
+   "before_sha256": "d7ef8a8721372aa7089e5fc598d523ebf4ab232a6f22f421dc801d177213c38f",
+   "chunk": 19,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 442240,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "d088c0187bd105ef52344676749dae5c46242823a4be1808b7c96e2a216f9993",
+   "selector": "00A6",
+   "texture": "54"
+  },
+  {
+   "after_sha256": "560a7cbdbc46f8343de181bc0aee2cdf5e75489cf5084a216f094883a9bdf5ba",
+   "before_sha256": "7cbe5251cba46724f935f503f046d81b8b410627b905988e2eb7e0521bd5df09",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 443376,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "173e67af6139821f0034efdd76a79655e14963ba5bc8aac57f1b3a370614f894",
+   "selector": "00A6",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "7130cefbc88e06c493c7d2df7241be8378f0a75649013dc74d294e04866f8df4",
+   "before_sha256": "f85b42ee2f9048378271bcc7df71b407de9f287df28731da10d7561dc7942f0b",
+   "chunk": 21,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1312,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 444512,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "1dda5e14d1bed4389460331ee4fb48bca1e55c6c09bb7a4a23a6ea5e6e0e906a",
+   "selector": "00A6",
+   "texture": "56"
+  },
+  {
+   "after_sha256": "b46b2b7e6886bbbeeddcb3e838d94a1c76d688c8c37e4350bbbb40e5c507f3aa",
+   "before_sha256": "0f653d2e66612245bf37441d5fc4f6f1fe58ecd395bd2bc0eadd036f73415171",
+   "chunk": 22,
+   "defects": [
+    "b81un1g-ARI-black-alt-number-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#F2F2F2",
+       "#A9AEB3"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1136,
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Cardinals black alternate's red numbers carry a thin silver outline in 2026 (10/11 vs DET); the edge was white #F2F2F2, now the Cardinals silver #A9AEB3 of the home kit's numbers; shapes and alpha untouched",
+   "offset": 445824,
+   "reference": [
+    "uniforms_2026/ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg"
+   ],
+   "resource_size": 1501024,
+   "rgba_sha256": "52587d3e47d83de4d2442e7019adb012c178a2e173fd3f85e306c6e13c7f36a8",
+   "selector": "00A6",
+   "texture": "57"
+  },
+  {
+   "after_sha256": "a7844cbaa626dc5bbcaab6d6c500fb8cd5b7cd9a6406f7f0e34f64e14c751b88",
+   "before_sha256": "91617ba8fd00434bdaff0c6833b3e30a1e6e07f0c16a476f3fed61d0ff4a7deb",
+   "chunk": 43,
+   "defects": [
+    "b81un1g-DAL-arctic-names-navy"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#002244"
+      ],
+      [
+       "#003594",
+       "#002244"
+      ]
+     ]
+    }
+   ],
+   "kind": "names_derived",
+   "length": 8032,
+   "note": "UN1: the Arctic name letters in the navy of the kit's own digits (#002244), as the real FERGUSON letters (10/26 at PHI); they were the royal #003594 of the road strip; shapes untouched",
+   "offset": 492480,
+   "reference": [
+    "uniforms_2026/DAL/2026-10-26_PHI_alternate-arctic-cowboy/jersey_back_0250.jpg"
+   ],
+   "resource_size": 1529504,
+   "rgba_sha256": "643e21399c78b50a91ef11cbcaab2a586779862fb89f9fa182da10ba32aec58d",
+   "selector": "07H7",
+   "texture": "names"
+  },
+  {
+   "after_sha256": "a7844cbaa626dc5bbcaab6d6c500fb8cd5b7cd9a6406f7f0e34f64e14c751b88",
+   "before_sha256": "91617ba8fd00434bdaff0c6833b3e30a1e6e07f0c16a476f3fed61d0ff4a7deb",
+   "chunk": 43,
+   "defects": [
+    "b81un1g-DAL-arctic-names-navy"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#002244"
+      ],
+      [
+       "#003594",
+       "#002244"
+      ]
+     ]
+    }
+   ],
+   "kind": "names_derived",
+   "length": 8032,
+   "note": "UN1: the Arctic name letters in the navy of the kit's own digits (#002244), as the real FERGUSON letters (10/26 at PHI); they were the royal #003594 of the road strip; shapes untouched",
+   "offset": 492480,
+   "reference": [
+    "uniforms_2026/DAL/2026-10-26_PHI_alternate-arctic-cowboy/jersey_back_0250.jpg"
+   ],
+   "resource_size": 1526672,
+   "rgba_sha256": "643e21399c78b50a91ef11cbcaab2a586779862fb89f9fa182da10ba32aec58d",
+   "selector": "07A7",
+   "texture": "names"
+  },
+  {
+   "after_sha256": "9c92aaa8007ba4091fe8e5d81c1b4324252edbce312fbc2389b6dd1d5130c745",
+   "before_sha256": "dbf0cb503da3099d32d573007380fdc9f61d567a4e6665828339d1abb77a4398",
+   "chunk": 13,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 832,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 453472,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "48b5214d081501f02f8a1f4e714e7fa9f6ed5224d90e25cbfac523d7cde80f4b",
+   "selector": "00H7",
+   "texture": "48"
+  },
+  {
+   "after_sha256": "bf77fc72af0cefc306f0092953fc8b8f810a0668e98e08527ace634a070b3c8f",
+   "before_sha256": "bf4eddaa52c711f06b04ddcf4a2e51be2e02cfbb504afedcbc31e636bffdb063",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 672,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 454304,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "c4a23052194d9900540ba09a4d7de4d391a3135e0523a286c471134c05ee1f21",
+   "selector": "00H7",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "7d0a2c4c6be68f8be5b10c48211a5ac50ea59825c9478bc92c42f4a965073be5",
+   "before_sha256": "0cbd6527bd955ebe703a409d0e916f2ca9cdcadcdfdfb60c4d16f4c8c26d1161",
+   "chunk": 15,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 454976,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "e0734cc62fe984c993bf22719e88920dfc7ec864b7f2790a4a7834e46b6817d7",
+   "selector": "00H7",
+   "texture": "50"
+  },
+  {
+   "after_sha256": "4eefa018001c32107836ba8712792214f43bbb4718cb38748b560ee9b1830167",
+   "before_sha256": "7d19885e06f6444315598bdaa43435978af541ea0d4d2c4606b08c7effc77a1a",
+   "chunk": 16,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1072,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 455936,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "25d535883d7d88b0a9efa4cd9a4c24380af5c76f0b9114674cf3eae1b1546a92",
+   "selector": "00H7",
+   "texture": "51"
+  },
+  {
+   "after_sha256": "0a5cb07af727453bd31cf4d58f2d33cb80610e645d15963144daf05a183493f9",
+   "before_sha256": "dd2edf9cecf052af2b1e67e4baede2a932500fdc685279b8a7697ba197d4eead",
+   "chunk": 17,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1008,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 457008,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "aa5376b4e3feb1640b5a11809eb2bd5fd3a588e6ac1b4e51f2eaf48702e40345",
+   "selector": "00H7",
+   "texture": "52"
+  },
+  {
+   "after_sha256": "5f485e6222e0088a9f9622cd2620e5fcdb2b020d02513fbe4deb4aa087097802",
+   "before_sha256": "e8e51e3c0cd02047258d6d8df0fdcaf57fdee7e3afb7e252728e490f56bc59b3",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 458016,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "b07c962896695f3517ada47b802b6c399c0b82b95680251acd741f54b2379512",
+   "selector": "00H7",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "9a445f73858b99e3b1003a41ed538ecb66990386f863f3393b471a3db313fa59",
+   "before_sha256": "68597051d836af156f4ae6f9c30d5f01b4298ddef5eedfbf6308c101a99e92cb",
+   "chunk": 19,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 976,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 458976,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "73daf8f3fe2abb032d3a8c778626e0d050f2228b2176f9f11af95f0200b96e7e",
+   "selector": "00H7",
+   "texture": "54"
+  },
+  {
+   "after_sha256": "e2c347b8284c68f10c178cef19118dab40c7c35187c7c566a10148dd2a4f818b",
+   "before_sha256": "f571d56f0342b9419570e75848f4a600fe6267bfe97541f6fc078a4603a65b89",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 944,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 459952,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "ae2f9ee6acb91d0b449d431db410cab88996bd152f781cb83ae5008b9d3f5024",
+   "selector": "00H7",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "9167e1861c717f37d549503657fe2d03382c9b6e1bc83e4c535e3cc72a3d35a9",
+   "before_sha256": "0ea7322360c580dec9c3808d5c3c6f6371bd0c085991a8410a25bef72f7e0bf2",
+   "chunk": 21,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1104,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 460896,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "2abe31fc377bcc3c24f49273e7c45b4d6dca79eb0b8d69de48eb489e67b27cb3",
+   "selector": "00H7",
+   "texture": "56"
+  },
+  {
+   "after_sha256": "3ca23008ee47bc858637262e84fa6e0bd479ecd333d82e18457dde9de4dc2e4f",
+   "before_sha256": "a2c562b801eb68a05c0153433b41edf076a0ab4231b50806eb4e941c0a67452c",
+   "chunk": 22,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 462000,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "868de386906bead9a69998b11f3120d69efe5017a4237c91d9c13c550a8e3557",
+   "selector": "00H7",
+   "texture": "57"
+  },
+  {
+   "after_sha256": "9c92aaa8007ba4091fe8e5d81c1b4324252edbce312fbc2389b6dd1d5130c745",
+   "before_sha256": "dbf0cb503da3099d32d573007380fdc9f61d567a4e6665828339d1abb77a4398",
+   "chunk": 13,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 832,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 453472,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "48b5214d081501f02f8a1f4e714e7fa9f6ed5224d90e25cbfac523d7cde80f4b",
+   "selector": "00A7",
+   "texture": "48"
+  },
+  {
+   "after_sha256": "bf77fc72af0cefc306f0092953fc8b8f810a0668e98e08527ace634a070b3c8f",
+   "before_sha256": "bf4eddaa52c711f06b04ddcf4a2e51be2e02cfbb504afedcbc31e636bffdb063",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 672,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 454304,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "c4a23052194d9900540ba09a4d7de4d391a3135e0523a286c471134c05ee1f21",
+   "selector": "00A7",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "7d0a2c4c6be68f8be5b10c48211a5ac50ea59825c9478bc92c42f4a965073be5",
+   "before_sha256": "0cbd6527bd955ebe703a409d0e916f2ca9cdcadcdfdfb60c4d16f4c8c26d1161",
+   "chunk": 15,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 454976,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "e0734cc62fe984c993bf22719e88920dfc7ec864b7f2790a4a7834e46b6817d7",
+   "selector": "00A7",
+   "texture": "50"
+  },
+  {
+   "after_sha256": "4eefa018001c32107836ba8712792214f43bbb4718cb38748b560ee9b1830167",
+   "before_sha256": "7d19885e06f6444315598bdaa43435978af541ea0d4d2c4606b08c7effc77a1a",
+   "chunk": 16,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1072,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 455936,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "25d535883d7d88b0a9efa4cd9a4c24380af5c76f0b9114674cf3eae1b1546a92",
+   "selector": "00A7",
+   "texture": "51"
+  },
+  {
+   "after_sha256": "0a5cb07af727453bd31cf4d58f2d33cb80610e645d15963144daf05a183493f9",
+   "before_sha256": "dd2edf9cecf052af2b1e67e4baede2a932500fdc685279b8a7697ba197d4eead",
+   "chunk": 17,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1008,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 457008,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "aa5376b4e3feb1640b5a11809eb2bd5fd3a588e6ac1b4e51f2eaf48702e40345",
+   "selector": "00A7",
+   "texture": "52"
+  },
+  {
+   "after_sha256": "5f485e6222e0088a9f9622cd2620e5fcdb2b020d02513fbe4deb4aa087097802",
+   "before_sha256": "e8e51e3c0cd02047258d6d8df0fdcaf57fdee7e3afb7e252728e490f56bc59b3",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 458016,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "b07c962896695f3517ada47b802b6c399c0b82b95680251acd741f54b2379512",
+   "selector": "00A7",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "9a445f73858b99e3b1003a41ed538ecb66990386f863f3393b471a3db313fa59",
+   "before_sha256": "68597051d836af156f4ae6f9c30d5f01b4298ddef5eedfbf6308c101a99e92cb",
+   "chunk": 19,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 976,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 458976,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "73daf8f3fe2abb032d3a8c778626e0d050f2228b2176f9f11af95f0200b96e7e",
+   "selector": "00A7",
+   "texture": "54"
+  },
+  {
+   "after_sha256": "e2c347b8284c68f10c178cef19118dab40c7c35187c7c566a10148dd2a4f818b",
+   "before_sha256": "f571d56f0342b9419570e75848f4a600fe6267bfe97541f6fc078a4603a65b89",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 944,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 459952,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "ae2f9ee6acb91d0b449d431db410cab88996bd152f781cb83ae5008b9d3f5024",
+   "selector": "00A7",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "9167e1861c717f37d549503657fe2d03382c9b6e1bc83e4c535e3cc72a3d35a9",
+   "before_sha256": "0ea7322360c580dec9c3808d5c3c6f6371bd0c085991a8410a25bef72f7e0bf2",
+   "chunk": 21,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1104,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 460896,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "2abe31fc377bcc3c24f49273e7c45b4d6dca79eb0b8d69de48eb489e67b27cb3",
+   "selector": "00A7",
+   "texture": "56"
+  },
+  {
+   "after_sha256": "3ca23008ee47bc858637262e84fa6e0bd479ecd333d82e18457dde9de4dc2e4f",
+   "before_sha256": "a2c562b801eb68a05c0153433b41edf076a0ab4231b50806eb4e941c0a67452c",
+   "chunk": 22,
+   "defects": [
+    "b81un1g-ARI-desert-number-edge"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#B87333",
+       "#E07A5F"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 960,
+   "note": "UN1: the desert numbers' edge in the lighter copper of the real 2026 numbers (9/20 vs SEA: a light copper-salmon edge on the red); it was the dark orange-brown #B87333; shapes and alpha untouched",
+   "offset": 462000,
+   "reference": [
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
+    "uniforms_2026/ARZ/2026-09-20_SEA_alternate-desert/jersey_front_0539.jpg"
+   ],
+   "resource_size": 1520576,
+   "rgba_sha256": "868de386906bead9a69998b11f3120d69efe5017a4237c91d9c13c550a8e3557",
+   "selector": "00A7",
+   "texture": "57"
+  },
+  {
+   "after_sha256": "0b939ca17f21777c6032752a46e38bdc89916accf77d5bc72110230c885ffb07",
+   "before_sha256": "1d4d90a9de3c8d722644e400f9c9a8bf3bd7104d93ac45e9b38b7d068e2b634e",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-IND-anvil-one-outline"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#6087DA",
+       "#FFFFFF"
+      ],
+      [
+       "#6189DA",
+       "#FFFFFF"
+      ],
+      [
+       "#2A5FCD",
+       "#FFFFFF"
+      ]
+     ]
+    },
+    {
+     "op": "paint",
+     "runs": [
+      [
+       3,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       3,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       4,
+       24,
+       "FFFFFFFF"
+      ],
+      [
+       4,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       5,
+       23,
+       "FFFFFFFF"
+      ],
+      [
+       5,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       6,
+       22,
+       "FFFFFFFF"
+      ],
+      [
+       6,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       7,
+       21,
+       "FFFFFFFF"
+      ],
+      [
+       7,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       8,
+       20,
+       "FFFFFFFF"
+      ],
+      [
+       8,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       9,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       10,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       11,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       12,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       13,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       14,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       15,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       16,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       17,
+       20,
+       "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      ],
+      [
+       17,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       18,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       18,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       19,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       19,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       20,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       20,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       21,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       21,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       22,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       22,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       23,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       23,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       24,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       24,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       25,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       25,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       26,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       26,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       27,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       27,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       28,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       28,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       29,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       29,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       30,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       30,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       31,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       31,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       32,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       32,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       33,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       33,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       34,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       34,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       35,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       35,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       36,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       36,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       37,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       37,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       38,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       38,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       39,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       39,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       40,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       40,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       41,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       41,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       42,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       42,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       43,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       43,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       44,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       44,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       45,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       45,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       46,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       46,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       47,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       47,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       48,
+       25,
+       "FFFFFFFF"
+      ],
+      [
+       48,
+       37,
+       "FFFFFFFF"
+      ],
+      [
+       49,
+       20,
+       "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      ],
+      [
+       49,
+       37,
+       "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 720,
+   "note": "UN1: the Anvil Strike 1's stem had no white outline (semi-clear blue texels where every other digit of the set, and 11A3's 1, has its white edge); those texels take white, the ones in the outline opaque (paint of white texels, our own), the soft outer ones keep their alpha; the 1's shape is kept",
+   "offset": 444256,
+   "reference": [
+    "uniforms_2026/IND/2026-09-27_HOU_alternate-rivalries"
+   ],
+   "resource_size": 1463584,
+   "rgba_sha256": "0b8eeb43375731ecff81d22189cff0840122eb453125976c38d67b9bb9f461f6",
+   "selector": "11H3",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "1978dd7286c1edf9bd16cf9f397495069e595df456701f8e2bcfe2385a73d56c",
+   "before_sha256": "a9c1c4c49c74065b7e7b3a112d609dd6efbbd2f25c32dbef22298414efbe9332",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-BUF-nickel-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      -1
+     ]
+    },
+    {
+     "colour": "#C8102E",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1488,
+   "note": "UN1: the Nickel City 1, 5 and 7 stood short (56, 60 and 60 rows against 62 for the set); restood to rows 1-62 by whole rows: rows of a run of identical rows repeated (the 1's stem; the 5's upright and bowl side; the 7's top bar and foot), no resampling",
+   "offset": 407136,
+   "reference": [
+    "uniforms_2026/BUF/2026-09-27_LAC_alternate-nickel-city/jersey_front_0116.jpg"
+   ],
+   "resource_size": 1504656,
+   "rgba_sha256": "9c6fcc4f50eb88385933b3b6cad631ddeb2b6e256083df3deda96467b4660139",
+   "selector": "03H8",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "76472e2b17889192630bec97032fcf9513d630532209fc2743927d112e0d7cfb",
+   "before_sha256": "696328f773ea4f450aa3574a7d48bd4eacdfd39179870c06db6fba8c718a544b",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-BUF-nickel-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      -1
+     ]
+    },
+    {
+     "colour": "#C8102E",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2320,
+   "note": "UN1: the Nickel City 1, 5 and 7 stood short (56, 60 and 60 rows against 62 for the set); restood to rows 1-62 by whole rows: rows of a run of identical rows repeated (the 1's stem; the 5's upright and bowl side; the 7's top bar and foot), no resampling",
+   "offset": 416080,
+   "reference": [
+    "uniforms_2026/BUF/2026-09-27_LAC_alternate-nickel-city/jersey_front_0116.jpg"
+   ],
+   "resource_size": 1504656,
+   "rgba_sha256": "9f1ee7f8e99e0259da876381b1fd55be9098041fe3892ae6d35b737791038c39",
+   "selector": "03H8",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "02cd175177a68f800d2d27a77852d25056d1a474653628469748f48a08a69624",
+   "before_sha256": "d6ac6b973c25fd8fa389814c09a95794bb95eb60db94b9e1cbb1b14644581fbd",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-BUF-nickel-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      -1
+     ]
+    },
+    {
+     "colour": "#C8102E",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2416,
+   "note": "UN1: the Nickel City 1, 5 and 7 stood short (56, 60 and 60 rows against 62 for the set); restood to rows 1-62 by whole rows: rows of a run of identical rows repeated (the 1's stem; the 5's upright and bowl side; the 7's top bar and foot), no resampling",
+   "offset": 420816,
+   "reference": [
+    "uniforms_2026/BUF/2026-09-27_LAC_alternate-nickel-city/jersey_front_0116.jpg"
+   ],
+   "resource_size": 1504656,
+   "rgba_sha256": "cf9c501a6c54e81d43c6d29c15f62facd9dff2b8870ea14c8db218b6054a3f21",
+   "selector": "03H8",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "1978dd7286c1edf9bd16cf9f397495069e595df456701f8e2bcfe2385a73d56c",
+   "before_sha256": "a9c1c4c49c74065b7e7b3a112d609dd6efbbd2f25c32dbef22298414efbe9332",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-BUF-nickel-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      -1
+     ]
+    },
+    {
+     "colour": "#C8102E",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1488,
+   "note": "UN1: the Nickel City 1, 5 and 7 stood short (56, 60 and 60 rows against 62 for the set); restood to rows 1-62 by whole rows: rows of a run of identical rows repeated (the 1's stem; the 5's upright and bowl side; the 7's top bar and foot), no resampling",
+   "offset": 407136,
+   "reference": [
+    "uniforms_2026/BUF/2026-09-27_LAC_alternate-nickel-city/jersey_front_0116.jpg"
+   ],
+   "resource_size": 1504656,
+   "rgba_sha256": "9c6fcc4f50eb88385933b3b6cad631ddeb2b6e256083df3deda96467b4660139",
+   "selector": "03A8",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "76472e2b17889192630bec97032fcf9513d630532209fc2743927d112e0d7cfb",
+   "before_sha256": "696328f773ea4f450aa3574a7d48bd4eacdfd39179870c06db6fba8c718a544b",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-BUF-nickel-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      -1
+     ]
+    },
+    {
+     "colour": "#C8102E",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2320,
+   "note": "UN1: the Nickel City 1, 5 and 7 stood short (56, 60 and 60 rows against 62 for the set); restood to rows 1-62 by whole rows: rows of a run of identical rows repeated (the 1's stem; the 5's upright and bowl side; the 7's top bar and foot), no resampling",
+   "offset": 416080,
+   "reference": [
+    "uniforms_2026/BUF/2026-09-27_LAC_alternate-nickel-city/jersey_front_0116.jpg"
+   ],
+   "resource_size": 1504656,
+   "rgba_sha256": "9f1ee7f8e99e0259da876381b1fd55be9098041fe3892ae6d35b737791038c39",
+   "selector": "03A8",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "02cd175177a68f800d2d27a77852d25056d1a474653628469748f48a08a69624",
+   "before_sha256": "d6ac6b973c25fd8fa389814c09a95794bb95eb60db94b9e1cbb1b14644581fbd",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-BUF-nickel-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      -1
+     ]
+    },
+    {
+     "colour": "#C8102E",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2416,
+   "note": "UN1: the Nickel City 1, 5 and 7 stood short (56, 60 and 60 rows against 62 for the set); restood to rows 1-62 by whole rows: rows of a run of identical rows repeated (the 1's stem; the 5's upright and bowl side; the 7's top bar and foot), no resampling",
+   "offset": 420816,
+   "reference": [
+    "uniforms_2026/BUF/2026-09-27_LAC_alternate-nickel-city/jersey_front_0116.jpg"
+   ],
+   "resource_size": 1504656,
+   "rgba_sha256": "cf9c501a6c54e81d43c6d29c15f62facd9dff2b8870ea14c8db218b6054a3f21",
+   "selector": "03A8",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "d107507eb734a8e3b7464b810f4edc94cc53cf5f6626d8f481d7bfc45ea6bf94",
+   "before_sha256": "68f1eb27f24c45ce5b5d6923ce395d170ee48afdc29e48c744cd31484b6a4cb0",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-DAL-arctic-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      -1
+     ]
+    },
+    {
+     "colour": "#002244",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1600,
+   "note": "UN1: the Arctic 1 and 7 stood short (56 and 60 rows against 62); restood to rows 1-62 by whole rows (the 1's stem; the 7's top bar and foot), no resampling. The navy ring outside the white line stays: the 10/26 numbers carry it (navy, white line, thin navy edge)",
+   "offset": 444160,
+   "reference": [
+    "uniforms_2026/DAL/2026-10-26_PHI_alternate-arctic-cowboy/jersey_back_0250.jpg"
+   ],
+   "resource_size": 1529504,
+   "rgba_sha256": "79e872b34a429444960720368ae53f75b34122861566e79ac40401d2d12876fc",
+   "selector": "07H7",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "368cfa7cecb5f353b1f6fc49b94e4412964f07e8701391bcd56e11840a9b3caf",
+   "before_sha256": "bb82a6dd4e8ac1e86a5eb0421dbfd66d2090fd285790572053496995b817ba92",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-DAL-arctic-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      57,
+      58,
+      59,
+      60,
+      61,
+      -1
+     ]
+    },
+    {
+     "colour": "#002244",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2752,
+   "note": "UN1: the Arctic 1 and 7 stood short (56 and 60 rows against 62); restood to rows 1-62 by whole rows (the 1's stem; the 7's top bar and foot), no resampling. The navy ring outside the white line stays: the 10/26 numbers carry it (navy, white line, thin navy edge)",
+   "offset": 460000,
+   "reference": [
+    "uniforms_2026/DAL/2026-10-26_PHI_alternate-arctic-cowboy/jersey_back_0250.jpg"
+   ],
+   "resource_size": 1529504,
+   "rgba_sha256": "3d28d64c05c8c23ea724c909462a8245f2bdc73121c6e0ccf9e2108b13f5edf4",
+   "selector": "07H7",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "d107507eb734a8e3b7464b810f4edc94cc53cf5f6626d8f481d7bfc45ea6bf94",
+   "before_sha256": "68f1eb27f24c45ce5b5d6923ce395d170ee48afdc29e48c744cd31484b6a4cb0",
+   "chunk": 14,
+   "defects": [
+    "b81un1g-DAL-arctic-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      -1
+     ]
+    },
+    {
+     "colour": "#002244",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1600,
+   "note": "UN1: the Arctic 1 and 7 stood short (56 and 60 rows against 62); restood to rows 1-62 by whole rows (the 1's stem; the 7's top bar and foot), no resampling. The navy ring outside the white line stays: the 10/26 numbers carry it (navy, white line, thin navy edge)",
+   "offset": 444160,
+   "reference": [
+    "uniforms_2026/DAL/2026-10-26_PHI_alternate-arctic-cowboy/jersey_back_0250.jpg"
+   ],
+   "resource_size": 1526672,
+   "rgba_sha256": "79e872b34a429444960720368ae53f75b34122861566e79ac40401d2d12876fc",
+   "selector": "07A7",
+   "texture": "49"
+  },
+  {
+   "after_sha256": "368cfa7cecb5f353b1f6fc49b94e4412964f07e8701391bcd56e11840a9b3caf",
+   "before_sha256": "bb82a6dd4e8ac1e86a5eb0421dbfd66d2090fd285790572053496995b817ba92",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-DAL-arctic-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      57,
+      58,
+      59,
+      60,
+      61,
+      -1
+     ]
+    },
+    {
+     "colour": "#002244",
+     "op": "clear_rgb"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2752,
+   "note": "UN1: the Arctic 1 and 7 stood short (56 and 60 rows against 62); restood to rows 1-62 by whole rows (the 1's stem; the 7's top bar and foot), no resampling. The navy ring outside the white line stays: the 10/26 numbers carry it (navy, white line, thin navy edge)",
+   "offset": 460000,
+   "reference": [
+    "uniforms_2026/DAL/2026-10-26_PHI_alternate-arctic-cowboy/jersey_back_0250.jpg"
+   ],
+   "resource_size": 1526672,
+   "rgba_sha256": "3d28d64c05c8c23ea724c909462a8245f2bdc73121c6e0ccf9e2108b13f5edf4",
+   "selector": "07A7",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "ec7c63d8ad9aa0d27e98272ef93d09d58a3211fe1307784849b723ef4c276781",
+   "before_sha256": "be77bec3e9c35b334f1cef063ea531b96653dcd846937564fe71c0365310a6ad",
+   "chunk": 23,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0D0D0D",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#191919",
+       "#1B4468"
+      ],
+      [
+       "#202020",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#2E2E2E",
+       "#1B4468"
+      ],
+      [
+       "#8C8C8C",
+       "#1B4468"
+      ],
+      [
+       "#949494",
+       "#1B4468"
+      ],
+      [
+       "#9D9D9D",
+       "#1B4468"
+      ],
+      [
+       "#A5A5A5",
+       "#1B4468"
+      ],
+      [
+       "#B7B7B7",
+       "#1B4468"
+      ],
+      [
+       "#B9B9B9",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 784,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 472896,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "8bc58eed319589d8126dc8b88998081ec5528a412225c5b515d6ad95b8d31929",
+   "selector": "04H2",
+   "texture": "hn48"
+  },
+  {
+   "after_sha256": "71169f65e42b778d35287d4784e892cce0af672e40650667a0734fbcc0aaeb4e",
+   "before_sha256": "1193677ed4c8c99e8c390d4936f0795f4bf34fd591511f83b3a7dc4d677e8eb3",
+   "chunk": 24,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#434343",
+       "#1B4468"
+      ],
+      [
+       "#474747",
+       "#1B4468"
+      ],
+      [
+       "#525252",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#858585",
+       "#1B4468"
+      ],
+      [
+       "#E0E0E0",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F4",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 624,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 473680,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "2a43fd86a880c083ebf0fbf3ad41aaf019dcc87a36977e5540c856aaa0b7aa83",
+   "selector": "04H2",
+   "texture": "hn49"
+  },
+  {
+   "after_sha256": "dbf897db58c3a8f89e0c194966c379c09607654f318f96e829a7dd6cc22b86b4",
+   "before_sha256": "3606cdeb5d4dfa6936cf9289fa7d873f18933b869ce873508c87fa2ff674c301",
+   "chunk": 25,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#191919",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#242424",
+       "#1B4468"
+      ],
+      [
+       "#252525",
+       "#1B4468"
+      ],
+      [
+       "#474747",
+       "#1B4468"
+      ],
+      [
+       "#4A4A4A",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#626262",
+       "#1B4468"
+      ],
+      [
+       "#7D7D7D",
+       "#1B4468"
+      ],
+      [
+       "#828282",
+       "#1B4468"
+      ],
+      [
+       "#969696",
+       "#1B4468"
+      ],
+      [
+       "#9B9B9B",
+       "#1B4468"
+      ],
+      [
+       "#A4A4A4",
+       "#1B4468"
+      ],
+      [
+       "#B6B6B6",
+       "#1B4468"
+      ],
+      [
+       "#BBBBBB",
+       "#1B4468"
+      ],
+      [
+       "#BCBCBC",
+       "#1B4468"
+      ],
+      [
+       "#CCCCCC",
+       "#1B4468"
+      ],
+      [
+       "#CFCFCF",
+       "#1B4468"
+      ],
+      [
+       "#D8D8D8",
+       "#1B4468"
+      ],
+      [
+       "#DCDCDC",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F5F5F5",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F6",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1024,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 474304,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "f47f5653d3bca4c5666749022973f93d981c87209566835c2bd610f8b58daeca",
+   "selector": "04H2",
+   "texture": "hn50"
+  },
+  {
+   "after_sha256": "a3338401b81b923b42c5e9929a969d79d78fb348ff137c860cc44fd95f61dd10",
+   "before_sha256": "f45a6386da11e2f3f9465dce8f6648c5f9fda459996abb0510aa66b7537d30d1",
+   "chunk": 26,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0D0D0D",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#181818",
+       "#1B4468"
+      ],
+      [
+       "#1B1B1B",
+       "#1B4468"
+      ],
+      [
+       "#212121",
+       "#1B4468"
+      ],
+      [
+       "#2B2B2B",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#313131",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#3E3E3E",
+       "#1B4468"
+      ],
+      [
+       "#404040",
+       "#1B4468"
+      ],
+      [
+       "#414141",
+       "#1B4468"
+      ],
+      [
+       "#5B5B5B",
+       "#1B4468"
+      ],
+      [
+       "#7E7E7E",
+       "#1B4468"
+      ],
+      [
+       "#848484",
+       "#1B4468"
+      ],
+      [
+       "#929292",
+       "#1B4468"
+      ],
+      [
+       "#9B9B9B",
+       "#1B4468"
+      ],
+      [
+       "#A2A2A2",
+       "#1B4468"
+      ],
+      [
+       "#BEBEBE",
+       "#1B4468"
+      ],
+      [
+       "#BFBFBF",
+       "#1B4468"
+      ],
+      [
+       "#C0C0C0",
+       "#1B4468"
+      ],
+      [
+       "#C8C8C8",
+       "#1B4468"
+      ],
+      [
+       "#D2D2D2",
+       "#1B4468"
+      ],
+      [
+       "#D3D3D3",
+       "#1B4468"
+      ],
+      [
+       "#D8D8D8",
+       "#1B4468"
+      ],
+      [
+       "#DBDBDB",
+       "#1B4468"
+      ],
+      [
+       "#E1E1E1",
+       "#1B4468"
+      ],
+      [
+       "#E3E3E3",
+       "#1B4468"
+      ],
+      [
+       "#E9E9E9",
+       "#1B4468"
+      ],
+      [
+       "#EAEAEA",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F5F5F5",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F6",
+       "#1B4468"
+      ],
+      [
+       "#F7F7F7",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1056,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 475328,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "9614091af63f204d67a755679bff2986b1c6ea8950cfebdca5a3f7ab88a24642",
+   "selector": "04H2",
+   "texture": "hn51"
+  },
+  {
+   "after_sha256": "cf1ca1628f15d8e93f07283b9659f79f0c80766954d085a65c23e559a523a1fa",
+   "before_sha256": "81d01eeec8e56536ec587a3bf9e1426ef1c0e53e8c24fe0b27fd66b3e05e14a8",
+   "chunk": 27,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#00000B",
+       "#1B4468"
+      ],
+      [
+       "#00001B",
+       "#1B4468"
+      ],
+      [
+       "#000029",
+       "#1B4468"
+      ],
+      [
+       "#01001F",
+       "#1B4468"
+      ],
+      [
+       "#010029",
+       "#1B4468"
+      ],
+      [
+       "#01002A",
+       "#1B4468"
+      ],
+      [
+       "#02002F",
+       "#1B4468"
+      ],
+      [
+       "#020225",
+       "#1B4468"
+      ],
+      [
+       "#030030",
+       "#1B4468"
+      ],
+      [
+       "#060332",
+       "#1B4468"
+      ],
+      [
+       "#09092B",
+       "#1B4468"
+      ],
+      [
+       "#0D0B38",
+       "#1B4468"
+      ],
+      [
+       "#13113D",
+       "#1B4468"
+      ],
+      [
+       "#14123E",
+       "#1B4468"
+      ],
+      [
+       "#161440",
+       "#1B4468"
+      ],
+      [
+       "#1C1A46",
+       "#1B4468"
+      ],
+      [
+       "#1E1C46",
+       "#1B4468"
+      ],
+      [
+       "#23214B",
+       "#1B4468"
+      ],
+      [
+       "#353459",
+       "#1B4468"
+      ],
+      [
+       "#37355A",
+       "#1B4468"
+      ],
+      [
+       "#413F62",
+       "#1B4468"
+      ],
+      [
+       "#444265",
+       "#1B4468"
+      ],
+      [
+       "#504D6E",
+       "#1B4468"
+      ],
+      [
+       "#595777",
+       "#1B4468"
+      ],
+      [
+       "#5F5E7C",
+       "#1B4468"
+      ],
+      [
+       "#7B7A94",
+       "#1B4468"
+      ],
+      [
+       "#7D7D91",
+       "#1B4468"
+      ],
+      [
+       "#7E7C95",
+       "#1B4468"
+      ],
+      [
+       "#87869C",
+       "#1B4468"
+      ],
+      [
+       "#9090A4",
+       "#1B4468"
+      ],
+      [
+       "#9392A6",
+       "#1B4468"
+      ],
+      [
+       "#9C9CAE",
+       "#1B4468"
+      ],
+      [
+       "#9E9EB0",
+       "#1B4468"
+      ],
+      [
+       "#AAA8B9",
+       "#1B4468"
+      ],
+      [
+       "#B1B0BF",
+       "#1B4468"
+      ],
+      [
+       "#B6B5C3",
+       "#1B4468"
+      ],
+      [
+       "#BCBCC8",
+       "#1B4468"
+      ],
+      [
+       "#BEBECA",
+       "#1B4468"
+      ],
+      [
+       "#C3C2CE",
+       "#1B4468"
+      ],
+      [
+       "#CCCCD6",
+       "#1B4468"
+      ],
+      [
+       "#D4D4DA",
+       "#1B4468"
+      ],
+      [
+       "#D5D3DC",
+       "#1B4468"
+      ],
+      [
+       "#D8D6DF",
+       "#1B4468"
+      ],
+      [
+       "#E7E7EC",
+       "#1B4468"
+      ],
+      [
+       "#EAE9EE",
+       "#1B4468"
+      ],
+      [
+       "#EFEFF1",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F6",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F6",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F9",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1040,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 476384,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "2e9ad720bd0007495c6cceb5c7a7712e412a142fd972f1deb191402020699514",
+   "selector": "04H2",
+   "texture": "hn52"
+  },
+  {
+   "after_sha256": "0dc639ad5a73118e9773c5aa02e346d341c1744a8ff3667dc95842072534602d",
+   "before_sha256": "2585ebd8c8dab6b12df1355b778fdd34ef75a7448c88784701ef14e7614ae529",
+   "chunk": 28,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#1C1C1C",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#242424",
+       "#1B4468"
+      ],
+      [
+       "#272727",
+       "#1B4468"
+      ],
+      [
+       "#282828",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#414141",
+       "#1B4468"
+      ],
+      [
+       "#464646",
+       "#1B4468"
+      ],
+      [
+       "#484848",
+       "#1B4468"
+      ],
+      [
+       "#525252",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#5F5F5F",
+       "#1B4468"
+      ],
+      [
+       "#646464",
+       "#1B4468"
+      ],
+      [
+       "#7E7E7E",
+       "#1B4468"
+      ],
+      [
+       "#828282",
+       "#1B4468"
+      ],
+      [
+       "#979797",
+       "#1B4468"
+      ],
+      [
+       "#9B9B9B",
+       "#1B4468"
+      ],
+      [
+       "#ADADAD",
+       "#1B4468"
+      ],
+      [
+       "#D0D0D0",
+       "#1B4468"
+      ],
+      [
+       "#D1D1D1",
+       "#1B4468"
+      ],
+      [
+       "#DADADA",
+       "#1B4468"
+      ],
+      [
+       "#E2E2E2",
+       "#1B4468"
+      ],
+      [
+       "#EEEEEE",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F4",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F6",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 976,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 477424,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "c986535d94e2031c69287834a7ed15d7fb530a11b2ef2871ad778066430807c8",
+   "selector": "04H2",
+   "texture": "hn53"
+  },
+  {
+   "after_sha256": "4407089aeb715130954ddc55ddfd62584e441d868c6ac90d12caf2dc3766e8e8",
+   "before_sha256": "9c1b861a3d43d37910045a13b22ed5e52e26bdd4c9f6ad2186d355219b2e93cf",
+   "chunk": 29,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#404040",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#737373",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#858585",
+       "#1B4468"
+      ],
+      [
+       "#9A9A9A",
+       "#1B4468"
+      ],
+      [
+       "#B9B9B9",
+       "#1B4468"
+      ],
+      [
+       "#BBBBBB",
+       "#1B4468"
+      ],
+      [
+       "#BEBEBE",
+       "#1B4468"
+      ],
+      [
+       "#D5D5D5",
+       "#1B4468"
+      ],
+      [
+       "#D7D7D7",
+       "#1B4468"
+      ],
+      [
+       "#DADADA",
+       "#1B4468"
+      ],
+      [
+       "#DFDFDF",
+       "#1B4468"
+      ],
+      [
+       "#E1E1E1",
+       "#1B4468"
+      ],
+      [
+       "#E9E9E9",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ],
+      [
+       "#F9F9F9",
+       "#1B4468"
+      ],
+      [
+       "#FAFAFA",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 944,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 478400,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "9d9cef3c9f5da56fd9408a9da6e474ec7c68e9e9226e91bc334245382195525e",
+   "selector": "04H2",
+   "texture": "hn54"
+  },
+  {
+   "after_sha256": "5a84f4bed305b0ecf29574fb30ff73843ff9cec4756f2e21092e8025aca139a3",
+   "before_sha256": "68fef8c0527f3828ef6f5ff03e11462229d876fe31425067b314b082f2f79607",
+   "chunk": 30,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#060606",
+       "#1B4468"
+      ],
+      [
+       "#090909",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#1D1D1D",
+       "#1B4468"
+      ],
+      [
+       "#2A2A2A",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#333333",
+       "#1B4468"
+      ],
+      [
+       "#373737",
+       "#1B4468"
+      ],
+      [
+       "#454545",
+       "#1B4468"
+      ],
+      [
+       "#4D4D4D",
+       "#1B4468"
+      ],
+      [
+       "#535353",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#646464",
+       "#1B4468"
+      ],
+      [
+       "#9E9E9E",
+       "#1B4468"
+      ],
+      [
+       "#A3A3A3",
+       "#1B4468"
+      ],
+      [
+       "#ABABAB",
+       "#1B4468"
+      ],
+      [
+       "#BABABA",
+       "#1B4468"
+      ],
+      [
+       "#CBCBCB",
+       "#1B4468"
+      ],
+      [
+       "#D3D3D3",
+       "#1B4468"
+      ],
+      [
+       "#D4D4D4",
+       "#1B4468"
+      ],
+      [
+       "#EAEAEA",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F4",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ],
+      [
+       "#FAFAFA",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 896,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 479344,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "f116c7f4b5ed2d8dbd27747761a20a49057bc3342fc23c3207ded19768277b81",
+   "selector": "04H2",
+   "texture": "hn55"
+  },
+  {
+   "after_sha256": "24db5a00fb9c9854bcaf62ab70fd37a829b197c7da2770f8893109e114a876c4",
+   "before_sha256": "b43907b0f4ff4804e7575bbc363dbdea8845401597cad6bc4c8b43664c655d44",
+   "chunk": 31,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#141414",
+       "#1B4468"
+      ],
+      [
+       "#181818",
+       "#1B4468"
+      ],
+      [
+       "#1F1F1F",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#343434",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#3D3D3D",
+       "#1B4468"
+      ],
+      [
+       "#474747",
+       "#1B4468"
+      ],
+      [
+       "#484848",
+       "#1B4468"
+      ],
+      [
+       "#5B5B5B",
+       "#1B4468"
+      ],
+      [
+       "#767676",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#868686",
+       "#1B4468"
+      ],
+      [
+       "#8A8A8A",
+       "#1B4468"
+      ],
+      [
+       "#A5A5A5",
+       "#1B4468"
+      ],
+      [
+       "#ABABAB",
+       "#1B4468"
+      ],
+      [
+       "#B9B9B9",
+       "#1B4468"
+      ],
+      [
+       "#BABABA",
+       "#1B4468"
+      ],
+      [
+       "#CDCDCD",
+       "#1B4468"
+      ],
+      [
+       "#E0E0E0",
+       "#1B4468"
+      ],
+      [
+       "#E4E4E4",
+       "#1B4468"
+      ],
+      [
+       "#E9E9E9",
+       "#1B4468"
+      ],
+      [
+       "#EAEAEA",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F5F5F5",
+       "#1B4468"
+      ],
+      [
+       "#F7F7F7",
+       "#1B4468"
+      ],
+      [
+       "#FAFAFA",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1008,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 480240,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "eb0d5adb650318909192a06fde2f9ebf47de9a4be8cc33fea0cbffe9d822f3ad",
+   "selector": "04H2",
+   "texture": "hn56"
+  },
+  {
+   "after_sha256": "0f6ddcb6b20809462afce02285bd792aa80f306c9d0770b06be7b742f719dca7",
+   "before_sha256": "b452c436e5a93eb2f37b8c88809497f3b9bc1522eb5e5ef2929a9bd7da5b2c39",
+   "chunk": 32,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0A0A0A",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#212121",
+       "#1B4468"
+      ],
+      [
+       "#252525",
+       "#1B4468"
+      ],
+      [
+       "#4E4E4E",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#848484",
+       "#1B4468"
+      ],
+      [
+       "#8C8C8C",
+       "#1B4468"
+      ],
+      [
+       "#929292",
+       "#1B4468"
+      ],
+      [
+       "#9C9C9C",
+       "#1B4468"
+      ],
+      [
+       "#ACACAC",
+       "#1B4468"
+      ],
+      [
+       "#BABABA",
+       "#1B4468"
+      ],
+      [
+       "#BCBCBC",
+       "#1B4468"
+      ],
+      [
+       "#BDBDBD",
+       "#1B4468"
+      ],
+      [
+       "#C8C8C8",
+       "#1B4468"
+      ],
+      [
+       "#CFCFCF",
+       "#1B4468"
+      ],
+      [
+       "#D0D0D0",
+       "#1B4468"
+      ],
+      [
+       "#DBDBDB",
+       "#1B4468"
+      ],
+      [
+       "#DEDEDE",
+       "#1B4468"
+      ],
+      [
+       "#E2E2E2",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 944,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 481248,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "83f33b113e58f891a5a761686f61f64cc7961ed90fc2b887ad790292b9550b2d",
+   "selector": "04H2",
+   "texture": "hn57"
+  },
+  {
+   "after_sha256": "ec7c63d8ad9aa0d27e98272ef93d09d58a3211fe1307784849b723ef4c276781",
+   "before_sha256": "be77bec3e9c35b334f1cef063ea531b96653dcd846937564fe71c0365310a6ad",
+   "chunk": 23,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0D0D0D",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#191919",
+       "#1B4468"
+      ],
+      [
+       "#202020",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#2E2E2E",
+       "#1B4468"
+      ],
+      [
+       "#8C8C8C",
+       "#1B4468"
+      ],
+      [
+       "#949494",
+       "#1B4468"
+      ],
+      [
+       "#9D9D9D",
+       "#1B4468"
+      ],
+      [
+       "#A5A5A5",
+       "#1B4468"
+      ],
+      [
+       "#B7B7B7",
+       "#1B4468"
+      ],
+      [
+       "#B9B9B9",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 784,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 472896,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "8bc58eed319589d8126dc8b88998081ec5528a412225c5b515d6ad95b8d31929",
+   "selector": "04A2",
+   "texture": "hn48"
+  },
+  {
+   "after_sha256": "71169f65e42b778d35287d4784e892cce0af672e40650667a0734fbcc0aaeb4e",
+   "before_sha256": "1193677ed4c8c99e8c390d4936f0795f4bf34fd591511f83b3a7dc4d677e8eb3",
+   "chunk": 24,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#434343",
+       "#1B4468"
+      ],
+      [
+       "#474747",
+       "#1B4468"
+      ],
+      [
+       "#525252",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#858585",
+       "#1B4468"
+      ],
+      [
+       "#E0E0E0",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F4",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 624,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 473680,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "2a43fd86a880c083ebf0fbf3ad41aaf019dcc87a36977e5540c856aaa0b7aa83",
+   "selector": "04A2",
+   "texture": "hn49"
+  },
+  {
+   "after_sha256": "dbf897db58c3a8f89e0c194966c379c09607654f318f96e829a7dd6cc22b86b4",
+   "before_sha256": "3606cdeb5d4dfa6936cf9289fa7d873f18933b869ce873508c87fa2ff674c301",
+   "chunk": 25,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#191919",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#242424",
+       "#1B4468"
+      ],
+      [
+       "#252525",
+       "#1B4468"
+      ],
+      [
+       "#474747",
+       "#1B4468"
+      ],
+      [
+       "#4A4A4A",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#626262",
+       "#1B4468"
+      ],
+      [
+       "#7D7D7D",
+       "#1B4468"
+      ],
+      [
+       "#828282",
+       "#1B4468"
+      ],
+      [
+       "#969696",
+       "#1B4468"
+      ],
+      [
+       "#9B9B9B",
+       "#1B4468"
+      ],
+      [
+       "#A4A4A4",
+       "#1B4468"
+      ],
+      [
+       "#B6B6B6",
+       "#1B4468"
+      ],
+      [
+       "#BBBBBB",
+       "#1B4468"
+      ],
+      [
+       "#BCBCBC",
+       "#1B4468"
+      ],
+      [
+       "#CCCCCC",
+       "#1B4468"
+      ],
+      [
+       "#CFCFCF",
+       "#1B4468"
+      ],
+      [
+       "#D8D8D8",
+       "#1B4468"
+      ],
+      [
+       "#DCDCDC",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F5F5F5",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F6",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1024,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 474304,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "f47f5653d3bca4c5666749022973f93d981c87209566835c2bd610f8b58daeca",
+   "selector": "04A2",
+   "texture": "hn50"
+  },
+  {
+   "after_sha256": "a3338401b81b923b42c5e9929a969d79d78fb348ff137c860cc44fd95f61dd10",
+   "before_sha256": "f45a6386da11e2f3f9465dce8f6648c5f9fda459996abb0510aa66b7537d30d1",
+   "chunk": 26,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0D0D0D",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#181818",
+       "#1B4468"
+      ],
+      [
+       "#1B1B1B",
+       "#1B4468"
+      ],
+      [
+       "#212121",
+       "#1B4468"
+      ],
+      [
+       "#2B2B2B",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#313131",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#3E3E3E",
+       "#1B4468"
+      ],
+      [
+       "#404040",
+       "#1B4468"
+      ],
+      [
+       "#414141",
+       "#1B4468"
+      ],
+      [
+       "#5B5B5B",
+       "#1B4468"
+      ],
+      [
+       "#7E7E7E",
+       "#1B4468"
+      ],
+      [
+       "#848484",
+       "#1B4468"
+      ],
+      [
+       "#929292",
+       "#1B4468"
+      ],
+      [
+       "#9B9B9B",
+       "#1B4468"
+      ],
+      [
+       "#A2A2A2",
+       "#1B4468"
+      ],
+      [
+       "#BEBEBE",
+       "#1B4468"
+      ],
+      [
+       "#BFBFBF",
+       "#1B4468"
+      ],
+      [
+       "#C0C0C0",
+       "#1B4468"
+      ],
+      [
+       "#C8C8C8",
+       "#1B4468"
+      ],
+      [
+       "#D2D2D2",
+       "#1B4468"
+      ],
+      [
+       "#D3D3D3",
+       "#1B4468"
+      ],
+      [
+       "#D8D8D8",
+       "#1B4468"
+      ],
+      [
+       "#DBDBDB",
+       "#1B4468"
+      ],
+      [
+       "#E1E1E1",
+       "#1B4468"
+      ],
+      [
+       "#E3E3E3",
+       "#1B4468"
+      ],
+      [
+       "#E9E9E9",
+       "#1B4468"
+      ],
+      [
+       "#EAEAEA",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F5F5F5",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F6",
+       "#1B4468"
+      ],
+      [
+       "#F7F7F7",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1056,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 475328,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "9614091af63f204d67a755679bff2986b1c6ea8950cfebdca5a3f7ab88a24642",
+   "selector": "04A2",
+   "texture": "hn51"
+  },
+  {
+   "after_sha256": "cf1ca1628f15d8e93f07283b9659f79f0c80766954d085a65c23e559a523a1fa",
+   "before_sha256": "81d01eeec8e56536ec587a3bf9e1426ef1c0e53e8c24fe0b27fd66b3e05e14a8",
+   "chunk": 27,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#00000B",
+       "#1B4468"
+      ],
+      [
+       "#00001B",
+       "#1B4468"
+      ],
+      [
+       "#000029",
+       "#1B4468"
+      ],
+      [
+       "#01001F",
+       "#1B4468"
+      ],
+      [
+       "#010029",
+       "#1B4468"
+      ],
+      [
+       "#01002A",
+       "#1B4468"
+      ],
+      [
+       "#02002F",
+       "#1B4468"
+      ],
+      [
+       "#020225",
+       "#1B4468"
+      ],
+      [
+       "#030030",
+       "#1B4468"
+      ],
+      [
+       "#060332",
+       "#1B4468"
+      ],
+      [
+       "#09092B",
+       "#1B4468"
+      ],
+      [
+       "#0D0B38",
+       "#1B4468"
+      ],
+      [
+       "#13113D",
+       "#1B4468"
+      ],
+      [
+       "#14123E",
+       "#1B4468"
+      ],
+      [
+       "#161440",
+       "#1B4468"
+      ],
+      [
+       "#1C1A46",
+       "#1B4468"
+      ],
+      [
+       "#1E1C46",
+       "#1B4468"
+      ],
+      [
+       "#23214B",
+       "#1B4468"
+      ],
+      [
+       "#353459",
+       "#1B4468"
+      ],
+      [
+       "#37355A",
+       "#1B4468"
+      ],
+      [
+       "#413F62",
+       "#1B4468"
+      ],
+      [
+       "#444265",
+       "#1B4468"
+      ],
+      [
+       "#504D6E",
+       "#1B4468"
+      ],
+      [
+       "#595777",
+       "#1B4468"
+      ],
+      [
+       "#5F5E7C",
+       "#1B4468"
+      ],
+      [
+       "#7B7A94",
+       "#1B4468"
+      ],
+      [
+       "#7D7D91",
+       "#1B4468"
+      ],
+      [
+       "#7E7C95",
+       "#1B4468"
+      ],
+      [
+       "#87869C",
+       "#1B4468"
+      ],
+      [
+       "#9090A4",
+       "#1B4468"
+      ],
+      [
+       "#9392A6",
+       "#1B4468"
+      ],
+      [
+       "#9C9CAE",
+       "#1B4468"
+      ],
+      [
+       "#9E9EB0",
+       "#1B4468"
+      ],
+      [
+       "#AAA8B9",
+       "#1B4468"
+      ],
+      [
+       "#B1B0BF",
+       "#1B4468"
+      ],
+      [
+       "#B6B5C3",
+       "#1B4468"
+      ],
+      [
+       "#BCBCC8",
+       "#1B4468"
+      ],
+      [
+       "#BEBECA",
+       "#1B4468"
+      ],
+      [
+       "#C3C2CE",
+       "#1B4468"
+      ],
+      [
+       "#CCCCD6",
+       "#1B4468"
+      ],
+      [
+       "#D4D4DA",
+       "#1B4468"
+      ],
+      [
+       "#D5D3DC",
+       "#1B4468"
+      ],
+      [
+       "#D8D6DF",
+       "#1B4468"
+      ],
+      [
+       "#E7E7EC",
+       "#1B4468"
+      ],
+      [
+       "#EAE9EE",
+       "#1B4468"
+      ],
+      [
+       "#EFEFF1",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F6",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F6",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F9",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1040,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 476384,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "2e9ad720bd0007495c6cceb5c7a7712e412a142fd972f1deb191402020699514",
+   "selector": "04A2",
+   "texture": "hn52"
+  },
+  {
+   "after_sha256": "0dc639ad5a73118e9773c5aa02e346d341c1744a8ff3667dc95842072534602d",
+   "before_sha256": "2585ebd8c8dab6b12df1355b778fdd34ef75a7448c88784701ef14e7614ae529",
+   "chunk": 28,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#1C1C1C",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#242424",
+       "#1B4468"
+      ],
+      [
+       "#272727",
+       "#1B4468"
+      ],
+      [
+       "#282828",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#414141",
+       "#1B4468"
+      ],
+      [
+       "#464646",
+       "#1B4468"
+      ],
+      [
+       "#484848",
+       "#1B4468"
+      ],
+      [
+       "#525252",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#5F5F5F",
+       "#1B4468"
+      ],
+      [
+       "#646464",
+       "#1B4468"
+      ],
+      [
+       "#7E7E7E",
+       "#1B4468"
+      ],
+      [
+       "#828282",
+       "#1B4468"
+      ],
+      [
+       "#979797",
+       "#1B4468"
+      ],
+      [
+       "#9B9B9B",
+       "#1B4468"
+      ],
+      [
+       "#ADADAD",
+       "#1B4468"
+      ],
+      [
+       "#D0D0D0",
+       "#1B4468"
+      ],
+      [
+       "#D1D1D1",
+       "#1B4468"
+      ],
+      [
+       "#DADADA",
+       "#1B4468"
+      ],
+      [
+       "#E2E2E2",
+       "#1B4468"
+      ],
+      [
+       "#EEEEEE",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F4",
+       "#1B4468"
+      ],
+      [
+       "#F6F6F6",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 976,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 477424,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "c986535d94e2031c69287834a7ed15d7fb530a11b2ef2871ad778066430807c8",
+   "selector": "04A2",
+   "texture": "hn53"
+  },
+  {
+   "after_sha256": "4407089aeb715130954ddc55ddfd62584e441d868c6ac90d12caf2dc3766e8e8",
+   "before_sha256": "9c1b861a3d43d37910045a13b22ed5e52e26bdd4c9f6ad2186d355219b2e93cf",
+   "chunk": 29,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#161616",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#404040",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#737373",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#858585",
+       "#1B4468"
+      ],
+      [
+       "#9A9A9A",
+       "#1B4468"
+      ],
+      [
+       "#B9B9B9",
+       "#1B4468"
+      ],
+      [
+       "#BBBBBB",
+       "#1B4468"
+      ],
+      [
+       "#BEBEBE",
+       "#1B4468"
+      ],
+      [
+       "#D5D5D5",
+       "#1B4468"
+      ],
+      [
+       "#D7D7D7",
+       "#1B4468"
+      ],
+      [
+       "#DADADA",
+       "#1B4468"
+      ],
+      [
+       "#DFDFDF",
+       "#1B4468"
+      ],
+      [
+       "#E1E1E1",
+       "#1B4468"
+      ],
+      [
+       "#E9E9E9",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ],
+      [
+       "#F9F9F9",
+       "#1B4468"
+      ],
+      [
+       "#FAFAFA",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 944,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 478400,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "9d9cef3c9f5da56fd9408a9da6e474ec7c68e9e9226e91bc334245382195525e",
+   "selector": "04A2",
+   "texture": "hn54"
+  },
+  {
+   "after_sha256": "5a84f4bed305b0ecf29574fb30ff73843ff9cec4756f2e21092e8025aca139a3",
+   "before_sha256": "68fef8c0527f3828ef6f5ff03e11462229d876fe31425067b314b082f2f79607",
+   "chunk": 30,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#060606",
+       "#1B4468"
+      ],
+      [
+       "#090909",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#1D1D1D",
+       "#1B4468"
+      ],
+      [
+       "#2A2A2A",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#333333",
+       "#1B4468"
+      ],
+      [
+       "#373737",
+       "#1B4468"
+      ],
+      [
+       "#454545",
+       "#1B4468"
+      ],
+      [
+       "#4D4D4D",
+       "#1B4468"
+      ],
+      [
+       "#535353",
+       "#1B4468"
+      ],
+      [
+       "#5C5C5C",
+       "#1B4468"
+      ],
+      [
+       "#646464",
+       "#1B4468"
+      ],
+      [
+       "#9E9E9E",
+       "#1B4468"
+      ],
+      [
+       "#A3A3A3",
+       "#1B4468"
+      ],
+      [
+       "#ABABAB",
+       "#1B4468"
+      ],
+      [
+       "#BABABA",
+       "#1B4468"
+      ],
+      [
+       "#CBCBCB",
+       "#1B4468"
+      ],
+      [
+       "#D3D3D3",
+       "#1B4468"
+      ],
+      [
+       "#D4D4D4",
+       "#1B4468"
+      ],
+      [
+       "#EAEAEA",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F4F4F4",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ],
+      [
+       "#FAFAFA",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 896,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 479344,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "f116c7f4b5ed2d8dbd27747761a20a49057bc3342fc23c3207ded19768277b81",
+   "selector": "04A2",
+   "texture": "hn55"
+  },
+  {
+   "after_sha256": "24db5a00fb9c9854bcaf62ab70fd37a829b197c7da2770f8893109e114a876c4",
+   "before_sha256": "b43907b0f4ff4804e7575bbc363dbdea8845401597cad6bc4c8b43664c655d44",
+   "chunk": 31,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#040404",
+       "#1B4468"
+      ],
+      [
+       "#070707",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0B0B0B",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#111111",
+       "#1B4468"
+      ],
+      [
+       "#141414",
+       "#1B4468"
+      ],
+      [
+       "#181818",
+       "#1B4468"
+      ],
+      [
+       "#1F1F1F",
+       "#1B4468"
+      ],
+      [
+       "#2C2C2C",
+       "#1B4468"
+      ],
+      [
+       "#2F2F2F",
+       "#1B4468"
+      ],
+      [
+       "#343434",
+       "#1B4468"
+      ],
+      [
+       "#353535",
+       "#1B4468"
+      ],
+      [
+       "#3D3D3D",
+       "#1B4468"
+      ],
+      [
+       "#474747",
+       "#1B4468"
+      ],
+      [
+       "#484848",
+       "#1B4468"
+      ],
+      [
+       "#5B5B5B",
+       "#1B4468"
+      ],
+      [
+       "#767676",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#868686",
+       "#1B4468"
+      ],
+      [
+       "#8A8A8A",
+       "#1B4468"
+      ],
+      [
+       "#A5A5A5",
+       "#1B4468"
+      ],
+      [
+       "#ABABAB",
+       "#1B4468"
+      ],
+      [
+       "#B9B9B9",
+       "#1B4468"
+      ],
+      [
+       "#BABABA",
+       "#1B4468"
+      ],
+      [
+       "#CDCDCD",
+       "#1B4468"
+      ],
+      [
+       "#E0E0E0",
+       "#1B4468"
+      ],
+      [
+       "#E4E4E4",
+       "#1B4468"
+      ],
+      [
+       "#E9E9E9",
+       "#1B4468"
+      ],
+      [
+       "#EAEAEA",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F2F2F2",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F5F5F5",
+       "#1B4468"
+      ],
+      [
+       "#F7F7F7",
+       "#1B4468"
+      ],
+      [
+       "#FAFAFA",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 1008,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 480240,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "eb0d5adb650318909192a06fde2f9ebf47de9a4be8cc33fea0cbffe9d822f3ad",
+   "selector": "04A2",
+   "texture": "hn56"
+  },
+  {
+   "after_sha256": "0f6ddcb6b20809462afce02285bd792aa80f306c9d0770b06be7b742f719dca7",
+   "before_sha256": "b452c436e5a93eb2f37b8c88809497f3b9bc1522eb5e5ef2929a9bd7da5b2c39",
+   "chunk": 32,
+   "defects": [
+    "b81un1g-CAR-blue-alt-helmet-numerals"
+   ],
+   "derive": [
+    {
+     "hidden": true,
+     "op": "recolour",
+     "pairs": [
+      [
+       "#000000",
+       "#1B4468"
+      ],
+      [
+       "#080808",
+       "#1B4468"
+      ],
+      [
+       "#0A0A0A",
+       "#1B4468"
+      ],
+      [
+       "#0E0E0E",
+       "#1B4468"
+      ],
+      [
+       "#0F0F0F",
+       "#1B4468"
+      ],
+      [
+       "#101010",
+       "#1B4468"
+      ],
+      [
+       "#1E1E1E",
+       "#1B4468"
+      ],
+      [
+       "#212121",
+       "#1B4468"
+      ],
+      [
+       "#252525",
+       "#1B4468"
+      ],
+      [
+       "#4E4E4E",
+       "#1B4468"
+      ],
+      [
+       "#7F7F7F",
+       "#1B4468"
+      ],
+      [
+       "#848484",
+       "#1B4468"
+      ],
+      [
+       "#8C8C8C",
+       "#1B4468"
+      ],
+      [
+       "#929292",
+       "#1B4468"
+      ],
+      [
+       "#9C9C9C",
+       "#1B4468"
+      ],
+      [
+       "#ACACAC",
+       "#1B4468"
+      ],
+      [
+       "#BABABA",
+       "#1B4468"
+      ],
+      [
+       "#BCBCBC",
+       "#1B4468"
+      ],
+      [
+       "#BDBDBD",
+       "#1B4468"
+      ],
+      [
+       "#C8C8C8",
+       "#1B4468"
+      ],
+      [
+       "#CFCFCF",
+       "#1B4468"
+      ],
+      [
+       "#D0D0D0",
+       "#1B4468"
+      ],
+      [
+       "#DBDBDB",
+       "#1B4468"
+      ],
+      [
+       "#DEDEDE",
+       "#1B4468"
+      ],
+      [
+       "#E2E2E2",
+       "#1B4468"
+      ],
+      [
+       "#EFEFEF",
+       "#1B4468"
+      ],
+      [
+       "#F0F0F0",
+       "#1B4468"
+      ],
+      [
+       "#F1F1F1",
+       "#1B4468"
+      ],
+      [
+       "#F3F3F3",
+       "#1B4468"
+      ],
+      [
+       "#F8F8F8",
+       "#1B4468"
+      ]
+     ]
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 944,
+   "note": "UN1: the blue alternate's black helmet carries blue numerals at the back (9/13 vs CHI, helmet_back_1101: 89 in a dark blue on the black shell, far darker than the jersey's process blue); the numerals were black on black; every visible texel takes the dark blue #1B4468 (judged on the lab model against the frame beside process blue #0085CA, which reads too bright), alpha untouched",
+   "offset": 481248,
+   "reference": [
+    "uniforms_2026/CAR/2026-09-13_CHI_alternate-blue-black-helmet/helmet_back_1101.jpg"
+   ],
+   "resource_size": 1542096,
+   "rgba_sha256": "83f33b113e58f891a5a761686f61f64cc7961ed90fc2b887ad790292b9550b2d",
+   "selector": "04A2",
+   "texture": "hn57"
+  },
+  {
+   "after_sha256": "f666768e6c2b080ceee907d5298ecc723a660a7ee9fc8944e4b26d99eac33049",
+   "before_sha256": "767215c5290b893989759330e4058312d70518ecc77fc78258c4394f7cb569cb",
+   "chunk": 43,
+   "defects": [
+    "b81un1g-MIA-alt-nameplate-closed-counters"
+   ],
+   "kind": "names_png",
+   "length": 9792,
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "offset": 509184,
+   "png": "MIA_14H10_names.png",
+   "png_sha256": "f99dda6edbb334bd4aa9fba8fad8dd46943c485156f4a5cd0a2189e61ac25198",
+   "reference": [
+    "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
+    "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
+   ],
+   "resource_size": 1549392,
+   "selector": "14H10",
+   "texture": "names"
+  },
+  {
+   "after_sha256": "c200c0cf4d8fac35c5ff4cd3b97bbb02c6ab3bef155521de3e608982e1d60372",
+   "before_sha256": "0091443c6b35b4ea174e18c534b9f6adef836c34dc19c8bb49fa8b5c1025891a",
+   "chunk": 44,
+   "defects": [
+    "b81un1g-MIA-alt-nameplate-closed-counters"
+   ],
+   "kind": "name_widths",
+   "length": 192,
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "offset": 518976,
+   "reference": [
+    "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
+    "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
+   ],
+   "resource_size": 1549392,
+   "selector": "14H10",
+   "texture": "NAME",
+   "widths": [
+    6,
+    12,
+    16,
+    15,
+    14,
+    15,
+    12,
+    11,
+    14,
+    15,
+    6,
+    14,
+    16,
+    12,
+    18,
+    14,
+    14,
+    14,
+    14,
+    15,
+    14,
+    13,
+    15,
+    15,
+    21,
+    17,
+    16,
+    15,
+    13
+   ]
+  },
+  {
+   "after_sha256": "f666768e6c2b080ceee907d5298ecc723a660a7ee9fc8944e4b26d99eac33049",
+   "before_sha256": "767215c5290b893989759330e4058312d70518ecc77fc78258c4394f7cb569cb",
+   "chunk": 43,
+   "defects": [
+    "b81un1g-MIA-alt-nameplate-closed-counters"
+   ],
+   "kind": "names_png",
+   "length": 9792,
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "offset": 509184,
+   "png": "MIA_14H10_names.png",
+   "png_sha256": "f99dda6edbb334bd4aa9fba8fad8dd46943c485156f4a5cd0a2189e61ac25198",
+   "reference": [
+    "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
+    "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
+   ],
+   "resource_size": 1551856,
+   "selector": "14A10",
+   "texture": "names"
+  },
+  {
+   "after_sha256": "c200c0cf4d8fac35c5ff4cd3b97bbb02c6ab3bef155521de3e608982e1d60372",
+   "before_sha256": "0091443c6b35b4ea174e18c534b9f6adef836c34dc19c8bb49fa8b5c1025891a",
+   "chunk": 44,
+   "defects": [
+    "b81un1g-MIA-alt-nameplate-closed-counters"
+   ],
+   "kind": "name_widths",
+   "length": 192,
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "offset": 518976,
+   "reference": [
+    "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
+    "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
+   ],
+   "resource_size": 1551856,
+   "selector": "14A10",
+   "texture": "NAME",
+   "widths": [
+    6,
+    12,
+    16,
+    15,
+    14,
+    15,
+    12,
+    11,
+    14,
+    15,
+    6,
+    14,
+    16,
+    12,
+    18,
+    14,
+    14,
+    14,
+    14,
+    15,
+    14,
+    13,
+    15,
+    15,
+    21,
+    17,
+    16,
+    15,
+    13
+   ]
+  },
+  {
+   "after_sha256": "ca23b230bc42a2f393cdf1d89b682fc76630a4f70c0795e04e29b89d74b10d9f",
+   "before_sha256": "d1017a85a1081bed05381c019c5a0dbcc3712137ee6ca6ee0859fdaf0fc200e8",
+   "chunk": 13,
+   "defects": [
+    "b81un1g-JAX-boldcity-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      30,
+      30,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      -1
+     ]
+    },
+    {
+     "op": "hidden_from_base"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2240,
+   "note": "UN1: the Bold City 0, 5 and 7 stood short (59, 59 and 55 rows against 62 for the set; the 11/01 76 shows the 7 as tall as the 6); restood to rows 1-62 by whole rows repeated (the 0's straight sides; the 5's top bar and upright; the 7's top bar once and its diagonal every five rows), no resampling",
+   "offset": 441360,
+   "reference": [
+    "uniforms_2026/JAX/2026-11-01_IND_rivalries-bold-city/jersey_back_0154.jpg"
+   ],
+   "resource_size": 1550288,
+   "rgba_sha256": "02b6fc05954821f4f220ad03c7e664e31809c08ec19b4c6df1b464fee972e3aa",
+   "selector": "12H6",
+   "texture": "48"
+  },
+  {
+   "after_sha256": "4a8ebe2a04de7a4254c562c1241a4ede4f64704ad55ccc61a45d69df006885a3",
+   "before_sha256": "4b56b494b92fe998f41eb534f0c80cf9399c7a791bda27d067bf023501949eab",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-JAX-boldcity-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      -1
+     ]
+    },
+    {
+     "op": "hidden_from_base"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2880,
+   "note": "UN1: the Bold City 0, 5 and 7 stood short (59, 59 and 55 rows against 62 for the set; the 11/01 76 shows the 7 as tall as the 6); restood to rows 1-62 by whole rows repeated (the 0's straight sides; the 5's top bar and upright; the 7's top bar once and its diagonal every five rows), no resampling",
+   "offset": 454240,
+   "reference": [
+    "uniforms_2026/JAX/2026-11-01_IND_rivalries-bold-city/jersey_back_0154.jpg"
+   ],
+   "resource_size": 1550288,
+   "rgba_sha256": "0661c8e46b33f6828eca8e1cc3539ae34c1b55db8963aada253d5960333de02c",
+   "selector": "12H6",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "483c204b00e6e30c8b3ae9a6d7058f9c1b8a3ce5ad0ceca57951f9e2187afde2",
+   "before_sha256": "f820770d49599fd55379a27eb9a5da05995a17d12a49a797d036d5fdd0128694",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-JAX-boldcity-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      -1
+     ]
+    },
+    {
+     "op": "hidden_from_base"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2560,
+   "note": "UN1: the Bold City 0, 5 and 7 stood short (59, 59 and 55 rows against 62 for the set; the 11/01 76 shows the 7 as tall as the 6); restood to rows 1-62 by whole rows repeated (the 0's straight sides; the 5's top bar and upright; the 7's top bar once and its diagonal every five rows), no resampling",
+   "offset": 460032,
+   "reference": [
+    "uniforms_2026/JAX/2026-11-01_IND_rivalries-bold-city/jersey_back_0154.jpg"
+   ],
+   "resource_size": 1550288,
+   "rgba_sha256": "ccb7473df9959c659b0398fc63cf9fe3abd51cffe38e6a80856ef42a70ef856d",
+   "selector": "12H6",
+   "texture": "55"
+  },
+  {
+   "after_sha256": "ca23b230bc42a2f393cdf1d89b682fc76630a4f70c0795e04e29b89d74b10d9f",
+   "before_sha256": "d1017a85a1081bed05381c019c5a0dbcc3712137ee6ca6ee0859fdaf0fc200e8",
+   "chunk": 13,
+   "defects": [
+    "b81un1g-JAX-boldcity-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      30,
+      30,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      -1
+     ]
+    },
+    {
+     "op": "hidden_from_base"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2240,
+   "note": "UN1: the Bold City 0, 5 and 7 stood short (59, 59 and 55 rows against 62 for the set; the 11/01 76 shows the 7 as tall as the 6); restood to rows 1-62 by whole rows repeated (the 0's straight sides; the 5's top bar and upright; the 7's top bar once and its diagonal every five rows), no resampling",
+   "offset": 441360,
+   "reference": [
+    "uniforms_2026/JAX/2026-11-01_IND_rivalries-bold-city/jersey_back_0154.jpg"
+   ],
+   "resource_size": 1550288,
+   "rgba_sha256": "02b6fc05954821f4f220ad03c7e664e31809c08ec19b4c6df1b464fee972e3aa",
+   "selector": "12A6",
+   "texture": "48"
+  },
+  {
+   "after_sha256": "4a8ebe2a04de7a4254c562c1241a4ede4f64704ad55ccc61a45d69df006885a3",
+   "before_sha256": "4b56b494b92fe998f41eb534f0c80cf9399c7a791bda27d067bf023501949eab",
+   "chunk": 18,
+   "defects": [
+    "b81un1g-JAX-boldcity-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      -1
+     ]
+    },
+    {
+     "op": "hidden_from_base"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2880,
+   "note": "UN1: the Bold City 0, 5 and 7 stood short (59, 59 and 55 rows against 62 for the set; the 11/01 76 shows the 7 as tall as the 6); restood to rows 1-62 by whole rows repeated (the 0's straight sides; the 5's top bar and upright; the 7's top bar once and its diagonal every five rows), no resampling",
+   "offset": 454240,
+   "reference": [
+    "uniforms_2026/JAX/2026-11-01_IND_rivalries-bold-city/jersey_back_0154.jpg"
+   ],
+   "resource_size": 1550288,
+   "rgba_sha256": "0661c8e46b33f6828eca8e1cc3539ae34c1b55db8963aada253d5960333de02c",
+   "selector": "12A6",
+   "texture": "53"
+  },
+  {
+   "after_sha256": "483c204b00e6e30c8b3ae9a6d7058f9c1b8a3ce5ad0ceca57951f9e2187afde2",
+   "before_sha256": "f820770d49599fd55379a27eb9a5da05995a17d12a49a797d036d5fdd0128694",
+   "chunk": 20,
+   "defects": [
+    "b81un1g-JAX-boldcity-digit-heights"
+   ],
+   "derive": [
+    {
+     "cols": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+     ],
+     "op": "remap",
+     "rows": [
+      -1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      -1
+     ]
+    },
+    {
+     "op": "hidden_from_base"
+    }
+   ],
+   "kind": "digit_derived",
+   "length": 2560,
+   "note": "UN1: the Bold City 0, 5 and 7 stood short (59, 59 and 55 rows against 62 for the set; the 11/01 76 shows the 7 as tall as the 6); restood to rows 1-62 by whole rows repeated (the 0's straight sides; the 5's top bar and upright; the 7's top bar once and its diagonal every five rows), no resampling",
+   "offset": 460032,
+   "reference": [
+    "uniforms_2026/JAX/2026-11-01_IND_rivalries-bold-city/jersey_back_0154.jpg"
+   ],
+   "resource_size": 1550288,
+   "rgba_sha256": "ccb7473df9959c659b0398fc63cf9fe3abd51cffe38e6a80856ef42a70ef856d",
+   "selector": "12A6",
+   "texture": "55"
   }
  ]
 }

@@ -892,6 +892,7 @@ data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_7.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_8.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_9.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_names.png
+data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H10_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_0.png
 data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_1.png
 data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_2.png

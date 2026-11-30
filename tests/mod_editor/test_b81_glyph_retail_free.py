@@ -35,9 +35,10 @@ def withdrawn():
     return {path: row for path, row in catalog.NOT_AUTHORED.items() if path.startswith(ART)}
 
 
-PAINTED_ROWS = 118   # rows that list texels: Giants 80 and Cowboys navy 20 (remap + paint), Ravens 4 12 (remap +
+PAINTED_ROWS = 119   # rows that list texels: Giants 80 and Cowboys navy 20 (remap + paint), Ravens 4 12 (remap +
                      # clear_rgb + paint of the visible redraw); the Raiders road edge and the Jaguars strip list none
                      # UN1 (11/29): 6 name strips whose X cell held a Y (remap + keep + paint of our own X)
+                     # UN1 helper G (11/30): the Colts Anvil Strike 1 (recolour + paint of its white outline texels)
 
 
 class Document(unittest.TestCase):
@@ -66,9 +67,11 @@ class Document(unittest.TestCase):
         # numeral rows of the approved kits (colour swaps); advisor, alternates round (11/24): less the 20 Packers Rivalries rows
         # (10H5/10A5 back to the v0.9 numbers); art2 HS3 (11/29): plus the 20 Super Chargers helmet numeral rows (fill_enclosed);
         # UN1 (11/29): plus 30 arm-digit rows (Seahawks home recolour 10, Cardinals black alternate cleared 20) and 8 name
-        # strips (Battle Red recolour + X, Alpha Dawg recolour, the X cell of four more strips)
-        self.assertEqual(len(derived), 523)
-        self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 11)
+        # strips (Battle Red recolour + X, Alpha Dawg recolour, the X cell of four more strips); UN1 helper G (11/30): plus
+        # 77 digit rows (Cardinals black and desert number edges 40, Panthers blue-alternate helmet numerals 20, the Anvil
+        # Strike 1, the Nickel City, Arctic and Bold City restands 16) and the 2 Arctic name strips (recolour)
+        self.assertEqual(len(derived), 602)
+        self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 13)
         for row in derived:
             if row["kind"] == "names_derived" and row["selector"] in ("12A0", "12A6", "12H6"):
                 # the Jaguars strip: an instruction, no texel (F3); b81-nameplates (owner 11/25): the thinned letters

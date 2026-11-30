@@ -79,7 +79,7 @@
     "data/nfl2k5_gillette_model/footprint.json": null,
     "data/nfl2k5_gillette_model/pins.json": null,
     "data/nfl2k5_glyph_fixes_2026.json": "a709d39b5fb5ab4a6f6793e6626d36771197c6a196c410b8057e58f899148387",
-    "data/nfl2k5_glyph_fixes_2026_b81u.json": "a10a0ecaf2fed66ca133846cab69031a5dba002061394e792843de34c7b0707a",
+    "data/nfl2k5_glyph_fixes_2026_b81u.json": "8a75db6edb156374eeec6025ff6aa66147d56f55ed97e17b042a05db5a3ee093",
     "data/nfl2k5_hair_styles/geometry.json": null,
     "data/nfl2k5_hair_styles/numbers.json": "610ebfab61c3992c21583f3803dfff9db4f5a7df23b2ca4db63eafc4e1230ede",
     "data/nfl2k5_hair_styles/pins.json": null,
@@ -1376,6 +1376,12 @@
       "height": 32,
       "sha256": "0ea821bfaf75bacd2655b15eab69367ae73ce16485bc9b8081096c38343f8f32",
       "size": 3513,
+      "width": 1024
+    },
+    "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H10_names.png": {
+      "height": 32,
+      "sha256": "f99dda6edbb334bd4aa9fba8fad8dd46943c485156f4a5cd0a2189e61ac25198",
+      "size": 2332,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_0.png": {
@@ -8867,6 +8873,15 @@
           "passes": true,
           "sha256": "a5654b862134fa6cd4f17465c006dceec324fa1cc12ce9e9dc673b4f421b270f",
           "texels": 84,
+          "why": 0
+        },
+        "11H3:14:digit_derived": {
+          "base_equal": 0,
+          "cls": "ii",
+          "edge_overlap": 0.2057,
+          "passes": true,
+          "sha256": "e3126659412f2ae1b48f281cc41beb299ed158ee8093fcd28e55f13e6110cb8c",
+          "texels": 101,
           "why": 0
         },
         "18A0:13:digit_derived": {

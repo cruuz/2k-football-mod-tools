@@ -105,6 +105,13 @@ UN1_ADDED = (("00A6", "pants00"), ("00A7", "pants00"), ("00H6", "pants00"), ("00
 # are in test_b81_un1_glyphs.py; the redrawn-set inventory below is the shipped and derived sets before UN1
 UN1_ARM_RULES = ("26H0", "00H6", "00A6")
 UN1_ARM_CLEARED = ("00H6", "00A6")                     # the Cardinals black alternate: no shoulder or sleeve numbers
+
+
+def un1g(row):
+    """UN1 helper G (11/30): digit_derived rules on released digits (Cardinals black and desert number edges, the Panthers
+    blue alternate's helmet numerals, the Anvil Strike 1's outline, the Nickel City, Arctic and Bold City restands): not
+    redrawn sets; their own tests are in test_b81_un1g_glyphs.py."""
+    return row["kind"] == "digit_derived" and any(d.startswith("b81un1g-") for d in row.get("defects", []))
 # rows whose input an earlier step of the build writes (the swoosh step sw1 leaves these sleeves, not the released v0.9 ones):
 # pinned to that input, sw1's after pin (BuildInputRows); the gate measures them on a build of the branch base (B81_TEXEL_INPUTS)
 BUILD_INPUT_ROWS = (("07H0", 3), ("09A9", 3), ("09H9", 3), ("26A0", 3), ("26H0", 3))
@@ -475,6 +482,8 @@ class DigitDocument(unittest.TestCase):
         for row in all_digit_rows():
             if row["selector"] in UN1_ARM_RULES and row["kind"] == "digit_derived" and row["chunk"] >= 33:
                 continue                            # UN1 arm rules (test_b81_un1_glyphs.py)
+            if un1g(row):
+                continue                            # UN1 helper G rules (test_b81_un1g_glyphs.py)
             if 23 <= row["chunk"] <= 32:            # the helmet numerals (b81 fold-in): see HELMET_NUMERALS below
                 helmet.setdefault(row["selector"], set()).add(row["chunk"])
                 continue
@@ -496,6 +505,10 @@ class DigitDocument(unittest.TestCase):
         for row in all_digit_rows():
             if row["selector"] in UN1_ARM_CLEARED and row["kind"] == "digit_derived" and row["chunk"] >= 33:
                 continue                            # UN1: no arm numbers on that jersey (an empty glyph by rule)
+            if un1g(row):
+                continue                            # UN1 helper G rules on the released glyphs, not redrawn art (the desert
+                                                    # 1 holds 459 solid texels and the Bold City digits 0.71-0.80 in three
+                                                    # colours as released): test_b81_un1g_glyphs.py
             rgba = picture(row)
             if rgba is None:
                 continue
@@ -515,6 +528,9 @@ class DigitDocument(unittest.TestCase):
         for row in all_digit_rows():
             if row["chunk"] > 22:
                 continue
+            if un1g(row) and not any(op["op"] == "remap" for op in row["derive"]):
+                continue                            # UN1 helper G colour rules keep the released shapes (their heights are
+                                                    # gap items of their own: 00H6/00A6 6 8 9, 00H7/00A7 9, the Colts set)
             rgba = picture(row)
             if rgba is None:
                 continue
@@ -1410,10 +1426,16 @@ NAMEPLATES = {
     "27A0": ("#0E0E0E", None, 3, 3),                                       # Buccaneers road: black, the strip was red
     # UN1: Dolphins condensed capitals with open counters and a thin orange edge (WILLIS, BIGGERS), white and aqua
     "14H0": ("#FFFFFF", "#F4581F", 3, 4), "14A0": ("#00929B", "#F4581F", 3, 4),
+    # UN1 helper G: the Dolphins 14H10/14A10 strips are that drawing in the kit's own orange, edge included (one colour)
+    "14H10": ("#FC4C02", None, 5, 6), "14A10": ("#FC4C02", None, 5, 6),
 }
+#: UN1 helper G: those two strips are the 14H0 picture with fill and edge in one orange, so their letter is the 14H0 fill
+#: plus its one-texel edge (rows 3-28, the H stem 3 + 2): the 14H0 letters as they read on the jersey, edge and all
+ONE_COLOUR_EDGED = {"14H10": "14H0", "14A10": "14H0"}
 #: UN1 (owner 11/29): name strips changed by build-time rules on the released letters (Battle Red navy, Alpha Dawg
 #: orange, an X in the X cell): no redrawn letters and no widths row; their own tests are in test_b81_un1_glyphs.py
-UN1_NAME_RULES = ("21A4", "21H4", "25H2", "30A3", "30H3", "37A2", "37H0", "37H2")
+UN1_NAME_RULES = ("21A4", "21H4", "25H2", "30A3", "30H3", "37A2", "37H0", "37H2",
+                  "07A7", "07H7")              # UN1 helper G: the Arctic letters in the navy of the digits (a recolour)
 NAME_GLYPHS = "'-ABCDEFGHIJKLMNOPQRSTUVWXYZc"
 #: Noah 11/19 (decision 3): the Browns road name strips recoloured to the charcoal of the road numbers; letters, soft
 #: edges and glyph widths as released (a ``names_png`` row, no ``name_widths`` row)
@@ -1580,6 +1602,14 @@ class NameplateDocument(unittest.TestCase):
             if rgba is None:
                 continue
             got = measure_strip(rgba, widths[row["selector"]], hex_rgb(fill))
+            if row["selector"] in ONE_COLOUR_EDGED:                                  # UN1 helper G (see above)
+                source = ONE_COLOUR_EDGED[row["selector"]]
+                base = [r for r in names_rows("names_png") if r["selector"] == source][0]
+                want = measure_strip(strip_picture(base), widths[source], hex_rgb(NAMEPLATES[source][0]))
+                self.assertEqual(got["cap"], (want["cap"][0] - 1, want["cap"][1] + 1), row["selector"])
+                self.assertEqual(got["counters"], want["counters"], row["selector"])
+                self.assertGreaterEqual(got["o_counter_width"], 2, row["selector"])
+                continue
             self.assertEqual(got["cap"], (4, 27), row["selector"])                   # 24 rows, as every 2026 strip
             self.assertEqual(got["stem"], {stem}, row["selector"])
             self.assertEqual(got["bar"], bar, row["selector"])
@@ -1644,7 +1674,10 @@ class RealDiscNameplates(unittest.TestCase):
             self.assertTrue(kf.layout_fits(kf.atlas_glyph_starts(bytes(out)[chunk.offset:chunk.end_offset]), widths))
             fill, _outline, stem, bar = NAMEPLATES[row["selector"]]
             got = measure_strip(compiled, [w for _x, w in widths], hex_rgb(fill))
-            self.assertEqual((got["cap"], got["stem"], got["bar"]), ((4, 27), {stem}, bar), row["selector"])
+            if row["selector"] in ONE_COLOUR_EDGED:                 # UN1 helper G: the 14H0 fill plus its edge, one colour
+                self.assertEqual(got["cap"], (3, 28), row["selector"])
+            else:
+                self.assertEqual((got["cap"], got["stem"], got["bar"]), ((4, 27), {stem}, bar), row["selector"])
             self.assertTrue(all(n >= 1 for n in got["counters"].values()), row["selector"])
 
     def test_the_gold_saints_kits_stop_cutting_m_and_w(self):
