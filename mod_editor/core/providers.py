@@ -1031,7 +1031,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "52a5d68e411cf2651fc3a79752ed9f9ba7589e3f6509e3026b997d07d7ad525b",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
-        "mod_editor/core/nfl2k5_sim_scoring.py": "c63543057dddfa5c2c1cd13a36cf860caa3e974ccd8a68928e88d98e1ca03aed",  # b81 scoring: in-place simulated kicking, installed by the QB option
+        "mod_editor/core/nfl2k5_sim_scoring.py": "62f6412211be9306126f16dcb4b82ebd8a067d0c19a63a54e59e49ec3a9a70cd",  # b81 scoring: in-place simulated kicking, installed by the QB option
         "mod_editor/core/nfl2k5_cpu_kick_aim.py": "cc41567cdd80d6149af319cb2502b62f8d8ff32ea9263b1cdeee388bb9463f99",  # b81 scoring: CPU place-kick aim (imported by throw_tuning)
         "mod_editor/core/nfl2k5_sim_realism_b779.py": "687a35375780ce07948ba555a8c189167586393c5de6f48d954c2902a71010ad",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_standings_records.py": "175712ff8aff730b035aab671bf2208322ba52ec1fef758afad7d24263485c1c",  # b780-j1

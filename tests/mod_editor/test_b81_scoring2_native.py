@@ -234,6 +234,22 @@ class Completion(unittest.TestCase):
         self.assertEqual(self.complete(9.0, 60.0, 0.07, code=scoring.breakaway_bytes(68.0))[0], f32(61.0))
         self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(60.0 - scoring.REVISION_2_STOP_AT))
 
+    def test_a_stopped_breakaway_ends_at_the_15_read_from_the_code_windows(self):
+        # b81 scoring2 (pilot c2r): stopping at the 20 cost 9 gross passing yards a club-game (0.91 stops x 10 yards); the
+        # stop now ends at the 15, a constant in the code windows (no retail 15.0 is a referenced constant).
+        self.assertEqual(scoring.REVISION_2_STOP_AT, 15.0)
+        labels = scoring._program({})[1]
+        code = dict((name, enabled) for name, _, _, enabled in scoring.edits())["simulated breakaway stop"]
+        self.assertIn(b"\xd8\x25" + struct.pack("<I", labels["k_stop_at"]), code)       # fsub dword [k_stop_at]
+        windows = dict((va, enabled) for name, va, _, enabled in scoring.edits() if name.startswith("simulated scoring window"))
+        base = max(va for va in windows if va <= labels["k_stop_at"])
+        self.assertEqual(windows[base][labels["k_stop_at"] - base:labels["k_stop_at"] - base + 4], struct.pack("<f", 15.0))
+        self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(45.0))
+        self.assertEqual(self.complete(9.0, 75.0, 0.07)[0], f32(60.0))
+        for stop_at in (0.5, 20.5):
+            with self.subTest(stop_at=stop_at), self.assertRaises(scoring.SimScoringError):
+                scoring.completion_bytes(48.0, stop_at)
+
     def test_eligibility_is_unchanged(self):
         for gain, line, positive in ((14.0, 14.0, 1.0), (30.0, 12.0, 1.0), (5.0, 15.0, 0.0), (5.0, 15.0, -1.0),
                                      (-2.0, 40.0, 0.0)):
