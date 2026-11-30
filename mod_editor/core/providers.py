@@ -1029,11 +1029,11 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_realism.py": "52a9f459ceffc5900e54e058465515b1be320437fe7e9447ce166f8d4b8c5e2f",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "ebd81ba7a3b1b084d446216c6da7abbc956fee53192819109a102bbde49307ba",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
-        "mod_editor/core/nfl2k5_sim_outcomes.py": "a76c8a459a4f54b640f52151e79206b6217df0a337c49f6bacab680131391315",  # b81 game outcomes: rides with Simulated season realism
+        "mod_editor/core/nfl2k5_sim_outcomes.py": "1246439795bb084e3be1e0425f5c12749a3064cb189abb8619ef1442ffd3b431",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py": "85e372f31c60147971e962ea8b18644d7499b50fcb7f1bfe68c6c6e22c7b4dbc",  # b81 sim kickoff: frozen revision 2 page (cb688cea9), read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r3.py": "d3fe16a392dd697237a0e19a2811296a2ecc70dfc45a9f0ed7aa4ed8624a078c",  # b81 scoring2: frozen revision 3 page (bd3e4c28d), read "previous" and upgraded in place
-        "mod_editor/core/nfl2k5_sim_scoring.py": "5a519a1e18d49f0c88e0d5080d735e140c81d8b99663434ab3518f29563dae41",  # b81 scoring: in-place simulated kicking, installed by the QB option
+        "mod_editor/core/nfl2k5_sim_scoring.py": "ef30f010e6c542043216503fa6a2a75a4472f94a733bb48b7f6b9aa2179badef",  # b81 scoring: in-place simulated kicking, installed by the QB option
         "mod_editor/core/nfl2k5_cpu_kick_aim.py": "cc41567cdd80d6149af319cb2502b62f8d8ff32ea9263b1cdeee388bb9463f99",  # b81 scoring: CPU place-kick aim (imported by throw_tuning)
         "mod_editor/core/nfl2k5_cpu_kick_range.py": "d659e488955e367e0c4d70d3fe70c061137e843f22ee66af7e855b26f84d4400",  # b81 sim kickoff (SC3): CPU kicker range, with the kicking fixes (mod_build loads it by name)
         "mod_editor/core/nfl2k5_sim_realism_b779.py": "687a35375780ce07948ba555a8c189167586393c5de6f48d954c2902a71010ad",  # b780 n6: frozen beta-79 revision
