@@ -764,7 +764,8 @@ class DatasetTests(unittest.TestCase):
             self.assertIn(r["group"], rules.GROUPS)
             self.assertTrue(1999 <= r["last"] <= 2025, r)
             self.assertTrue(r["hof"] == 0 or 1963 <= r["hof"] <= 2026)
-            self.assertEqual(r["active"], 0)
+            # b81 AW9: a man who stopped before 2025 and is on the dated 2026 roster again (Justin Tucker) stays, active 1
+            self.assertTrue(r["active"] == 0 or r["last"] < 2025, r["name"])
             self.assertEqual(rules.score(TOOL.rows_career(r)) >= TOOL.KEEP_SCORE or TOOL.is_notable(r) or bool(r["hof"]), True, r["name"])
             key = (r["name"], r["last"], r["gsis"] or r["first"])
             self.assertNotIn(key, seen)
@@ -904,18 +905,22 @@ class ReplayTests(unittest.TestCase):
             self.assertTrue(2 <= len(names(y)) <= 5, y)
         all_names = {n for y in out["classes"] for n in names(y)}
         self.assertNotIn("Aaron Donald", all_names)                           # he has a 2026 roster row (ACT): not retired
-        for on_the_roster in ("Bobby Wagner", "Tyreek Hill", "DeAndre Hopkins", "Justin Tucker", "Ezekiel Elliott"):
+        for on_the_roster in ("Bobby Wagner", "Tyreek Hill", "DeAndre Hopkins", "Johnny Hekker", "Ezekiel Elliott"):
             self.assertNotIn(on_the_roster, all_names)                         # they play in the game: never also inducted from the seeds
         self.assertIn("Philip Rivers", names(2034))                            # the one inferred retirement left, filling a floor class
         self.assertTrue(all(not r["hof"] and r["last"] >= TOOL.SEED_FIRST_RETIRED for v in out["classes"].values() for r in v))
         self.assertEqual(out["left"], [])
-        self.assertEqual(out["seeds"], len([r for r in ROWS if r["last"] >= 2021 and not r["hof"] and not r["active"]]) - 26)
+        eligible = [r for r in ROWS if r["last"] >= 2021 and not r["hof"] and not r["active"]]
+        keys = TOOL.roster_keys(ROSTER)
+        self.assertEqual(out["seeds"], len(eligible) - sum(TOOL.on_roster(r, keys) for r in eligible))
+        self.assertEqual(out["seeds"], 96)          # b81 AW9: 121 eligible retirees, 25 of them on the game roster
 
     def test_without_the_roster_check_the_game_players_would_be_seeded_twice(self):
         out = TOOL.franchise_replay(ROWS, 2036)
         all_names = {r["name"] for v in out["classes"].values() for r in v}
-        self.assertTrue({"Bobby Wagner", "Tyreek Hill", "Justin Tucker"} <= all_names)
-        self.assertEqual(out["seeds"] - TOOL.franchise_replay(ROWS, 2036, ROSTER)["seeds"], 26)
+        self.assertTrue({"Bobby Wagner", "Tyreek Hill", "Johnny Hekker"} <= all_names)
+        self.assertNotIn("Justin Tucker", all_names)                          # b81 AW9: active on the dated 2026 roster
+        self.assertEqual(out["seeds"] - TOOL.franchise_replay(ROWS, 2036, ROSTER)["seeds"], 25)
 
     def test_seed_candidates(self):
         doc = TOOL.seed_document(ROWS, ROSTER)
@@ -948,14 +953,15 @@ class ReplayTests(unittest.TestCase):
             self.assertNotIn((TOOL.norm_name(e["name"]), e["birth_date"] or ""), seeded, e["name"])
         removed = {r["name"]: r for r in doc["removed_by_roster_check"]}
         # the three retirements phase 1 inferred (last played 2025, no 2026 roster row) are all players on the game roster: out, and said so
-        for name in ("Bobby Wagner", "Tyreek Hill", "DeAndre Hopkins"):
+        for name in ("Bobby Wagner", "Tyreek Hill", "DeAndre Hopkins", "Johnny Hekker"):   # b81 AW9: + Hekker (2025)
             self.assertIn(name, removed)
             self.assertFalse(removed[name]["retirement_confirmed"], name)
             self.assertIn("INFERRED", removed[name]["retirement"])
             self.assertIn("game roster", removed[name]["why_removed"])
-        for name in ("Justin Tucker", "Ezekiel Elliott"):                       # confirmed retirements (2024), still on the roster
+        for name in ("Ezekiel Elliott",):                                       # a confirmed retirement (2024), still on the roster
             self.assertTrue(removed[name]["retirement_confirmed"], name)
-        self.assertEqual(sorted(removed), ["Bobby Wagner", "DeAndre Hopkins", "Ezekiel Elliott", "Justin Tucker", "Tyreek Hill"])
+        # b81 AW9: Justin Tucker is active on the dated 2026 roster (never a candidate); Johnny Hekker retired in 2025
+        self.assertEqual(sorted(removed), ["Bobby Wagner", "DeAndre Hopkins", "Ezekiel Elliott", "Johnny Hekker", "Tyreek Hill"])
         # what stays inferred is flagged on the seed itself and in the top-level lists
         self.assertEqual(doc["inferred_retirements"], ["Philip Rivers"])
         for c in doc["candidates"]:
@@ -971,7 +977,8 @@ class ReplayTests(unittest.TestCase):
         self.assertIsNone(doc["roster_check"])
         self.assertEqual(doc["removed_by_roster_check"], [])
         self.assertTrue(any("No roster check" in w for w in doc["warnings"]))
-        self.assertEqual(doc["inferred_retirements"], ["Bobby Wagner", "Tyreek Hill", "DeAndre Hopkins", "Philip Rivers"])
+        self.assertEqual(doc["inferred_retirements"], ["Bobby Wagner", "Tyreek Hill", "Johnny Hekker", "DeAndre Hopkins",
+                                                       "Philip Rivers"])
 
     def test_checked_in_candidates_file_matches_the_tool(self):
         path = ROOT / "data" / "nfl2k5_hof_candidates_2026.json"
@@ -1258,9 +1265,9 @@ class ToolTests(unittest.TestCase):
         code, text = self.run_cli("franchise", "--to", "2029")
         self.assertIn("2028 [5] Tom Brady", text)
         self.assertIn("Ben Roethlisberger (QB, retired 2021, 118)", text)
-        self.assertIn("seeds 97", text)
+        self.assertIn("seeds 96", text)              # b81 AW9 (dated 2026 roster): 121 eligible, 25 on the game roster
         code, text = self.run_cli("franchise", "--to", "2029", "--no-roster-check")
-        self.assertIn("seeds 123", text)
+        self.assertIn("seeds 121", text)
 
     def test_roster_check_refuses_a_missing_image(self):
         with tempfile.TemporaryDirectory() as folder:
