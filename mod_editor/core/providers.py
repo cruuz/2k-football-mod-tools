@@ -795,12 +795,13 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_letter_grades_attributes.py": "0fb3e43e4bd366b542bea98770f75d20ed0a46642bf25f38e261971d44b3e28a",
         "mod_editor/core/nfl2k5_letter_grades_code.py": "b01bcdb0e8a0e8c6a41f606500afeffd41034f2615c776dda6a9b24be6548dbd",
         "mod_editor/core/nfl2k5_letter_grades_progress.py": "5088c0b6a545b95efae98f906b5c4c2e030774b22f87a35fd08a2c1c80b31a90",
-        "mod_editor/core/nfl2k5_honors.py": "42ddf3a03b293fcf1ea0b6f1f941fc7cc52c05524579afa62c999ed4d1db0623",
+        "mod_editor/core/nfl2k5_honors.py": "40e3cb20e708b6151b9b2facf3f3ba2a15536569da47fc95e67bc6da12432277",
         "mod_editor/core/nfl2k5_honors_code.py": "e4a4554f1ac6df9ae267f47ec5095f84cd80015fb68f640a78f76d27263f9202",
         "mod_editor/core/nfl2k5_honors_code_b779.py": "94dda893841e3d46989aa77ebc77b50cfa08206adb38c66f6176ef4b09d06c30",  # b81 sb-ir-honors: the earlier runtime
         "mod_editor/core/nfl2k5_champions.py": "f0291e02e9794d2421b588150e294a5898bc20d5e621eceeed0ed7eec3dcc682",
-        "mod_editor/core/nfl2k5_awards.py": "23770f8e0e9fa05c378f4aba10b6b76149145100f68878c73f931e3880e3f11e",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
-        "mod_editor/core/nfl2k5_awards_code.py": "73d5f0fa734b595b7b68181c3b28fb5d3031247b33c8dfcf5df78ed902fde574",  # b81 awards: its generated page
+        "mod_editor/core/nfl2k5_awards.py": "911e2a89ad3798fd8bff46a7313a36fb67ace0705d5e706fae875cc50f61b138",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
+        "mod_editor/core/nfl2k5_awards_code.py": "a2ca4f5d0f6f391554133f9101c62a1021658cd03cd97ac0387495ccb9deea5b",  # b81 awards: its generated page
+        "mod_editor/core/nfl2k5_awards_code_b81v1.py": "995c1395ca33aaa1185f5ee87cbdcf186c811ff1ec93e761303bca102167c81d",  # b81 def-credit: the frozen vote-only page (revision 1, "previous")
         "mod_editor/core/nfl2k5_champions_code.py": "d0b7c4b07d849a24fda938e120cf7c6d4f15f0b589ac20183ecde61fb7fa463a",
         "mod_editor/core/nfl2k5_champions_code_b779.py": "c9a7e5bffface03b6ad23a030c652ef4398f8ac2ed26c249b8e815c2056c4407",  # b780 n6: frozen beta-79 runtime
         "mod_editor/core/nfl2k5_champions_code_b780.py": "c4f68380fa68902511e4502340d6b0e55228e04e6756dd3fde1eaef40db8ae7d",
@@ -982,7 +983,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_history_screen.py": "c913c8360f97220e651171ee2c4f2c9bea6172bf9e0ffe633b483ae97234a9ad",  # b780-int: j4, now reserved by the first space pass (imported by throw_tuning)
         "mod_editor/core/nfl2k5_history_screen_code.py": "f0832a12bad7ced75dc5128a079949063dccb44b51665ad30637ecdfab8320d1",  # b780-int: its generated runtime
         "mod_editor/core/nfl2k5_history_screen_code_b780.py": "fb6dc3c7a66c1d7b60887780b3ffeeb8240086d4267af50446a6eb49fba4aa0f",
-        "mod_editor/core/nfl2k5_history.py": "31629561cefcd12f0badcc3c85201f110c7c8924c7d3267b500eb4ff0421534f",  # b780 j23
+        "mod_editor/core/nfl2k5_history.py": "a47fc8598f23c8d21df5eed188ad5e113257247d2e6002131b7fe73ccc8312cc",  # b780 j23
         "mod_editor/core/nfl2k5_hof_rules.py": "6d9f044659f19a8c6af2502963a98322716713235fe3544ebe703a50b5921ce5",  # b780-int: j6's Hall of Fame rule, imported by the j23 history capture and footer format
         "mod_editor/core/nfl2k5_champions_history.py": "276ac2e36390dd3fb77af6a03481197308ba0a650d29af249d21faf4c47b4d53",  # b780-int: the champions history the j23 footer format and champions owner now import
         "mod_editor/core/nfl2k5_history_code.py": "7677da0a95a58b89dd5e5b46c6bd74f8d69fd11b73678daa74c4d55d7464c0a5",  # b780 j23

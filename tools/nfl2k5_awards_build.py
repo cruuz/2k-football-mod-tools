@@ -20,7 +20,7 @@ FLAGS = ["-m32", "-Oz", "-ffreestanding", "-fno-builtin", "-fno-strict-aliasing"
          "-fno-stack-protector", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables", "-fomit-frame-pointer",
          "-fno-jump-tables", "-mpreferred-stack-boundary=2", "-mno-sse", "-mno-mmx", "-Wall", "-Wextra", "-Werror"]
 EXTERNAL = {}  # no relocation outside the blob itself
-ENTRIES = ("awards_vote_entry", "awards_vote")
+ENTRIES = ("awards_vote_entry", "awards_vote", "awards_credit_entry", "awards_credit")
 
 
 def generate(source: Path = SOURCE) -> str:

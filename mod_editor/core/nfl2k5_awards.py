@@ -35,15 +35,27 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
     All-Pro: QB, HB, FB, three WR, TE, two T, two G, C, two DE, two DT, two LB, two CB, two S, K, P (24). The first of each
     retail category takes its best-at-position slot (the honors owner records those); the other fifteen get history field 104
     here (Franchise only, regular class). The return-man slot is cleared.
-* No defensive credit in beta 81. The design's R1 re-drew a club's interceptions, sacks and tackles in the live game
-  records before the merge (0x134DF1); its paired panel changed nothing because a simulated game keeps no per-player
-  INT / sack / tackle counters there ([s+0x20], [s+0x28], [s+0x30] null in all 521 records with the stat flag set, 40
-  club-games): the merge's getters 0x24F060 / 0x24EF90 / 0x24EED0 take their null path (when [0xAC13D8] is set) to the
-  query 0x287530 -> 0x240FB0. The fix for beta 82 re-credits the records that query reads (lane LATER.txt); no credit
-  code ships here.
+* The defensive credit (job b81-defcredit; site 0x1356F4, the simulator's commit ``FUN_001356D0`` calling the game merge
+  0x135310; only simulated games reach it: the scheduled quick sim 0x10B9E0 and Game Cast 0xEC65A). A simulated game keeps
+  no per-player defensive counters (the design R1 re-drew live counters that are null there: [s+0x20], [s+0x28], [s+0x30]
+  in all 521 probed records); its box score, the merge and the season line all count the play log (0xE53800: 20-byte
+  records; +5 the tackler, +6 the assist or the sack's second man, +0xD the interceptor of a type-4 record and the sacker
+  of a type-6 record) through the walkers 0x1EBB20 / 0x1EBCA0 / 0x1EBDB0, for men whose stats object marks the four
+  defensive kinds present (+0x1C, +0x24, +0x2C, +0x34 = 1.0, set by the engine when a man is first named). Before the
+  commit every interception, sack (and its second man) and tackle (and assist) by a defender is drawn again among the
+  defending club's fourteen defensive lineup slots (15-28) credited with the game, by the real share of each role
+  (``CREDIT_SHARES``, nflverse 2021-2025: corner, safety, linebacker, end, tackle) and within a role by the game's own
+  derived ratings (0x246A80: coverage squared, pass rush squared, tackling to the fifth); a tenth of each interception
+  draw goes to the club's best coverage back. A man named this way is marked present like the engine marks him. With the
+  cornerback tackle owner installed (its season-only corner bonus at 0x1334C3) corners take a smaller share of the drawn
+  tackles (``CREDIT_SHARES_CB``). Counts, yards, flags, scores and every other player's line are unchanged; the draw has its
+  own generator seeded from the game (week, game cell, season count, record count, first record), never the game's
+  0x48B90 stream, so the games themselves are the same as without it. The box score, the season line and the career
+  agree because all three are counted from the same rewritten records.
 
 Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Not witnessed in game; the rule is proven on the
-stored seasons (native == twin, 40 of 40) and in a paired season panel (games byte for byte the control's).
+stored seasons (native == twin, 40 of 40) and in a paired season panel (games byte for byte the control's). Revision 1
+(the vote and All-Pro only, frozen in ``nfl2k5_awards_code_b81v1``) reads "previous" and is upgraded in place.
 """
 from __future__ import annotations
 
@@ -52,6 +64,7 @@ import struct
 from typing import Mapping
 
 from . import nfl2k5_awards_code as runtime
+from . import nfl2k5_awards_code_b81v1 as runtime_v1
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -66,7 +79,8 @@ HELP_TEXT = (
     "a back or receiver has a historic season (2,000 rushing yards, 26 touchdowns...) or a defender reaches a record (24 "
     "sacks or 14 interceptions) in a year without a great quarterback on a .500 club; repeat winners face some voter "
     "fatigue. Defensive Player of the Year weighs sacks, QB hits and interceptions above tackles, and the All-Pro team "
-    "has 24 men in the AP shape.")
+    "has 24 men in the AP shape. In simulated games interceptions, sacks and tackles are credited to corners, safeties, "
+    "linebackers and linemen in the real NFL proportions, so linebackers no longer pile up interceptions and sacks.")
 
 POSITIONS = ("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C", "G", "T", "DT", "DE")
 P = {name: i for i, name in enumerate(POSITIONS)}
@@ -74,7 +88,14 @@ P = {name: i for i, name in enumerate(POSITIONS)}
 # (label, VA, retail bytes, entry label, opcode, length): each site becomes a jmp rel32 to the entry, NOP-padded.
 SITE_TABLE = (
     ("vote", 0x00116E5A, bytes.fromhex("5e5d83c41c"), "awards_vote_entry", 0xE9, 5),
+    # b81 def-credit: FUN_001356D0 (the simulated game's commit) "call 0x135310", the game merge (callers 0x10B9E0, 0xEC65A)
+    ("credit", 0x001356F4, bytes.fromhex("e817fcffff"), "awards_credit_entry", 0xE8, 5),
 )
+CREDIT_SITE = 0x001356F4
+REVISION_1_SITES = ("vote",)          # the frozen vote-only page (nfl2k5_awards_code_b81v1)
+# real role shares of the drawn credit, thousandths: corner, safety, linebacker, end, tackle (the runtime's share table)
+CREDIT_SHARES = {"int": (403, 379, 160, 38, 20), "sacks": (30, 48, 197, 492, 233), "tackles": (209, 224, 284, 157, 126)}
+CREDIT_SHARES_CB = (120, 249, 316, 175, 140)    # tackles beside the cornerback tackle owner's season-only corner bonus
 AWARD_CALL, AWARD_TAIL = 0x00116E55, 0x00116E5F     # the champions owner's call site and the honors owner's tail
 
 # Retail routines the runtime calls or reads, pinned by SHA-256 of their retail bytes (own sites masked; the two
@@ -94,6 +115,14 @@ GUARDS = (
     ("team ties", 0x000C7780, 0x30, "2481cd7485cb21874604d2e063c8f2897c951ae7efa349ec2cd4dcf181494dab"),
     ("overall", 0x00246D80, 0x0B, "b1d398b4daafb19cfa40d3752616c907d3a2b5210446b6fa137e8d034bcbeee9"),
     ("award block", 0x00116E55, 0x0F, "80b8b0b7def41097d6b4d39eb6cde77b31dec53990a3b5be583a1ada1dd559e0"),
+    # b81 def-credit: the simulated commit up to the history owner's site 0x1356FF (this owner's site masked), the three
+    # stat walkers whose record bytes the credit rewrites, the derived rating it weighs by and the stats-object kind getter
+    ("sim commit", 0x001356D0, 0x2F, "5c92936e8dc76fae962f22fe1c77c6b36f10aa1056a6b9dc40672421e5526acd"),
+    ("interception walker", 0x001EBB20, 0x17C, "b38519415e57d4e5b9a823b4b67a8243456b49e9fa388b34d86855448a9bd12b"),
+    ("sack walker", 0x001EBCA0, 0x102, "8378e2fbf29f6a55f51086bc2ddc3d4b18d210c103f4e6cd0efcf50009ee6e87"),
+    ("tackle walker", 0x001EBDB0, 0x149, "d49e760955862bbba714b6c9da8cdf135c6690170caf347b14e7f7150d700912"),
+    ("derived rating", 0x00246A80, 0x17B, "bbad6e6c790874a3f2942f84d924f8469577b79575ee22507bd1c4470016694b"),
+    ("kind values", 0x001EC8F0, 0x6C, "a0b5becb85b783f62d5c3cf0bcb9049cab25cb9a340e9bad62577c09d9594ca6"),
 )
 ALWAYS_RETAIL = ((AWARD_CALL, bytes.fromhex("e856f1ffff")), (AWARD_TAIL, bytes.fromhex("e95cf2ffff")))
 
@@ -107,9 +136,11 @@ def _require(condition, message):
         raise AwardsError(message)
 
 
-def code_for(code_va: int = CODE_VA) -> bytes:
-    result = bytearray(runtime.CODE)
-    for offset, kind, symbol, value in runtime.RELOCATIONS:
+def code_for(code_va: int = CODE_VA, *, revision: int = 2) -> bytes:
+    """The page: the current runtime (revision 2: vote, All-Pro, defensive credit) or the frozen revision 1."""
+    module = runtime if revision == 2 else runtime_v1
+    result = bytearray(module.CODE)
+    for offset, kind, symbol, value in module.RELOCATIONS:
         _require(symbol == "code", "unexpected awards relocation")
         target = code_va + value + struct.unpack_from("<i", result, offset)[0]
         if kind == 2:
@@ -119,14 +150,27 @@ def code_for(code_va: int = CODE_VA) -> bytes:
     return bytes(result).ljust(CODE_SIZE, b"\xcc")
 
 
-def labels(code_va: int = CODE_VA) -> dict[str, int]:
-    return {name: code_va + offset for name, offset in runtime.LABELS.items()}
+def labels(code_va: int = CODE_VA, *, revision: int = 2) -> dict[str, int]:
+    module = runtime if revision == 2 else runtime_v1
+    return {name: code_va + offset for name, offset in module.LABELS.items()}
 
 
-def sites(code_va: int = CODE_VA) -> list[tuple[str, int, bytes, bytes]]:
-    at = labels(code_va)
+def sites(code_va: int = CODE_VA, *, revision: int = 2) -> list[tuple[str, int, bytes, bytes]]:
+    at = labels(code_va, revision=revision)
     return [(label, va, before, bytes([opcode]) + struct.pack("<i", at[entry] - (va + 5)) + b"\x90" * (length - 5))
-            for label, va, before, entry, opcode, length in SITE_TABLE]
+            for label, va, before, entry, opcode, length in SITE_TABLE
+            if revision == 2 or label in REVISION_1_SITES]
+
+
+def credit_site_edit(payload: bytes) -> list[tuple[int, bytes, bytes]]:
+    """[(VA, retail, patched)] of the credit site while this owner reads exactly applied, else []: the history owner's
+    "simulated commit tail" guard (0x1356F3) spans it and masks it back to retail."""
+
+    try:
+        return [(va, before, after) for label, va, before, after in sites() if label == "credit"] \
+            if status(payload) == "applied" else []
+    except Exception:  # noqa: BLE001 - a foreign image simply has no credit edit to mask
+        return []
 
 
 def _masked(image: XbeImage, va: int, size: int) -> bytes:
@@ -163,7 +207,8 @@ def allocations(payload: bytes) -> dict[str, dict]:
 
 
 def owned_state(payload: bytes):
-    """-> ("retail" | "applied", allocations | None); anything else raises."""
+    """-> ("retail" | "previous" | "applied", allocations | None); anything else raises. "previous" is revision 1 (the
+    vote-only page of the beta 81 integration builds before job b81-defcredit); ``install`` upgrades it in place."""
 
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
@@ -173,7 +218,13 @@ def owned_state(payload: bytes):
     if not found or image.read(CODE_VA, CODE_SIZE) == b"\xcc" * CODE_SIZE:
         _require(rdata.status(payload, edits) == "retail", "awards sites changed without the owner's code")
         return "retail", (found or None)
-    _require(image.read(CODE_VA, CODE_SIZE) == code_for(), "foreign awards code")
+    page = image.read(CODE_VA, CODE_SIZE)
+    if page == code_for(revision=1):
+        _require(rdata.status(payload, sites(revision=1)) == "applied", "mixed awards sites (revision 1)")
+        _require(rdata.status(payload, [e for e in edits if e[0] == "credit"]) == "retail",
+                 "the credit site is changed beside a revision 1 page")
+        return "previous", found
+    _require(page == code_for(), "foreign awards code")
     _require(rdata.status(payload, edits) == "applied", "mixed awards sites")
     return "applied", found
 
@@ -186,19 +237,22 @@ def status(payload: bytes) -> str:
 
 
 def applied_sites(image) -> list[tuple[str, int, bytes, bytes]]:
-    """This owner's site edit while it reads exactly applied, else []: the honors owner (its 'season awards' guard spans
-    0x116E5A) masks it back to retail."""
+    """This owner's site edits while it reads exactly applied (or the vote site of revision 1 while it reads previous),
+    else []: the honors owner (its 'season awards' guard spans 0x116E5A) masks them back to retail."""
 
     data = image.data if isinstance(image, XbeImage) else image
     try:
-        return sites() if status(data) == "applied" else []
+        state = status(data)
+        return sites() if state == "applied" else sites(revision=1) if state == "previous" else []
     except Exception:  # noqa: BLE001 - a foreign image simply has no awards edits to mask
         return []
 
 
 def read_settings(payload: bytes) -> dict:
     state = status(payload)
-    return {"status": state, "awards_vote": state == "applied", "all_pro_size": ALL_PRO_SIZE if state == "applied" else None}
+    voted = state in ("applied", "previous")
+    return {"status": state, "awards_vote": voted, "all_pro_size": ALL_PRO_SIZE if voted else None,
+            "defensive_credit": state == "applied", **({"needs_update": True} if state == "previous" else {})}
 
 
 def reservations(payload: bytes) -> list[dict]:
@@ -215,6 +269,16 @@ def install(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     if state == "applied":
         return payload, {**common, "already_applied": True, "changed_bytes": 0}
     before = payload
+    if state == "previous":       # revision 1 in place: same page, same vote site bytes; the credit site is added
+        upgraded, code_receipt = space.install_code(payload, OWNER, code_for(), previous=code_for(revision=1))
+        result, site_receipt = rdata.apply(upgraded, [e for e in sites() if e[0] == "credit"], OWNER)
+        _require(status(result) == "applied", "awards upgrade postcondition failed")
+        return result, {**common, **site_receipt, "already_applied": False, "upgraded_from": "revision 1 (vote only)",
+                        "code_install": code_receipt, "code_va": hex(CODE_VA),
+                        "changed_bytes": sum(a != b for a, b in zip(before, result)) + abs(len(result) - len(before)),
+                        "sites": [{"label": label, "va": hex(va), "size": len(b)} for label, va, b, _a in sites()],
+                        "before_sha256": hashlib.sha256(before).hexdigest(),
+                        "after_sha256": hashlib.sha256(result).hexdigest()}
     if not found:
         if space.status(payload) == "retail":
             payload, _ = space.apply(payload, REQUESTS, scaleout=True)

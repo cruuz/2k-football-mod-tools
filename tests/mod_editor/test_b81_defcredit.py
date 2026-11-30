@@ -1,0 +1,415 @@
+"""Job b81-defcredit: defensive credit in simulated games (the award page's revision 2).
+
+Owner, 2026-11-25: "in 2029 in my sim, arvell reese wins mvp with an insane 4.5 sack, 104 tackle, 15 int ... 15 int is
+insane... perhaps too insane?" The vote was fixed in beta 81; the stat source was not: simulated games credited
+linebackers with far too many interceptions and sacks.
+
+EXPERIMENTAL / UNWITNESSED in game. Static checks run everywhere. Install checks need the pinned retail USA XBE. The
+native checks need a real memory image of a simulated game at its commit (``B81_DEFCREDIT_SNAPSHOT``, a B81MEM dump taken
+by the season harness at a club's postgame merge, and ``B81_DEFCREDIT_SNAPSHOT_XBE``, the executable it ran: the beta 81
+integration candidate 841dddeb0 with the vote-only award page). On that image the real credit code runs under Unicorn,
+then the real merges:
+
+* failing first: the commit's call at 0x1356F4 leaves every record as the engine wrote it on the vote-only page;
+* only the credited-player bytes (+5, +6, +0xD) of the play log change, the club's interceptions and sacks are the same,
+  every other stat line is byte for byte the same;
+* the box score (the game's own per-game stat, bank 0: tackles 50, half sacks 47, interceptions 23) equals what the
+  merge adds to the season line (fields 18, 19, 20) for every player of both clubs; tackles get the two existing
+  season-only corrections on top, exactly: the realism owner's tenth (rounded half up, not corners) and the cornerback
+  tackle owner's corner bonus;
+* over 300 re-seeded draws the credit goes to corners, safeties, linebackers, ends and tackles in the real shares.
+"""
+from __future__ import annotations
+
+import collections
+import hashlib
+import os
+import re
+import struct
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from mod_editor.core import nfl2k5_awards as awards  # noqa: E402
+from mod_editor.core import nfl2k5_awards_code as runtime  # noqa: E402
+from mod_editor.core import nfl2k5_awards_code_b81v1 as runtime_v1  # noqa: E402
+from mod_editor.core import nfl2k5_honors as honors  # noqa: E402
+from mod_editor.core import nfl2k5_rdata_sites as rdata  # noqa: E402
+from mod_editor.core import nfl2k5_xbe_space as space  # noqa: E402
+from mod_editor.core.nfl2k5_cave_oracle import XbeImage  # noqa: E402
+from tests.mod_editor.test_nfl2k5_honors import _retail  # noqa: E402
+
+SOURCE = ROOT / "tools/nfl2k5_awards/runtime.c"
+# the vote-only page every beta 81 integration build before this job carries (frozen: never regenerate)
+REVISION_1_PAGE_SHA256 = "b29afa97e8f670c9641c87c5702172724b2763b07160b2d3c9ffb5e8df9c0c81"
+ROLES = ("CB", "S", "LB", "DE", "DT")
+SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
+LOG = 0xE53800
+LIVE = (0xB30C4C, 0xB321A0)
+BOX_ID = {"tackles": 50, "sacks2": 47, "def_int": 23}          # game stat ids the merge reads (table 0x4FC528)
+SEASON_FIELD = {"tackles": 18, "sacks2": 19, "def_int": 20}
+
+
+class StaticTests(unittest.TestCase):
+    def test_the_page_holds_the_vote_and_the_credit(self):
+        self.assertLessEqual(len(runtime.CODE), awards.CODE_SIZE)
+        for entry in ("awards_vote_entry", "awards_vote", "awards_credit_entry", "awards_credit"):
+            self.assertIn(entry, runtime.LABELS)
+        self.assertEqual(runtime.LABELS["awards_vote_entry"], runtime_v1.LABELS["awards_vote_entry"])
+
+    def test_the_credit_site_calls_the_entry_over_the_merge_call(self):
+        rows = {label: (va, before, after) for label, va, before, after in awards.sites()}
+        self.assertEqual(list(rows), ["vote", "credit"])
+        va, before, after = rows["credit"]
+        self.assertEqual((va, before), (0x1356F4, bytes.fromhex("e817fcffff")))          # call 0x135310
+        self.assertEqual(0x1356F4 + 5 + struct.unpack_from("<i", before, 1)[0], 0x135310)
+        self.assertEqual((after[0], len(after)), (0xE8, 5))
+        self.assertEqual(va + 5 + struct.unpack_from("<i", after, 1)[0], awards.labels()["awards_credit_entry"])
+        # the entry keeps every register and enters the merge with the caller's return address and argument
+        text = (ROOT / "tools/nfl2k5_awards/stubs.S").read_text(encoding="utf-8")
+        body = text[text.index("awards_credit_entry:"):]
+        self.assertEqual([l.strip() for l in body.splitlines()[1:6]],
+                         ["pushad", "call awards_credit", "popad", "push 0x00135310", "ret"])
+
+    def test_the_twin_shares_are_the_native_tables(self):
+        text = SOURCE.read_text(encoding="utf-8")
+        found = re.search(r"static const u16 share\[4\]\[R_N\] = \{(.*?)\};", text, re.S)
+        self.assertIsNotNone(found)
+        rows = [tuple(int(x) for x in r.split(",")) for r in re.findall(r"\{([^{}]*)\}", found.group(1))]
+        self.assertEqual(rows, [awards.CREDIT_SHARES["int"], awards.CREDIT_SHARES["sacks"],
+                                awards.CREDIT_SHARES["tackles"], awards.CREDIT_SHARES_CB])
+        for row in rows:
+            self.assertAlmostEqual(sum(row), 1000, delta=1)
+        # real shares (nflverse 2021-2025, the lane's ref.json): the drawn credit keeps linebackers to their real part
+        self.assertLess(awards.CREDIT_SHARES["int"][2], 200)
+        self.assertLess(awards.CREDIT_SHARES["sacks"][2], 250)
+        self.assertGreater(awards.CREDIT_SHARES["sacks"][3], 450)
+
+    def test_revision_1_is_frozen(self):
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=1)).hexdigest(), REVISION_1_PAGE_SHA256)
+        self.assertEqual([label for label, *_ in awards.sites(revision=1)], ["vote"])
+        self.assertEqual(awards.sites(revision=1)[0], awards.sites()[0])       # the vote site bytes do not move
+
+    def test_the_credit_never_compares_pointers_signed(self):
+        # console stacks and objects sit at 0xD0xxxxxx; the pool test is an unsigned offset range check
+        text = SOURCE.read_text(encoding="utf-8")
+        credit = text[text.index("the defensive credit (b81-defcredit)"):]
+        self.assertIn("p - lo < LIVE_ROWS * 84", credit)
+        self.assertNotRegex(credit, r"\bi32\b")
+
+
+def _with_revision_1(patched: bytes) -> bytes:
+    """The honors install as the beta 81 integration builds before this job carried it: the award page holds revision 1
+    (the vote only) and the commit's merge call is retail. Made from a fresh install with the Studio's own primitives (the
+    in-place page swap and the site writer), so every digest is the one an install computes."""
+    page, _ = space.install_code(patched, awards.OWNER, awards.code_for(revision=1), previous=awards.code_for())
+    label, va, retail_bytes, call = [e for e in awards.sites() if e[0] == "credit"][0]
+    older, _ = rdata.apply(page, [(label, va, call, retail_bytes)], "test fixture")
+    return older
+
+
+class InstallTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        if cls.retail is None:   # hosted runners carry no retail executable
+            raise unittest.SkipTest("pinned USA XBE required")
+        cls.patched, cls.receipt = honors.apply(cls.retail)
+        cls.older = _with_revision_1(cls.patched)
+
+    def test_honors_installs_both_sites_and_the_guards_hold(self):
+        self.assertEqual((honors.status(self.patched), awards.status(self.patched)), ("applied", "applied"))
+        self.assertEqual(rdata.status(self.patched, awards.sites()), "applied")
+        self.assertTrue(awards.read_settings(self.patched)["defensive_credit"])
+        self.assertEqual(awards.guard_digests(self.patched), awards.guard_digests(self.retail))
+
+    def test_revision_1_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.older), honors.status(self.older)), ("previous", "previous"))
+        self.assertEqual(rdata.status(self.older, [e for e in awards.sites() if e[0] == "credit"]), "retail")
+        upgraded, receipt = honors.apply(self.older)
+        self.assertEqual((awards.status(upgraded), honors.status(upgraded)), ("applied", "applied"))
+        self.assertEqual(receipt["awards"]["upgraded_from"], "revision 1 (vote only)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
+        self.assertEqual(honors.apply(upgraded)[0], upgraded)
+        before = [r for r in space.layout(self.older)["allocations"]]
+        self.assertEqual(space.layout(upgraded)["allocations"], before)  # nothing moves
+
+    def test_the_history_owner_still_reads_applied_beside_the_credit(self):
+        # the history owner's "simulated commit tail" pin (0x1356F3, 17 bytes) spans the credit's call
+        from mod_editor.core import nfl2k5_franchise_footer as footer
+        from mod_editor.core import nfl2k5_history as history
+        base, _ = footer.apply(self.patched, static_body=True)
+        both = history.apply(base)[0]
+        self.assertEqual((history.status(both), awards.status(both), honors.status(both)), ("applied", "applied", "applied"))
+        self.assertEqual(XbeImage(both).read(0x1356F4, 5), awards.sites()[1][3])
+        self.assertEqual(XbeImage(both).read(0x1356FF, 1), b"\xe9")            # its own simulated-commit site
+        self.assertEqual(history.guard_digests(both), history.guard_digests(self.retail))
+
+    def test_a_foreign_credit_site_is_refused(self):
+        buf = bytearray(self.patched)
+        off = 0x1356F4 - 0x10000
+        buf[off + 1] ^= 0xFF
+        self.assertEqual(awards.status(bytes(buf)), "foreign")
+
+
+def _snapshot():
+    path, xbe = os.environ.get("B81_DEFCREDIT_SNAPSHOT"), os.environ.get("B81_DEFCREDIT_SNAPSHOT_XBE")
+    if not path or not xbe or not Path(path).is_file() or not Path(xbe).is_file():
+        raise unittest.SkipTest("B81_DEFCREDIT_SNAPSHOT / B81_DEFCREDIT_SNAPSHOT_XBE (a simulated game at its commit) not set")
+    return Path(path), Path(xbe).read_bytes()
+
+
+class SnapshotMachine:
+    """The executable mapped under Unicorn with a simulated game's memory at its first club merge (0x134DD0)."""
+
+    def __init__(self, path, payload, page: bytes | None, credit_site: bytes | None):
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        self.m = m = Machine(payload, trace_writes=False)
+        for lo, data in fi.load_memory(path).regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        if page is not None:
+            m.uc.mem_write(awards.CODE_VA, page)
+        if credit_site is not None:
+            m.uc.mem_write(awards.CREDIT_SITE, credit_site)
+        self.stub = m.STOP + 0x100                       # inside the fixture's executable return page
+        m.uc.mem_write(self.stub, bytes.fromhex("6a00e8") + struct.pack("<i", 0xCB240 - (self.stub + 7))
+                       + bytes.fromhex("d91d00500003c3"))     # push 0; call 0xCB240; fstp dword [0x3005000]; ret
+        m.uc.ctl_flush_tb()
+        self.saved = [(lo, bytes(m.uc.mem_read(lo, hi - lo + 1))) for lo, hi, _p in m.uc.mem_regions()]
+        root = m.get(0xB72918)
+        self.team_base = m.get(root + 0x1C)
+
+    def restore(self):
+        for lo, data in self.saved:
+            self.m.uc.mem_write(lo, data)
+        self.m.uc.ctl_flush_tb()
+
+    def records(self):
+        n = self.m.get(LOG + 4)
+        return [bytes(self.m.uc.mem_read(LOG + 0x74 + 20 * i, 20)) for i in range(n)]
+
+    def row(self, index):
+        return LIVE[index & 1] + 84 * ((index - 2) >> 1)
+
+    def game_stat(self, live, stat):
+        self.m.call(self.stub, ecx=live, edx=stat, budget=50_000_000)
+        return struct.unpack("<f", self.m.uc.mem_read(0x3005000, 4))[0]
+
+    def season(self, player, field):
+        m = self.m
+        old = m.get(0xBD7F98)
+        m.put(0xBD7F98, 0)
+        value = m.call(0x14EE40, ecx=player, edx=field, budget=5_000_000) & 0xFFFF
+        m.put(0xBD7F98, old)
+        return value
+
+    def clubs(self):
+        """(club, side) of the game: the two clubs whose rosters hold the two sides' live rows (by signature)."""
+        m, found = self.m, {}
+        sigs = {bytes(m.uc.mem_read(self.row(i) + 0x10, 8)): i & 1 for i in range(2, 132)}
+        for club in range(32):
+            base = self.team_base + 500 * club
+            players = [m.get(base + 4 * s) for s in range(m.uc.mem_read(base + 0x11C, 1)[0])]
+            sides = collections.Counter(sigs.get(bytes(m.uc.mem_read(p + 0x10, 8))) for p in players if p)
+            for side in (0, 1):
+                if sides[side] >= 30:
+                    found[side] = club
+        return found[0], found[1]
+
+    def merge_both(self):
+        """Run the two clubs' merges; -> {roster player: (club, position, live row, {field: season delta})}."""
+        m, out = self.m, {}
+        sigrow = {bytes(m.uc.mem_read(self.row(i) + 0x10, 8)): self.row(i) for i in range(2, 132)}
+        for side, club in enumerate(self.clubs()):
+            base = self.team_base + 500 * club
+            players = [p for p in (m.get(base + 4 * s) for s in range(m.uc.mem_read(base + 0x11C, 1)[0])) if p]
+            before = {p: {f: self.season(p, f) for f in SEASON_FIELD.values()} for p in players}
+            boxes = {p: {k: self.game_stat(sigrow[bytes(m.uc.mem_read(p + 0x10, 8))], i) for k, i in BOX_ID.items()}
+                     for p in players if bytes(m.uc.mem_read(p + 0x10, 8)) in sigrow}
+            m.call(0x134DD0, eax=base, ecx=club, args=(side, 0), budget=2_000_000_000)
+            for p in players:
+                out[p] = (club, m.uc.mem_read(p + 0x35, 1)[0], boxes.get(p),
+                          {k: self.season(p, f) - before[p][f] for k, f in SEASON_FIELD.items()})
+        return out
+
+    def pool_roles(self):
+        """{play-log byte: role} of both sides' defensive lineup slots 15..28 (the credit's pool)."""
+        m, roles = self.m, {}
+        for obj in (m.get(0xA9719C), m.get(0xA971A0)):
+            for s in range(15, 29):
+                p = m.get(obj + 8 + 4 * s)
+                for side, lo in enumerate(LIVE):
+                    if p and 0 <= p - lo < 65 * 84 and (p - lo) % 84 == 0:
+                        roles[2 + 2 * ((p - lo) // 84) + side] = SLOT_ROLE[s - 15]
+        return roles
+
+
+def _credits(records):
+    """[(kind, play-log byte)] of the defensive credits the walkers count: interceptions, sacks (and the second man),
+    solo tackles."""
+    out = []
+    for r in records:
+        t = r[0] & 15
+        if t == 4 and r[13] >= 2:
+            out.append(("int", r[13]))
+        elif t == 6 and r[13] >= 2:
+            out.append(("sacks", r[13]))
+            if r[6] >= 2:
+                out.append(("sacks", r[6]))
+        elif t in (1, 2) and r[5] >= 2 and r[13] >= 2 and (r[5] & 1) != (r[13] & 1):
+            out.append(("tackles", r[5]))
+    return out
+
+
+class NativeSnapshotTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path, payload = _snapshot()
+        if awards.status(payload) != "previous":
+            raise unittest.SkipTest("the snapshot executable must carry the vote-only award page")
+        cls.payload = payload
+        cls.upgraded = honors.apply(payload)[0]
+        site = awards.sites()[1][3]
+        cls.old = SnapshotMachine(path, payload, None, None)
+        cls.new = SnapshotMachine(path, payload, awards.code_for(), site)
+
+    def _commit_call(self, machine):
+        """Execute the simulator commit's call at 0x1356F4 up to the merge's first instruction (0x135310)."""
+        m = machine.m
+        m.reg("ESP", m.STACK)
+        m.uc.mem_write(m.STACK, struct.pack("<II", 0x1356F9, 0))
+        m.reg("EIP", 0x1356F4)
+        m.uc.emu_start(0x1356F4, 0x135310, count=400_000_000)
+        self.assertEqual(m.reg("EIP"), 0x135310)
+        self.assertEqual(m.get(m.reg("ESP")), 0x1356F9)        # the merge returns to the commit
+
+    def test_the_upgraded_executable_carries_this_page_and_site(self):
+        image = XbeImage(self.upgraded)
+        self.assertEqual(image.read(awards.CODE_VA, awards.CODE_SIZE), awards.code_for())
+        self.assertEqual(image.read(awards.CREDIT_SITE, 5), awards.sites()[1][3])
+
+    def test_failing_first_the_vote_only_commit_leaves_the_engine_credit(self):
+        for machine, changes in ((self.old, False), (self.new, True)):
+            machine.restore()
+            before = machine.records()
+            self._commit_call(machine)
+            self.assertEqual(machine.records() != before, changes)
+
+    def test_only_the_credited_bytes_change_and_club_totals_hold(self):
+        self.new.restore()
+        before = self.new.records()
+        self._commit_call(self.new)
+        after = self.new.records()
+        for a, b in zip(before, after):
+            self.assertEqual([i for i in range(20) if a[i] != b[i] and i not in (5, 6, 13)], [])
+        count = lambda recs: collections.Counter((k, side & 1) for k, side in _credits(recs) if k != "tackles")
+        self.assertEqual(count(before), count(after))           # interceptions and sacks per club
+        tackles = lambda recs: collections.Counter(b & 1 for k, b in _credits(recs) if k == "tackles")
+        self.assertEqual(tackles(before), tackles(after))       # solo tackles per club (records)
+        roles = self.new.pool_roles()
+        self.assertTrue(all(b in roles for k, b in _credits(after) if (k, b) not in _credits(before)))
+
+    def test_box_score_equals_the_season_line_and_nothing_else_moves(self):
+        self.old.restore()
+        control = self.old.merge_both()
+        self.new.restore()
+        self._commit_call(self.new)
+        candidate = self.new.merge_both()
+        cb_bonus = XbeImage(self.payload).read(0x1334C3, 1) != b"\x8b"
+        realism = XbeImage(self.payload).read(0x1334D3, 1) != b"\x8d"     # the realism owner's season tackle bonus
+        checked = 0
+        for p, (club, pos, box, season) in candidate.items():
+            if box is None:
+                continue
+            for k in SEASON_FIELD:
+                boxed = int(box[k] + 0.5)                     # the merge rounds the game value half up (0x133400)
+                if k == "tackles" and pos == 4 and cb_bonus:
+                    self.assertGreaterEqual(season[k], boxed, (hex(p), k))     # + the corner owner's season bonus
+                elif k == "tackles" and realism:
+                    # + the realism owner's season-only correction: a tenth of the game's tackles, rounded half up
+                    self.assertEqual(season[k], boxed + (boxed * 10 + 50) // 100, (hex(p), k))
+                else:
+                    self.assertEqual(season[k], boxed, (hex(p), k))
+                checked += 1
+        self.assertGreater(checked, 150)
+        totals = lambda run, k: collections.Counter(c for c, _pos, _b, s in run.values() for _ in range(s[k]))
+        self.assertEqual(totals(candidate, "def_int"), totals(control, "def_int"))
+        self.assertEqual(totals(candidate, "sacks2"), totals(control, "sacks2"))
+
+    def test_the_draws_follow_the_real_role_shares(self):
+        machine, m = self.new, self.new.m
+        machine.restore()
+        roles = machine.pool_roles()
+        cb_bonus = XbeImage(self.payload).read(0x1334C3, 1) != b"\x8b"
+        drawn = collections.defaultdict(collections.Counter)
+        runs = 300
+        for week in range(runs):
+            machine.restore()
+            m.put(0xE576B4, week)                               # the week word seeds the private generator
+            m.call(awards.labels()["awards_credit"], budget=300_000_000)
+            for k, b in _credits(machine.records()):
+                drawn[k][roles.get(b, "other")] += 1
+        expect = {"int": awards.CREDIT_SHARES["int"], "sacks": awards.CREDIT_SHARES["sacks"],
+                  "tackles": awards.CREDIT_SHARES_CB if cb_bonus else awards.CREDIT_SHARES["tackles"]}
+        for k, table in expect.items():
+            n = sum(drawn[k].values())
+            if n < 200:
+                continue
+            self.assertEqual(drawn[k]["other"], 0, k)
+            for role, share in zip(ROLES, table):
+                got = drawn[k][role] / n
+                want = share / 1000
+                if k == "int" and role in ("CB", "S"):
+                    tol = 0.12                                  # a tenth of each draw goes to the best coverage back
+                else:
+                    tol = max(0.02, 4 * (want * (1 - want) / n) ** 0.5)
+                self.assertAlmostEqual(got, want, delta=tol, msg=f"{k} {role} {dict(drawn[k])}")
+        self.assertLess(drawn["sacks"]["LB"] / max(1, sum(drawn["sacks"].values())), 0.25)
+
+
+# ---- AW8: the pass rush owner's view of simulated sacks ---------------------------------------------------------------
+class PassRushReadTests(unittest.TestCase):
+    """LATER_TRIAGE AW8 said the pass rush owner (nfl2k5_pass_rush_stats, commit hook 0x134E1F) reads the same null counter
+    as design R1 (probed at 0x134DF1, before the club's player merges). At 0x134E1F the merges have run: each credited
+    man's stats object links the walked slot ([s+0x24] nonzero, [s+0x28] -> slot, half sacks at +4), so the owner's read
+    equals the game's own per-game value (game stat 47) for every man, the re-credited ones included."""
+
+    def test_after_the_merges_each_mans_sack_counter_is_linked_and_right(self):
+        path, payload = _snapshot()
+        machine = SnapshotMachine(path, payload, awards.code_for(), awards.sites()[1][3])
+        m = machine.m
+        m.call(awards.labels()["awards_credit"], budget=300_000_000)
+        half = collections.Counter()
+        for r in machine.records():
+            if (r[0] & 15) == 6 and r[13] >= 2:
+                half[r[13]] += 1 if r[6] >= 2 else 2
+                if r[6] >= 2:
+                    half[r[6]] += 1
+        self.assertTrue(half)
+        clubs = machine.clubs()
+        for side, club in enumerate(clubs):
+            base = machine.team_base + 500 * club
+            m.reg("ESP", m.STACK)
+            m.uc.mem_write(m.STACK, struct.pack("<III", m.STOP, side, 0))
+            m.reg("EAX", base)
+            m.reg("ECX", club)
+            m.uc.emu_start(0x134DD0, 0x134E1F, count=2_000_000_000)   # up to the pass rush owner's commit hook
+            self.assertEqual(m.reg("EIP"), 0x134E1F)
+            for index, value in half.items():
+                if index & 1 != side:
+                    continue
+                st = m.get(m.get(machine.row(index) + 0x30))
+                slot = m.get(st + 0x28)
+                self.assertGreater(struct.unpack("<f", m.uc.mem_read(st + 0x24, 4))[0], 0.0)
+                self.assertNotEqual(slot, 0, index)
+                self.assertEqual(m.uc.mem_read(slot + 4, 1)[0], value, index)      # what game_half_sacks reads
+
+
+if __name__ == "__main__":
+    unittest.main()

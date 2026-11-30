@@ -197,6 +197,14 @@ def _guard_digest(image: XbeImage, va: int, size: int) -> str:
     for _label, address, before, *_rest in SITE_TABLE:
         if va <= address and address + len(before) <= va + size:
             content[address - va:address - va + len(before)] = before
+    # b81 def-credit: the award owner's defensive credit calls its page from 0x1356F4, inside the "simulated commit tail"
+    # pin; while that owner reads exactly applied its call is masked back to retail (the call still enters 0x135310)
+    from . import nfl2k5_awards as awards
+    if not va <= awards.CREDIT_SITE < va + size:
+        return hashlib.sha256(content).hexdigest()
+    for address, before, after in awards.credit_site_edit(image.data):
+        if va <= address and address + len(before) <= va + size and content[address - va:address - va + len(after)] == after:
+            content[address - va:address - va + len(before)] = before
     return hashlib.sha256(content).hexdigest()
 
 

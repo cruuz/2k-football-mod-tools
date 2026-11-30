@@ -7,8 +7,8 @@ with the honors owner (which now installs ``nfl2k5_awards``) and run the real co
   two seasons the owner reported (a 15-interception linebacker and a 15-interception corner named MVP over a 40-touchdown
   quarterback): failing first on c4406481b, where the champions owner's "otherworldly" rule gives both the MVP;
 * the All-Pro team: 24 men in the AP shape, nine through the retail best-at-position slots, fifteen written here;
-* beta 81 ships no defensive credit (design R1 found inert in simulated games; see nfl2k5_awards): the club merge
-  FUN_00134DD0 stays retail.
+* the club merge FUN_00134DD0 stays retail (design R1's site 0x134DF1 found inert in simulated games); the defensive
+  credit of job b81-defcredit runs before the merge, at 0x1356F4 (tests/mod_editor/test_b81_defcredit.py).
 
 Boundaries: team records come from substituted record routines (as in the champions tests); the overall (0x246D80)
 is supplied per player. The full simulated seasons are the lane's
@@ -65,14 +65,13 @@ class StaticTests(unittest.TestCase):
         for offset, kind, symbol, _value in runtime.RELOCATIONS:
             self.assertIn(kind, (1, 2))
             self.assertEqual(symbol, "code")
-        for entry in ("awards_vote_entry", "awards_vote"):
-            self.assertIn(entry, runtime.LABELS)
-        self.assertFalse([name for name in runtime.LABELS if "credit" in name])   # no R1 code ships
+        for entry in ("awards_vote_entry", "awards_vote", "awards_credit_entry", "awards_credit"):
+            self.assertIn(entry, runtime.LABELS)            # b81 def-credit: the credit shares the page
 
     def test_sites_are_jumps_into_the_entries_over_the_retail_bytes(self):
         at = awards.labels()
         rows = {label: (va, before, after) for label, va, before, after in awards.sites()}
-        self.assertEqual(list(rows), ["vote"])          # beta 81: the vote only
+        self.assertEqual(list(rows), ["vote", "credit"])   # b81 def-credit: the credit's call (test_b81_defcredit)
         self.assertEqual(rows["vote"][:2], (0x116E5A, bytes.fromhex("5e5d83c41c")))
         for label, entry in (("vote", "awards_vote_entry"),):
             va, before, after = rows[label]
@@ -423,7 +422,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(honors.apply(upgraded)[0], upgraded)
 
     def test_the_club_merge_stays_retail(self):
-        # beta 81 ships the vote only: FUN_00134DD0 (design R1's site 0x134DF1) is not touched by this owner
+        # FUN_00134DD0 (design R1's site 0x134DF1) is not touched by this owner; the credit runs before it (0x1356F4)
         self.assertEqual(XbeImage(self.patched).read(0x134DF1, 8), bytes.fromhex("8bd88a871c010000"))
         self.assertEqual(XbeImage(self.patched).read(0x134DD0, 0x35), XbeImage(self.retail).read(0x134DD0, 0x35))
 

@@ -22,8 +22,24 @@
            retail category goes into the ten best-at-position slots (+0x5830..; the return-man slot is cleared) so the
            honors owner records them; the other fifteen get history field 104 here (Franchise only, regular class).
 
-   The defensive credit (design R1) is not part of beta 81: simulated games keep no per-player defensive counters in
-   the live records it re-drew (see mod_editor/core/nfl2k5_awards.py). */
+   THE DEFENSIVE CREDIT (job b81-defcredit; site 0x1356F4, the simulator's commit FUN_001356D0 calling the game merge
+   0x135310, reached only from the scheduled quick sim 0x10B9E0 and Game Cast 0xEC65A; played games commit elsewhere).
+   A simulated game's per-player defensive lines are counted from its play log (0xE53800: [+4] records, 20-byte records
+   at +0x74; byte 0 & 15 the type; +5 the tackler, +6 the assisting tackler or the sack's second man, +0xD the
+   interceptor on an interception (type 4) and the sacker on a sack (type 6); a player byte i >= 2 names live row
+   (i - 2) / 2 of side i & 1, 0xB30C4C / 0xB321A0, 84 bytes each). The stat walkers 0x1EBB20 (interceptions),
+   0x1EBCA0 (sacks) and 0x1EBDB0 (tackles) read exactly these bytes when the merge, the box score and the season line
+   are built, so a credit rewritten here before the commit is the same in all three. The retail lotteries that chose
+   these men (coverage 0x1035E0, pass rush 0x103760, tackler 0x1036A0) favour linebackers; the play itself (who covered,
+   who rushed, the result) is left alone. Before the commit every interception, sack (and its second man) and tackle (and
+   assist) by a defender is drawn again among the defending club's men in its fourteen defensive lineup slots (15-28)
+   who are credited with this game, by the real share of each role (nflverse 2021-2025, five roles by the lineup slot:
+   corner, safety, linebacker, end, tackle) and within a role by the game's own derived ratings (0x246A80 categories 9
+   coverage, 4 pass rush, 11 tackling; squared, squared, fifth power); a tenth of every interception draw goes to the
+   club's best coverage back. With the cornerback tackle owner installed (it adds a season-only corner bonus at
+   0x1334C3) corners take a smaller share of the drawn tackles so the season total stays real. Every count, yard and
+   flag in a record stays; only who is named changes. The draw uses its own generator seeded from the game, never the
+   game's 0x48B90 stream, so every later game is the same. */
 
 typedef unsigned int u32;
 typedef int i32;
@@ -309,4 +325,171 @@ void awards_vote(void) {
                 HIST_SET(v.ap[c][k].player, 104, 1);
         }
     CLASS_SET(saved);
+}
+
+/* ---- the defensive credit (b81-defcredit) -------------------------------------------------------------------- */
+#define GAME_MODE 0x00E5FF80u
+#define WEEK 0x00E576B4u
+#define SEASONS 0x00E576B8u
+#define CELL 0x00E576BCu
+#define PLAY_LOG 0x00E53800u
+#define LOG_RING 0x300u
+#define LIVE0 0x00B30C4Cu           /* side 0 live rows (play-log bytes 2, 4, 6, ...) */
+#define LIVE1 0x00B321A0u           /* side 1 live rows (3, 5, 7, ...) */
+#define LIVE_ROWS 65u
+#define SIDE_OBJ0 0x00A9719Cu       /* the simulator's two side objects; lineup of 33 live rows at +8 */
+#define SIDE_OBJ1 0x00A971A0u
+#define CB_SITE 0x001334C3u         /* the cornerback tackle owner's hook: retail 8B 45 30 */
+#define GAME_STAT  ((float (FC *)(u32, u32, u32))0x000CB240)  /* ecx live row, edx game stat, [esp] bank (0 = this game) */
+#define CATEGORY   ((float (FC *)(u32, u32, u32))0x00246A80)  /* derived rating: ecx live row, edx 1, [esp] category */
+#define GAMES_PLAYED 99u
+
+enum { R_CB, R_S, R_LB, R_DE, R_DT, R_N };
+enum { K_INT, K_SACK, K_TKL, K_N };
+#define MAXD 14
+
+typedef struct { u8 idx, role; float w[K_N]; } Man;
+typedef struct { u32 n; Man m[MAXD]; } Pool;
+
+/* real role shares in thousandths (corner, safety, linebacker, end, tackle; nflverse 2021-2025, defenders' most frequent
+   depth-chart role; tackles = solo + assists): interceptions, sacks, tackles, tackles beside the corner owner's bonus */
+static const u16 share[4][R_N] = {
+    {403, 379, 160, 38, 20},
+    {30, 48, 197, 492, 233},
+    {209, 224, 284, 157, 126},
+    {120, 249, 316, 175, 140},
+};
+static const u8 category[K_N] = {9, 4, 11};
+static const u8 power[K_N] = {2, 2, 5};
+/* lineup slots 15..28: DE DE DT DT LB LB LB LB FS CB CB CB SS FS (the simulator's seat; retail tables 0x4F6AA4..) */
+static const u8 slot_role[14] = {R_DE, R_DE, R_DT, R_DT, R_LB, R_LB, R_LB, R_LB, R_S, R_CB, R_CB, R_CB, R_S, R_S};
+
+static u32 credit_rng(u32 *x) {
+    u32 v = *x;
+    v ^= v << 13;
+    v ^= v >> 17;
+    v ^= v << 5;
+    return *x = v;
+}
+
+/* the defending club's men: its fourteen defensive lineup slots, each credited with this game (game stat 99, the
+   merge's own games-played read); weight = role share / (shares of the roles present) x rating^power / role total */
+static void build_pool(u32 side, Pool *pool, u32 cb_bonus) {
+    u32 lo = side ? LIVE1 : LIVE0, obj = 0;
+    pool->n = 0;
+    for (u32 k = 0; k < 2 && !obj; k++) {
+        u32 o = G(k ? SIDE_OBJ1 : SIDE_OBJ0), p = o ? G(o + 8 + 4 * 19) : 0;
+        if (p && p - lo < LIVE_ROWS * 84)                 /* unsigned range test: no signed pointer compare */
+            obj = o;
+    }
+    if (!obj)
+        return;
+    float sum[K_N][R_N] = {{0}}, best = 0.0f;
+    u32 present = 0, top = MAXD;
+    for (u32 s = 15; s <= 28; s++) {
+        u32 p = G(obj + 8 + 4 * s), off = p - lo;
+        if (!p || off >= LIVE_ROWS * 84 || GAME_STAT(p, GAMES_PLAYED, 0) < 0.5f)
+            continue;
+        Man *m = &pool->m[pool->n];
+        m->idx = (u8)(2 + 2 * (off / 84) + side);
+        m->role = slot_role[s - 15];
+        present |= 1u << m->role;
+        for (u32 k = 0; k < K_N; k++) {
+            float r = CATEGORY(p, 1, category[k]), x = r > 0.05f ? r : 0.05f, y = x;
+            for (u32 e = 1; e < power[k]; e++)
+                y *= x;
+            m->w[k] = y;
+            sum[k][m->role] += y;
+        }
+        if (m->role <= R_S && m->w[K_INT] > best) {
+            best = m->w[K_INT];
+            top = pool->n;
+        }
+        pool->n++;
+    }
+    for (u32 k = 0; k < K_N; k++) {
+        const u16 *sh = share[k == K_TKL && cb_bonus ? 3 : k];
+        float shares = 0.0f;
+        for (u32 r = 0; r < R_N; r++)
+            if (present & (1u << r))
+                shares += (float)sh[r];
+        for (u32 i = 0; i < pool->n; i++) {
+            Man *m = &pool->m[i];
+            m->w[k] = (float)sh[m->role] / shares * m->w[k] / sum[k][m->role];
+            if (k == K_INT && top < MAXD)
+                m->w[k] = m->w[k] * 0.9f + (i == top ? 0.1f : 0.0f);
+        }
+    }
+}
+
+/* one draw among the pool, leaving out the man named `not` (0 = nobody): returns his play-log byte (0 = no one left) */
+static u8 draw(const Pool *pool, u32 k, u8 not, u32 *seed) {
+    float total = 0.0f;
+    for (u32 i = 0; i < pool->n; i++)
+        if (pool->m[i].idx != not)
+            total += pool->m[i].w[k];
+    float r = (float)(credit_rng(seed) >> 8) * (1.0f / 16777216.0f) * total;
+    u8 pick = 0;
+    for (u32 i = 0; i < pool->n; i++) {
+        if (pool->m[i].idx == not || pool->m[i].w[k] <= 0.0f)
+            continue;
+        pick = pool->m[i].idx;
+        r -= pool->m[i].w[k];
+        if (r < 0.0f)
+            break;
+    }
+    return pick;
+}
+
+/* draw the man named at *b again if he is a defender of `side`; returns the name now there. A simulated game marks a
+   man's four defensive stat kinds present (1.0 at +0x1C, +0x24, +0x2C, +0x34 of his live stats object; the merge and
+   the box score walk the play log only for men so marked) when he is first named; a man named here is marked the same
+   way, or his new credit would not be counted. */
+static u8 again(volatile u8 *b, const Pool *pool, u32 side, u32 k, u8 not, u32 *seed) {
+    if (b[0] >= 2 && (b[0] & 1) == side) {
+        u8 to = draw(pool, k, not, seed);
+        if (to) {
+            u32 h = G((side ? LIVE1 : LIVE0) + 84 * ((to - 2) >> 1) + 0x30), st = h ? G(h) : 0;
+            if (st)
+                G(st + 0x1C) = G(st + 0x24) = G(st + 0x2C) = G(st + 0x34) = 0x3F800000u;
+            b[0] = to;
+        }
+    }
+    return b[0];
+}
+
+void FC awards_credit(void) {
+    u32 n = G(PLAY_LOG + 4);
+    if (G(GAME_MODE) != 4 || !n || n > LOG_RING)
+        return;
+    u32 cb_bonus = GB(CB_SITE) != 0x8B;
+    Pool pool[2];
+    build_pool(0, &pool[0], cb_bonus);
+    build_pool(1, &pool[1], cb_bonus);
+    u32 seed = 0x2545F491u ^ (G(WEEK) * 0x9E3779B1u) ^ (G(CELL) * 0x85EBCA77u) ^ (G(SEASONS) << 16) ^ (n * 0xC2B2AE35u)
+               ^ G(PLAY_LOG + 0x74);
+    seed ^= seed >> 16;                                   /* murmur3's finaliser: nearby games get unrelated streams */
+    seed *= 0x85EBCA6Bu;
+    seed ^= seed >> 13;
+    seed *= 0xC2B2AE35u;
+    seed ^= seed >> 16;
+    seed |= 1;
+    for (u32 i = 0; i < n; i++) {
+        volatile u8 *r = (volatile u8 *)(PLAY_LOG + 0x74 + 20 * i);
+        u32 type = r[0] & 15, side;
+        if (type == 4) {                                  /* interception: the interceptor */
+            side = r[13] & 1;
+            again(&r[13], &pool[side], side, K_INT, 0, &seed);
+        } else if (type == 6) {                           /* sack: the sacker (also the tackler) and the second man */
+            side = r[13] & 1;
+            u8 old = r[13], to = again(&r[13], &pool[side], side, K_SACK, 0, &seed);
+            if (r[5] == old)
+                r[5] = to;
+            again(&r[6], &pool[side], side, K_SACK, to, &seed);
+        } else if ((type == 1 || type == 2) && r[13] >= 2) {   /* run or catch: the tackler and the assist */
+            side = (r[13] & 1) ^ 1;
+            u8 solo = again(&r[5], &pool[side], side, K_TKL, 0, &seed);
+            again(&r[6], &pool[side], side, K_TKL, solo, &seed);
+        }
+    }
 }
