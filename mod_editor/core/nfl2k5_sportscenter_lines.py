@@ -259,7 +259,7 @@ def apply_to_image(path: Path | str, *, progress: Callable[[str], None] | None =
             readback = archive.read(entry.virtual_offset, entry.size)
             require(readback == after, f"outer entry {OUTER}: read-back differs")
     left = check_image(path)
-    require(not left, f"17-week or six-seed SportsCenter lines left after the write: {left}")
+    require(not left, f"17-week, six-seed or Week 14 SportsCenter lines left after the write: {left}")
     return {"owner": OWNER, "schema": SCHEMA, "label": LABEL, "state": "applied", "runtime_witnessed": False,
             "changed_bytes": receipt["changed_bytes"], "entry": receipt}
 
@@ -268,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SportsCenter playoff picture and sign-off lines (2026 calendar).")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, text in (("status", "retail / applied / previous / foreign"),
-                       ("check", "release gate: exit 1 when a 17-week or six-seed site is left")):
+                       ("check", "release gate: exit 1 when a 17-week, six-seed or Week 14 site is left")):
         command = sub.add_parser(name, help=text)
         command.add_argument("image", type=Path)
     args = parser.parse_args(argv)

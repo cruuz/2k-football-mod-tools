@@ -331,6 +331,18 @@ class FinalPassTests(unittest.TestCase):
             mod_build._verify_sportscenter_lines("disc", {"result": {"sportscenter_lines": "skipped (not 18 weeks)"}})
             stub.check_image.assert_not_called()
 
+    def test_the_build_and_the_check_say_what_the_step_writes(self):
+        """b81 SN6 review F5: the build step's docstring still said 16 bytes after the Week 14 compare made it 17, and
+        the release-gate help still named only 17-week and six-seed sites."""
+        import re
+        from mod_editor.core import mod_build
+        said = re.search(r"(\d+) bytes of the wrapup director", mod_build._apply_sportscenter_lines.__doc__ or "")
+        self.assertIsNotNone(said)
+        self.assertEqual(int(said.group(1)), sl.CHANGED_BYTES)
+        source = Path(sl.__file__).read_text(encoding="utf-8")
+        self.assertIn("exit 1 when a 17-week, six-seed or Week 14 site is left", source)
+        self.assertNotIn("17-week or six-seed", source)
+
 
 if __name__ == "__main__":
     unittest.main()

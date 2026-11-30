@@ -4426,7 +4426,7 @@ def _apply_sportscenter_news(plan, target, receipt, progress):
 
 def _apply_sportscenter_lines(target, receipt, progress):
     """b81 sportscenter: SportsCenter's playoff picture, sign-off and Primetime Players lines (nfl2k5_sportscenter_lines,
-    16 bytes of the wrapup director on the disc) for an executable with 18 regular weeks and seven seeds; the retail calendar keeps
+    17 bytes of the wrapup director on the disc) for an executable with 18 regular weeks and seven seeds; the retail calendar keeps
     the retail lines. Full builds (with the 2026 season) and the v0.9 update. Optional: a failure leaves it out."""
     _step("sportscenter_lines")
     lines = _core_module("nfl2k5_sportscenter_lines")
