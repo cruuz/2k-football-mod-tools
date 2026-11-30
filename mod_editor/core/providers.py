@@ -569,7 +569,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
         "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
         "mod_editor/core/nfl2k5_pants_hem_2026.py": "ae9e1b88f56788ae2e3ec819f535461aa6872047102de1a7d24e9243c596f22d",
-        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f44753ec53c4e47a96dd0b5af50b3f2329dcd367ef3733ff54cc8c35a2bfb052",
+        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f0d78a96b75a3e914b0ac2046d1be09a90360b9ec83d4ad4b5894bad482311a3",
         "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
         "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
         "mod_editor/core/nfl2k5_era_rules_code.py": "a493d389359ac7f360b92a03b6713a2ffa8f41a31b1032e3f9824bf8f332499b",
@@ -763,14 +763,14 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
         "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
         "mod_editor/core/nfl2k5_pants_hem_2026.py": "ae9e1b88f56788ae2e3ec819f535461aa6872047102de1a7d24e9243c596f22d",
-        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f44753ec53c4e47a96dd0b5af50b3f2329dcd367ef3733ff54cc8c35a2bfb052",
+        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f0d78a96b75a3e914b0ac2046d1be09a90360b9ec83d4ad4b5894bad482311a3",
         "mod_editor/core/nfl2k5_nameplate_fixes_2026.py": "00b710b798240ff4041040237076c35fd1b350ff56cff98c178d83a8eaefb2c4",
         "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
         "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
         "mod_editor/core/nfl2k5_historic_teams_quick_game.py": "ae5ec8f54426e7faebfec7506baad623ed5950b944146e8bcc7a5080a8614a38",
         "mod_editor/core/nfl2k5_historic_teams_quick_game_code.py": "de1f93902ea8d78c7484344a19118a7e2c23163ee6beac59e76a3d061b09b10c",
         "mod_editor/core/nfl2k5_historic_teams_quick_game_code_b778.py": "3476183ffa3faf91db310ea64fb095dc21437fd20cd77f28e4b0ae23985f5cb5",  # b780 modes2: frozen beta-78 .. v0.9 RC revision
-        "mod_editor/core/nfl2k5_classic_teams.py": "c068cbcc51394f6ccb1d392532c82afc6fe4248753035cfb02b2c7d899863f62",
+        "mod_editor/core/nfl2k5_classic_teams.py": "6fa540d4b36f760e0bb348d245040062de431467fa6aa6b28ae6054543a8ced8",
         "mod_editor/core/nfl2k5_classic_art.py": "7f5682d76b185c090e85b436d87127565b95cc0c19fab3c1d416274ba67eb155",
         "mod_editor/core/nfl2k5_classic_kit_art.py": "8095764ce78cf7f08dbed5244cdccb4a2090a4edaca6508c7f67b7d1ce84ded7",
         "mod_editor/core/nfl2k5_classic_face.py": "3e220a1b888036bf9d53b90e9e318b1033a60b66a6b39e4eab3a8061d41548b9",
@@ -1027,7 +1027,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
         "mod_editor/core/nfl2k5_sim_realism.py": "7d48e3f090c7466068f347792e24b09f2ba369f680c4814a614acba63aef7e57",  # b779-sim2 r6
-        "mod_editor/core/nfl2k5_classic_crowd.py": "ebd81ba7a3b1b084d446216c6da7abbc956fee53192819109a102bbde49307ba",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
+        "mod_editor/core/nfl2k5_classic_crowd.py": "5d97ae9343197d23e449da76a7c28acd5cbb89b95a60bcfa0d4c6bf2a19a9c43",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "52a5d68e411cf2651fc3a79752ed9f9ba7589e3f6509e3026b997d07d7ad525b",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
@@ -1259,7 +1259,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_kit_fixes_2026_ku1.json": "9227fb1ef129725bcf72cc8c208a0433eb45b69af14fe5b8a1f99d3c381f62cb",
         "data/nfl2k5_kit_fixes_2026_sw1.json": "857e2cc360d95f830840bf2db620dfb5499e92eb4e12e0c319fcff205102f459",
         "data/nfl2k5_kit_fixes_2026_names.json": "cb354c62aa6b6e8de0ff01e9f25937f0a2e54169bfc37932bd689599529693fb",
-        "data/nfl2k5_glyph_fixes_2026_b81u.json": "0873fe7a578b7f01b2782ccb2a9a08373db776cd98aeb6edd917e013c44394e4",
+        "data/nfl2k5_glyph_fixes_2026_b81u.json": "99d6566290c3ba4e34ab49fa810e6f690d46e6acca336d19a860d72141c75ab0",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_0.png": "26d9a687f3d5b42b484cee12564b93815034384654dcc5e137e69957f89e20c9",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_1.png": "6388edb77bb69daddeebda1b96d96b2cf0532b7314a02492ea5f78290cff195c",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_2.png": "5dc0b5217b5df5da541acb6e87b9a9bbe4d953d7c505db3753f09124901b9ca8",
@@ -1699,7 +1699,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_classic_teams/teams.json": "bbe46a3c6d87a9c7a8d2e1c95a63cece0495a7c069a132fd5253cd9ecca668ca",
         "data/nfl2k5_classic_teams/manifest.json": "93e82081f2036b2196ae78ba9a71df138c205bae8e9269b596a60e2ea588de35",
         "data/nfl2k5_classic_teams/appearance.json": "8b2607c2ceb4e70682991b0980736b3be9726fbdb1fbe440d812a48ef30b711c",
-        "data/nfl2k5_classic_teams/classic.json": "8ef75bc00e6cb927c0feb5c8e11bbe2d96393a074df826a7397056b1a7656398",
+        "data/nfl2k5_classic_teams/classic.json": "2f8377cb285cea22c0f2f428eba863c552700282028f3df13bda0c445e966f6d",
         "data/nfl2k5_classic_teams/honours.json": "9430c474ede71ea59077476a01c051fc2675a032e864e84cf77312d25d52d184",
         "data/nfl2k5_espn25_more_moments.json": "53b5667960d0720ab75d127804f152d9513d681648525b958228db16bf12bafd",
         "data/nfl2k5_espn25_fields/source/nfl_2008.png": "1d0e8fe7f52a9ba3549e415e14c82bc70221a3ff9bfe6d934b4304be100eaec6",

@@ -63,8 +63,9 @@ class Document(unittest.TestCase):
         # b81-uniform-pass2 (Noah 11/23, "use charcoal browns numbers but old font"): plus the 20 Browns road rows, a colour swap;
         # less the 20 Commanders road rows (advisor round 2, 11/24: v0.9 numbers back); b81 fold-in (11/24): plus the 70 helmet
         # numeral rows of the approved kits (colour swaps); advisor, alternates round (11/24): less the 20 Packers Rivalries rows
-        # (10H5/10A5 back to the v0.9 numbers)
-        self.assertEqual(len(derived), 465)
+        # (10H5/10A5 back to the v0.9 numbers); b81 art2 (HS3, gap row 81): plus the 20 Super Chargers helmet numeral rows
+        # (24H11/24A11 hn48..hn57, fill_enclosed: solid white)
+        self.assertEqual(len(derived), 485)
         self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 3)
         for row in derived:
             if row["kind"] == "names_derived":                   # the Jaguars strip: an instruction, no texel (F3)
