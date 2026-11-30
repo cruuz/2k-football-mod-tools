@@ -193,11 +193,14 @@ GO_ZONE = (0, 1, 1, 2, 3, 4, 5, 5, 6, 6, 6)          # line to goal // 10 -> fie
 # Game states: (lead threshold, trail threshold) per group; a state is lead (diff >= first), trail (diff <= second) or
 # between.  Groups: quarters 1-3; the fourth quarter before the last five minutes; the last five minutes.
 GO_GROUPS = ((9, -9), (1, -9), (1, -1))
-# (m, d) per state, in the order group x (lead, between, trail).
+# (m, d) per state, in the order group x (lead, between, trail): fitted on 94,034 stored fourth downs of the simulator (panel
+# T, 30 seasons, the retail residual counted) so attempts a club-game match the NFL's by state; the late trailing state
+# keeps the NFL's conditional go rate (71%) because the simulator reaches fewer such fourth downs (0.27 a club-game against
+# 0.49), so its NFL attempts a club-game (0.35) cannot be reached.
 GO_STATE = (
-    (0.66, 0.00), (0.77, 0.00), (1.88, 0.00),
-    (0.69, 0.00), (0.98, 0.00), (1.40, 0.50),
-    (1.68, 0.00), (1.05, 0.00), (0.85, 0.85),
+    (0.66, 0.00), (0.77, 0.00), (1.90, 0.00),
+    (0.69, 0.00), (0.98, 0.00), (1.40, 0.56),
+    (1.69, 0.00), (1.00, 0.00), (0.85, 0.30),
 )
 GO_RUN = (0.76, 0.15, 0.08, 0.06, 0.07, 0.09)        # NFL 2025 fourth-down attempts that were runs, by distance bucket
 LATE = 1.0 / 3.0                                     # the last five minutes of a 15-minute quarter (clock fraction)

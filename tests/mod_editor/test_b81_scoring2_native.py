@@ -1,0 +1,341 @@
+"""Beta 81 scoring2 (simulated scoring revision 2): execute the new fourth-down, completion, goal-line and long-run code
+and the code it replaces on synthetic state.
+
+Each test runs the shipped bytes and asserts the new behaviour against a Python reference of the rule, and runs the
+revision 1 (or retail) bytes on the same state to show they behave differently, so the tests fail on the old code.
+Fourth-down states also run with the stack at 0xD0xxxxxx (the console's stack range). No game files are needed except
+in the dead-code proof, which reads the private retail executable (skipped without it).
+"""
+from __future__ import annotations
+
+import math
+import struct
+import unittest
+
+from mod_editor.core import nfl2k5_sim_scoring as scoring
+from tests.nfl2k5_supersim_draft_fixture import HAVE_UC
+
+PAGE = 0x1000
+STOPS = {"go": scoring.GO_PLAY, "ramp": scoring.RAMP_VA, "resume": scoring.FOURTH_RESUME}
+U_WORD = 0x00A97300        # the uniform draw the stub of 0x48B90 returns
+P_WORD = 0x00A97304        # the chance the stub of 0x102030 last received
+RATING_WORD = 0x00A97308   # the receiver trait the stub of 0x246A80 returns
+
+
+def f32(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+class _Machine:
+    def __init__(self, stack):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
+        from unicorn import x86_const as x
+        self.x = x
+        self.uc = Uc(UC_ARCH_X86, UC_MODE_32)
+        self.mapped = set()
+        self.stack = stack
+        self.map(stack - 0x4000, 0x8000)
+        self.map(0x00A97000, 0x1000)
+        for name, va, _, enabled in scoring.edits():
+            self.put(va, enabled)
+        # leaves: 0x48B90 uniform (st0 = [U_WORD]; ret), 0x102030 chance (eax = [U_WORD] < p; ret 4), 0x246A80 rating
+        self.put(scoring.FN_UNIFORM, b"\xd9\x05" + struct.pack("<I", U_WORD) + b"\xc3")
+        self.put(scoring.FN_CHANCE, b"\x8b\x44\x24\x04\xa3" + struct.pack("<I", P_WORD) + b"\xd9\x05"
+                 + struct.pack("<I", U_WORD) + bytes.fromhex("d85c2404dfe0f6c4057a08b801000000c2040033c0c20400"))
+        self.put(scoring.FN_RATING, b"\xd9\x05" + struct.pack("<I", RATING_WORD) + b"\xc2\x04\x00")
+        for at, value in ((scoring.BREAKAWAY_SCALE, 0.10), (scoring.ONE, 1.0), (scoring.TWENTY, 20.0),
+                          (0x004E41A8, 10.0), (0x004E4180, 0.0), (0x004E41A0, 0.01)):
+            self.f(at, value)
+        self.uc.reg_write(x.UC_X86_REG_ESP, stack)
+
+    def map(self, at, size):
+        for page in range(at & ~(PAGE - 1), at + size, PAGE):
+            if page not in self.mapped:
+                self.uc.mem_map(page, PAGE)
+                self.mapped.add(page)
+
+    def put(self, at, raw):
+        self.map(at, len(raw))
+        self.uc.mem_write(at, bytes(raw))
+
+    def u32(self, at, value):
+        self.put(at, struct.pack("<I", value & 0xFFFFFFFF))
+
+    def f(self, at, value):
+        self.put(at, struct.pack("<f", value))
+
+    def get_f(self, at):
+        return struct.unpack("<f", bytes(self.uc.mem_read(at, 4)))[0]
+
+    def get_u32(self, at):
+        return struct.unpack("<I", bytes(self.uc.mem_read(at, 4)))[0]
+
+    def reg(self, name, value=None):
+        register = getattr(self.x, "UC_X86_REG_" + name)
+        if value is None:
+            return self.uc.reg_read(register)
+        self.uc.reg_write(register, value & 0xFFFFFFFF)
+
+    def run(self, start, stops):
+        from unicorn import UC_HOOK_CODE
+        landed = []
+
+        def stop(uc, address, size, user):
+            landed.append(address)
+            uc.emu_stop()
+        for at in stops:
+            self.map(at, 1)
+        hooks = [self.uc.hook_add(UC_HOOK_CODE, stop, begin=at, end=at) for at in stops]
+        self.uc.emu_start(start, 0xFFFFFFFF, count=5000)
+        for hook in hooks:
+            self.uc.hook_del(hook)
+        assert landed, "the code did not reach any stop address"
+        return landed[0]
+
+
+def go_reference(to_go, line, quarter, clock, diff, u):
+    """The fourth-down rule in Python: None (no go), 'run' or 'pass'."""
+    if quarter > 3:
+        return None
+    bucket = scoring.GO_TO_GO[min(10, int(to_go))]
+    zone = scoring.GO_ZONE[int(line) // 10]
+    base = round(scoring.GO_BASE[bucket][zone] * 255)
+    group = 0 if quarter < 3 else 1 if clock > f32(scoring.LATE) else 2
+    lead, trail = scoring.GO_GROUPS[group]
+    state = group * 3 + (0 if diff >= lead else 1 if diff > trail else 2)
+    m, d = scoring.GO_STATE[state]
+    p = min(1.0, base * round(m * 256) / (255 * 256))
+    p = p + (1 - p) * round(d * 32767) / 32767
+    if not u < p:
+        return None
+    return "run" if u < p * round(scoring.GO_RUN[bucket] * 32767) / 32767 else "pass"
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class FourthDown(unittest.TestCase):
+    def decide(self, to_go, line, quarter, clock, diff, u, *, stack=0x00200000, retail=False, mode=3):
+        m = _Machine(stack)
+        if retail:
+            m.put(scoring.FOURTH_VA, scoring.RETAIL_FOURTH)
+        esp = stack - 0x100
+        m.reg("ESP", esp)
+        m.u32(esp + 0x18, diff)
+        m.f(esp + 0x10, 12.5)
+        m.f(scoring.TO_GO, to_go)
+        m.f(scoring.LINE_TO_GOAL, line)
+        m.f(scoring.CLOCK, clock)
+        m.f(U_WORD, u)
+        m.u32(scoring.OFFENSE, 0x00B10000)
+        for name, value in (("EBX", 3), ("EBP", quarter), ("ECX", mode), ("ESI", 0x00B10000), ("EDI", 0x77)):
+            m.reg(name, value)
+        landed = m.run(scoring.FOURTH_VA, tuple(STOPS.values()))
+        self.assertEqual(m.reg("ESP"), esp)                           # the stack is as the selector left it
+        self.assertEqual((m.reg("EBX"), m.reg("EBP")), (3, quarter))
+        if landed == scoring.GO_PLAY:
+            self.assertEqual(m.reg("ESI"), 0x00B10000)
+            draw = m.get_f(esp + 0x10)
+            self.assertIn(draw, (f32(1e9), f32(-1e9)))
+            return "run" if draw > 0 else "pass"
+        self.assertEqual(m.reg("ECX"), mode)                          # the play-call mode survives for retail
+        self.assertEqual(m.get_f(esp + 0x10), 12.5)
+        self.assertEqual(landed, scoring.RAMP_VA if quarter < 3 else scoring.FOURTH_RESUME)
+        return None
+
+    def test_every_state_follows_the_rule_and_the_retail_branch_never_goes(self):
+        grid = [(to_go, line, quarter, clock, diff)
+                for to_go in (0.4, 1.0, 1.9, 2.5, 3.2, 4.0, 5.9, 7.0, 10.0, 17.0)
+                for line in (1.0, 4.5, 12.0, 25.0, 34.0, 45.0, 55.0, 68.0, 75.0, 88.0, 99.5)
+                for quarter, clock, diff in ((0, 0.5, 0), (1, 0.9, -10), (2, 0.1, 12), (3, 0.8, 3), (3, 0.8, -4),
+                                              (3, 0.4, -14), (3, 0.2, 7), (3, 0.3, 0), (3, 0.05, -2), (4, 0.5, -3))]
+        draws = (0.001, 0.2, 0.55, 0.97)
+        gone = 0
+        for to_go, line, quarter, clock, diff in grid[::3]:
+            for u in draws:
+                want = go_reference(to_go, line, quarter, clock, diff, u)
+                with self.subTest(state=(to_go, line, quarter, clock, diff, u)):
+                    self.assertEqual(self.decide(to_go, line, quarter, clock, diff, u), want)
+                    gone += want is not None
+        self.assertGreater(gone, 50)
+        for to_go, line, quarter in ((1.0, 45.0, 1), (1.0, 3.0, 0), (2.0, 38.0, 2)):
+            with self.subTest(retail=(to_go, line, quarter)):
+                self.assertEqual(go_reference(to_go, line, quarter, 0.5, 0, 0.001), "run")
+                self.assertIsNone(self.decide(to_go, line, quarter, 0.5, 0, 0.001, retail=True))
+
+    def test_the_console_stack_range_gives_the_same_decisions(self):
+        for args in ((1.0, 45.0, 1, 0.5, 0, 0.1), (3.0, 38.0, 2, 0.5, -10, 0.3), (8.0, 70.0, 3, 0.1, -20, 0.2),
+                     (1.0, 60.0, 3, 0.9, 5, 0.95), (12.0, 30.0, 4, 0.5, -3, 0.0)):
+            with self.subTest(args=args):
+                self.assertEqual(self.decide(*args, stack=0xD0040000), self.decide(*args))
+
+    def test_overtime_and_the_mode_go_to_the_retail_decision(self):
+        self.assertIsNone(self.decide(1.0, 45.0, 4, 0.5, 0, 0.0, mode=2))
+        self.assertIsNone(self.decide(25.0, 99.0, 1, 0.5, 0, 0.0, mode=4))       # 4th and long deep: never
+
+    def test_short_yardage_attempts_are_mostly_runs_and_long_ones_passes(self):
+        runs = sum(self.decide(1.0, 45.0, 1, 0.5, 0, (k + 0.5) / 60) == "run" for k in range(60))
+        passes = sum(self.decide(2.0, 45.0, 1, 0.5, 0, (k + 0.5) / 60) == "pass" for k in range(60))
+        self.assertGreater(runs, 30)
+        self.assertGreater(passes, 30)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class Completion(unittest.TestCase):
+    END = scoring.BREAKAWAY_VA + scoring.BREAKAWAY_SIZE    # 0x10949F
+
+    def complete(self, gain, line, u, *, positive=1.0, trait=0.75, code=None):
+        m = _Machine(0x00200000)
+        if code is not None:
+            m.put(scoring.BREAKAWAY_VA, code)
+        m.f(RATING_WORD, trait)
+        m.f(U_WORD, u)
+        m.f(P_WORD, -1.0)
+        m.f(scoring.LINE_TO_GOAL, line)
+        esp = 0x00200000 - 0x100
+        m.reg("ESP", esp)
+        m.f(esp + 0x10, gain)
+        m.f(esp + 0x18, positive)
+        m.reg("ESI", 0x00300000)
+        self.assertEqual(m.run(scoring.BREAKAWAY_VA, (self.END,)), self.END)
+        self.assertEqual(m.reg("ESP"), esp)
+        return m.get_f(esp + 0x10), m.get_f(P_WORD)
+
+    def test_red_zone_completions_score_at_the_red_zone_chance_and_survive_the_red_zone_scale(self):
+        q = f32(scoring.RED_ZONE_CHANCE)
+        for line in (10.5, 14.0, 20.0):
+            with self.subTest(line=line):
+                self.assertEqual(self.complete(4.0, line, q - 0.01), (f32(line + 20.0), q))
+                self.assertEqual(self.complete(4.0, line, q + 0.01), (f32(4.0), q))
+                # revision 1: the receiver-trait chance (0.075) and a gain of line + 1, which the season realism owner's
+                # red-zone scale (0.64) then cuts short of the goal line
+                old, chance = self.complete(4.0, line, 0.05, code=scoring.breakaway_bytes(68.0))
+                self.assertEqual((old, chance), (f32(line + 1.0), f32(0.075)))
+                self.assertLess(old * 0.64, line)
+                self.assertGreaterEqual(f32(line + 20.0) * 0.64, line)
+
+    def test_breakaways_use_the_receiver_trait_score_inside_the_threshold_and_stop_beyond_it(self):
+        stop = scoring.BREAKAWAY_STOP_BEYOND
+        cases = ((6.0, 7.5, f32(27.5)), (9.0, 32.0, f32(33.0)), (9.0, stop, f32(stop + 1.0)),
+                 (9.0, stop + 0.5, f32(stop + 0.5 - 10.0)), (9.0, 75.0, f32(65.0)))
+        for gain, line, want in cases:
+            with self.subTest(line=line):
+                self.assertEqual(self.complete(gain, line, 0.07), (want, f32(0.075)))
+                self.assertEqual(self.complete(gain, line, 0.08), (f32(gain), f32(0.075)))
+        # revision 1 scored from up to 68 yards
+        self.assertEqual(self.complete(9.0, 60.0, 0.07, code=scoring.breakaway_bytes(68.0))[0], f32(61.0))
+        self.assertEqual(self.complete(9.0, 60.0, 0.07)[0], f32(50.0))
+
+    def test_eligibility_is_unchanged(self):
+        for gain, line, positive in ((14.0, 14.0, 1.0), (30.0, 12.0, 1.0), (5.0, 15.0, 0.0), (5.0, 15.0, -1.0),
+                                     (-2.0, 40.0, 0.0)):
+            with self.subTest(gain=gain, line=line, positive=positive):
+                self.assertEqual(self.complete(gain, line, 0.0, positive=positive), (f32(gain), -1.0))
+
+    def test_the_season_harness_layout_contract_holds(self):
+        from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+        code = dict((name, enabled) for name, _, _, enabled in scoring.edits())["simulated breakaway stop"]
+        ins = list(Cs(CS_ARCH_X86, CS_MODE_32).disasm(code, scoring.BREAKAWAY_VA))
+        self.assertEqual(sum(1 for i in ins), len(ins))
+        rolls = [i.address + i.size for i in ins if i.mnemonic == "call" and i.op_str == hex(scoring.FN_CHANCE)]
+        self.assertEqual(rolls, [0x109476])                         # one roll, returning where revision 1's did
+        cmp = [i for i in ins if bytes(i.bytes[:2]) == b"\x81\x3d"]
+        self.assertEqual(struct.unpack_from("<f", bytes(cmp[0].bytes), 6)[0], scoring.BREAKAWAY_STOP_BEYOND)
+        self.assertTrue(any(bytes(i.bytes[:2]) == b"\xd8\x25" and i.address > cmp[0].address for i in ins))
+        self.assertEqual(sum(i.size for i in ins), scoring.BREAKAWAY_SIZE)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class LongRuns(unittest.TestCase):
+    END = scoring.RUN_DONE
+
+    def run_play(self, gain, line, u, *, kind=0, code=None, clock=0.5):
+        m = _Machine(0x00200000)
+        if code is not None:
+            m.put(scoring.RUN_VA, code)
+        m.f(U_WORD, u)
+        m.f(scoring.LINE_TO_GOAL, line)
+        m.u32(scoring.PAT_FLAG, kind)
+        m.f(0x00A97204, 0.0315)
+        m.f(scoring.CLOCK, clock)
+        esp = 0x00200000 - 0x100
+        m.reg("ESP", esp)
+        m.f(esp + 0x10, gain)
+        m.reg("EBP", 4)
+        self.assertEqual(m.run(scoring.RUN_VA, (self.END,)), self.END)
+        self.assertEqual(m.reg("ESP"), esp)
+        self.assertEqual(m.get_u32(0x00A971B8), 2)
+        return m.get_f(esp + 0x10), m.get_f(scoring.CLOCK)
+
+    def test_a_break_adds_exponential_yards_and_the_runoff_follows_the_new_gain(self):
+        chance = f32(scoring.RUN_BREAK_CHANCE)
+        for gain, line, u in ((4.0, 60.0, 0.01), (2.0, 30.0, 0.01), (6.0, 12.0, 0.02)):
+            with self.subTest(gain=gain, line=line):
+                got, clock = self.run_play(gain, line, u)
+                extra = -f32(scoring.RUN_BREAK_MEAN) * math.log(1.0 - u)
+                self.assertAlmostEqual(got, gain + extra, places=3)
+                self.assertAlmostEqual(clock, 0.5 - 0.0315 * got * 0.01, places=6)
+                kept, old_clock = self.run_play(gain, line, u, code=scoring.RETAIL_RUN)
+                self.assertEqual(kept, f32(gain))
+                self.assertAlmostEqual(old_clock, 0.5 - 0.0315 * gain * 0.01, places=6)
+        self.assertEqual(self.run_play(4.0, 60.0, chance + 0.001)[0], f32(4.0))      # no break above the chance
+
+    def test_goal_line_runs_tries_lost_yards_and_touchdowns_are_untouched(self):
+        for gain, line, kind in ((1.0, 4.0, 0), (-3.0, 40.0, 0), (0.0, 40.0, 0), (45.0, 40.0, 0), (1.0, 2.0, 4)):
+            with self.subTest(gain=gain, line=line, kind=kind):
+                got, clock = self.run_play(gain, line, 0.0, kind=kind)
+                self.assertEqual(got, f32(gain))
+                want = 0.5 if gain <= 0 or kind == 4 else 0.5 - 0.0315 * gain * 0.01
+                self.assertAlmostEqual(clock, want, places=6)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class GoalLineCalls(unittest.TestCase):
+    def test_the_selector_adds_read_the_new_constants(self):
+        edits = {name: (va, before, after) for name, va, before, after in scoring.edits()}
+        windows = dict((va, after) for _, va, _, after in scoring.edits() if va in scoring.WINDOWS)
+        for name, value, old in (("simulated goal-line play calls (inside the 2)", scoring.GOAL_LINE_ONE, 0x004E693C),
+                                 ("simulated goal-line play calls (2 to 5)", scoring.GOAL_LINE_FIVE, 0x004E41A8)):
+            va, before, after = edits[name]
+            self.assertEqual(struct.unpack("<I", before)[0], old)
+            at = struct.unpack("<I", after)[0]
+            window = max(w for w in windows if w <= at)
+            self.assertEqual(struct.unpack_from("<f", windows[window], at - window)[0], f32(value))
+            self.assertNotEqual(f32(value), {0x004E693C: 30.0, 0x004E41A8: 10.0}[old])
+
+
+class Layout(unittest.TestCase):
+    def test_sites_do_not_overlap_and_windows_hold_their_code(self):
+        spans = sorted((va, va + len(before)) for _, va, before, _ in scoring.edits())
+        for (a0, a1), (b0, _) in zip(spans, spans[1:]):
+            self.assertLessEqual(a1, b0)
+        for _, va, before, after in scoring.edits():
+            self.assertEqual(len(before), len(after))
+            if va in scoring.WINDOWS:
+                self.assertEqual(len(after), scoring.WINDOWS[va][0])
+                import hashlib
+                self.assertEqual(hashlib.sha256(before).hexdigest(), scoring.WINDOWS[va][1])
+
+    def test_revision_1_edits_are_still_produced_for_restoring_an_older_install(self):
+        old = scoring.edits(revision=1)
+        self.assertEqual([va for _, va, _, _ in old], [scoring.ACCURACY_VA, scoring.RAMP_VA, scoring.BREAKAWAY_VA])
+        self.assertEqual(old[2][3], scoring.breakaway_bytes(68.0))
+
+    def test_levers_are_checked(self):
+        with self.assertRaises(scoring.SimScoringError):
+            scoring.edits(red_zone_chance=1.5)
+        with self.assertRaises(scoring.SimScoringError):
+            scoring.edits(revision=1, red_zone_chance=0.2)
+        with self.assertRaises(scoring.SimScoringError):
+            scoring.completion_bytes(19.0)
+
+
+class DeadCodeProof(unittest.TestCase):
+    def test_the_windows_are_unreferenced_retail_functions(self):
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        from tools.sim_scoring import dead_code
+        report = dead_code.verify(retail_bytes())
+        self.assertEqual((report["references"], report["loop_references"], report["overlaps"]), (0, 0, 0))
+        self.assertEqual(set(report["windows"]), {hex(va) for va in scoring.WINDOWS})
+
+
+if __name__ == "__main__":
+    unittest.main()
