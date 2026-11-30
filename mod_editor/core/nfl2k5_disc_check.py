@@ -12,6 +12,11 @@ It reads only.  It accepts an ``.xiso`` and a raw (redump-style) dump alike, bec
 disc's own directory.  A disc made with Customize SOFTDRINK or other Build options is a different disc on purpose;
 the check says so instead of calling it damaged when most files differ.
 
+b81 ED1: the same file also holds the retail ESPN NFL 2K5 (USA) disc's file list (key ``retail``, kept apart from the
+``discs`` list of releases that other readers use to name a SOFTDRINK release).  A disc whose default.xbe is the retail
+executable cannot be a SOFTDRINK release (the mod is native code in that file), so it is compared with the retail
+disc instead: a clean retail disc is named as retail, and a damaged retail dump is reported against retail.
+
 Command line::
 
     python3 -m mod_editor.core.nfl2k5_disc_check "SOFTDRINK 2K28 v0.8.xiso.iso"
@@ -60,11 +65,20 @@ def _read_exact(fd: int, offset: int, length: int) -> bytes:
     return bytes(out)
 
 
-def load_releases(path: Path = DATA) -> list[dict[str, Any]]:
+def _document(path: Path) -> dict[str, Any]:
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     if document.get("schema") != SCHEMA:
-        raise DiscCheckError(f"{path.name} is not a released-disc list ({SCHEMA})")
-    return list(document["discs"])
+        raise DiscCheckError(f"{Path(path).name} is not a released-disc list ({SCHEMA})")
+    return document
+
+
+def load_releases(path: Path = DATA) -> list[dict[str, Any]]:
+    return list(_document(path)["discs"])
+
+
+def load_retail(path: Path = DATA) -> list[dict[str, Any]]:
+    """The retail disc records (b81 ED1). Never part of load_releases: they are not SOFTDRINK releases."""
+    return list(_document(path).get("retail", []))
 
 
 def _entries(fd: int, size: int, *, lenient: bool = False) -> tuple[int, dict[str, Any]]:
@@ -157,15 +171,40 @@ def _rank(result: dict[str, Any], target: dict[str, Any], image_size: int, order
             target.get("image_size") == image_size, -order)
 
 
-def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None, progress: Progress | None = None) -> dict[str, Any]:
+def _retail_reference(retail: list[dict[str, Any]], releases: list[dict[str, Any]], fd: int, size: int, base: int,
+                      by_lower: dict[str, Any], hashed: dict[str, tuple], progress: Progress | None):
+    """The retail record whose default.xbe this disc carries byte for byte, or None (b81 ED1). Only default.xbe is
+    hashed here (the comparison reuses it). A record whose executable a release also lists is never used."""
+    entry = by_lower.get("default.xbe")
+    if entry is None:
+        return None
+    released = {r.get("files", {}).get("default.xbe", {}).get("sha256") for r in releases}
+    for record in retail:
+        want = record.get("files", {}).get("default.xbe")
+        if not want or want.get("sha256") in released or int(entry.size) != want.get("size"):
+            continue
+        if "default.xbe" not in hashed:
+            hashed["default.xbe"] = _file_hashes(fd, size, base, entry, progress, 0, int(entry.size))
+        digest, _chunks, readable = hashed["default.xbe"]
+        if readable == entry.size and digest == want.get("sha256"):
+            return record
+    return None
+
+
+def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None,
+          retail: Iterable[dict[str, Any]] | None = None, progress: Progress | None = None) -> dict[str, Any]:
     """Compare an image with the released discs. Returns a result dict; ``describe(result)`` says it in plain words.
 
     The existing "damaged" state includes both localized mismatches and truncated files. A nonempty
     "cut_short" list proves that the image ends inside a listed file. Otherwise the differing bytes
     can also come from a custom build. "matches" compares game-file contents, "different" indicates
-    broader changes, and "unreadable" means the disc directory could not be read."""
+    broader changes, and "unreadable" means the disc directory could not be read.
+
+    b81 ED1: "reference" says what the image was compared with: "release" (a SOFTDRINK release, named by "release")
+    or "retail" (the retail disc record named by "release", taken when the image's default.xbe is that disc's)."""
     path = Path(image)
     rel = list(releases) if releases is not None else load_releases()
+    stock = list(retail) if retail is not None else load_retail()
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     try:
         size = os.fstat(fd).st_size
@@ -174,20 +213,24 @@ def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None
         except DiscCheckError as exc:
             return dict(state="unreadable", image=str(path), image_size=size, detail=str(exc))
         by_lower = {k.lower(): e for k, e in entries.items()}
+        hashed: dict[str, tuple] = {}
+        original = _retail_reference(stock, rel, fd, size, base, by_lower, hashed, progress)
+        if original is not None:
+            result = _compare(original, fd, size, base, by_lower, hashed, progress)
+            return dict(result, reference="retail", image=str(path), image_size=size, partition_base=base)
         candidates = _candidates(rel, by_lower)
         if not candidates:
-            return dict(state="different", image=str(path), image_size=size, release=None,
+            return dict(state="different", image=str(path), image_size=size, release=None, reference="release",
                         detail="none of this disc's files are on a released SOFTDRINK disc")
         # every candidate is compared, but each file is hashed at most once; a release that matches fully wins,
         # otherwise the best-ranked comparison (_rank) is the one reported
-        hashed: dict[str, tuple] = {}
         compared = [(_compare(target, fd, size, base, by_lower, hashed, progress), target, order)
                     for order, target in enumerate(candidates)]
     finally:
         os.close(fd)
     full = [item for item in compared if item[0]["state"] == "matches"]
     best = max(full or compared, key=lambda item: _rank(item[0], item[1], size, item[2]))[0]
-    return dict(best, image=str(path), image_size=size, partition_base=base)
+    return dict(best, reference="release", image=str(path), image_size=size, partition_base=base)
 
 
 def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, Any]:
@@ -275,11 +318,25 @@ def describe(result: dict[str, Any]) -> str:
     name = result.get("release") or "a released SOFTDRINK disc"
     if state == "unreadable":
         return result["detail"]
+    retail = result.get("reference") == "retail"
+    if retail and state == "matches":
+        return ("This image is the retail ESPN NFL 2K5 disc (USA), not a SOFTDRINK 2K28 disc. Its game files match the "
+                "retail disc file for file, so it is a clean copy. To play SOFTDRINK 2K28, use Install SOFTDRINK 2K28 "
+                "with this image, then check the new image.")
     if state == "matches":
         return (f"This image matches {name} file for file. The game files are intact. For a freeze, report the steps "
                 "leading up to it, your console or emulator setup and a capture if available.")
     lines = []
-    if result.get("cut_short"):
+    if retail and result.get("cut_short"):
+        lines.append("This image has the retail ESPN NFL 2K5 game file (default.xbe), but it ends inside another file "
+                     "of the retail ESPN NFL 2K5 disc (USA). Make a new copy of your disc, then check it again before "
+                     "you use Install SOFTDRINK 2K28.")
+    elif retail:
+        lines.append("This image has the retail ESPN NFL 2K5 game file (default.xbe), but other files differ from the "
+                     "retail ESPN NFL 2K5 disc (USA) in the places listed below. It may be a damaged copy or a disc "
+                     "changed by another tool. Make a new copy of your disc, then check it again before you use "
+                     "Install SOFTDRINK 2K28.")
+    elif result.get("cut_short"):
         lines.append(f"This image ends inside a game file from {name}. Install the game again from your clean disc "
                      "with Install SOFTDRINK 2K28, then check the new image.")
     elif state == "damaged":
@@ -296,9 +353,10 @@ def describe(result: dict[str, Any]) -> str:
                      "(the image file ends early).")
     for d in result.get("differing", [])[:12]:
         if d["reason"] == "directory":
-            lines.append(f"- {d['file']} is a file where the release has a folder.")
+            lines.append(f"- {d['file']} is a file where the {'retail disc' if retail else 'release'} has a folder.")
         elif d["reason"] == "size":
-            lines.append(f"- {d['file']} is {d['found']:,} bytes. The release has {d['expected']:,}.")
+            lines.append(f"- {d['file']} is {d['found']:,} bytes. The {'retail disc' if retail else 'release'} has "
+                         f"{d['expected']:,}.")
         else:
             where = ", ".join(f"{a}-{b} MiB" for a, b in d["mib"][:6]) + (" and more" if len(d["mib"]) > 6 else "")
             lines.append(f"- {d['file']} differs at {where}.")
@@ -307,7 +365,7 @@ def describe(result: dict[str, Any]) -> str:
     for m in result.get("missing", []):
         lines.append(f"- {m} is missing.")
     for e in result.get("extra", [])[:6]:
-        lines.append(f"- {e} is not on the released disc.")
+        lines.append(f"- {e} is not on the {'retail' if retail else 'released'} disc.")
     return "\n".join(lines)
 
 

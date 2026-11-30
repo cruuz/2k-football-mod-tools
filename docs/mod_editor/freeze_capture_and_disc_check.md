@@ -20,6 +20,7 @@ The check reads the game files across the entire disc and can take several minut
 * **A file is cut short.** The image ends before the game can read the whole file. Install from your clean disc again and check the new image.
 * **Some files differ.** The report names the files and shows the affected ranges in MiB. An intentional edit to a playbook or the game executable can produce this result. Compare it with your Build summary. If you expected the official game, use **Install SOFTDRINK 2K28** and check the new image.
 * **The disc differs more broadly.** Customize and other build options can change file sizes or contents. To check the release, select an image made with the official patch.
+* **It is the retail disc.** An image whose game file (default.xbe) is the original ESPN NFL 2K5 (USA) one is checked against the retail disc instead. A clean copy is named as the retail disc; use **Install SOFTDRINK 2K28** with it. If other files differ from retail, the report lists them: make a new copy of your disc before you install.
 
 For a script, pass `--json` to the same command. The existing `damaged` state covers both small differences and truncation. A nonempty `cut_short` list identifies a file that actually runs past the end of the image.
 

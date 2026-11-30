@@ -252,5 +252,127 @@ class SameNamesReleaseTests(unittest.TestCase):
             self.assertEqual(best["state"], "damaged" if damaged else "matches")
 
 
+class RetailDiscTests(unittest.TestCase):
+    """b81 ED1 (edwards rehearsal, 11/21): Check my SOFTDRINK disc on the clean retail USA disc (7b4b493b) said "This
+    disc's game files differ from SOFTDRINK 2K28 v0.9 (64 MB experimental) ... use Install SOFTDRINK 2K28 with your
+    clean disc" instead of saying it is the retail disc. A disc whose default.xbe is the retail executable cannot be
+    any SOFTDRINK release (the mod is native code in that file), so it is compared with the retail disc's own record."""
+
+    RETAIL_IMAGE_SHA256 = "7b4b493b9492ecfb353ae97c7243210c8dd4fe1601eb34549eea67ad6ee68bc9"
+
+    @staticmethod
+    def disc() -> dict[str, bytes]:
+        """As on the retail disc, the large pack comes after default.xbe (files are laid out by name here)."""
+        base = files(seed=21)
+        return {"default.xbe": base["default.xbe"], "small.txt": base["small.txt"], "vc.bin": base["big.bin"]}
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.dir.name)
+        self.chunk = mock.patch.object(dc, "CHUNK", 512 << 10)
+        self.chunk.start()
+        self.retail_image = self.root / "retail.xiso.iso"
+        self.retail_image.write_bytes(build_xdvdfs(self.disc()))
+        self.release_image = self.root / "release.xiso.iso"
+        mod = self.disc()
+        mod["default.xbe"] = mod["default.xbe"] + b"native code"      # a release: grown executable, same packs
+        self.release_image.write_bytes(build_xdvdfs(mod))
+        self.retail = [dc.make_entry("Retail test disc", self.retail_image)]
+        self.releases = [dc.make_entry("Test release", self.release_image)]
+
+    def tearDown(self):
+        self.chunk.stop()
+        self.dir.cleanup()
+
+    def test_a_clean_retail_disc_is_named_as_retail(self):
+        result = dc.check(self.retail_image, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"], result["release"]),
+                         ("matches", "retail", "Retail test disc"), result)
+        text = dc.describe(result)
+        self.assertIn("retail ESPN NFL 2K5 disc", text)
+        self.assertIn("not a SOFTDRINK 2K28 disc", text)
+        self.assertIn("Install SOFTDRINK 2K28", text)
+        self.assertNotIn("Test release", text)
+        self.assertNotIn("Customize SOFTDRINK", text)
+        self.assertNotIn("—", text)
+        raw = self.root / "retail-raw.iso"
+        write_xdvdfs(raw, self.disc(), base_offset=0x18300000)       # a redump-style dump of the same disc
+        self.assertEqual(dc.check(raw, releases=self.releases, retail=self.retail)["reference"], "retail")
+
+    def offset(self, name: str) -> int:
+        import os
+        fd = os.open(self.retail_image, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        try:
+            base, entries = dc._entries(fd, os.fstat(fd).st_size)
+        finally:
+            os.close(fd)
+        return base + entries[name].sector * 2048
+
+    def test_a_damaged_retail_dump_is_compared_with_retail(self):
+        blob = bytearray(self.retail_image.read_bytes())
+        start = self.offset("vc.bin")
+        blob[start + (1 << 20) + 5] ^= 0xFF          # one byte inside the third 512 KiB piece of vc.bin
+        bad = self.root / "retail-bad.iso"
+        bad.write_bytes(bytes(blob))
+        result = dc.check(bad, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"]), ("damaged", "retail"), result)
+        self.assertEqual([d["file"] for d in result["differing"]], ["vc.bin"])
+        text = dc.describe(result)
+        self.assertIn("retail ESPN NFL 2K5 disc", text)
+        self.assertIn("vc.bin differs at 1.0-1.5 MiB", text)
+        self.assertNotIn("Test release", text)
+        cut = self.root / "retail-cut.iso"
+        cut.write_bytes(self.retail_image.read_bytes()[:start + 700_000])
+        result = dc.check(cut, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"]), ("damaged", "retail"), result)
+        self.assertIn("retail ESPN NFL 2K5 disc", dc.describe(result))
+
+    def test_a_softdrink_disc_is_still_compared_with_the_releases(self):
+        result = dc.check(self.release_image, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"], result["release"]),
+                         ("matches", "release", "Test release"), result)
+        custom = self.disc()
+        custom["default.xbe"] = custom["default.xbe"] + b"other code"   # a Customize build: not retail, not the release
+        result = dc.check(self.write("custom.iso", build_xdvdfs(custom)), releases=self.releases, retail=self.retail)
+        self.assertEqual((result["reference"], result["release"]), ("release", "Test release"), result)
+        self.assertNotIn("retail ESPN NFL 2K5 disc", dc.describe(result))
+
+    def write(self, name: str, blob: bytes) -> Path:
+        path = self.root / name
+        path.write_bytes(blob)
+        return path
+
+    def test_the_shipped_retail_record(self):
+        from mod_editor.core import nfl2k5_disc_identity as identity
+        records = dc.load_retail()
+        self.assertEqual([r["name"] for r in records], ["ESPN NFL 2K5 (USA) retail disc"])
+        retail = records[0]
+        self.assertEqual((retail["image_sha256"], retail["image_size"], retail["partition_base"]),
+                         (self.RETAIL_IMAGE_SHA256, identity.RETAIL_XISO_SIZE, 0))
+        self.assertEqual(retail["files"]["default.xbe"]["sha256"], identity.RETAIL_XBE_SHA256)
+        self.assertEqual(retail["files"]["vc_53450030/0"]["sha256"], identity.RETAIL_PACK0_SHA256)
+        self.assertEqual({path: size for path, _offset, size in identity.RETAIL_LAYOUT},
+                         {path: f["size"] for path, f in retail["files"].items() if path != "vc_53450030"})
+        for name, record in retail["files"].items():
+            self.assertEqual(len(record["chunks"]), max(1, -(-record["size"] // retail["chunk"])), name)
+        # the retail record is never a release: the Build page's release name and the disc identity read load_releases
+        releases = dc.load_releases()
+        self.assertNotIn(retail["name"], [r["name"] for r in releases])
+        self.assertNotIn(identity.RETAIL_XBE_SHA256, [r["files"]["default.xbe"]["sha256"] for r in releases])
+
+    def test_the_real_retail_disc(self):
+        import os
+        image = os.environ.get("NFL2K5_RETAIL_XISO")
+        if not image or not Path(image).is_file():
+            self.skipTest("the retail USA disc image (NFL2K5_RETAIL_XISO) is absent")
+        with mock.patch.object(dc, "CHUNK", 8 << 20):
+            result = dc.check(image)
+        self.assertEqual((result["state"], result["reference"], result["release"]),
+                         ("matches", "retail", "ESPN NFL 2K5 (USA) retail disc"), result)
+        text = dc.describe(result)
+        self.assertTrue(text.startswith("This image is the retail ESPN NFL 2K5 disc (USA)"), text)
+        self.assertNotIn("SOFTDRINK 2K28 v0.9", text)
+
+
 if __name__ == "__main__":
     unittest.main()
