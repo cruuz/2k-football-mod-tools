@@ -116,11 +116,15 @@ PINS_WIKI = {
 # b81 awards lane (2026-11-25): stats_player_reg_2001..2025 re-pinned to the current public nflverse release. The files
 # first pinned here were lost with a deleted scratch folder and nflverse has regenerated them since; rebuilding the
 # dataset with the current files leaves every stat column of every row unchanged (the differences are negligible).
-# draft_picks and roster_2026 keep their original pins: those originals are lost too, and the current 2026 roster
-# changes three rows' activity (a calibration change, not a re-pin).
+# b81 def-credit (2026-11-29, LATER_TRIAGE AW9): draft_picks and roster_2026, whose first pins named files that are lost too,
+# are frozen at the public files fetched 2026-11-25 15:59 EST (b81/fixtures/nflverse, PROVENANCE.txt). With them the dataset
+# has 624 rows: Brandon McManus and Tre'Davious White are on 2026 rosters (still playing, out), Johnny Hekker retired (in),
+# Justin Tucker is active again (kept, active 1: never seeded). The rule is unchanged: ``evaluate`` reads the same on both
+# datasets (recall 47/55 and 49/57, false positives 12/239 and 14/262); the v0.8 roster check puts Hekker on the game roster,
+# so the 25 seeds are the same and only the removed list changes.
 PINS_NFLVERSE = {
     'games': {'file': 'games.csv', 'sha256': 'dcad503d5395076fd5d54b44e7b2253970224bda8d6b14a3ccfd05021b75bb3a', 'extract': 'postseason through 2025: season, type, teams, scores, starting QB ids', 'url': 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv'},
-    'draft_picks': {'file': 'draft_picks.csv', 'sha256': 'cc35472c1b12b58ea9588e2174dfd92b3cd02cf6b4fc8d31cb9757a4ea3e5f9f', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv'},
+    'draft_picks': {'file': 'draft_picks.csv', 'sha256': 'd00ba47cd95779481237ab434e16fa5c882663ee3387adfaac984a2a74499734', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv'},
     'stats_player_reg_1999': {'file': 'stats_player_reg_1999.csv', 'sha256': 'ea3f2092fcc04fa9141ef0976d51eec9e9f8f2448786605a3de03aa89837fc76', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_1999.csv'},
     'stats_player_reg_2000': {'file': 'stats_player_reg_2000.csv', 'sha256': '955a8b895920a2b01ecf02cb1eb29c2df7a9385c5e11385ae09107963dc0cf9a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2000.csv'},
     'stats_player_reg_2001': {'file': 'stats_player_reg_2001.csv', 'sha256': '13cf69d19df9631fde8d9bc8bfa2ae9722a0306bddc7c4260592840b678db511', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2001.csv'},
@@ -174,7 +178,7 @@ PINS_NFLVERSE = {
     'roster_2023': {'file': 'roster_2023.csv', 'sha256': 'f98283e6ef420babc597092b5483109a4570f9b5f63b7bfcce69643290960b6c', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2023.csv'},
     'roster_2024': {'file': 'roster_2024.csv', 'sha256': '97721aa9092edb15c1357f2dac359dba72f63c81cc0e69408c65c229c91f50c1', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2024.csv'},
     'roster_2025': {'file': 'roster_2025.csv', 'sha256': '531ee5de386037bb17de3e3e3d50f7b4ed08789526bbaae9876fdd3dfb4d04ad', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2025.csv'},
-    'roster_2026': {'file': 'roster_2026.csv', 'sha256': 'ec6ad3959ea0846ab9badcf6aeff7a6c2dc83cd24070bbf6ce255b9112cb596a', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv'},
+    'roster_2026': {'file': 'roster_2026.csv', 'sha256': '268f7fad9c0e9cea3950824f8dd2ec86045624b62028660651f5c29bfb17de3b', 'url': 'https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.csv'},
 }
 
 # --------------------------------------------------------------------------------------------------------------------
