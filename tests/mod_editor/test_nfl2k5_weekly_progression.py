@@ -123,7 +123,7 @@ class StaticTests(unittest.TestCase):
             with self.subTest(step=step, ceiling=top, pin=pin[:8]):
                 self.assertEqual(hashlib.sha256(wp.code_for(0x1500000, step, rules, top)).hexdigest(), pin)
         self.assertEqual(hashlib.sha256(wp.code_for(0x1500000)).hexdigest(),
-                         "08719b6ee45ee9806893297c9a2d45b26f1615ea225894928b85e24dcfb0e85c")   # #47h + credit thresholds
+                         "eb581288a4599411ac89b65127e29fc0d52f81ec787ff59b2b676bfde3af8c4f")   # #47h + credit thresholds
 
     def test_47c_rules_and_ceiling(self):
         """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
@@ -141,21 +141,21 @@ class StaticTests(unittest.TestCase):
 
     def test_47h_thresholds_follow_the_defensive_credit(self):
         """b81 #47h + def-credit (coordinator rulings 11/29 19:57, 11/30): the award page re-credits simulated tackles,
-        interceptions and sacks to real position shares (and, revision 3 on, within a role by a rating power) before
-        the merge this owner reads, so a young linebacker's good game (8 tackles + half-sacks) fell from 19.5 % to
-        5.9 % of his starts and a young corner's (6 tackles + INT) rose from 7.1 % to 29.1 %; old players' poor games
-        moved too (season one, three roots, league-aging r47/retune-p4). The thresholds restore the shares the #47
-        growth and decline were tuned on: good CB 8, S 8, LB 5, DL 6; poor CB 2, S 2, LB 1, DL 1. Fields, kinds, ages
-        and keys are unchanged."""
-        want = {"CB": (8, 2), "S": (8, 2), "LB": (5, 1), "DL": (6, 1)}
+        interceptions and sacks to real position shares (revision 4: under this roster's positions, and within a role
+        by a rating power) before the merge this owner reads, so at the #47d thresholds a young linebacker's good game
+        (8 tackles + half-sacks) fell from 18.0 % to about 5 % of his starts, a young corner's (6 tackles + INT) rose
+        from 7.8 % to about 25 % and a defensive lineman's (6) from 23.8 % to about 40 % (season one, eight roots,
+        league-aging r47/ckpt-1f415e07e). The thresholds restore the shares the #47 growth and decline were tuned on:
+        good CB 8, S 7, LB 3, DL 7; poor CB 2, S 2, LB 1, DL 1. Fields, kinds, ages and keys are unchanged."""
+        want = {"CB": (8, 2), "S": (7, 2), "LB": (3, 1), "DL": (7, 1)}
         for cls, (good, poor) in want.items():
             self.assertEqual(wp.RULES[cls][2:4], (good, poor), cls)
             self.assertEqual(wp.RULES[cls][:2] + wp.RULES[cls][4:], wp.RULES_47D[cls][:2] + wp.RULES_47D[cls][4:], cls)
         # the documented rule on a corner (fields tackles, INT) and a linebacker (tackles, half-sacks), young and old
         cb, lb = prog.POSITIONS.index("CB"), prog.POSITIONS.index("OLB")
         cases = ((cb, 1, {18: 7}, False), (cb, 1, {18: 7, 20: 1}, True),       # young CB: 7 is no longer good, 8 is
-                 (lb, 1, {18: 5}, True), (lb, 1, {18: 4}, False),              # young LB: 5 is good now (was 8)
-                 (lb, 1, {18: 3, 19: 2}, True))                                # 3 tackles + a sack (2 half-sacks)
+                 (lb, 1, {18: 3}, True), (lb, 1, {18: 2}, False),              # young LB: 3 is good now (was 8)
+                 (lb, 1, {18: 1, 19: 2}, True))                                # 1 tackle + a sack (2 half-sacks)
         for pos, years, line, stepped in cases:
             with self.subTest(pos=pos, line=line):
                 rec = bytearray(0x60); rec[0x35] = pos
@@ -384,9 +384,9 @@ class RuleTests(unittest.TestCase):
             (12, 2, 4, {0: 1}, [(50, 52)]),
             (12, 1, 5, {0: 1}, [(50, 50), (86, 86)]),                                      # C: week 5 skipped
             (12, 3, 4, {0: 1}, [(50, 50)]),                                                # C: years pro 3, none
-            (16, 1, 4, {0: 1, 19: 6}, [(50, 52), (93, 95), (94, 94)]),                     # DE: 95, cadence
-            (16, 1, 5, {0: 1, 19: 6}, [(50, 50)]),
-            (16, 3, 1, {0: 1, 18: 6}, [(70, 72)]),                                         # DT years pro 3, week 1 kept
+            (16, 1, 4, {0: 1, 19: 7}, [(50, 52), (93, 95), (94, 94)]),                     # DE: 95, cadence (good 7)
+            (16, 1, 5, {0: 1, 19: 7}, [(50, 50)]),
+            (16, 3, 1, {0: 1, 18: 7}, [(70, 72)]),                                         # DT years pro 3, week 1 kept
             (11, 1, 5, {0: 1, 18: 8}, [(50, 52), (88, 90), (89, 89), (90, 90), (93, 93)]), # ILB: 90, every good game
             (11, 3, 5, {0: 1, 18: 8}, [(50, 50)]),
             (6, 3, 5, {0: 1, 18: 8}, [(88, 90), (89, 89), (93, 93)]),                      # SS: 90, through years pro 3
