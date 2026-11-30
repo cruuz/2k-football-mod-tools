@@ -13,7 +13,7 @@
   "data/nfl2k5_kit_fixes_2026.json": "d33818434feb3f30e5d2515eaae1b186f97bfc6344bd477298550885bce96156",
   "data/nfl2k5_kit_fixes_2026_alts.json": "8a15681861c8abbe4c66c25e27fae776e3d37495f8e0ecf68fa4ffc6660ed7f5",
   "data/nfl2k5_kit_fixes_2026_b81.json": "d2a9e3239050947bc69a4ade58491b3578e3859d841831749dfd163ef24d2da7",
-  "data/nfl2k5_kit_fixes_2026_b81u.json": "a463c82066deae8a1a170f795d0bfcafcafda78c69280bf7fd1500553dab7967",
+  "data/nfl2k5_kit_fixes_2026_b81u.json": "3546b9ae90b6a6b93cb2880f5965eb607f7de9fe843b56152cedf63e21817a47",
   "data/nfl2k5_kit_fixes_2026_ku1.json": "9227fb1ef129725bcf72cc8c208a0433eb45b69af14fe5b8a1f99d3c381f62cb",
   "data/nfl2k5_kit_fixes_2026_names.json": "cb354c62aa6b6e8de0ff01e9f25937f0a2e54169bfc37932bd689599529693fb",
   "data/nfl2k5_kit_fixes_2026_ov1.json": "506d9592290de13e4aeb17a23a0febf147e4392b985646ef9c0df5e15765c9c4",
@@ -34,7 +34,7 @@
   "data/nfl2k5_relief_2026_b81u.json": "b4a07b3efbcba1d8e63fc2af19be3f659b7503dce027b4445ae33f6dda17b043",
   "data/nfl2k5_relief_2026_classic.json": "8cce014325787397b7642539ae59499dfea8cbf2173ab6ff8d205e25e4ef9112",
   "data/nfl2k5_scorebug_mnf/painted_label_2x.json": "9bcf730b076c538f8ed6f879568e766810077549878a909d495034bff8a636da",
-  "data/nfl2k5_sideline_2026_b81u.json": "3ebb1f0efb3e7b8cd70c2f9d21b913f5ae4856b4b166f1d46246f81f5bce94a4",
+  "data/nfl2k5_sideline_2026_b81u.json": "e0f7e75031f6d6aac9aee5c066d59617b8e3001b3321b5986b408481eee3571d",
   "data/nfl2k5_stadium_environment/s00.json": "715e0fd764e9517a04ad903fa2058b45a9a65ea237efbb4e307250e8f6f7004b",
   "data/nfl2k5_stadium_environment/s01.json": "1b3191f57afd76c0a35cbda1f97dce03f1cc9fa0bea4c790751648fb41b3bc13",
   "data/nfl2k5_stadium_environment/s03.json": "a1a6f9dac0242cd93967eaf7947e36da74dc25460685bae9b4e15b147a59cc6b",
@@ -1546,6 +1546,16 @@
     "reason": "the base is built from the user's retail disc at build time",
     "sha256": "e46830bcb280f4e12d069fe3ff2dc97712d58adcfba3ccb8aa626f63cde2938b"
    },
+   "00A7:3:tset": {
+    "base_equal": 0,
+    "cls": "iii",
+    "edge_overlap": 0.6937,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: sleeve swoosh copper -> red by a ramp rule (no texel stored); Arizona flag patch drawn by code from the state outline (copper edge, red with six dark rays over a maroon lower half, a copper star) at 4x, snapped to its colours and 3-level blends; the old square patches cleared to the sand by rule",
+    "sha256": "801fbea814716df72a13237bcad03fc453e57327c245dd310a77c15027a6c9ec"
+   },
    "00H0:1:tset": {
     "base_equal": 0,
     "cls": "iii",
@@ -1597,6 +1607,16 @@
     "passes": true,
     "reason": "the base is built from the user's retail disc at build time",
     "sha256": "e46830bcb280f4e12d069fe3ff2dc97712d58adcfba3ccb8aa626f63cde2938b"
+   },
+   "00H7:3:tset": {
+    "base_equal": 0,
+    "cls": "iii",
+    "edge_overlap": 0.6937,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: sleeve swoosh copper -> red by a ramp rule (no texel stored); Arizona flag patch drawn by code from the state outline (copper edge, red with six dark rays over a maroon lower half, a copper star) at 4x, snapped to its colours and 3-level blends; the old square patches cleared to the sand by rule",
+    "sha256": "801fbea814716df72a13237bcad03fc453e57327c245dd310a77c15027a6c9ec"
    },
    "01A0:1:tset": {
     "base_equal": 0,
@@ -1730,6 +1750,16 @@
     "reason": "authored on a region cleared by rule: collar band (royal, red inner edge) drawn by work/BUF/tools/bufcollar.py by distance from the neck opening at 4x, 4 blend steps; the old one-texel lines cleared by rule; league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
     "sha256": "5e5bc7ea874a129c4dc28d9f4b729e02b0b243e6c403920178b350cff148ee43"
    },
+   "03A0:2:tset": {
+    "base_equal": 68,
+    "cls": "iii",
+    "edge_overlap": 0.4833,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: charging buffalo drawn from the repo's data/nfl2k5_scorebug_assets/logos/buf.png (the mod's own logo) box-reduced at 8x into 26 x 17 texels, snapped to the pants' own colours; the stripe top cleared to the pants white by rule",
+    "sha256": "63c28316b40f01b709c53e9c75fc20a96a8a922e0a1d656604cbca9c03d2c30f"
+   },
    "03A0:3:tset": {
     "base_equal": 0,
     "cls": "iii",
@@ -1782,6 +1812,16 @@
     "measured": true,
     "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
     "sha256": "2ae0db00e8a0fa17737c46793d72c70bd289e8f30c0418ab48faa42ced9a62f9"
+   },
+   "03H0:2:tset": {
+    "base_equal": 16,
+    "cls": "iii",
+    "edge_overlap": 0.4875,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: charging buffalo drawn from the repo's data/nfl2k5_scorebug_assets/logos/buf.png (the mod's own logo) box-reduced at 8x into 26 x 17 texels, snapped to the pants' own colours; the stripe top cleared to the pants white by rule",
+    "sha256": "6bcbfacfc3a49bb8dfcdd0db3f45cca8a36b052113c09ba30fc8758b107f1d7e"
    },
    "03H0:3:tset": {
     "base_equal": 0,
@@ -2057,8 +2097,18 @@
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
+    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; navy swoosh pieces on the white torso cap cleared by rule (no texel stored)",
     "sha256": "3451fdc98489d26de380649c79f6d02d09aeb1c61265867c2e3cea7df108622d"
+   },
+   "07A7:3:tset": {
+    "base_equal": 0,
+    "cls": "iii",
+    "edge_overlap": 0.0,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: the old outlined star removed by a fill rule (no texel stored); white swoosh on the navy sleeve drawn from the project swoosh master (the v0.9 Packers home sleeve swoosh sw1 warps for every kit; retail sleeves carry none), resampled at 4x into its place in front of the arm number, 4 levels",
+    "sha256": "69dd9b11ebf05bec2da2721d3276c54145e58242665a9983f53e3758c3e5b6ce"
    },
    "07H0:1:tset": {
     "base_equal": 0,
@@ -2099,8 +2149,18 @@
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule",
+    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; navy swoosh pieces on the white torso cap cleared by rule (no texel stored)",
     "sha256": "3451fdc98489d26de380649c79f6d02d09aeb1c61265867c2e3cea7df108622d"
+   },
+   "07H7:3:tset": {
+    "base_equal": 0,
+    "cls": "iii",
+    "edge_overlap": 0.0,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: the old outlined star removed by a fill rule (no texel stored); white swoosh on the navy sleeve drawn from the project swoosh master (the v0.9 Packers home sleeve swoosh sw1 warps for every kit; retail sleeves carry none), resampled at 4x into its place in front of the arm number, 4 levels",
+    "sha256": "69dd9b11ebf05bec2da2721d3276c54145e58242665a9983f53e3758c3e5b6ce"
    },
    "08A0:1:tset": {
     "base_equal": 4,
@@ -2132,6 +2192,16 @@
     "reason": "authored on a region cleared by rule: BRONCOS drawn from nothing by code (7 letters 6 x 6, 2-texel stems, one colour)",
     "sha256": "8c33eedadf0abcc0380ddd74bae4b25dddbc89ea3b4ff298f9e094334909b005"
    },
+   "08A6:2:tset": {
+    "base_equal": 112,
+    "cls": "iii",
+    "edge_overlap": 0.5714,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: orange hip wedge drawn in the shape of the released road pants' wedge (08A0, same stripe columns) over the stripe top cleared to the navy by rule, 4 levels between navy, orange and white; the grey stripe edges cleared by rule",
+    "sha256": "0fd6897100915d44756f14a1ddef86412def249b55a71dd44d9d69a60aa9805f"
+   },
    "08H0:1:tset": {
     "base_equal": 2,
     "cls": "iii",
@@ -2161,6 +2231,16 @@
     "measured": true,
     "reason": "authored on a region cleared by rule: BRONCOS drawn from nothing by code (7 letters 6 x 6, 2-texel stems, one colour)",
     "sha256": "8c33eedadf0abcc0380ddd74bae4b25dddbc89ea3b4ff298f9e094334909b005"
+   },
+   "08H6:2:tset": {
+    "base_equal": 112,
+    "cls": "iii",
+    "edge_overlap": 0.5714,
+    "erasure": 0,
+    "follows_base": false,
+    "measured": true,
+    "reason": "authored on a region cleared by rule: orange hip wedge drawn in the shape of the released road pants' wedge (08A0, same stripe columns) over the stripe top cleared to the navy by rule, 4 levels between navy, orange and white; the grey stripe edges cleared by rule",
+    "sha256": "0fd6897100915d44756f14a1ddef86412def249b55a71dd44d9d69a60aa9805f"
    },
    "09A0:1:tset": {
     "base_equal": 0,
@@ -2261,14 +2341,14 @@
     "sha256": "4a71408c1ffe0dff231b6ecb7eb182dde06029534c1df34928289498c8126053"
    },
    "10A5:1:tset": {
-    "base_equal": 0,
+    "base_equal": 131,
     "cls": "iii",
-    "edge_overlap": 0.6078,
+    "edge_overlap": 0.4462,
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage (no texel stored); the row's texels are the collar shield",
-    "sha256": "068b24cdd77584d4ae8dfc2fe2d0930a2d24e4c10dff1b657924ebc4e44ec3c4"
+    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage (no texel stored); the row's texels are the collar shield; GB monogram drawn by code from rounded-rectangle shapes (a wide G ring with its spur, a tall two-lobed B through it) at 4x, gold on the jersey green in 4 levels; the old monogram cleared to the green by rule",
+    "sha256": "ba2b4ffcea663c7145bbabddbc8f510c199f5e99972c8b0d6edecc1b7bd8c613"
    },
    "10A5:2:tset": {
     "base_equal": 0,
@@ -2304,14 +2384,14 @@
     "sha256": "4634221da9eaea68f5a8b57411473f16c6c41dad06b5d8e08351d0714f6907ea"
    },
    "10H5:1:tset": {
-    "base_equal": 0,
+    "base_equal": 131,
     "cls": "iii",
-    "edge_overlap": 0.6078,
+    "edge_overlap": 0.4462,
     "erasure": 0,
     "follows_base": false,
     "measured": true,
-    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage (no texel stored); the row's texels are the collar shield",
-    "sha256": "068b24cdd77584d4ae8dfc2fe2d0930a2d24e4c10dff1b657924ebc4e44ec3c4"
+    "reason": "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage (no texel stored); the row's texels are the collar shield; GB monogram drawn by code from rounded-rectangle shapes (a wide G ring with its spur, a tall two-lobed B through it) at 4x, gold on the jersey green in 4 levels; the old monogram cleared to the green by rule",
+    "sha256": "ba2b4ffcea663c7145bbabddbc8f510c199f5e99972c8b0d6edecc1b7bd8c613"
    },
    "10H5:2:tset": {
     "base_equal": 0,

@@ -197,6 +197,29 @@ CLASS_III = {
                                        "the row's texels are the shield drawn from the repo's shield art",
     "b81un1k-GB-rivalries-swoosh-gold": "shoulder-cap swoosh cream -> gold by a ramp rule at each texel's own coverage "
                                         "(no texel stored); the row's texels are the collar shield",
+    # UN1 helper K2 (owner 11/29: the gap list is in scope): drawn marks, authored by the lane's k2 tool (art2/un1k2/
+    # work/k2_items.py): the old mark cleared by rule, the new one drawn at 4x coverage and every texel snapped to the
+    # mark colours, the field and a few blend levels (so the compile holds the runs exactly); the families of earlier
+    # rounds on the same rows store no texel (rules), named here so those rows can carry the drawn part
+    "b81un1k2-DAL-arctic-sleeve-swoosh": "white swoosh on the navy sleeve drawn from the project swoosh master (the v0.9 "
+                                         "Packers home sleeve swoosh sw1 warps for every kit; retail sleeves carry "
+                                         "none), resampled at 4x into its place in front of the arm number, 4 levels",
+    "b81u-DAL-sleeve-star": "the old outlined star removed by a fill rule (no texel stored)",
+    "b81un1k2-DAL-arctic-torso-cap-marks": "navy swoosh pieces on the white torso cap cleared by rule (no texel stored)",
+    "b81un1k2-DEN-navy-pants-hip-wedge": "orange hip wedge drawn in the shape of the released road pants' wedge (08A0, "
+                                         "same stripe columns) over the stripe top cleared to the navy by rule, 4 "
+                                         "levels between navy, orange and white; the grey stripe edges cleared by rule",
+    "b81un1k2-GB-rivalries-chest-monogram": "GB monogram drawn by code from rounded-rectangle shapes (a wide G ring "
+                                            "with its spur, a tall two-lobed B through it) at 4x, gold on the jersey "
+                                            "green in 4 levels; the old monogram cleared to the green by rule",
+    "b81un1k2-ARI-desert-flag-patch": "Arizona flag patch drawn by code from the state outline (copper edge, red with "
+                                      "six dark rays over a maroon lower half, a copper star) at 4x, snapped to its "
+                                      "colours and 3-level blends; the old square patches cleared to the sand by rule",
+    **{f"b81u-{s}-desert-swoosh-colour": "sleeve swoosh copper -> red by a ramp rule (no texel stored)"
+       for s in ("00H7", "00A7")},
+    "b81un1k2-BUF-pants-hip-buffalo": "charging buffalo drawn from the repo's data/nfl2k5_scorebug_assets/logos/buf.png "
+                                      "(the mod's own logo) box-reduced at 8x into 26 x 17 texels, snapped to the "
+                                      "pants' own colours; the stripe top cleared to the pants white by rule",
 }
 # documents whose rows still storing texels are known to hold base content whatever the measures say: the b81-art
 # helmet rows the fill rule does not yet reproduce are shell shading filled from the texels around a piece, or marks

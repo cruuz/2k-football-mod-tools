@@ -107,6 +107,10 @@ UN1_ADDED = (("00A6", "pants00"), ("00A7", "pants00"), ("00H6", "pants00"), ("00
 UN1K_ADDED = (("01A0", "pants00"), ("03A8", "pants00"), ("03A8", "sleeve00"), ("03H8", "pants00"), ("03H8", "sleeve00"),
               ("08A0", "pants00"), ("08A5", "sleeve00"), ("10A5", "sleeve00"), ("10H5", "sleeve00"), ("11A0", "pants00"),
               ("11A3", "pants00"), ("11H0", "pants00"), ("11H3", "pants00"))
+# UN1 helper K2 (owner 11/29): drawn marks on pants (Broncos navy 08H6/08A6 hip wedge, Bills 03H0/03A0 hip buffalo); the
+# Arctic and desert sleeve marks extend rows already listed. Their own tests are in test_b81_un1k2_kits.py, each with a
+# v0.9 | new | real sheet (art2/un1/SHEETS_K2.json)
+UN1K2_ADDED = (("03A0", "pants00"), ("03H0", "pants00"), ("08A6", "pants00"), ("08H6", "pants00"))
 # UN1 digit_derived rules on the arm digits (Seahawks 26H0 wolf grey, Cardinals black 00H6/00A6 cleared): their own tests
 # are in test_b81_un1_glyphs.py; the redrawn-set inventory below is the shipped and derived sets before UN1
 UN1_ARM_RULES = ("26H0", "00H6", "00A6")
@@ -148,6 +152,13 @@ WHOLE_JERSEY = ("09A9", "09H9", "26H4")
 #: R2 (order R2-C): the Commanders road shoulder swoosh, drawn by the game across the torso texture's front/back seam:
 #: (first column, first row, last column + 1, last row + 1) of the hook on the front panel and the tail on the back panel
 WAS_ROAD_SWOOSH = ((54, 9, 72, 22), (250, 9, 268, 22), (283, 14, 298, 40), (483, 14, 496, 40))
+# UN1 helper K2: the boxes beyond the chest strip two jersey rows may touch: the Cowboys Arctic 07H7/07A7 torso cap where
+# sw1's navy swoosh pieces are cleared (a clear rule only), and the Packers Rivalries 10H5/10A5 chest GB monogram redrawn
+# at its real proportions (it reaches four columns past the strip)
+ARCTIC_CAP = ((56, 13, 67, 19), (257, 12, 269, 19), (283, 17, 296, 38), (485, 17, 497, 37))
+GB_MONOGRAM = ((192, 58, 222, 113),)
+JERSEY_EXTRA = {"29A0": WAS_ROAD_SWOOSH, "07H7": ARCTIC_CAP, "07A7": ARCTIC_CAP, "10H5": GB_MONOGRAM,
+                "10A5": GB_MONOGRAM}
 
 
 def kit_rows():
@@ -282,7 +293,7 @@ class KitDocument(unittest.TestCase):
 
     def test_the_first_batch_is_the_reviewed_kits(self):
         self.assertEqual(sorted((r["selector"], r["texture"]) for r in kit_rows() if r["texture"] != "jersey00"),
-                         sorted(list(PASS2_ADDED) + list(UN1_ADDED) + list(UN1K_ADDED) + [("00A6", "sleeve00"), ("00A7", "sleeve00"), ("00H6", "sleeve00"), ("00H7", "sleeve00"), ("01A9", "pants00"),
+                         sorted(list(PASS2_ADDED) + list(UN1_ADDED) + list(UN1K_ADDED) + list(UN1K2_ADDED) + [("00A6", "sleeve00"), ("00A7", "sleeve00"), ("00H6", "sleeve00"), ("00H7", "sleeve00"), ("01A9", "pants00"),
                           ("01H9", "pants00"),
                           ("02A3", "pants00"), ("02H3", "pants00"),
                           ("03A0", "sleeve00"), ("03H0", "sleeve00"), ("04A2", "pants00"), ("04H2", "pants00"),
@@ -327,6 +338,7 @@ class KitDocument(unittest.TestCase):
         # Batch 4 (KITS4) named the only jerseys repainted beyond that strip: see test_the_batch_4_whole_jersey_rows.
         # R2 (order R2-C): the Commanders road 29A0 also repaints its two shoulder swooshes (WAS_ROAD_SWOOSH).
         # UN1 helper K: + the Titans Music City 28H7/28A7 shoulder-cap swoosh recolour (a rule, no clear or runs)
+        # UN1 helper K2: + the Arctic torso-cap clear and the Rivalries GB monogram (JERSEY_EXTRA); no new jersey row
         jerseys = [r for r in kit_rows() if r["texture"] == "jersey00"]
         self.assertEqual(len(jerseys), 172)
         self.assertEqual(len({r["selector"] for r in jerseys}), 172)
@@ -337,12 +349,12 @@ class KitDocument(unittest.TestCase):
             for op in row["ops"]:                   # a clear stays inside the strip (or 29A0's swoosh boxes) too
                 for x0, y0, x1, y1 in op.get("boxes", ()) if op["op"] == "clear" else ():
                     self.assertTrue((58 <= y0 and y1 <= 113 and 90 <= x0 and x1 <= 216)
-                                    or (row["selector"] == "29A0" and any(a <= x0 and x1 <= c and b <= y0 and y1 <= d
-                                                                          for a, b, c, d in WAS_ROAD_SWOOSH)),
+                                    or any(a <= x0 and x1 <= c and b <= y0 and y1 <= d
+                                           for a, b, c, d in JERSEY_EXTRA.get(row["selector"], ())),
                                     (row["selector"], (x0, y0, x1, y1)))
             for run in [r for op in row["ops"] if op["op"] == "runs" for r in op["rows"]]:   # [row, first column, colours]
-                if row["selector"] == "29A0" and any(x0 <= run[1] and run[1] + len(run[2]) // 6 <= x1 and y0 <= run[0] < y1
-                                                     for x0, y0, x1, y1 in WAS_ROAD_SWOOSH):
+                if any(x0 <= run[1] and run[1] + len(run[2]) // 6 <= x1 and y0 <= run[0] < y1
+                       for x0, y0, x1, y1 in JERSEY_EXTRA.get(row["selector"], ())):
                     continue
                 self.assertTrue(58 <= run[0] <= 112, (row["selector"], run[:2]))   # down to the old lettering some kits lose
                 self.assertTrue(90 <= run[1] and run[1] + len(run[2]) // 6 <= 216, (row["selector"], run[:2]))
