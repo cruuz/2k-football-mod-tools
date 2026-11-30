@@ -342,6 +342,90 @@ class RetailDiscTests(unittest.TestCase):
         path.write_bytes(blob)
         return path
 
+    @staticmethod
+    def with_updaters(disc: dict[str, bytes]) -> dict[str, bytes]:
+        """The two dashboard updaters every pressed disc carries (nfl2k5_disc_identity.OPTIONAL_FILES)."""
+        return {**disc, "update.xbe": b"XBEH update " * 300, "dashupdate.xbe": b"XBEH dash " * 900}
+
+    def test_a_retail_dump_without_the_dashboard_updaters_is_a_clean_retail_copy(self):
+        """b81 ED1 review F2: the Studio treats update.xbe and dashupdate.xbe as optional (present on a pressed disc,
+        absent from plenty of good dumps, read by nothing) and Install accepts images without them. Check Disc told
+        such a dump "Make a new copy of your disc". Missing, resized or changed, one or both: still a clean retail
+        copy, the file is named, and nothing tells the user to dump again."""
+        full = self.with_updaters(self.disc())
+        record = [dc.make_entry("Retail test disc", self.write("retail-full.iso", build_xdvdfs(full)))]
+        trimmed = {
+            "without dashupdate.xbe": {k: v for k, v in full.items() if k != "dashupdate.xbe"},
+            "without update.xbe": {k: v for k, v in full.items() if k != "update.xbe"},
+            "without both": {k: v for k, v in full.items() if k not in ("update.xbe", "dashupdate.xbe")},
+            "with a shortened dashupdate.xbe": {**full, "dashupdate.xbe": full["dashupdate.xbe"][:2048]},
+            "with a changed update.xbe": {**full, "update.xbe": bytes(len(full["update.xbe"]))},
+        }
+        for label, disc in trimmed.items():
+            with self.subTest(label):
+                image = self.write(label.replace(" ", "-") + ".iso", build_xdvdfs(disc))
+                result = dc.check(image, releases=self.releases, retail=record)
+                self.assertEqual((result["state"], result["reference"]), ("matches", "retail"), result)
+                self.assertEqual((result["missing"], result["differing"], result["cut_short"]), ([], [], []), result)
+                named = sorted(o["file"] for o in result["optional"])
+                self.assertEqual(named, sorted(set(full) - set(disc)) or
+                                 sorted(k for k in disc if disc[k] != full[k]), result)
+                text = dc.describe(result)
+                self.assertTrue(text.startswith("This image is the retail ESPN NFL 2K5 disc (USA)"), text)
+                self.assertNotIn("new copy", text)
+                self.assertNotIn("damaged", text)
+                self.assertIn("Install SOFTDRINK 2K28", text)
+                for name in named:
+                    self.assertIn(name, text)
+                self.assertIn("dashboard updater", text)
+                with mock.patch.object(dc, "load_retail", return_value=record), \
+                        mock.patch.object(dc, "load_releases", return_value=self.releases), \
+                        mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+                    self.assertEqual(dc.main([str(image)]), 0)               # the command line says "matches"
+        # a game file that matters is still a problem, and the optional one is still only a note
+        bad = {k: v for k, v in full.items() if k not in ("dashupdate.xbe", "small.txt")}
+        result = dc.check(self.write("retail-no-small.iso", build_xdvdfs(bad)), releases=self.releases, retail=record)
+        self.assertEqual((result["state"], result["reference"], result["missing"]), ("different", "retail", ["small.txt"]))
+        self.assertEqual([o["file"] for o in result["optional"]], ["dashupdate.xbe"])
+        text = dc.describe(result)
+        self.assertIn("Make a new copy of your disc", text)
+        self.assertIn("- small.txt is missing.", text)
+        self.assertNotIn("- dashupdate.xbe is missing.", text)
+        self.assertIn("dashupdate.xbe", text)
+
+    def test_a_release_disc_without_the_dashboard_updaters_still_matches_its_release(self):
+        """The same rule for the released discs (v0.8, v0.9 and later): a SOFTDRINK disc installed from a dump that had
+        no dashboard updaters has none either. It matches its release; the missing updater is named, nothing else."""
+        mod = self.with_updaters(self.disc())
+        mod["default.xbe"] = mod["default.xbe"] + b"native code"
+        release = [dc.make_entry("Test release", self.write("release-full.iso", build_xdvdfs(mod)))]
+        for gone in (("dashupdate.xbe",), ("update.xbe", "dashupdate.xbe")):
+            with self.subTest(gone=gone):
+                disc = {k: v for k, v in mod.items() if k not in gone}
+                result = dc.check(self.write("release-" + "-".join(gone) + ".iso", build_xdvdfs(disc)),
+                                  releases=release, retail=self.retail)
+                self.assertEqual((result["state"], result["reference"], result["release"]),
+                                 ("matches", "release", "Test release"), result)
+                self.assertEqual(sorted(o["file"] for o in result["optional"]), sorted(gone))
+                text = dc.describe(result)
+                self.assertIn("matches Test release", text)
+                self.assertIn("dashboard updater", text)
+                self.assertNotIn("Install the game again", text)
+                self.assertNotIn("differ", text)
+        # a damaged game file next to a missing updater is still damaged, against the release
+        disc = {k: v for k, v in mod.items() if k != "dashupdate.xbe"}
+        disc["vc.bin"] = disc["vc.bin"][:100] + b"\xff" + disc["vc.bin"][101:]
+        result = dc.check(self.write("release-bad.iso", build_xdvdfs(disc)), releases=release, retail=self.retail)
+        self.assertEqual((result["state"], [d["file"] for d in result["differing"]]), ("damaged", ["vc.bin"]), result)
+
+    def test_the_shipped_records_list_the_optional_files(self):
+        """Every shipped record carries both updaters, so the rule above is what keeps a trimmed dump clean."""
+        from mod_editor.core import nfl2k5_disc_identity as identity
+        for record in dc.load_releases() + dc.load_retail():
+            self.assertEqual({f.lower() for f in record["files"]} & identity.OPTIONAL_FILES, identity.OPTIONAL_FILES,
+                             record["name"])
+        self.assertEqual(dc.OPTIONAL_FILES, identity.OPTIONAL_FILES)
+
     def test_the_shipped_retail_record(self):
         from mod_editor.core import nfl2k5_disc_identity as identity
         records = dc.load_retail()

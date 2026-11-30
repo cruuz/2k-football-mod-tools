@@ -2653,7 +2653,7 @@
    "partition_base": 0
   }
  ],
- "note": "Released SOFTDRINK 2K28 disc images, file by file, for nfl2k5_disc_check (b780 n4). Chunk hashes are the first 16 hex digits of the SHA-256 of each 8 MiB piece of a file. Add each new release with: python3 -m mod_editor.core.nfl2k5_disc_check --make-entry NAME IMAGE The retail key holds the retail ESPN NFL 2K5 (USA) disc's list (made the same way from a clean retail image); it is not a release, so load_releases never returns it.",
+ "note": "Released SOFTDRINK 2K28 disc images, file by file, for nfl2k5_disc_check (b780 n4). Chunk hashes are the first 16 hex digits of the SHA-256 of each 8 MiB piece of a file. Add each new release with: python3 -m mod_editor.core.nfl2k5_disc_check --make-entry NAME IMAGE. The retail key holds the retail ESPN NFL 2K5 (USA) disc's list (made the same way from a clean retail image); it is not a release, so load_releases never returns it.",
  "retail": [
   {
    "chunk": 8388608,

@@ -17,6 +17,11 @@ b81 ED1: the same file also holds the retail ESPN NFL 2K5 (USA) disc's file list
 executable cannot be a SOFTDRINK release (the mod is native code in that file), so it is compared with the retail
 disc instead: a clean retail disc is named as retail, and a damaged retail dump is reported against retail.
 
+The dashboard updaters (update.xbe, dashupdate.xbe: ``nfl2k5_disc_identity.OPTIONAL_FILES``) are on every pressed
+disc, absent from plenty of good dumps, and read by neither the game nor the Studio, and Install accepts images
+without them.  A difference in them (missing, resized or changed) is listed under ``optional`` and named in the text;
+it never makes a retail or released disc "damaged" or "different".
+
 Command line::
 
     python3 -m mod_editor.core.nfl2k5_disc_check "SOFTDRINK 2K28 v0.8.xiso.iso"
@@ -34,6 +39,8 @@ import os
 import sys
 from pathlib import Path
 from typing import Any, Callable, Iterable
+
+from .nfl2k5_disc_identity import OPTIONAL_FILES  # the dashboard updaters: a note, never a fault (b81 ED1 review F2)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "nfl2k5_released_discs.json"
@@ -242,10 +249,26 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
     done = changed_bytes = 0
     chunk = target.get("chunk", CHUNK)
     compared_bytes = 0
-    differing, missing, extra, cut = [], [], [], []
+    differing, missing, extra, cut, optional = [], [], [], [], []
     for low in sorted(files):
         name, want = files[low]
         entry = by_lower.get(low)
+        if low in OPTIONAL_FILES:
+            # a dashboard updater: named, never counted against the disc
+            if entry is None:
+                optional.append(dict(file=name, reason="missing"))
+            elif entry.size != want["size"]:
+                optional.append(dict(file=name, reason="size", expected=want["size"], found=entry.size))
+            else:
+                if low not in hashed:
+                    hashed[low] = _file_hashes(fd, size, base, entry, progress, done, total)
+                digest, _chunks, readable = hashed[low]
+                if readable < entry.size:
+                    optional.append(dict(file=name, reason="cut"))
+                elif digest != want["sha256"]:
+                    optional.append(dict(file=name, reason="content"))
+            done += want["size"]
+            continue
         if entry is None:
             missing.append(name)
             changed_bytes += want["size"]
@@ -284,7 +307,7 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
             extra.append(e.path)
             compared_bytes += e.size
             changed_bytes += e.size
-    names = [low for low in files if low in by_lower]
+    names = [low for low in files if low in by_lower and low not in OPTIONAL_FILES]
     same_size = {low for low in names if low in checked_directories or by_lower[low].size == files[low][1]["size"]}
     sizes_matching = len(same_size)
     differing_names = {d["file"].lower() for d in differing} | {c["file"].lower() for c in cut}
@@ -299,7 +322,7 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
         state = "different"
     return dict(state=state, release=target["name"], release_sha256=target.get("image_sha256"),
                 release_size=target.get("image_size"), differing=differing, missing=missing, extra=extra,
-                cut_short=cut, differing_share=round(share, 4), ranges=ranges,
+                cut_short=cut, optional=optional, differing_share=round(share, 4), ranges=ranges,
                 names_matching=len(names), sizes_matching=sizes_matching, files_matching=files_matching)
 
 
@@ -313,19 +336,42 @@ def _ranges(chunks: list[int], chunk: int, size: int) -> list[list[float]]:
     return [[round(a * chunk / MIB, 1), round(min(b * chunk, size) / MIB, 1)] for a, b in out]
 
 
+def _optional_note(optional: list[dict[str, Any]], *, retail: bool) -> str:
+    """One sentence naming the dashboard updaters that are missing or differ (b81 ED1 review F2)."""
+    missing = [o["file"] for o in optional if o["reason"] == "missing"]
+    changed = [o["file"] for o in optional if o["reason"] != "missing"]
+    parts = []
+    if missing:
+        parts.append(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing")
+    if changed:
+        parts.append(f"{' and '.join(changed)} {'is' if len(changed) == 1 else 'are'} not the "
+                     f"{'retail' if retail else 'released'} {'copy' if len(changed) == 1 else 'copies'}")
+    plural = len(optional) > 1
+    return (f"{' and '.join(parts)}. {'They are' if plural else 'That is'} the Xbox dashboard "
+            f"updater{'s' if plural else ''}: a full dump has {'them' if plural else 'it'}, but neither the game nor "
+            f"2K5 Mod Studio reads {'them' if plural else 'it'}, so "
+            + ("Install SOFTDRINK 2K28 works without it." if retail and not plural else
+               "Install SOFTDRINK 2K28 works without them." if retail else "this does not matter."))
+
+
 def describe(result: dict[str, Any]) -> str:
     state = result["state"]
     name = result.get("release") or "a released SOFTDRINK disc"
     if state == "unreadable":
         return result["detail"]
     retail = result.get("reference") == "retail"
+    optional = result.get("optional") or []
+    note = " " + _optional_note(optional, retail=retail) if optional else ""
     if retail and state == "matches":
-        return ("This image is the retail ESPN NFL 2K5 disc (USA), not a SOFTDRINK 2K28 disc. Its game files match the "
-                "retail disc file for file, so it is a clean copy. To play SOFTDRINK 2K28, use Install SOFTDRINK 2K28 "
-                "with this image, then check the new image.")
+        return ("This image is the retail ESPN NFL 2K5 disc (USA), not a SOFTDRINK 2K28 disc. "
+                + ("Every game file matches the retail disc" if optional else
+                   "Its game files match the retail disc file for file")
+                + f", so it is a clean copy.{note} To play SOFTDRINK 2K28, use Install SOFTDRINK 2K28 with this image, "
+                "then check the new image.")
     if state == "matches":
-        return (f"This image matches {name} file for file. The game files are intact. For a freeze, report the steps "
-                "leading up to it, your console or emulator setup and a capture if available.")
+        return (f"This image matches {name} {'file for file' if not optional else 'in every game file'}. The game files "
+                f"are intact.{note} For a freeze, report the steps leading up to it, your console or emulator setup and "
+                "a capture if available.")
     lines = []
     if retail and result.get("cut_short"):
         lines.append("This image has the retail ESPN NFL 2K5 game file (default.xbe), but it ends inside another file "
@@ -366,6 +412,8 @@ def describe(result: dict[str, Any]) -> str:
         lines.append(f"- {m} is missing.")
     for e in result.get("extra", [])[:6]:
         lines.append(f"- {e} is not on the {'retail' if retail else 'released'} disc.")
+    if optional:
+        lines.append(f"- Not a problem: {_optional_note(optional, retail=retail)}")
     return "\n".join(lines)
 
 

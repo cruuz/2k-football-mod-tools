@@ -602,7 +602,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/mod_build.py": "23dfbd027b6afe32132482331a1da4099c4ce95ec256713ee236f6049f63361a",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
-        "mod_editor/core/nfl2k5_disc_check.py": "ed0aaed17139e0aeafd973ae5ac1cc3641a74ef2ab3c4eaef8c309a86581756c",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
+        "mod_editor/core/nfl2k5_disc_check.py": "95e2e3fea8e264ba0ae7c4ea6b54d53601f39ee4ba18dcb75c6ace28509fb01f",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
         "mod_editor/core/model.py": "292f0c5444e32f5cea000fd3cabd6963d7d805a5434dcbc364a36ca2c0f0d228",
         "mod_editor/core/modpack.py": "2c833db37955f5d86d7eb371552a39193b136f8b15f53a7eadec59237a004889",
         "mod_editor/core/modpack_files.py": "62d7cf1f6d7a6e9d6bc4899d2820213c6cfa848776e05d36e50b533af32125ce",
