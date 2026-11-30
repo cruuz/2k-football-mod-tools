@@ -896,6 +896,12 @@ TEAM_BUILDING_PACE_SIZE = 7 * PAGE
 TEAM_BUILDING_PACE_REQUEST = (TEAM_BUILDING_PACE_OWNER, "code", TEAM_BUILDING_PACE_SIZE, PAGE)
 LATE_OWNERS += (TEAM_BUILDING_PACE_OWNER,)
 FIXED_PAGE_OWNERS += (TEAM_BUILDING_PACE_OWNER,)
+# b81 sim kickoff (SC3, coordinator ruling 11/29): the CPU kicker range helper (nfl2k5_cpu_kick_range: the launch
+# power and the fourth-down range for CPU kickers of CPU teams), a 192-byte pool request, the last late owner (it moves
+# nobody); installed with the kicking fixes after every other allocator owner.
+CPU_KICK_RANGE_OWNER = "nfl2k5_cpu_kick_range"
+CPU_KICK_RANGE_REQUEST = (CPU_KICK_RANGE_OWNER, "code", 192, 16)
+LATE_OWNERS += (CPU_KICK_RANGE_OWNER,)
 
 
 def _sim_outcomes_at(owner, at, size, align):
@@ -1140,7 +1146,8 @@ def dormant_union():
             # outcomes' page 0x1534000 or the franchise ownership page 0x1528000 (all three were reserved only as the
             # allocator's grown pool pages). Appended last, so no earlier directory slot moves.
             + (MODERN_NUMBERS_REQUEST, SIM_OUTCOMES_REQUEST) + ownership.REQUESTS
-            + (TEAM_BUILDING_PACE_REQUEST,))   # b81 #45: team building's pace page, appended last (no earlier slot moves)
+            + (TEAM_BUILDING_PACE_REQUEST,)   # b81 #45: team building's pace page, appended last (no earlier slot moves)
+            + (CPU_KICK_RANGE_REQUEST,))   # b81 sim kickoff (SC3): the CPU kicker range helper, appended last
 
 
 def is_scaleout(payload):

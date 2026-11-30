@@ -16,6 +16,7 @@ from pathlib import Path
 from mod_editor.core import nfl2k5_sim_outcomes as so
 from tests.nfl2k5_supersim_draft_fixture import HAVE_UC
 
+ROOT = Path(__file__).resolve().parents[2]
 PAGE = 0x1000
 PAGE_VA = 0x1534000
 STACK = 0x00200000
@@ -79,6 +80,8 @@ class _Machine:
                 + bytes.fromhex("d905") + struct.pack("<I", 0xA97300) + b"\xc3"
                 + bytes.fromhex("d905") + struct.pack("<I", 0xA97304) + b"\xc3")
         self.put(0x00102200, stub)
+        self.put(so.KR_TOUCHBACK_SITE, b"\xd8")     # revision 3's gate: the kick rules' spots are not installed
+        self.put(so.DK_LAUNCH_SITE, b"\x83")
         for at in (COMMIT_RESUME, TIES_ROLL, TIES_SKIP):
             self.map(at, 1)
         self.reg("ESP", STACK)
@@ -360,14 +363,15 @@ class RevisionPins(unittest.TestCase):
     """An installed page and its sites are recognised by rebuilding their bytes. These pins make any change to the page's
     code or constants (here or in a module it reads) a deliberate new revision: freeze this one first so discs built with
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
-    # Revision 2 (b81 strict totals: the try paths' kickoff and the blocked punt). Revision 1 (0a81b94d4, which the
-    # integration and panel builds carried) is frozen in nfl2k5_sim_outcomes_b81_r1 with its own pins (FrozenRevision1).
-    PAGE = {(0.045, 0.08): "b29c1e2948bcd4250d563a52dcfc2b5e7ecf95d041fd8948699e8fa340450557",
-            (0.07, 0.12): "ac99d2bad57657993cc69d2178661bfd1a86ae9083299e58f00b02c7a774f4a5"}
-    SITES = "e5979335299693dc15060283d2aa42087f5ae4b14e2f08a28bbda13f18da2fba"
+    # Revision 3 (b81 sim kickoff: the kick rules and the dynamic kickoff in the simulator). Revision 1 (0a81b94d4) and
+    # revision 2 (cb688cea9, b81 strict totals) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 with their own pins.
+    PAGE = {(0.045, 0.08): "4ee99b5a56f5ae5d3cb0ee4c4cb691655c52657504dd42993e56eb8e3fe7f800",
+            (0.07, 0.12): "4f5500290ff153d02cf371d7539483651aacfbd59f9126e05b62b90d535ce11a"}
+    SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
-             "onside_recovery_drive", "punt_fair_catch_end_zone", "return_held_in_end_zone"]
+             "onside_recovery_drive", "punt_fair_catch_end_zone", "return_held_in_end_zone",
+             "kickoff_spot", "kickoff_outcome", "kickoff_result", "kickoff_touchback", "onside_spot", "pat_distance"]
 
     def test_page_bytes_up_to_the_state_block(self):
         import hashlib
@@ -408,15 +412,50 @@ class FrozenRevision1(unittest.TestCase):
 
     def test_revision_2_keeps_revision_1s_sites_and_adds_eight(self):
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r1 as r1
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
         old = {va: (label, retail) for label, va, retail, _a in r1.sites(PAGE_VA)}
-        new = {va: (label, retail) for label, va, retail, _a in so.sites(PAGE_VA)}
+        new = {va: (label, retail) for label, va, retail, _a in r2.sites(PAGE_VA)}
         self.assertEqual({va: new[va] for va in old}, old)
         self.assertEqual(sorted(set(new) - set(old)),
                          sorted((*so.TRY_KICKOFF_SITES, so.BLOCK_SITE, so.BLOCK_GAIN_SITE, so.ONSIDE_SETUP_SITE,
                                  so.FAIR_CATCH_SITE, so.END_ZONE_SITE)))
-        page1, page2 = r1.code_for(PAGE_VA), so.code_for(PAGE_VA)
-        self.assertEqual((page1[r1.DATA_OFF:r1.DATA_OFF + 8], page2[so.DATA_OFF:so.DATA_OFF + 8]),
+        page1, page2 = r1.code_for(PAGE_VA), r2.code_for(PAGE_VA)
+        self.assertEqual((page1[r1.DATA_OFF:r1.DATA_OFF + 8], page2[r2.DATA_OFF:r2.DATA_OFF + 8]),
                          (b"SIMOUT1\0", b"SIMOUT2\0"))
+
+
+class FrozenRevision2(unittest.TestCase):
+    """Revision 2's page and sites, byte for byte as cb688cea9 wrote them (the pins revision 2 itself carried)."""
+    PAGE = {(0.045, 0.08): "b29c1e2948bcd4250d563a52dcfc2b5e7ecf95d041fd8948699e8fa340450557",
+            (0.07, 0.12): "ac99d2bad57657993cc69d2178661bfd1a86ae9083299e58f00b02c7a774f4a5"}
+    SITES = "e5979335299693dc15060283d2aa42087f5ae4b14e2f08a28bbda13f18da2fba"
+
+    def test_pins(self):
+        import hashlib
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
+        for (home_edge, form_sigma), digest in self.PAGE.items():
+            page = r2.code_for(PAGE_VA, home_edge=home_edge, form_sigma=form_sigma)
+            self.assertEqual(hashlib.sha256(page[:r2.STATE_OFF]).hexdigest(), digest, (home_edge, form_sigma))
+        joined = b"".join(name.encode() + va.to_bytes(4, "little") + retail + after
+                          for name, va, retail, after in r2.sites(PAGE_VA))
+        self.assertEqual(hashlib.sha256(joined).hexdigest(), self.SITES)
+
+    def test_the_frozen_file_is_the_merged_revision(self):
+        """Below its two header lines the frozen module is cb688cea9's nfl2k5_sim_outcomes.py (git blob 98d61512)."""
+        import hashlib
+        body = (ROOT / "mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py").read_bytes().split(b"\n", 2)[2]
+        blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+        self.assertEqual(blob, "98d615128a60c05f16df34455a31f68b31e7fd81")
+
+    def test_revision_3_keeps_revision_2s_sites_and_adds_six(self):
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
+        old = {va: (label, retail, after) for label, va, retail, after in r2.sites(PAGE_VA)}
+        new = {va: (label, retail, after) for label, va, retail, after in so.sites(PAGE_VA)}
+        self.assertEqual({va: new[va] for va in old}, old, "revision 2's sites, byte for byte")
+        self.assertEqual(sorted(set(new) - set(old)),
+                         sorted((so.KICKOFF_ENTRY_SITE, so.KICKOFF_DISTANCE_SITE, so.POST_KICK_SITE,
+                                 so.KICKOFF_TOUCHBACK_CALL, so.ONSIDE_ENTRY_SITE, so.PAT_DISTANCE_SITE)))
+        self.assertEqual(so.code_for(PAGE_VA)[so.DATA_OFF:so.DATA_OFF + 8], b"SIMOUT3\0")
 
 
 class TwoPointChart(unittest.TestCase):
@@ -1008,7 +1047,11 @@ class KeptStates(unittest.TestCase):
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
                 raise unittest.SkipTest(f"NFL2K5_B81_STRICT_STATES: {name} is absent or differs")
 
-    def _machine(self, image, revision, threshold=None, xbe="default-7f13bf3f5.xbe", without=()):
+    def _machine(self, image, revision, threshold=None, xbe="default-7f13bf3f5.xbe", without=(), rules="off"):
+        """revision 1: the image's own page; 2 or 3: this module's page and sites (2 kept for the strict-totals tests,
+        which run with the kick rules' gate off: revision 3 then is revision 2); "r2": the frozen revision 2. rules (the
+        kept executables carry the kick rules and the dynamic kickoff): "off" puts the retail byte back at the kick rules'
+        touchback site (revision 3's gate), "advanced" at the dynamic kickoff's launch site only, "dynamic" neither."""
         import unicorn
         from tests.nfl2k5_supersim_draft_fixture import Machine
         from tools import franchise_invariants as fi
@@ -1016,14 +1059,21 @@ class KeptStates(unittest.TestCase):
         for lo, data in fi.load_memory(STATES / image).regions:
             if lo < 0x3000000:
                 m.uc.mem_write(lo, data)
-        if revision == 2:
-            page = bytearray(so.code_for(PAGE_VA))
+        module = so
+        if revision == "r2":
+            from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as module
+        if revision in (2, 3, "r2"):
+            page = bytearray(module.code_for(PAGE_VA))
             if threshold is not None:
                 page[so.DATA_OFF + so.D_BLOCK_TD:so.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
             m.uc.mem_write(PAGE_VA, bytes(page[:so.STATE_OFF]))
-            for label, va, retail, after in so.sites(PAGE_VA):
+            for label, va, retail, after in module.sites(PAGE_VA):
                 self.assertIn(bytes(m.uc.mem_read(va, len(retail))), (retail, after), label)
                 m.uc.mem_write(va, retail if label in without else after)
+        if rules == "off":
+            m.uc.mem_write(so.KR_TOUCHBACK_SITE, b"\xd8")
+        elif rules == "advanced":
+            m.uc.mem_write(so.DK_LAUNCH_SITE, b"\x83")
         m.uc.ctl_flush_tb()
         snaps, credits = [], []
         root = m.get(0xB72918)
@@ -1081,14 +1131,22 @@ class KeptStates(unittest.TestCase):
 
     def test_the_47b_build_reads_previous_and_every_route_upgrades_it(self):
         """The 47b panel's executable (revision 1, written by a Studio build) reads "previous"; the in-place route that
-        update-v09 and edit-sim-qb use (mod_build._sim_outcomes_with_realism) upgrades it to revision 2."""
+        update-v09 and edit-sim-qb use (mod_build._sim_outcomes_with_realism) upgrades it to revision 3, and so does a
+        revision 2 image (revision 2 applied over it)."""
         from mod_editor.core import mod_build
         from mod_editor.core import nfl2k5_sim_realism as realism
         built = (STATES / "default-7f13bf3f5.xbe").read_bytes()
         self.assertEqual((realism.status(built), so.status(built)), ("applied", "previous"))
         up, receipt = mod_build._sim_outcomes_with_realism(built)
         self.assertEqual((so.status(up), so.read_settings(up)["revision"], receipt["upgraded_from"]),
-                         ("applied", 2, "revision 1"))
+                         ("applied", 3, "revision 1"))
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
+        two, _ = r2.apply(built)
+        self.assertEqual((so.status(two), so.read_settings(two)["revision"]), ("previous", 2))
+        up2, receipt2 = mod_build._sim_outcomes_with_realism(two)
+        self.assertEqual((so.status(up2), receipt2["upgraded_from"], up2 == up), ("applied", "revision 2", True))
+        back, _ = so.remove(two)
+        self.assertEqual(so.status(back), "retail")
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
         image = XbeImage(up)
         for label, va, _retail, after in so.sites(so.PLACEHOLDER_VA):
@@ -1200,7 +1258,7 @@ class KeptStates(unittest.TestCase):
             self.assertEqual((credited, punted), (runs, punts), team)
 
     @staticmethod
-    def _next_snap_after(m, force, steps=6):
+    def _next_snap_after(m, force, steps=6, at=102.0, hold=True):
         """Step until the first snap (run, pass or kick state) after the forced event; returns (state, kind, line).
         force: "fair" (the post-punt fair-catch decision 0x107704 made a fair catch while the ball is behind the
         receiving goal line), "kick" (the ball of the next kickoff put down at the receiving 2, line 102, at the
@@ -1218,8 +1276,8 @@ class KeptStates(unittest.TestCase):
             if st == 9:
                 done["punted"] = True
             if force == "kick" and st == 2 and m.get(0xA971B4) == 7 and not done["forced"]:
-                m.uc.mem_write(so.SIM_LINE_TO_GOAL, struct.pack("<f", 102.0))
-                done["forced"] = 1
+                m.uc.mem_write(so.SIM_LINE_TO_GOAL, struct.pack("<f", at))
+                done["forced"] = 1 if hold else 2
             ready = done["forced"] if force else done["punted"]
             if st in (4, 5, 6, 9) and ready:
                 seen.append((st, m.get(so.SIM_KIND), round(line(), 2)))
@@ -1362,6 +1420,245 @@ class KeptStates(unittest.TestCase):
                 self.assertEqual(other, {})
 
 
+class KickRulesInTheSimulator(KeptStates):
+    """Revision 3 (b81 sim kickoff). The kept executables carry the played game's kick rules (kickoff from the 35, the
+    touchback on a kickoff to the 35, the PAT from the 15) and the dynamic kickoff. Fail first: the frozen revision 2 on
+    the same executable kicks from the 30, puts every touchback at the 20, kicks every PAT from the 2 and returns about
+    96% of kickoffs to about the own 23. Revision 3 follows the kick rules (Advanced: the dynamic kickoff's gate off) and,
+    with the dynamic kickoff, the 2025 outcome model; with the kick rules' gate off it is revision 2."""
+
+    KR = PAGE_VA + so.STATE_OFF
+
+    def _kickoff_trials(self, m, n):
+        """Force n kickoffs (state 7 from the retail spot, line 70) and step to the next snap: [(class, first snap
+        line)] where the class is read from revision 3's counters (None for revision 2)."""
+        import unicorn
+        out = []
+        counters = ("S_TB35", "S_TB20", "S_SPOT40", "S_RETURNS")
+        snap = getattr(m, "_first_snap", None)
+        if snap is None:                 # one hook per machine (the helper may be called once per kick)
+            snap = m._first_snap = []
+
+            def dispatch(uc, a, sz, _):  # the first snap after the kick (one step can run the return and the snap):
+                st = m.get(so.SIM_STATE)  # run, pass, field goal, punt or the scrimmage play 12 (0x104C60)
+                if st in (4, 5, 6, 9, 12) and not snap:
+                    snap.append((st, round(m.line(), 2)))
+            m.uc.hook_add(unicorn.UC_HOOK_CODE, dispatch, begin=0x105020, end=0x105020)
+        for _ in range(n):
+            for va, v in ((so.SIM_STATE, 7), (so.SIM_KIND, 1), (so.SIM_DOWN, 0), (so.SIM_TO_GO, 0),
+                          (so.SIM_PERIOD_INDEX, 1)):
+                m.uc.mem_write(va, struct.pack("<I", v))
+            m.uc.mem_write(so.SIM_CLOCK_FRACTION, struct.pack("<f", 0.5))
+            m.uc.mem_write(so.SIM_LINE_TO_GOAL, struct.pack("<f", so.KICKOFF_LINE))
+            before = [m.get(self.KR + getattr(so, c)) for c in counters]
+            snap.clear()
+            for _step in range(8):
+                m.call(0x10B250, budget=400_000_000)
+                if snap:
+                    break
+            moved = [c for c, b in zip(counters, before) if m.get(self.KR + getattr(so, c)) != b]
+            out.append((moved[0] if moved else None, *(snap[0][::-1] if snap else (None, None))))
+        return out
+
+    def test_with_the_kick_rules_off_a_game_is_revision_2s(self):
+        """The gate: on the same executable with the kick rules' touchback site retail, revision 3 plays the rest of a
+        kept game to the same play log, drive table and score as the frozen revision 2, byte for byte."""
+        logs = []
+        for revision, rules in (("r2", "dynamic"), (3, "off"), (3, "dynamic")):
+            m = self._machine("block-76003-2026-w2.b81mem.gz", revision, rules=rules)
+            self._to_game_end(m)
+            log = bytes(m.uc.mem_read(0xE53800, 0x74 + 20 * 0x300 + 4 * 128))
+            logs.append((log, self._score(m, so.HOME_SIDE), self._score(m, so.AWAY_SIDE)))
+        self.assertEqual(logs[1], logs[0])
+        self.assertNotEqual(logs[2][0], logs[0][0], "the kick rules change the game")
+
+    def test_kickoffs_and_onside_kicks_leave_from_the_35(self):
+        """Week 6, club 11 tries for two, then kicks onside (8 to 15 yards). Revision 2 on this executable: from its 30
+        (line 70), recovered at its 42 (line 57.67). Revision 3: from the kick rules' 35 (line 65), at its 47 (52.67)."""
+        for revision, rules, want in (("r2", "advanced", 57.67), (3, "advanced", 52.67), (3, "dynamic", 52.67)):
+            with self.subTest(revision=revision, rules=rules):
+                m = self._machine("onside-76003-2026-w6.b81mem.gz", revision, rules=rules)
+                self._steps(m, 3)
+                self.assertEqual([(c, round(v, 2)) for c, k, v in m.snaps if k == 0][0], (11, want))
+                if revision == 3:
+                    self.assertEqual(m.get(self.KR + so.S_ONSIDE_KICKS), 1)
+                    self.assertEqual((m.get(self.KR + so.S_KO_LINE), m.get(self.KR + so.S_KR_TB),
+                                      m.get(self.KR + so.S_PAT_LINE)),
+                                     tuple(struct.unpack("<I", struct.pack("<f", v))[0] for v in (65.0, 65.0, 15.0)))
+
+    def test_advanced_kickoff_touchbacks_go_to_the_35_and_free_kicks_to_the_20(self):
+        """Advanced (the kick rules without the dynamic kickoff): the retail kick-distance model from the 35, and a
+        touchback on a kickoff at the 35. Week 2's block state, the next kick put down 6 yards deep (line 106: retail
+        rules a touchback) or at the receiving 2 with its return held 3 yards deep (revision 2's end-zone rule): the
+        kickoff after the block touchdown starts at the 35 (line 65; revision 2: 80), the free kick after the safety at
+        the 20 (line 80, both)."""
+        for force, line in (("deep", 106.0), ("kick", 102.0)):
+            for threshold, what, want in ((65536, "kickoff after the touchdown", 65.0),
+                                          (0, "free kick after the safety", 80.0)):
+                for revision in ("r2", 3):
+                    with self.subTest(force=force, what=what, revision=revision):
+                        m = self._machine("block-76003-2026-w2.b81mem.gz", revision, threshold, rules="advanced")
+                        got = self._next_snap_after(m, "kick", at=line, hold=force == "kick")
+                        self.assertEqual(got[1:], (0, want if revision == 3 else 80.0))
+
+    def test_the_dynamic_kickoff_follows_the_2025_outcomes(self):
+        """Experimental: 1200 kickoffs forced from three kept states. The classes come out at the 2025 rates (within 4
+        standard errors), each starts where the rule says (touchback to the 35: line 65; landing zone then end zone:
+        the 20; short or out: the 40), and returns start near the 2025 mean (own 30.15). Revision 2 on the same
+        executables: no start at the 35 or the 40, returns to about the own 23.5."""
+        rates = {"S_TB35": so.KICKOFFS_2025["touchback_35"] / 2830, "S_TB20": so.KICKOFFS_2025["touchback_20"] / 2830,
+                 "S_SPOT40": so.KICKOFFS_2025["the_40"] / 2830,
+                 "S_RETURNS": (so.KICKOFFS_2025["returned"] + so.KICKOFFS_2025["end_zone_returned"]) / 2830}
+        trials = {}
+        for revision in ("r2", 3):
+            rows = []
+            for name in ("block-76003-2026-w2.b81mem.gz", "kickoff-47002-2027-w9.b81mem.gz",
+                         "onsidedrive-76003-2026-w11.b81mem.gz"):
+                rows += self._kickoff_trials(self._machine(name, revision, rules="dynamic"), 400)
+            trials[revision] = rows
+        rows = trials[3]
+        n = len(rows)
+        for cls, rate in rates.items():
+            share = sum(c == cls for c, _l, _s in rows) / n
+            self.assertLess(abs(share - rate), 4 * (rate * (1 - rate) / n) ** 0.5, (cls, share, rate))
+        self.assertEqual(sum(c is None for c, _l, _s in rows), 0)
+        starts = {cls: {line for c, line, st in rows if c == cls} for cls in ("S_TB35", "S_TB20", "S_SPOT40")}
+        self.assertEqual(starts, {"S_TB35": {65.0}, "S_TB20": {80.0}, "S_SPOT40": {60.0}})
+        returned = [100 - line for c, line, st in rows if c == "S_RETURNS" and st != 6]   # 6: the try after a TD
+        mean = sum(returned) / len(returned)
+        self.assertLess(abs(mean - 30.15), 1.5, mean)
+        self.assertLess(abs(sorted(returned)[len(returned) // 2] - 29.0), 1.5)
+        old = [100 - line for _c, line, st in trials["r2"] if st not in (None, 6)]
+        self.assertFalse({65.0, 60.0} & {round(100 - v, 2) for v in old})
+        self.assertLess(sum(old) / len(old), 25.0)
+
+    def test_kickoff_return_touchdowns_stand_with_the_keep_chance(self):
+        """The coordinator's gate (B0: 0.97% of kickoff returns scored against the NFL's 0.32%). Every kickoff return's
+        gain forced to a touchdown at the return handler (0x10A670): with the kick rules on (Experimental and Advanced)
+        each one stands with chance KR_TD_KEEP (within 4 standard errors over 300 kicks; the try follows), and a stopped
+        one starts between the receiving club's own 50 and 80 (line 50..20, to the half yard the commit rounds); revision 2 on the same executable, and
+        revision 3 with the kick rules off, keep every one."""
+        import unicorn
+        for revision, rules in (("r2", "dynamic"), (3, "off"), (3, "dynamic"), (3, "advanced")):
+            with self.subTest(revision=revision, rules=rules):
+                m = self._machine("block-76003-2026-w2.b81mem.gz", revision, rules=rules)
+
+                forced = []
+
+                def force(uc, a, sz, _, m=m):
+                    if m.get(so.PLAY_KIND_STATE) == so.KICK_RETURN_STATE:
+                        uc.mem_write(m.reg("ESP") + 0x10, struct.pack("<f", m.line() + 1.0))
+                        forced.append(1)
+                m.uc.hook_add(unicorn.UC_HOOK_CODE, force, begin=0x10A670, end=0x10A670)
+                tries, stopped = 0, []
+                for _trial in range(300):
+                    before = len(forced)
+                    (_c, line, st), = self._kickoff_trials(m, 1)
+                    if len(forced) > before:            # a return (touchbacks are not)
+                        if st == 6 or line in (2.0, 15.0):  # the try: a PAT, or two from the 2
+                            tries += 1
+                        else:
+                            stopped.append(line)
+                if revision == "r2" or rules == "off":
+                    self.assertEqual(stopped, [])
+                    self.assertGreater(tries, 200)
+                    if revision == 3:
+                        self.assertEqual((m.get(self.KR + so.S_KR_TD_KEPT), m.get(self.KR + so.S_KR_TD_STOPPED)), (0, 0))
+                    continue
+                kept, gone = m.get(self.KR + so.S_KR_TD_KEPT), m.get(self.KR + so.S_KR_TD_STOPPED)
+                n = kept + gone                     # (a step can run a second kickoff and return after the try)
+                self.assertLessEqual(abs(kept - tries) + abs(gone - len(stopped)), 4, (kept, tries, gone, len(stopped)))
+                self.assertGreater(n, 150)
+                self.assertLess(abs(kept / n - so.KR_TD_KEEP), 4 * (so.KR_TD_KEEP * (1 - so.KR_TD_KEEP) / n) ** 0.5,
+                                (kept, n))
+                # the commit credits whole yards (0.5 rounding), so the start is within half a yard of 50 + 30 x u
+                self.assertTrue(all(19.5 <= line <= 50.5 for line in stopped), sorted(stopped)[:3] + sorted(stopped)[-3:])
+
+    def test_the_pat_is_kicked_from_the_15(self):
+        """A forced try (week 2's block state, club 11's touchdown; week 6's state goes for two): revision 2 on this
+        executable spots the PAT at the 2; revision 3 at the 15, and the kick routine's rating-adjusted yards are the
+        same kick's + 13 - PAT_TERM / 0.015 (the PAT term); with the kick rules off, at the 2 again with revision 2's
+        yards."""
+        import unicorn
+        seen = {}
+        for revision, rules in (("r2", "dynamic"), (3, "dynamic"), (3, "off")):
+            m = self._machine("block-76003-2026-w2.b81mem.gz", revision, rules=rules)
+            rows = []
+
+            def prob(uc, a, sz, _, m=m, rows=rows):
+                if m.get(so.SIM_KIND):
+                    rows.append((round(m.line(), 2), struct.unpack("<f", bytes(m.uc.mem_read(m.reg("ESP") + 0x28, 4)))[0]))
+            m.uc.hook_add(unicorn.UC_HOOK_CODE, prob, begin=0x109BEE, end=0x109BEE)
+            for va, v in ((so.SIM_STATE, 2), (0xA971B4, 10), (so.SIM_KIND, 4), (so.SIM_PERIOD_INDEX, 1)):
+                m.uc.mem_write(va, struct.pack("<I", v))
+            m.uc.mem_write(so.SIM_CLOCK_FRACTION, struct.pack("<f", 0.5))
+            m.uc.mem_write(so.SIM_LINE_TO_GOAL, struct.pack("<f", 0.0))     # the touchdown: in the end zone
+            for _ in range(3):
+                m.call(0x10B250, budget=400_000_000)
+                if rows:
+                    break
+            seen[(revision, rules)] = rows[0]
+        self.assertEqual(seen[("r2", "dynamic")][0], 2.0)
+        self.assertEqual(seen[(3, "dynamic")][0], 15.0)
+        self.assertAlmostEqual(seen[(3, "dynamic")][1] - seen[("r2", "dynamic")][1], 13 - so.PAT_TERM / so.STOCK_SLOPE,
+                               places=3)
+        self.assertEqual(seen[(3, "off")], seen[("r2", "dynamic")])
+
+
+class KickRulesConstants(unittest.TestCase):
+    def test_the_2025_counts(self):
+        k = so.KICKOFFS_2025
+        self.assertEqual(sum(k.values()), 2830)
+        self.assertAlmostEqual(so.AIM_LANDING_ZONE, (2830 - k["touchback_35"] - k["end_zone_returned"]) / 2830)
+        self.assertAlmostEqual(so.TOUCHBACK_CHOICE, k["touchback_35"] / (k["touchback_35"] + k["end_zone_returned"]))
+        self.assertAlmostEqual(so.ROLL_INTO_END_ZONE + so.SHORT_OR_OUT, (k["touchback_20"] + k["the_40"]) / 2031)
+        for knots in (so.END_ZONE_LANDING, so.FIELD_LANDING):
+            self.assertEqual((knots[0][0], knots[-1][0]), (0.0, 1.0))
+        for knots in (so.END_ZONE_LANDING, so.FIELD_LANDING, so.START_MAP):
+            self.assertTrue(all(a[0] < b[0] and a[1] <= b[1] for a, b in zip(knots, knots[1:])))
+
+    def test_the_return_touchdown_keep_chance(self):
+        """KR_TD_KEEP is the NFL 2025 kickoff-return touchdown share over revision 2's (lane pilot B0)."""
+        nfl = so.KR_TDS_2025[0] / so.KR_TDS_2025[1]
+        sim = so.KR_TDS_B0[0] / so.KR_TDS_B0[1]
+        self.assertAlmostEqual(so.KR_TD_KEEP, nfl / sim, places=2)
+        self.assertEqual((so.KR_STOP_LOW, so.KR_STOP_SPAN), (50.0, 30.0))
+
+    def test_the_kick_rules_float_layout(self):
+        """The gate and the spots read nfl2k5_kick_rules' own layout and the dynamic kickoff's launch hook."""
+        from mod_editor.core import nfl2k5_dynamic_kickoff as dk
+        from mod_editor.core import nfl2k5_kick_rules as kr
+        self.assertEqual((so.KR_TOUCHBACK_SITE, so.KR_FLOAT_KICKOFF, so.KR_FLOAT_TOUCHBACK, so.KR_FLOAT_PAT),
+                         (kr.TOUCHBACK_SITE_VA, kr.FLOAT_KICKOFF_POS, kr.FLOAT_TOUCHBACK, kr.FLOAT_PAT_KICK))
+        self.assertEqual(kr.RETAIL_FMUL_TOUCHBACK[0], 0xD8)
+        self.assertEqual((so.DK_LAUNCH_SITE, dk.HOOKS["launch"][1][0]), (dk.HOOKS["launch"][0], 0x83))
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
+class PatSpot(unittest.TestCase):
+    def test_the_kick_rules_put_a_pat_kick_at_their_line_and_leave_a_two_point_try(self):
+        from mod_editor.core import nfl2k5_kick_rules as kr
+        for installed in (False, True):
+            for margin, period, fraction, go in ((0, 0, 0.9, False), (-2, 2, 0.5, True)):
+                m = _Machine(so.code_for(PAGE_VA))
+                if installed:
+                    m.put(so.KR_TOUCHBACK_SITE, b"\xe8")
+                    m.put(so.KR_FLOATS, kr.float_bytes())
+                m.f(so.SIM_LINE_TO_GOAL, 2.0)
+                m.f(0xA97300, 20.0 + margin)
+                m.f(0xA97304, 20.0)
+                m.u32(so.SIM_OFFENSE, so.HOME_SIDE)
+                m.u32(so.SIM_DEFENSE, so.AWAY_SIDE)
+                m.u32(so.SIM_PERIOD_INDEX, period)
+                m.f(so.SIM_CLOCK_FRACTION, fraction)
+                m.reg("ESP", STACK - 4)
+                m.u32(STACK - 4, RETURN)
+                self.assertEqual(m.run(PAGE_VA + so.labels()["try"], [RETURN]), RETURN)
+                self.assertEqual(bool(m.reg("EAX")), go)
+                self.assertEqual(m.get_f(so.SIM_LINE_TO_GOAL), 15.0 if installed and not go else 2.0,
+                                 (installed, margin))
+
+
 def _built_xbe():
     for name in ("NFL2K5_B81_SIM_OUTCOMES_XBE", "B81_HISTORY_POOL_FULL_XBE"):
         value = os.environ.get(name)
@@ -1468,7 +1765,7 @@ class BuiltExecutable(unittest.TestCase):
                 fresh, _ = so.apply(self.base, **levers)
                 self.assertEqual(up, fresh, "the upgrade is the fresh install")
                 self.assertEqual((receipt["from"], receipt["upgraded_from"]), ("previous", "revision 1"))
-                self.assertEqual(so.read_settings(up)["revision"], 2)
+                self.assertEqual(so.read_settings(up)["revision"], 3)
                 back, _ = so.remove(old)
                 self.assertEqual(back, so.remove(fresh)[0])
                 self.assertEqual(so.status(back), "retail")
