@@ -563,10 +563,11 @@ class RevisionPins(unittest.TestCase):
     # Revision 4 (b81 scoring2: stopped goal-line runs keep a non-scoring result from their snap spot; the factor never
     # piles gains up at the 1; the red-zone completion block and the catch extension at 0xE00, data and state moved up
     # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
-    # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site.
+    # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site; since the
+    # third-down block (packed page) its jumps into the page land on the new offsets, so the site bytes are re-pinned.
     PAGE = {(0.045, 0.08): "05cf1afaedddd7f1757aedc615e4f88b04191719dc409973dba562e2f5712bf0",
             (0.07, 0.12): "f3688b6f44aee74998b0cb7abe07e185093080ef3c93af60823ae52f82362560"}
-    SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
+    SITES = "2e4e08c4b60f68971467686a081b1ee72001d6df5a1b77f26f2bbd08c39897a2"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
              "onside_recovery_drive", "punt_fair_catch_end_zone", "return_held_in_end_zone",
@@ -2031,8 +2032,9 @@ class BuiltExecutable(unittest.TestCase):
                 self.assertEqual(so.status(back), "retail")
 
     def test_revision_3_reads_previous_and_upgrades_in_place(self):
-        """Revision 4 (scoring2): a page and sites revision 3 wrote read "previous"; apply() rewrites the page only (the
-        sites are the same bytes) to what a fresh install writes, levers kept; Retail from revision 3 restores all."""
+        """Revision 4 (scoring2): a page and sites revision 3 wrote read "previous"; apply() rewrites the page and re-points
+        revision 3's jumps into it (the packed page moved their targets) to what a fresh install writes, levers kept;
+        Retail from revision 3 restores all."""
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
         for levers in ({}, {"home_edge": 0.03, "form_sigma": 0.1}):
             with self.subTest(levers=levers):

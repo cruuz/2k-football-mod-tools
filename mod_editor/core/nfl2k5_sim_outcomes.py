@@ -183,7 +183,7 @@ to its retail bytes; Retail (``remove``) restores the sites and empties the page
 (frozen in ``nfl2k5_sim_outcomes_b81_r1``), revision 2 wrote (``nfl2k5_sim_outcomes_b81_r2``) or revision 3 wrote
 (``nfl2k5_sim_outcomes_b81_r3``) read "previous" and are upgraded in place.
 
-Revision 4 (b81 scoring2, SC1 red-zone realism; same sites as revision 3, page code only):
+Revision 4 (b81 scoring2, SC1 red-zone realism, third downs; the sites of revision 3, re-pointed at the packed page):
 
 * **A stopped goal-line run keeps a non-scoring result from its own snap spot.**  Revisions 1-3 put every run the
   goal-line rule stopped at the 1 (from the 1: no gain).  Per play the touchdown rates matched the NFL, but every failed
@@ -2057,9 +2057,13 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
                                                                        form_sigma=form_sigma, goal_line=goal_line),
                                                previous=None if previous == b"\xcc" * CODE_SIZE else previous)
     if state == "previous":
-        added = _added_sites(page_va, found["written"])                # its own are in place
-        if added:                                                       # (none from revision 3)
-            payload, _ = rdata.apply(payload, added, OWNER)
+        # Revision 4 packs the page, so an earlier revision's jumps into it are re-pointed (its own bytes -> this layout's),
+        # and the sites it did not write go from retail to this revision's (revisions 1 and 2; none from revision 3).
+        old = {va: after for _label, va, _retail, after in found["written"]}
+        rows = [(label, va, old.get(va, retail), after) for label, va, retail, after in sites(page_va)
+                if old.get(va, retail) != after]
+        if rows:
+            payload, _ = rdata.apply(payload, rows, OWNER)
     elif state != "applied":
         payload, _ = rdata.apply(payload, sites(page_va), OWNER)
     _require(status(payload) == "applied" and {k: read_settings(payload).get(k) for k in wanted} == wanted,
