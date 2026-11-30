@@ -135,6 +135,16 @@ WINDOWS = {  # start: (size, sha256 of the retail bytes)
     0x2B7D90: (319, "77a58dc1ef94603559ff40d980f1edb123687e9843c4a85ac0a5b4b0b7a84f13"),   # sq_b: four functions
     0x179070: (313, "09d8c4065034ebe646672f8b2573b0226ae31bcf76c705dc80873b95a3e69e52"),   # sq_c: five functions
     0x3B9840: (127, "4b62c06bb9e5e53f59df0b9ffef79b684cf2870f4bdcef62dbbbc5947b95db3f"),   # sq_d: one function
+    # b81 economy2 (revision 14): six more unreferenced retail functions, one each (a scan of every function that starts
+    # after a return and padding, 40 bytes and up, then this check, the boundary votes, the reservation inventory, every
+    # other owner's windows, the claims in coord/PAGES_AND_SEEDS.md and every unmerged lane branch; unchanged in a built
+    # cb688cea9-based executable). r14_d and r14_e are two copies of one routine (same bytes, both unreferenced).
+    0x3DC980: (86, "60b8b7c4043f041753fa8416382ffdc892568a2e72b4dae68a8d6814f6cdd060"),    # r14_a: economy_other
+    0x3CA060: (85, "c1ebc7918a1af799da022ddf7454c7a34872bcfd43f7225abf4752ed89911c7d"),    # r14_b: economy_make_room
+    0x08DFE0: (80, "1326d97cafb99b03ee572eb606c2c18337cf08ff08593fdaf07f0a799941d106"),    # r14_c: economy_fill_gate14
+    0x0DEA70: (79, "6433273572edc295465f354eed54fa7435e6151f14663ea38abf55a7dd5d0d54"),    # r14_d: economy_room_full
+    0x156B30: (79, "6433273572edc295465f354eed54fa7435e6151f14663ea38abf55a7dd5d0d54"),    # r14_e: economy_camp_qb
+    0x28F2A0: (79, "9c3a6ee230a319baa5eb39de57752eb58a347e33da201a0eb0a72e864a775c4a"),    # r14_f: economy_room_take
 }
 
 

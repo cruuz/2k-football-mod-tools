@@ -2293,27 +2293,27 @@
     },
     "aging": {
       "decline_age": [
-        33,
-        35,
-        35,
         28,
-        28,
-        29,
-        29,
+        32,
+        32,
+        25,
+        25,
+        25,
+        25,
+        24,
         26,
-        29,
-        29,
-        28,
-        28,
-        31,
-        31,
-        31,
-        30,
-        29
+        25,
+        25,
+        25,
+        26,
+        26,
+        26,
+        25,
+        25
       ],
       "per_year_256": 20,
       "floor_256": 64,
-      "note": "the decline_after_years_pro rule restated by age (a first-year player is about 22); to be replaced by the league-aging lane's D_TARGET turning ages when relayed"
+      "note": "b81 economy2 (EC4, revision 14; coordinator ruling R7 11/25: one aging clock, turning ages to economy): the league-aging lane's turning ages by position (league-aging/TURNING_AGES.txt: QB 29, K and P 33, WR 26, CB 26, FS and SS 26, HB 25, FB 27, TE 26, OLB and ILB 26, C, G and T 27, DT and DE 26; the age from which the class mean yearly change of the installed b81 progression stays at or below zero, rounded to where the overall starts to fall) less one, so the price falls from the turning age on (price_of: age - decline_age > 0) and a veteran is past it from that age (cuttable). Before: the decline_after_years_pro rule restated by age (33, 35, 35, 28, 28, 29, 29, 26, 29, 29, 28, 28, 31, 31, 31, 30, 29)."
     },
     "asks": {
       "decay_256_by_unsigned_weeks": [

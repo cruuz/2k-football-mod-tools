@@ -112,6 +112,8 @@ class SixteenAndPromotion(unittest.TestCase):
             m = self.machine()
             if twelve:
                 for va, code in R12.items():
+                    if va == 0x343040 and economy.REVISION >= 14:
+                        continue        # b81 economy2 (MN2): roster_r's squad_sign numbers the man in both arms
                     m.uc.mem_write(va, code)
                 for site in economy.sites():
                     if site.va in economy.REVISION_13_NEW:
@@ -347,7 +349,11 @@ class SiteTests(unittest.TestCase):
         retail = fill.retail_bytes()
         after, _ = economy.apply(retail)
         from tests.franchise_economy_revision12_squads import as_revision_12
-        before = as_revision_12(after, retail)
+        if economy.REVISION >= 14:                     # b81 economy2: revision 14's windows and site back first
+            from tests.franchise_economy_revision13 import as_revision_13
+            before = as_revision_12(as_revision_13(after, retail), retail)
+        else:
+            before = as_revision_12(after, retail)
         self.assertEqual(economy.status(before), "legacy")
         upgraded, receipt = economy.apply(before)
         self.assertEqual((receipt.get("upgraded_from"), economy.status(upgraded)), ("legacy", "applied"))

@@ -93,7 +93,8 @@ was a halfback: Bijan Robinson, Saquon Barkley, Jahmyr Gibbs and five more) was 
 now jumps to a small stub at ``POST_OFFSET`` that, in a franchise (``0xC4B80`` returns 2, the merge's own test), calls
 ``0x247160`` with the player and his club: the game's own poster, which builds exactly the merge's row. The roll only
 picks a healthy back, so each row marks one onset, as the merge's healthy-to-injured test does. An install of the
-beta-80 / v0.9 cave (frozen ``nfl2k5_sim_rb_injuries_b780``) or the beta-79 one reads "previous" and is upgraded in place.
+beta-80 / v0.9 cave (frozen ``nfl2k5_sim_rb_injuries_b780``), the beta 81 one with the 2% rotation (frozen
+``nfl2k5_sim_rb_injuries_b81``, b81 economy2) or the beta-79 one reads "previous" and is upgraded in place.
 
 0 writable and 0 read-only bytes are requested. The allocator code request is 640 bytes: the weekly roll,
 the carry guard, the news-row stub and their shared constants. The cave is placed as the last late owner (see
@@ -157,7 +158,15 @@ HEALTHY_HB_MASK = INJURY_MASK
 # would need implausible backup boosts. Instead the carrier guard hands 6% of every healthy halfback selection
 # to the next healthy back. With the injuries above the measured season share lands near 0.48-0.49.
 # b779-int1 rebalance: 2% (1311/65536 = 0.02); with all sim owners together 6% left 8-10 backs over 1,000 yards.
-ROTATION_THRESHOLD = 1311
+# b81 economy2 (LA8; coord/LATER_TRIAGE.md: "CPU clubs carry 2.8 HBs vs 3.2 in 2026; lead back takes 63.4% of carries
+# (band 53-61)"): 8% (5243/65536). With beta 81's league aging the second back rates about 16 below the lead back (the
+# rating composite to the fourth power gives the lead back about 70% of the two backs' lottery draws), so the lead back
+# took 63-64% of the club's backfield carries in every ten-season panel (league-aging #47g: 62.9 pooled, 59.3-67.1 by
+# season; second back 26.9). A first-order replay of that panel's backfield lines (the economy2 lane's la8_shares.py) puts
+# 6 more points of rotation at a lead share of about 59.8 and a second share of about 29.2, both inside the bands
+# (53-61, 23-31); the halfback depth the economy now keeps (minimum 3, keep target 4) gives the third back more of the
+# carries an injury frees.
+ROTATION_THRESHOLD = 5243
 # b780 db2: a fullback (position byte 8) picked by the retail lottery keeps the carry when the 16-bit league draw is
 # below this (4096/65536 = 1 in 16); otherwise the lottery draws again (its candidates: sim team offense summary +8 QB1,
 # +0xC HB1, +0x10 FB1, +0x14 HB2, from 0x4F6A6C over the lineup table 0xA96828).
@@ -374,11 +383,14 @@ def allocation(payload):
 def _previous_revisions(code_va):
     """Earlier installs this release upgrades in place, newest first: (name, cave bytes, site list).
 
+    b81: beta 81 from the news row to cb688cea9 (same hooks as now; its guard rotated 2% of the lead back's carries).
     b780: beta-80 / v0.9 and beta 81 before the news row (same hooks as now, its roll posts no row).
     b779: beta-79 / v0.8 (its roll also hit clubs a person controls; its guard at offset 256)."""
     from . import nfl2k5_sim_rb_injuries_b779 as b779
     from . import nfl2k5_sim_rb_injuries_b780 as b780
-    return (("b780", b780.code_for(code_va), b780.sites(code_va)), ("b779", b779.code_for(code_va), b779.sites(code_va)))
+    from . import nfl2k5_sim_rb_injuries_b81 as b81
+    return (("b81", b81.code_for(code_va), b81.sites(code_va)), ("b780", b780.code_for(code_va), b780.sites(code_va)),
+            ("b779", b779.code_for(code_va), b779.sites(code_va)))
 
 
 def _match(payload):
@@ -419,7 +431,7 @@ def _recognize(payload):
 
 
 def previous_revision(payload):
-    """Which earlier install an executable that reads "previous" carries ("b780" or "b779"), else None."""
+    """Which earlier install an executable that reads "previous" carries ("b81", "b780" or "b779"), else None."""
     try:
         state, name = _match(payload)
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):

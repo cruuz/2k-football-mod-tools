@@ -225,7 +225,8 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [638, 10, 8, 9, 8, 9]
+            [639, 10, 8, 9, 8, 9]
+            # b81 economy2 (11/30): 639 = 638 + the frozen 2%-rotation RB injury owner nfl2k5_sim_rb_injuries_b81
             # b81 squads (11/30): 638 = 637 + the frozen pre-squads roster capacity runtime nfl2k5_roster_arena_code_b81
             # (imported by nfl2k5_roster_arena_growth to recognize and upgrade it, as _b78).
             # b81 integration (#49 + strict totals merge, 11/29): 637 = 636 (#49) + 1 (strict totals' frozen
