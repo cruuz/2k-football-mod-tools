@@ -45,7 +45,8 @@ BASE_XBE = "bda1e4a408f19cc30f0916e03b158b0accc46e0ccb6a39e134c1ce79ba3ab6ea"
 REALISTIC_AT_6185AD6C0 = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19a6eb9669c7"
 # b81 game outcomes, revision 5 (the kicker and punter rows): the Studio now writes this; the revision 4 executable above
 # is still produced through the frozen revision 4 module and upgrades in place to it.
-REALISTIC_V5 = "46ce6b20bdcc45a16b58bd8656a14f34f53af5b9f77daab378f17d4f5bbb2968"
+# b81 scoring2: simulated scoring revision 2 re-pinned this from qb.apply on the base (was 46ce6b20 with revision 1).
+REALISTIC_V5 = "0695877b5f42b8aa79f011c8514ce48cff9c4ecea4ccf46a4c3e6299c8109d1a"
 V09_ROSTER = "8d2b2f50aa19679e4e3a6a783d7137acef96a5975b2ce22bef8ede037c26f42c"
 SHIFT = 10
 # sha256 of repr((STABILITY_REFERENCE, STABILITY_CALIBRATION, STABILITY_CALIBRATION_ROSTER, STABILITY_REFERENCE_ROSTER)).

@@ -50,8 +50,10 @@ REALISTIC_XBE = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19a6eb9669c
 # b81 game outcomes, revision 5 (the kicker and punter rows): the two pins above are revision 4's and are still produced
 # byte for byte through the frozen revision 4 module (revision_4_install); the Studio now writes these, and a revision 4
 # install upgraded in place equals them.
-LEVER_FREE_V5_XBE = "569d006576675b5a42c2ed71fd0869cac51a088fcf72ae5c7b66765c3e479ad3"
-REALISTIC_V5_XBE = "46ce6b20bdcc45a16b58bd8656a14f34f53af5b9f77daab378f17d4f5bbb2968"
+# b81 scoring2: simulated scoring revision 2 (fourth downs, red zone, goal-line calls, long runs, stop 48) re-pinned
+# these two from qb.apply on the base (was 569d0065 / 46ce6b20 with revision 1).
+LEVER_FREE_V5_XBE = "37609f40e0180ff10efc96fe0b8fb0b4ba939697db9460cdb4456535807c55ff"
+REALISTIC_V5_XBE = "0695877b5f42b8aa79f011c8514ce48cff9c4ecea4ccf46a4c3e6299c8109d1a"
 LEGACY_INSTALLS = (("NFL2K5_B81_STABILITY_FIXTURES", "default.xbe", BASE_XBE),
                    ("NFL2K5_V08_XBE", None, "5f987568"),
                    ("NFL2K5_V09_XBE", None, "1a476d94"))
@@ -275,9 +277,10 @@ def _as_revision_4(bank):
     return out
 
 
-def revision_4_install(payload, mode="realistic", custom_rate=.310):
+def revision_4_install(payload, mode="realistic", custom_rate=.310, stop=None):
     """What the Studio wrote before revision 5: the same Realistic or Custom install through the frozen revision 4
-    module (its own bank, the frozen references, the shipped kicking parameters)."""
+    module (its own bank, the frozen references, the kicking parameters of the time: simulated scoring revision 1 with
+    the breakaway stop at 68, or ``stop``)."""
     from dataclasses import replace
     from mod_editor.core import nfl2k5_sim_qb_injuries as qb, nfl2k5_sim_scoring as scoring
     setting = replace(qb._setting(mode, custom_rate), revision=4, reference=qb._reference32(code.STABILITY_REFERENCE))
@@ -286,7 +289,8 @@ def revision_4_install(payload, mode="realistic", custom_rate=.310):
     if bank is None:
         physical = space.extend_scaleout(physical, qb.REQUESTS)[0]
         bank = qb._bank_allocation(physical)
-    return qb._transform(physical, qb._edits(physical, bank, setting, kicking=scoring.parameters()), restoring=False)
+    kicking = {"breakaway_stop_beyond": stop or scoring.REVISION_1_STOP_DEFAULT, "revision": 1}
+    return qb._transform(physical, qb._edits(physical, bank, setting, kicking=kicking), restoring=False)
 
 
 def _floats(bank, label):
@@ -367,10 +371,10 @@ class RevisionFourBank(unittest.TestCase):
         self.assertEqual(_sha(base), BASE_XBE)
         from mod_editor.core import nfl2k5_sim_qb_injuries as qb
         from mod_editor.core import nfl2k5_sim_scoring as scoring
-        self.assertEqual((code.QB_CHANCE_SCALE, code.PASSING_LEVEL, scoring.BREAKAWAY_STOP_BEYOND), (1.06, .982, 68.0))
+        self.assertEqual((code.QB_CHANCE_SCALE, code.PASSING_LEVEL, scoring.BREAKAWAY_STOP_BEYOND), (1.06, .982, 48.0))
         from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v4 as v4
-        with mock.patch.object(v4, "QB_CHANCE_SCALE", 1.0), mock.patch.object(scoring, "BREAKAWAY_STOP_BEYOND", 72.0):
-            free_v4 = revision_4_install(base)
+        with mock.patch.object(v4, "QB_CHANCE_SCALE", 1.0):
+            free_v4 = revision_4_install(base, stop=72.0)
         self.assertEqual(_sha(free_v4), LEVER_FREE_XBE)
         realistic_v4 = revision_4_install(base)
         self.assertEqual(_sha(realistic_v4), REALISTIC_XBE)

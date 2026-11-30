@@ -230,11 +230,13 @@ class BreakawayStop(unittest.TestCase):
                 self.assertEqual(self.promote(new, 9.67, line_to_goal, 0.01), f32(line_to_goal - 1.0))
                 self.assertEqual(self.promote(old, 9.67, line_to_goal, 0.01), f32(line_to_goal + 1.0))
 
-    def test_the_shipped_rule_stops_breakaways_from_beyond_68_at_the_10(self):
-        # Combined calibration freeze: the stop is 68 (was 72); the 89 bytes differ from the 72 rule only in the
-        # float immediate of `cmp [line to goal], stop` (one byte, 0x42900000 -> 0x42880000).
-        shipped = dict((name, enabled) for name, _, _, enabled in scoring.edits())["simulated breakaway stop"]
-        self.assertEqual(scoring.BREAKAWAY_STOP_BEYOND, 68.0)
+    def test_revision_1_stops_breakaways_from_beyond_68_at_the_10(self):
+        # Combined calibration freeze: revision 1's stop is 68 (was 72); the 89 bytes differ from the 72 rule only in
+        # the float immediate of `cmp [line to goal], stop` (one byte, 0x42900000 -> 0x42880000).  Revision 2
+        # (scoring2) ships its own completion block (test_b81_scoring2_native); revision 1's bytes stay producible
+        # because the option restores an older install with them.
+        shipped = dict((name, enabled) for name, _, _, enabled in scoring.edits(revision=1))["simulated breakaway stop"]
+        self.assertEqual(scoring.REVISION_1_STOP_DEFAULT, 68.0)
         self.assertEqual(shipped, scoring.breakaway_bytes(68.0, 10.0))
         self.assertEqual(sum(a != b for a, b in zip(shipped, scoring.breakaway_bytes(72.0, 10.0))), 1)
         self.assertEqual(self.promote_with_constants(shipped, 9.67, 80.79, 0.01, 10.0), f32(70.79))

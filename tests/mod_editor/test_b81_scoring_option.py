@@ -112,6 +112,30 @@ class SimulatorOption(unittest.TestCase):
         self.assertEqual(upgraded, current)
         self.assertEqual(qb.apply(previous, "retail")[0], qb.apply(current, "retail")[0])
 
+    def test_a_revision_1_install_upgrades_to_revision_2_in_place_and_retail_restores_every_byte(self):
+        """b81 scoring2: a disc built before revision 2 (fourth downs, red zone, goal-line calls, long runs and the code
+        windows all retail; the breakaway stop at 68) reads as applied revision 1; Realistic rewrites it as revision 2,
+        byte for byte the fresh install, and Retail restores the windows and every site."""
+        from mod_editor.core import nfl2k5_sim_qb_injuries as qb
+        source = self.standard()
+        current, _ = qb.apply(source, "realistic")
+        bank = qb._bank_allocation(current)
+        setting = qb._Setting("realistic", qb.REALISTIC_RATE)
+        physical = qb.physical_view(current)
+        older = {"breakaway_stop_beyond": 68.0, "revision": 1}
+        previous = qb._transform(physical, qb._edits(physical, bank, setting, kicking=older), restoring=False)
+        self.assertEqual(scoring.installed(previous), ("applied", older))
+        self.assertEqual(scoring.read_settings(previous)["revision"], 1)
+        self.assertTrue(scoring.windows_are_retail(previous))
+        self.assertFalse(scoring.windows_are_retail(current))
+        upgraded, receipt = qb.apply(previous, "realistic")
+        self.assertEqual(receipt["status"], "applied")
+        self.assertEqual(upgraded, current)
+        self.assertEqual(qb.apply(previous, "retail")[0], qb.apply(current, "retail")[0])
+        restored = qb.apply(current, "retail")[0]
+        self.assertTrue(scoring.windows_are_retail(restored))
+        self.assertEqual(scoring.status(restored), "retail")
+
     def test_foreign_kicking_bytes_are_refused(self):
         from mod_editor.core import nfl2k5_sim_qb_injuries as qb
         source = self.standard()
@@ -208,7 +232,7 @@ class BreakawayStopSetting(unittest.TestCase):
     def test_recipe_value_validation_and_round_trip(self):
         from mod_editor.core import mod_build, nfl2k5_build_settings as saved
         plan = mod_build.BuildPlan("src", "dst", sim_qb_injuries="realistic", sim_realism=True, k128_memory=True)
-        self.assertEqual(plan.sim_breakaway_stop, 68)   # combined calibration freeze (was 72)
+        self.assertEqual(plan.sim_breakaway_stop, 48)   # scoring2 revision 2 (was 68 since the combined freeze, 72 before)
         self.assertEqual(plan.sim_breakaway_stop, mod_build.SIM_BREAKAWAY_STOP_DEFAULT)
         self.assertNotIn("sim_breakaway_stop", plan.to_recipe())
         plan.sim_breakaway_stop = 75
@@ -227,7 +251,7 @@ class BreakawayStopSetting(unittest.TestCase):
         from mod_editor.core import mod_build, nfl2k5_sim_qb_injuries as qb
         source = mod_build._xbe_bytes(Path(disc))
         shipped, _ = qb.apply(source, "realistic")
-        self.assertEqual(scoring.installed(shipped), ("applied", {"breakaway_stop_beyond": 68.0}))  # frozen (was 72)
+        self.assertEqual(scoring.installed(shipped), ("applied", {"breakaway_stop_beyond": 48.0}))  # revision 2 (was 68)
         fallback, receipt = qb.apply(shipped, "realistic", breakaway_stop=75)
         self.assertEqual(receipt["breakaway_stop"], 75.0)
         self.assertEqual(scoring.installed(fallback), ("applied", {"breakaway_stop_beyond": 75.0}))
@@ -243,10 +267,14 @@ class ShareExporter(unittest.TestCase):
         from unittest.mock import patch
         from mod_editor.core import mod_build, modpack_sources
         from mod_editor.core import nfl2k5_backfield_cards as cards
-        # Since the combined freeze the default is 68, so a disc with the earlier 72 records it too.
+        # Since revision 2 the default is 48, so a revision 2 disc with 68 or 72 records it; a revision 1 disc at its own
+        # default (68) asks for the current default and records nothing.
         for installed, expected in ((("applied", {"breakaway_stop_beyond": 75.0}), 75),
                                     (("applied", {"breakaway_stop_beyond": 72.0}), 72),
-                                    (("applied", {"breakaway_stop_beyond": 68.0}), None), (("retail", None), None)):
+                                    (("applied", {"breakaway_stop_beyond": 68.0}), 68),
+                                    (("applied", {"breakaway_stop_beyond": 68.0, "revision": 1}), None),
+                                    (("applied", {"breakaway_stop_beyond": 75.0, "revision": 1}), 75),
+                                    (("applied", {"breakaway_stop_beyond": 48.0}), None), (("retail", None), None)):
             with self.subTest(installed=installed), tempfile.TemporaryDirectory() as t:
                 root = Path(t)
                 project = root / "league.json"
@@ -260,6 +288,7 @@ class ShareExporter(unittest.TestCase):
                     core.return_value.read_settings.return_value = {"status": "applied", "mode": "realistic",
                                                                     "custom_rate": 0.31}
                     core.return_value.installed.return_value = installed
+                    core.return_value.REVISION_1_STOP_DEFAULT = 68.0
                     portable, _ = modpack_sources.prepare(recipe, root / "work", patched_image=root / "copy.iso")
                 self.assertEqual(portable["overrides"].get("sim_breakaway_stop"), expected)
         with self.assertRaises(ValueError):

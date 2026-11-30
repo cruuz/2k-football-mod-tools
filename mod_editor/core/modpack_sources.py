@@ -133,6 +133,9 @@ def prepare(recipe_path, work, *, stack=None, marks_pack=None, patched_image=Non
                 m._require(installed[0] in ("applied", "retail"), "Cannot verify the disc's simulated scoring setting")
                 if installed[0] == "applied":
                     stop = int(installed[1]["breakaway_stop_beyond"])
+                    # b81 scoring2: a revision 1 disc at revision 1's default stop asks for the current default
+                    if installed[1].get("revision") == 1 and stop == int(kicking.REVISION_1_STOP_DEFAULT):
+                        stop = mod_build.BuildPlan.sim_breakaway_stop
                     m._require(effective.get("sim_breakaway_stop", stop) == stop,
                                "The disc and source recipe select different simulated breakaway stops")
                     if stop != mod_build.BuildPlan.sim_breakaway_stop:

@@ -26,8 +26,11 @@ def f32(value):
     return struct.unpack("<f", struct.pack("<f", value))[0]
 
 
+HOME_SIDE, AWAY_SIDE = 0x00A96B68, 0x00A96E80
+
+
 class _Machine:
-    def __init__(self, stack):
+    def __init__(self, stack, **levers):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
         from unicorn import x86_const as x
         self.x = x
@@ -36,8 +39,12 @@ class _Machine:
         self.stack = stack
         self.map(stack - 0x4000, 0x8000)
         self.map(0x00A97000, 0x1000)
-        for name, va, _, enabled in scoring.edits():
+        for name, va, _, enabled in scoring.edits(**levers):
             self.put(va, enabled)
+        self.u32(scoring.OFFENSE, HOME_SIDE)
+        self.u32(scoring.DEFENSE, AWAY_SIDE)
+        self.f(HOME_SIDE + 0xAC, 0.70)
+        self.f(AWAY_SIDE + 0xAC, 0.70)
         # leaves: 0x48B90 uniform (st0 = [U_WORD]; ret), 0x102030 chance (eax = [U_WORD] < p; ret 4), 0x246A80 rating
         self.put(scoring.FN_UNIFORM, b"\xd9\x05" + struct.pack("<I", U_WORD) + b"\xc3")
         self.put(scoring.FN_CHANCE, b"\x8b\x44\x24\x04\xa3" + struct.pack("<I", P_WORD) + b"\xd9\x05"
@@ -95,12 +102,10 @@ class _Machine:
 
 def go_reference(to_go, line, quarter, clock, diff, u):
     """The fourth-down rule in Python: None (no go), 'run' or 'pass'."""
-    if quarter > 3:
-        return None
     bucket = scoring.GO_TO_GO[min(10, int(to_go))]
     zone = scoring.GO_ZONE[int(line) // 10]
     base = round(scoring.GO_BASE[bucket][zone] * 255)
-    group = 0 if quarter < 3 else 1 if clock > f32(scoring.LATE) else 2
+    group = 0 if quarter < 3 else 2 if quarter > 3 else 1 if clock > f32(scoring.LATE) else 2
     lead, trail = scoring.GO_GROUPS[group]
     state = group * 3 + (0 if diff >= lead else 1 if diff > trail else 2)
     m, d = scoring.GO_STATE[state]
@@ -125,14 +130,13 @@ class FourthDown(unittest.TestCase):
         m.f(scoring.LINE_TO_GOAL, line)
         m.f(scoring.CLOCK, clock)
         m.f(U_WORD, u)
-        m.u32(scoring.OFFENSE, 0x00B10000)
-        for name, value in (("EBX", 3), ("EBP", quarter), ("ECX", mode), ("ESI", 0x00B10000), ("EDI", 0x77)):
+        for name, value in (("EBX", 3), ("EBP", quarter), ("ECX", mode), ("ESI", HOME_SIDE), ("EDI", 0x77)):
             m.reg(name, value)
         landed = m.run(scoring.FOURTH_VA, tuple(STOPS.values()))
         self.assertEqual(m.reg("ESP"), esp)                           # the stack is as the selector left it
         self.assertEqual((m.reg("EBX"), m.reg("EBP")), (3, quarter))
         if landed == scoring.GO_PLAY:
-            self.assertEqual(m.reg("ESI"), 0x00B10000)
+            self.assertEqual(m.reg("ESI"), HOME_SIDE)
             draw = m.get_f(esp + 0x10)
             self.assertIn(draw, (f32(1e9), f32(-1e9)))
             return "run" if draw > 0 else "pass"
@@ -167,8 +171,12 @@ class FourthDown(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.decide(*args, stack=0xD0040000), self.decide(*args))
 
-    def test_overtime_and_the_mode_go_to_the_retail_decision(self):
-        self.assertIsNone(self.decide(1.0, 45.0, 4, 0.5, 0, 0.0, mode=2))
+    def test_overtime_uses_the_late_states_and_long_deep_fourth_downs_never_go(self):
+        # a club that trails in overtime goes for it far more than a tied one (retail always kicked or punted)
+        trail = sum(self.decide(8.0, 70.0, 4, 0.5, -3, (k + 0.5) / 40) is not None for k in range(40))
+        tied = sum(self.decide(8.0, 70.0, 4, 0.5, 0, (k + 0.5) / 40) is not None for k in range(40))
+        self.assertGreater(trail, tied)
+        self.assertIsNone(self.decide(8.0, 70.0, 4, 0.5, -3, 0.0, retail=True))
         self.assertIsNone(self.decide(25.0, 99.0, 1, 0.5, 0, 0.0, mode=4))       # 4th and long deep: never
 
     def test_short_yardage_attempts_are_mostly_runs_and_long_ones_passes(self):
@@ -182,8 +190,10 @@ class FourthDown(unittest.TestCase):
 class Completion(unittest.TestCase):
     END = scoring.BREAKAWAY_VA + scoring.BREAKAWAY_SIZE    # 0x10949F
 
-    def complete(self, gain, line, u, *, positive=1.0, trait=0.75, code=None):
-        m = _Machine(0x00200000)
+    def complete(self, gain, line, u, *, positive=1.0, trait=0.75, code=None, overall=(0.70, 0.70), **levers):
+        m = _Machine(0x00200000, **levers)
+        m.f(HOME_SIDE + 0xAC, overall[0])
+        m.f(AWAY_SIDE + 0xAC, overall[1])
         if code is not None:
             m.put(scoring.BREAKAWAY_VA, code)
         m.f(RATING_WORD, trait)
@@ -247,8 +257,10 @@ class Completion(unittest.TestCase):
 class LongRuns(unittest.TestCase):
     END = scoring.RUN_DONE
 
-    def run_play(self, gain, line, u, *, kind=0, code=None, clock=0.5):
-        m = _Machine(0x00200000)
+    def run_play(self, gain, line, u, *, kind=0, code=None, clock=0.5, overall=(0.70, 0.70), **levers):
+        m = _Machine(0x00200000, **levers)
+        m.f(HOME_SIDE + 0xAC, overall[0])
+        m.f(AWAY_SIDE + 0xAC, overall[1])
         if code is not None:
             m.put(scoring.RUN_VA, code)
         m.f(U_WORD, u)
@@ -285,6 +297,25 @@ class LongRuns(unittest.TestCase):
                 self.assertEqual(got, f32(gain))
                 want = 0.5 if gain <= 0 or kind == 4 else 0.5 - 0.0315 * gain * 0.01
                 self.assertAlmostEqual(clock, want, places=6)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class MatchupScale(unittest.TestCase):
+    def test_runs_and_completions_short_of_the_goal_scale_with_the_overall_difference(self):
+        scale = 2.5
+        for overall in ((0.74, 0.68), (0.66, 0.72), (0.70, 0.70)):
+            factor = f32(f32(1.0) + f32(f32(f32(overall[0]) - f32(overall[1])) * f32(scale)))
+            with self.subTest(overall=overall):
+                got, _ = Completion().complete(6.0, 60.0, 0.99, overall=overall, matchup_scale=scale)
+                self.assertAlmostEqual(got, 6.0 * factor, places=4)
+                run, _ = LongRuns().run_play(4.0, 60.0, 0.99, overall=overall, matchup_scale=scale)
+                self.assertAlmostEqual(run, 4.0 * factor, places=4)
+        # the shipped scale, and anything not short of the goal line (or inside the 5 for runs), is left alone
+        self.assertEqual(Completion().complete(6.0, 60.0, 0.99, overall=(0.74, 0.68))[0],
+                         f32(6.0 * (1 + scoring.MATCHUP_SCALE * f32(f32(0.74) - f32(0.68)))) if scoring.MATCHUP_SCALE
+                         else f32(6.0))
+        self.assertEqual(LongRuns().run_play(2.0, 4.0, 0.99, overall=(0.74, 0.68), matchup_scale=scale)[0], f32(2.0))
+        self.assertEqual(Completion().complete(30.0, 12.0, 0.99, overall=(0.74, 0.68), matchup_scale=scale)[0], f32(30.0))
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
@@ -339,3 +370,72 @@ class DeadCodeProof(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the scoring code")
+class KeptStateSelector(unittest.TestCase):
+    """The real play selector 0x106A30 from a kept mid-game state (strict totals' 47002 2027 week 9 image, its own
+    executable, the outcomes revision 2 page as cb688cea9 ships it): forced fourth downs go for it through the selector's
+    own tail (run 4 / pass 5, the club's fourth-down attempt counter counts each one) with revision 2, never with
+    revision 1; the goal-line calls pass more."""
+
+    STATE = "kickoff-47002-2027-w9.b81mem.gz"
+
+    def machine(self, revision):
+        import hashlib
+        import os
+        from pathlib import Path
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        from mod_editor.core import nfl2k5_sim_outcomes as so
+        states = Path(os.environ.get("NFL2K5_B81_STRICT_STATES", "") or "/nonexistent")
+        pins = {self.STATE: "feb78ad0bf29e04c489ac8e21755e1da7d6107b37c9e3d82939882b152a925af",
+                "default-7f13bf3f5.xbe": "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a"}
+        for name, digest in pins.items():
+            path = states / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                self.skipTest(f"NFL2K5_B81_STRICT_STATES: {name} is absent or differs")
+        m = Machine((states / "default-7f13bf3f5.xbe").read_bytes(), trace_writes=False)
+        for lo, data in fi.load_memory(states / self.STATE).regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        page = 0x1534000
+        m.uc.mem_write(page, bytes(so.code_for(page)[:so.STATE_OFF]))
+        for _, va, _, after in so.sites(page):
+            m.uc.mem_write(va, after)
+        for _, va, retail, _ in scoring.edits(revision=1):
+            m.uc.mem_write(va, retail)
+        for _, va, retail, after in scoring.edits(revision=revision):
+            self.assertEqual(bytes(m.uc.mem_read(va, len(retail))), retail)
+            m.uc.mem_write(va, after)
+        m.uc.ctl_flush_tb()
+        return m
+
+    def choices(self, m, down, to_go, line, n=120):
+        out = []
+        offense = m.get(m.get(scoring.OFFENSE) + 0x314)
+        before = m.get(offense + 0x220)
+        for _ in range(n):
+            for va, value in ((0xA971E8, down), (scoring.PAT_FLAG, 0), (0xA971F0, 1)):
+                m.uc.mem_write(va, struct.pack("<I", value))
+            for va, value in ((scoring.TO_GO, to_go), (scoring.LINE_TO_GOAL, line), (scoring.CLOCK, 0.5)):
+                m.uc.mem_write(va, struct.pack("<f", value))
+            out.append(m.call(0x106A30, budget=5_000_000))
+        return [c for c in out if c != 12], m.get(offense + 0x220) - before
+
+    def test_fourth_and_one_at_midfield_goes_through_the_selector_tail(self):
+        new, counted = self.choices(self.machine(2), 3, 1.0, 45.0)
+        goes = sum(c in (4, 5) for c in new)
+        self.assertGreater(goes, len(new) // 2)
+        self.assertEqual(counted, goes)
+        self.assertGreater(sum(c == 4 for c in new), sum(c == 5 for c in new))     # mostly runs at 4th and 1
+        self.assertTrue(set(new) <= {4, 5, 9})
+        old, counted_old = self.choices(self.machine(1), 3, 1.0, 45.0)
+        self.assertEqual((sum(c in (4, 5) for c in old), counted_old), (0, 0))
+
+    def test_goal_line_calls_pass_more(self):
+        # third and goal at the 1.5 (on first and goal at the 1.5 the selector's own pass threshold is at its floor)
+        new = self.choices(self.machine(2), 2, 1.5, 1.5, n=160)[0]
+        old = self.choices(self.machine(1), 2, 1.5, 1.5, n=160)[0]
+        share = lambda calls: sum(c == 5 for c in calls) / len(calls)  # noqa: E731
+        self.assertGreater(share(new), share(old) + 0.08)

@@ -1,5 +1,5 @@
 """Simulated-game scoring: field goals, fourth downs, red-zone completions, goal-line play calls, long breakaways and
-long runs (revision 2; in place, plus seven proven-unreferenced retail functions used as code windows).
+long runs (revision 2; in place, plus eight proven-unreferenced retail functions used as code windows).
 
 Part of the 128 MiB franchise simulator option ``sim_qb_injuries`` (Realistic and Custom install it, Retail restores
 the original bytes; see ``nfl2k5_sim_qb_injuries._edits``).  Every site is inside the native scheduled simulator (or a
@@ -31,9 +31,10 @@ decision: ``p = 1 - (1 - min(1, m x base)) x (1 - d)``, with ``base`` the NFL 20
 3, 4-5, 6-9, 10+) and field zone (1-9, 10-29, 30-39, 40-49, 50-59, 60-79, 80-99 yards to goal) and ``(m, d)`` by game
 state (quarters 1-3 leading by 9+, within 8, trailing by 9+; fourth quarter before the last five minutes leading, tied
 or trailing by up to 8, trailing by 9+; the last five minutes leading, tied, trailing), fitted so simulated attempts a
-club-game match the NFL's by game state.  A go is a run with the NFL's fourth-down run share for its distance (0.76 at
-4th and 1) and otherwise a pass, through the selector's own play-call tail ``0x106FC9`` (which counts the fourth-down
-attempt).  Without a go the retail decision runs unchanged (its late-game go branches included).  Overtime is retail.
+club-game match the NFL's by game state.  Overtime uses the last-five-minutes states (the retail overtime branch made a
+club that trailed punt, which ended the game).  A go is a run with the NFL's fourth-down run share for its distance
+(0.76 at 4th and 1) and otherwise a pass, through the selector's own play-call tail ``0x106FC9`` (which counts the
+fourth-down attempt).  Without a go the retail decision runs unchanged (its late-game and overtime branches included).
 
 **Red-zone completions and long breakaways (``0x109446..0x10949E``, 89 bytes, same layout as revision 1).**  A completion
 snapped 11 to 20 yards from goal now scores with chance ``RED_ZONE_CHANCE`` (instead of the receiver-trait breakaway
@@ -150,6 +151,7 @@ WINDOWS = {  # start: (size, sha256 of the retail bytes)
     0x132E50: (86, "94be30a9f00a55d349ec9e03b52386360ad838223a59a7c3317604c777235b4b"),
     0x28CBD0: (86, "b15fe821a43987b2962adda58d8755a1b08f63f8f39ba857997b627b51ea373b"),
     0x2DFA80: (86, "9131556ab5cef144df2f70946b7fa5e6d1bb54e94f3bb148c7b5515c40d5f589"),
+    0x309E20: (85, "fbf1db5def734dbd899d616ff730ae8267a15bfcd196d915a232687fcef0b54e"),
 }
 
 WINDOW_RETAIL = {  # the windows' retail bytes (pinned by WINDOWS' digests), so Retail restores them byte for byte
@@ -174,6 +176,9 @@ WINDOW_RETAIL = {  # the windows' retail bytes (pinned by WINDOWS' digests), so 
     0x2DFA80: bytes.fromhex(
         "83ec10d940048b08d95c2404d94008894c2400d95c2408d9400cd95c240cd9442400d84c2400d9442404d84c2404dec1d9442408d84c2408"
         "dec1d944240cd84c240cdec1d95c240c8b54240c52e8feefffff83c410c3"),
+    0x309E20: bytes.fromhex(
+        "83ec088b4018d9403051d829d95c2408d94108d86038d95c2404d9442404d84c2404d9442408d84c2408dec1d91c24e81cf8ffff8b5424"
+        "008b4424048b4c240c52d91950e84772d1ff8b4c2410890183c408c20800"),
 }
 
 # Calibration levers (scoring2 DESIGN; NFL 2025 regular season from nflverse play by play).
@@ -191,7 +196,7 @@ GO_BASE = (
 GO_TO_GO = (0, 0, 1, 2, 3, 3, 4, 4, 4, 4, 5)         # whole yards to go 0..10+ -> distance bucket
 GO_ZONE = (0, 1, 1, 2, 3, 4, 5, 5, 6, 6, 6)          # line to goal // 10 -> field zone (index 10: 100+ yards, a guard)
 # Game states: (lead threshold, trail threshold) per group; a state is lead (diff >= first), trail (diff <= second) or
-# between.  Groups: quarters 1-3; the fourth quarter before the last five minutes; the last five minutes.
+# between.  Groups: quarters 1-3; the fourth quarter before the last five minutes; the last five minutes and overtime.
 GO_GROUPS = ((9, -9), (1, -9), (1, -1))
 # (m, d) per state, in the order group x (lead, between, trail): fitted on 94,034 stored fourth downs of the simulator (panel
 # T, 30 seasons, the retail residual counted) so attempts a club-game match the NFL's by state; the late trailing state
@@ -205,11 +210,16 @@ GO_STATE = (
 GO_RUN = (0.76, 0.15, 0.08, 0.06, 0.07, 0.09)        # NFL 2025 fourth-down attempts that were runs, by distance bucket
 LATE = 1.0 / 3.0                                     # the last five minutes of a 15-minute quarter (clock fraction)
 RED_ZONE_CHANCE = 0.18
-GOAL_LINE_ONE = 13.0                                 # was 30.0
+GOAL_LINE_ONE = 4.0                                  # was 30.0 (kept-state selector probe over the stored goal-line calls)
 GOAL_LINE_FIVE = -7.0                                # was 10.0
 RUN_BREAK_CHANCE = 0.03
 RUN_BREAK_MEAN = 23.0
-LEVERS = dict(go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN, red_zone_chance=RED_ZONE_CHANCE,
+# Matchup scale (KN2, club strength): a run or completion short of the goal line (beyond the 5 for runs) gains
+# (1 + MATCHUP_SCALE x (offense overall - defense overall)), the overall being the simulator's own per-game team composite
+# (side summary +0xAC: the mean of its pass-protection, run-blocking and three defensive unit ratings, 0..1).
+MATCHUP_SCALE = 0.0
+DEFENSE = 0x00A971A0
+LEVERS = dict(matchup_scale=MATCHUP_SCALE, go_base=GO_BASE, go_state=GO_STATE, go_run=GO_RUN, red_zone_chance=RED_ZONE_CHANCE,
               goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE, run_break_chance=RUN_BREAK_CHANCE,
               run_break_mean=RUN_BREAK_MEAN)
 
@@ -402,15 +412,14 @@ def _program(levers):
              "the fourth-down game-state table is 9 (m, d) pairs")
     _require(len(run) == 6 and all(0.0 <= r <= 1.0 for r in run), "the fourth-down run shares are 6 probabilities")
     _require(0.0 <= lv["red_zone_chance"] <= 1.0 and 0.0 <= lv["run_break_chance"] <= 1.0
-             and 0.0 < lv["run_break_mean"] < 100.0, "a red-zone or long-run lever is out of range")
+             and 0.0 < lv["run_break_mean"] < 100.0 and 0.0 <= lv["matchup_scale"] <= 20.0,
+             "a red-zone, long-run or matchup lever is out of range")
     w = list(WINDOWS)
     a = _Program()
     # ---- fourth down (entered by `jmp go` at 0x106D73) ----------------------------------------------------------------
     # In: ebx = down (3), ebp = quarter, ecx = the play-call mode, esi = offense, [esp+0x18] = score difference.
     a.at(w[0])
     a.label("go")
-    a.b("83fd03")                                   # cmp ebp, 3
-    a.j32("0f87", "fallback")                       # overtime: retail
     a.b("51")                                       # push ecx (mode)
     a.addr("f30f2c05", TO_GO)                       # cvttss2si eax, [to go]
     a.b("83f80a")                                   # cmp eax, 10
@@ -434,10 +443,12 @@ def _program(levers):
     a.b("31c9")                                     # xor ecx, ecx           group 0: quarters 1-3
     a.b("83fd03")                                   # cmp ebp, 3
     a.j8("72", "go_class")
+    a.b("b106")                                     # mov cl, 6              group 2: overtime ...
+    a.j8("77", "go_class")
     a.b("b103")                                     # mov cl, 3              group 1: fourth quarter
     a.b("813d" + struct.pack("<I", CLOCK).hex()) ; a.raw(_f32(LATE))       # cmp dword [clock], 1/3
     a.j8("77", "go_class")
-    a.b("b106")                                     # mov cl, 6              group 2: the last five minutes
+    a.b("b106")                                     # mov cl, 6              ... and the last five minutes
     a.label("go_class")
     a.addr("0fbe81", "t_groups")                    # movsx eax, byte [ecx + groups]  lead threshold
     a.b("39c7")                                     # cmp edi, eax
@@ -544,6 +555,7 @@ def _program(levers):
     a.j8("7e", "run_out")                           # no positive gain
     a.b("39c2")                                     # cmp edx, eax
     a.j8("7d", "run_out")                           # already reaches the goal line
+    a.j32("e8", "matchup")                          # the matchup scale on the gain ([esp+0x18] inside)
     a.b("68" + _f32(lv["run_break_chance"]).hex())  # push chance
     a.j32("e8", FN_CHANCE)
     a.b("85c0")                                     # test eax, eax
@@ -558,6 +570,20 @@ def _program(levers):
     a.b("c3")
     a.label("k_run_mean")
     a.raw(_f32(-lv["run_break_mean"]))
+    # ---- matchup scale (called with the gain at [esp+0x18]: from the completion block after its chance push, and from
+    # the long-run helper) ---------------------------------------------------------------------------------------------
+    a.at(w[7])
+    a.label("matchup")
+    a.addr("a1", OFFENSE)                           # mov eax, [offense side]
+    a.b("d980ac000000")                             # fld dword [eax+0xAC]   its overall
+    a.addr("a1", DEFENSE)                           # mov eax, [defense side]
+    a.b("d8a0ac000000")                             # fsub dword [eax+0xAC]
+    a.addr("d80d", "k_matchup")                     # fmul dword [scale]
+    a.b("d9e8dec1")                                 # fld1 ; faddp st1, st
+    a.b("d84c2418d95c2418")                         # fmul [esp+0x18] ; fstp [esp+0x18]
+    a.b("c3")
+    a.label("k_matchup")
+    a.raw(_f32(lv["matchup_scale"]))
     return a.assemble()
 
 
@@ -578,6 +604,7 @@ def completion_bytes(stop_beyond: float, stop_at: float = BREAKAWAY_STOP_AT, lab
     fix.append(len(code) - 1)
     code += b"\xe8" + _rel32(here + len(code) + 5, labels["rz_chance"])             # call chance
     code += bytes.fromhex("51" "d91c24")                                          # push ecx ; fstp [esp]
+    code += b"\xe8" + _rel32(here + len(code) + 5, labels["matchup"])              # the matchup scale on the gain
     code += b"\x90" * (0x109471 - here - len(code))
     code += b"\xe8" + _rel32(here + len(code) + 5, FN_CHANCE)                     # the roll (returns to 0x109476)
     code += bytes.fromhex("85c0") + b"\x74\x00"                                   # test eax, eax ; je .done
