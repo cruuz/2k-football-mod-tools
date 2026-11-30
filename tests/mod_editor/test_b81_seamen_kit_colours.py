@@ -471,6 +471,37 @@ class InstallTests(unittest.TestCase):
         for name, va, retail, _hook in crowd.sm2_site_edits(space.CLASSIC_CROWD_VA):   # option off: retail bytes
             self.assertEqual(XbeImage(before).read(va, len(retail)), retail, name)
 
+    def test_a_first_version_page_is_upgraded_in_place_to_exactly_the_fresh_install(self):
+        # b81 art2: every beta 81 build before SM2 carries the page with the crowd's helpers alone and only the six crowd
+        # sites hooked. It reads "previous" (not foreign) and apply_xbe gives byte for byte what a fresh install gives.
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        from mod_editor.core import nfl2k5_xbe_space as space
+        after = installed()
+        image = XbeImage(after)
+        first = bytearray(after)
+        for name, va, retail, _hook in crowd.sm2_site_edits(space.CLASSIC_CROWD_VA):
+            off = image.offset(va, len(retail))
+            first[off:off + len(retail)] = retail
+        page = image.offset(space.CLASSIC_CROWD_VA, crowd.CODE_SIZE)
+        first[page + crowd.SM2_OFFSET:page + crowd.CODE_SIZE] = b"\xcc" * (crowd.CODE_SIZE - crowd.SM2_OFFSET)
+        _, _, requests = space._validate(after)
+        space._seal_scaleout(first, requests)
+        for section in _sections(first):
+            first[section.header_offset + 36:section.header_offset + 56] = section_digest(first, section)
+        first = bytes(first)
+        self.assertEqual(crowd.xbe_status(first), "previous")
+        upgraded, receipt = crowd.apply_xbe(first)
+        self.assertTrue(receipt.get("upgraded_from_previous"))
+        self.assertEqual(len(receipt["edits"]), 13)                          # the SM2 sites only
+        self.assertEqual(upgraded, after)
+        self.assertEqual(crowd.xbe_status(upgraded), "applied")
+        damaged = bytearray(first)                                           # one crowd site not the first version's
+        va, retail = crowd.SITES[0][1], crowd.SITES[0][2]
+        off = image.offset(va, len(retail))
+        damaged[off:off + len(retail)] = retail
+        self.assertEqual(crowd.xbe_status(bytes(damaged)), "foreign")
+
     def test_the_scorebug_still_reads_its_own_state(self):
         from mod_editor.core import nfl2k5_scorebug_ingame as scorebug
         self.assertEqual(scorebug.xbe_version(installed()), scorebug.xbe_version(composed()[3]))

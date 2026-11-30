@@ -516,9 +516,18 @@ def _formats_ok(image):
     return True
 
 
+def _previous_content(va):
+    """b81 art2: the page as the first version installed it (#44, every beta 81 build before SM2): the crowd's text and
+    six helpers alone (the same bytes the page now keeps in its first 256), int3 after them."""
+    head, _labels = _crowd_code(va)
+    return head.ljust(CODE_SIZE, b"\xcc")
+
+
 def xbe_status(payload):
     """'retail' (every crowd and SM2 site retail, the owner absent or empty), 'applied' (the helpers in the owner and every
-    site calling them), else 'foreign'. The retail code the SM2 helpers return into (GUARDS) must be retail in both."""
+    site calling them), 'previous' (b81 art2: the first version, the crowd's helpers and six sites only, every SM2 site
+    retail; apply_xbe upgrades it in place), else 'foreign'. The retail code the SM2 helpers return into (GUARDS) must be
+    retail in all of them."""
     from .nfl2k5_cave_oracle import XbeImage
     try:
         image = XbeImage(payload)
@@ -535,9 +544,13 @@ def xbe_status(payload):
         content, labels = code_for(a["va"])
         if body in (bytes(CODE_SIZE), b"\xcc" * CODE_SIZE):
             return "retail" if retail_sites else "foreign"
+        crowd_hooked = all(sites[n] == site_bytes(n, labels) for n, _v, _r in SITES)
+        if (body == _previous_content(a["va"]) and crowd_hooked
+                and all(sm2[n] == r for n, _v, r, _f in _sm2_sites())):
+            return "previous"
         if body != content:
             return "foreign"
-        hooked = (all(sites[n] == site_bytes(n, labels) for n, _v, _r in SITES)
+        hooked = (crowd_hooked
                   and all(sm2[n] == hook for n, _v, _r, hook in sm2_site_edits(a["va"])))
         return "applied" if hooked else "foreign"
     except (ValueError, KeyError, IndexError, struct.error):
@@ -558,7 +571,7 @@ def apply_xbe(payload):
     require(teams == "applied", f"the classic teams are not installed in this executable ({teams}); the Seamen exist "
                                 "only with them")
     state = xbe_status(payload)
-    require(state in ("retail", "applied"), f"the executable's crowd sites are {state}")
+    require(state in ("retail", "applied", "previous"), f"the executable's crowd sites are {state}")
     if state == "applied":
         return payload, dict(status="already_applied", changed_bytes=0)
     before = payload
@@ -569,14 +582,20 @@ def apply_xbe(payload):
     a = allocation(payload)
     content, labels = code_for(a["va"])
     require(classic.executable(payload, a["va"]), "the crowd helper page is not executable")
-    payload, _ = space.install_code(payload, OWNER, content)
+    # b81 art2: a page of the first version takes the SM2 block in place (same page, same address; the crowd's 256
+    # bytes and its six sites stay exactly as they are)
+    payload, _ = space.install_code(payload, OWNER, content,
+                                    previous=_previous_content(a["va"]) if state == "previous" else None)
     image = XbeImage(payload)
     buf = bytearray(payload)
     edits = []
     for name, va, retail in SITES:
         off = image.offset(va, len(retail))
-        require(bytes(buf[off:off + len(retail)]) == retail, f"crowd site {va:#x} is not retail")
         new = site_bytes(name, labels)
+        if state == "previous":
+            require(bytes(buf[off:off + len(retail)]) == new, f"crowd site {va:#x} is not the first version's")
+            continue
+        require(bytes(buf[off:off + len(retail)]) == retail, f"crowd site {va:#x} is not retail")
         buf[off:off + len(retail)] = new
         edits.append(dict(label=name, va=hex(va), before=retail.hex(), after=new.hex()))
     for name, va, retail, new in sm2_site_edits(a["va"]):                   # SM2: the Seamen's kit choice and colours
@@ -589,6 +608,7 @@ def apply_xbe(payload):
     result = bytes(buf)
     require(xbe_status(result) == "applied", "classic crowd executable read-back")
     return result, dict(status="applied", owner_va=hex(a["va"]), labels={k: hex(v) for k, v in labels.items()},
+                        **({"upgraded_from_previous": True} if state == "previous" else {}),
                         edits=edits, reservation={k: v for k, v in reservation.items() if k != "allocations"},
                         changed_bytes=sum(x != y for x, y in zip(before, result)) + abs(len(result) - len(before)))
 
