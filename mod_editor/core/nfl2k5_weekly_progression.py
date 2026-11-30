@@ -113,20 +113,19 @@ RULES_47 = {
     "DL": ((19, 18), KIND_SUM, 6, 1, 3, 11, (0x48, 0x40)),
 }
 # b81 #47h + defensive credit (coordinator 11/29-30): the award page now credits simulated tackles, interceptions and
-# sacks to real position shares under this roster's positions, and within a role by a rating power (revision 4),
-# before the merge this owner reads. Season one on eight roots, without the credit (#47d thresholds) and with it: a
-# young corner's good game (6 tackles + INT) rose from 7.8 % of his starts to about 25 %, a young linebacker's (8
-# tackles + half-sacks) fell from 18.0 % to about 5 %, a defensive lineman's (6 half-sacks + tackles) rose from 23.8 % to
-# about 40 % (sacks move from linebackers to ends), safeties' fell; old players' poor games moved the same way. These
-# thresholds restore the shares the growth and decline above were tuned on (closest integer; re-checked on the
-# ten-season panel's first season): good CB 8, S 7, LB 3, DL 7; poor CB 2, S 2, LB 1, DL 1.
+# sacks to real position shares under this roster's positions, and within a role by a rating power (revision 5), before
+# the merge this owner reads. The thresholds below restore the shares the growth and decline above were tuned on, by a
+# direct count of the game lines this owner judges (season one, three roots, without and with the credit): young
+# starters' good games (no credit, at the #47d thresholds: CB 11.1 %, S 22.0 %, LB 33.0 %, DL 38.0 % of their lines) and
+# old players' poor weeks (CB 46.9 %, S 56.6 %, LB 20.9 %, DL 50.8 %), closest integer with the credit. Final: good CB 8,
+# S 7, LB 6, DL 6; poor CB 2, S 3, LB 1, DL 1.
 RULES = {**RULES_47,                  # b81 #47c: (fields, kind, good, poor, young max years pro, old from, keys)
          "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
          "CB": ((18, 20), KIND_SUM, 8, 2, 3, 9, (0x3E, 0x43, 0x40)),
-         "S": ((18, 20), KIND_SUM, 7, 2, 3, 10, (0x3E, 0x49, 0x40)),
-         "LB": ((18, 19), KIND_SUM, 3, 1, 2, 10, (0x40, 0x49, 0x3E)),
+         "S": ((18, 20), KIND_SUM, 7, 3, 3, 10, (0x3E, 0x49, 0x40)),
+         "LB": ((18, 19), KIND_SUM, 6, 1, 2, 10, (0x40, 0x49, 0x3E)),
          "OL": ((), KIND_PLAYED, 1, -1, 2, 12, (0x45, 0x46)),
-         "DL": ((19, 18), KIND_SUM, 7, 1, 3, 11, (0x48, 0x40))}
+         "DL": ((19, 18), KIND_SUM, 6, 1, 3, 11, (0x48, 0x40))}
 ROW = 14
 # #47d's rules (the body of the #47d, #47e and #47f candidate discs and of cb688cea9), written out: the #47h layout reads
 # that body as legacy and upgrades it in place
