@@ -839,6 +839,20 @@ class NativeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bad.validate()
 
+    def test_the_created_coach_template_reads_a_grown_roster(self):
+        # b81 art2 (SM2 witness, 11/30): the classic step reads the build's FINAL main roster, grown by the capacity
+        # arena; the template read used the retail-size parser and stopped there ("main ROST body size changed"). A
+        # roster grown here as the arena does (extra bytes at the end, the coach table in place) gives the same
+        # record content as the retail roster.
+        from mod_editor.core import nfl2k5_coach_staff as staff
+        main = _main_roster()
+        if main is None:
+            self.skipTest("the retail extraction is not on this machine")
+        grown = bytearray(main) + bytes(233_696)                 # a built disc's main body is 827,456 bytes
+        struct.pack_into("<II", grown, 4, len(grown) - 32, len(grown) - 32)
+        template = ct.created_coach_template(bytes(grown))
+        self.assertEqual(template[staff.CONTENT_START:], ct.created_coach_template(main)[staff.CONTENT_START:])
+
     def test_the_seamen_tags_change_only_the_two_named_records_footer(self):
         import copy
         from mod_editor.core import nfl2k5_roster_records as rr

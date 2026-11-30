@@ -692,11 +692,14 @@ COACH_NAME_MAX = 24
 
 
 def created_coach_template(main):
-    """The game's created-team coach record (bytes) from the main roster resource ``main`` (ROST with its header)."""
+    """The game's created-team coach record (bytes) from the main roster resource ``main`` (ROST with its header).
+    The classic step runs last of the roster writers, so ``main`` is the FINAL roster of a build: grown by the capacity
+    arena, whose tables move but whose coach table does not (nfl2k5_coach_staff._coach_table reads both forms; the
+    retail-size parser refused a grown roster and stopped the build at this step). Only the record's non-string bytes
+    (CONTENT_START..) are used, and they are the same on the retail and the grown roster."""
     from . import nfl2k5_coach_staff as staff
     body = bytes(main[32:])
-    tables = staff._coach_tool().parse_roster_body(body)
-    return staff._template_record(body, tables["coaches"])
+    return staff._template_record(body, staff._coach_table(body))
 
 
 def finish_coach(raw, spec, template):
