@@ -69,16 +69,20 @@ class Document(unittest.TestCase):
         # UN1 (11/29): plus 30 arm-digit rows (Seahawks home recolour 10, Cardinals black alternate cleared 20) and 8 name
         # strips (Battle Red recolour + X, Alpha Dawg recolour, the X cell of four more strips); UN1 helper G (11/30): plus
         # 77 digit rows (Cardinals black and desert number edges 40, Panthers blue-alternate helmet numerals 20, the Anvil
-        # Strike 1, the Nickel City, Arctic and Bold City restands 16) and the 2 Arctic name strips (recolour)
-        self.assertEqual(len(derived), 602)
-        self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 13)
+        # Strike 1, the Nickel City, Arctic and Bold City restands 16) and the 2 Arctic name strips (recolour); UN1 helper G2
+        # (11/30): plus the 5 Broncos name strips (counter columns repeated, then widen_letters); the Cardinals 6 8 9 and
+        # desert 9 restands are a remap added to 8 of helper G's rows (no new row)
+        self.assertEqual(len(derived), 607)
+        self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 18)
         for row in derived:
             if row["kind"] == "names_derived" and row["selector"] in ("12A0", "12A6", "12H6"):
                 # the Jaguars strip: an instruction, no texel (F3); b81-nameplates (owner 11/25): the thinned letters
                 # then get coverage edges, still no texel
                 self.assertEqual([op["op"] for op in row["derive"]], ["thin_letters", "smooth_letters"])
-            elif row["kind"] == "names_derived":                 # UN1: a recolour, or our own X in a cleared X cell
-                self.assertTrue({op["op"] for op in row["derive"]} <= {"remap", "keep", "paint", "clear_rgb", "recolour"})
+            elif row["kind"] == "names_derived":                 # UN1: a recolour, or our own X in a cleared X cell;
+                # UN1 helper G2: the Broncos letters heavier (counter columns repeated, then widen_letters; no texel)
+                self.assertTrue({op["op"] for op in row["derive"]} <= {"remap", "keep", "paint", "clear_rgb", "recolour",
+                                                                       "widen_letters"})
         for row in derived:
             self.assertNotIn("png", row)
             self.assertEqual(len(row["rgba_sha256"]), 64)
@@ -334,8 +338,10 @@ class ReleasedDisc(unittest.TestCase):
                 kinds = [op["op"] for op in ops]
                 if kinds == ["thin_letters", "smooth_letters"]:     # the Jaguars strip ships no texel at all
                     continue
-                # UN1: a recolour of the strip, or our own X in a cell that held a Y (cleared by rule first)
-                self.assertTrue(set(kinds) <= {"remap", "keep", "paint", "clear_rgb", "recolour"}, row["selector"])
+                # UN1: a recolour of the strip, or our own X in a cell that held a Y (cleared by rule first); UN1 helper
+                # G2: the Broncos letters one texel heavier (remap of counter columns, widen_letters)
+                self.assertTrue(set(kinds) <= {"remap", "keep", "paint", "clear_rgb", "recolour", "widen_letters"},
+                                row["selector"])
             if not any(op["op"] == "paint" for op in ops):
                 continue
             base = self.base(row, self.span(row))

@@ -1448,7 +1448,15 @@ NAMEPLATES = {
     "14H0": ("#FFFFFF", "#F4581F", 3, 4), "14A0": ("#00929B", "#F4581F", 3, 4),
     # UN1 helper G: the Dolphins 14H10/14A10 strips are that drawing in the kit's own orange, edge included (one colour)
     "14H10": ("#FC4C02", None, 5, 6), "14A10": ("#FC4C02", None, 5, 6),
+    # UN1 helper G2: our own serif strips drawn from a font with coverage edges (49ers heavy bracketed serif, Commanders
+    # and Packers Rivalries condensed Roman serif): the fully opaque run of the H stem and of the E's top bar at its
+    # last column
+    "25H0": ("#FFFFFF", None, 2, 6), "25A0": ("#B0080E", None, 2, 6),
+    "29H0": ("#FFFFFF", None, 2, 3), "29A0": ("#5E1519", None, 2, 3),
+    "10H5": ("#FFB612", None, 2, 3), "10A5": ("#FFB612", None, 2, 3),
 }
+#: UN1 helper G2: the H stem coverage (rows 7-12) of the font-drawn strips, which are not whole texels as drawn strips are
+UN1G2_FONT_STEM = {"25H0": 3.25, "25A0": 3.25, "10H5": 2.88, "10A5": 2.88, "29H0": 2.88, "29A0": 2.88}
 #: UN1 helper G: those two strips are the 14H0 picture with fill and edge in one orange, so their letter is the 14H0 fill
 #: plus its one-texel edge (rows 3-28, the H stem 3 + 2): the 14H0 letters as they read on the jersey, edge and all
 ONE_COLOUR_EDGED = {"14H10": "14H0", "14A10": "14H0"}
@@ -1456,6 +1464,10 @@ ONE_COLOUR_EDGED = {"14H10": "14H0", "14A10": "14H0"}
 #: orange, an X in the X cell): no redrawn letters and no widths row; their own tests are in test_b81_un1_glyphs.py
 UN1_NAME_RULES = ("21A4", "21H4", "25H2", "30A3", "30H3", "37A2", "37H0", "37H2",
                   "07A7", "07H7")              # UN1 helper G: the Arctic letters in the navy of the digits (a recolour)
+#: UN1 helper G2: the Broncos strips are the released letters made heavier by rule (counter columns repeated, then
+#: widen_letters) with their widths row: released letters (black under the clear texels, as released), not a redrawn
+#: strip, so they stay out of the redrawn-strip inventory; their own tests are in test_b81_un1g2_glyphs.py
+UN1G2_NAME_RULES = ("08A0", "08A5", "08A6", "08H0", "08H6")
 NAME_GLYPHS = "'-ABCDEFGHIJKLMNOPQRSTUVWXYZc"
 #: Noah 11/19 (decision 3): the Browns road name strips recoloured to the charcoal of the road numbers; letters, soft
 #: edges and glyph widths as released (a ``names_png`` row, no ``name_widths`` row)
@@ -1468,7 +1480,8 @@ def names_rows(kind=None):
     kinds = ("names_png", "names_derived") if kind == "names_png" else (kind,) if kind else (
         "names_png", "names_derived", "name_widths")
     return [r for r in gf.digits_b81()["textures"] if r["kind"] in kinds
-            and not (r["kind"] == "names_derived" and r["selector"] in UN1_NAME_RULES)]
+            and not (r["kind"] == "names_derived" and r["selector"] in UN1_NAME_RULES)
+            and not (r["kind"] in ("names_derived", "name_widths") and r["selector"] in UN1G2_NAME_RULES)]
 
 
 _STRIPS = {}
@@ -1591,6 +1604,7 @@ class NameplateDocument(unittest.TestCase):
             stem = float(np.median(cell.sum(1)))
             fill, outline, drawn, _bar = NAMEPLATES[row["selector"]]
             want = (0.14 * 24 if row["selector"].startswith("11") else 0.177 * 24 if row["selector"].startswith("00")
+                    else UN1G2_FONT_STEM[row["selector"]] if row["selector"] in UN1G2_FONT_STEM
                     else drawn + (2 if outline else 0))                              # Cardinals: UN1, the real weight
             self.assertAlmostEqual(stem, want, delta=0.2, msg=row["selector"])
 

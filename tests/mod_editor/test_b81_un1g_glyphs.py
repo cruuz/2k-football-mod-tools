@@ -36,6 +36,9 @@ IND_ANVIL = ("11H3",)
 CAR_BLUE, PANTHERS_BLUE = ("04H2", "04A2"), (0x1B, 0x44, 0x68)
 MIA_ALT, MIA_ORANGE = ("14H10", "14A10"), (0xFC, 0x4C, 0x02)
 RESTAND = {"03H8": (1, 5, 7), "03A8": (1, 5, 7), "07H7": (1, 7), "07A7": (1, 7), "12H6": (0, 5, 7), "12A6": (0, 5, 7)}
+#: UN1 helper G2 restood these short digits (whole rows) before the edge recolour: their shapes are tested in
+#: test_b81_un1g2_glyphs.py, so the "shape untouched" check here leaves them out
+G2_RESTOOD = {(s, 13 + n) for s in ("00H6", "00A6") for n in (6, 8, 9)} | {(s, 22) for s in ("00H7", "00A7")}
 
 
 def sha(data):
@@ -122,7 +125,7 @@ class RealDisc(unittest.TestCase):
                 self.assertTrue(near(old[old[..., 3] > 0], (0xF2, 0xF2, 0xF2), 0).any(), "the white edge was there")
                 self.assertFalse(near(new[seen], (0xF2, 0xF2, 0xF2), 0).any(), (selector, chunk))
                 self.assertTrue(near(new[seen], ARI_SILVER, 0).any(), (selector, chunk))
-                self.assertTrue(same_shape(new, old), (selector, chunk))
+                self.assertTrue((selector, chunk) in G2_RESTOOD or same_shape(new, old), (selector, chunk))
 
     def test_arctic_letters_are_navy(self):
         for selector in DAL_ARCTIC:
@@ -138,7 +141,7 @@ class RealDisc(unittest.TestCase):
                 seen = new[..., 3] > 0
                 self.assertFalse(near(new[seen], (0xB8, 0x73, 0x33), 0).any(), (selector, chunk))
                 self.assertTrue(near(new[seen], DESERT_COPPER, 0).any(), (selector, chunk))
-                self.assertTrue(same_shape(new, old), (selector, chunk))
+                self.assertTrue((selector, chunk) in G2_RESTOOD or same_shape(new, old), (selector, chunk))
 
     def test_anvil_one_carries_the_white_outline(self):
         new, old = self.compiled("11H3", 14)

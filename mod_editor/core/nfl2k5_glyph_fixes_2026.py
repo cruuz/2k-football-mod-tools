@@ -63,7 +63,7 @@ ART = ROOT / "data/nfl2k5_glyph_fixes_2026"
 DATA_B81U = ROOT / "data/nfl2k5_glyph_fixes_2026_b81u.json"
 KINDS = ("names_retint", "digit_png", "digit_retint", "names_png", "name_widths", "digit_derived", "names_derived")
 DERIVE_OPS = ("remap", "embolden", "edge", "inline_fill", "inline_dark", "recolour", "paint", "thin_letters", "smooth_letters", "clear_rgb",
-              "hidden_from_base", "keep", "fill_enclosed")
+              "hidden_from_base", "keep", "fill_enclosed", "widen_letters")
 NAMES_CHUNK = 43
 NAME_CHUNK = 44                         # the raw NAME chunk: 29 (atlas offset, glyph width) pairs for ' - A..Z c
 NAME_METRICS = slice(0x2C, 0xA0)
@@ -397,6 +397,8 @@ def derive_digit(before_rgba, ops):
             a = thin_letters(a, op)
         elif kind == "smooth_letters":
             a = smooth_letters(a, op)
+        elif kind == "widen_letters":
+            a = widen_letters(a, op)
         elif kind == "hidden_from_base":
             # b81-retail-free-art (ruling 2): the colour under every clear texel is the glyph's own colour at that texel
             # (as a picture editor leaves it), by rule
@@ -739,6 +741,33 @@ def smooth_letters(strip, op):
             seen = cover[0] > 0
             region[seen, :3] = colour[seen].astype(np.uint8)
     return out
+
+
+# -- heavier letters (UN1 helper G2, owner 11/29: the uniform gap list; the Broncos name letters are lighter and narrower
+# than this season's plates). Each letter of the strip the build holds gets ``by`` texels heavier across: a texel takes the
+# strongest alpha of itself and the ``by`` texels to its left inside its glyph cell, so every vertical stroke grows by
+# ``by`` texels and keeps its soft edges, bars keep their rows, and a texel that gains alpha takes the letters' colour
+# ``fill``. Counters lose ``by`` columns; the row's ``remap`` before it repeats a counter column first. Integer only.
+
+def widen_letters(strip, op):
+    """The ``widen_letters`` operation on a nameplate strip (32 x 1024 RGBA), per glyph cell (``offsets``)."""
+    rgba = np.array(strip, np.uint8, copy=True)
+    width = rgba.shape[1]
+    by, cell = int(op["by"]), 32
+    require(1 <= by <= 4, "widen_letters takes 1 to 4 texels")
+    fill = _colour(op["fill"]).astype(np.uint8)
+    for x0 in (int(v) for v in op["offsets"]):
+        require(0 <= x0 and x0 + cell <= width, "glyph cell outside the strip")
+        region = rgba[:, x0:x0 + cell]
+        alpha = region[..., 3].copy()
+        require(not alpha[:, cell - by:].any(), "a widened glyph is wider than its cell")
+        new = alpha.copy()
+        for k in range(1, by + 1):
+            new[:, k:] = np.maximum(new[:, k:], alpha[:, :-k])
+        grown = new > alpha
+        region[grown, :3] = fill
+        region[..., 3] = new
+    return rgba
 
 
 def digit_level0(span):

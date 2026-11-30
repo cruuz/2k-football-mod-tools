@@ -79,7 +79,7 @@
     "data/nfl2k5_gillette_model/footprint.json": null,
     "data/nfl2k5_gillette_model/pins.json": null,
     "data/nfl2k5_glyph_fixes_2026.json": "a709d39b5fb5ab4a6f6793e6626d36771197c6a196c410b8057e58f899148387",
-    "data/nfl2k5_glyph_fixes_2026_b81u.json": "8a75db6edb156374eeec6025ff6aa66147d56f55ed97e17b042a05db5a3ee093",
+    "data/nfl2k5_glyph_fixes_2026_b81u.json": "609fd0b59dabcdcb977da966410db900bb35b22a88c58aa1e8638ddcd0846a34",
     "data/nfl2k5_hair_styles/geometry.json": null,
     "data/nfl2k5_hair_styles/numbers.json": "610ebfab61c3992c21583f3803dfff9db4f5a7df23b2ca4db63eafc4e1230ede",
     "data/nfl2k5_hair_styles/pins.json": null,
@@ -1108,6 +1108,12 @@
       "size": 950,
       "width": 64
     },
+    "data/nfl2k5_glyph_fixes_2026_b81u/GB_10H5_names.png": {
+      "height": 32,
+      "sha256": "bf0f5c4ea308593f3f0bf223e3de2c4cf85cb2d8da2e35a79e71be7e62e8b537",
+      "size": 5228,
+      "width": 1024
+    },
     "data/nfl2k5_glyph_fixes_2026_b81u/IND_11A0_names.png": {
       "height": 32,
       "sha256": "c149e9477a02f091dcc561a878e6cf6560821bddac59e13fdbf88309c4a341fa",
@@ -2038,6 +2044,18 @@
       "size": 666,
       "width": 64
     },
+    "data/nfl2k5_glyph_fixes_2026_b81u/SF_25A0_names.png": {
+      "height": 32,
+      "sha256": "3381f6c3bd0ac0c90bf0d88eeeedc6d52f176640b683c60c4881fa66cac2d867",
+      "size": 4816,
+      "width": 1024
+    },
+    "data/nfl2k5_glyph_fixes_2026_b81u/SF_25H0_names.png": {
+      "height": 32,
+      "sha256": "4b3468ca6509a142d0ddd8a009746c0c255fa6abd4eac9b492ec26941a877f8e",
+      "size": 4777,
+      "width": 1024
+    },
     "data/nfl2k5_glyph_fixes_2026_b81u/TB_27A0_names.png": {
       "height": 32,
       "sha256": "c2facd55d6439c17b47faf18f6a1fa2e9604bcd94ee7ed3aefdad47e01046c57",
@@ -2163,6 +2181,18 @@
       "sha256": "c75073a37930a06be156832835ba4c8bf6821a5cb4342f3514b288d40c316add",
       "size": 781,
       "width": 64
+    },
+    "data/nfl2k5_glyph_fixes_2026_b81u/WAS_29A0_names.png": {
+      "height": 32,
+      "sha256": "fe37715925ed8facc6605323a2349b4d8fc44a125f07bad5637f864e695c3846",
+      "size": 5184,
+      "width": 1024
+    },
+    "data/nfl2k5_glyph_fixes_2026_b81u/WAS_29H0_names.png": {
+      "height": 32,
+      "sha256": "30b8c99b2ddedb85d80472bd4bb3a35effaf7fe0b9d7de5c6a1c4a0264ae016d",
+      "size": 5101,
+      "width": 1024
     },
     "data/nfl2k5_hair_styles/art/braids_dark.png": {
       "height": 64,
