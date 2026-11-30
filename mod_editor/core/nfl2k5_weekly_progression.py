@@ -112,10 +112,19 @@ RULES_47 = {
     "OL": ((), KIND_PLAYED, 1, -1, 3, 12, (0x45, 0x46)),
     "DL": ((19, 18), KIND_SUM, 6, 1, 3, 11, (0x48, 0x40)),
 }
+# b81 #47h + defensive credit (coordinator 11/29): the award page revision 2 now credits simulated tackles,
+# interceptions and sacks to real position shares before the merge this owner reads. Season one, three roots, without
+# and with the credit: a young linebacker's good game (8) fell from 19.5 % to 6.6 % of his starts and a young corner's
+# (6) rose from 7.1 % to 24.7 % (safeties 14.1 -> 10.8 %, defensive line 29.7 -> 31.7 %); old players' poor games
+# moved the same way (speed lost a game: corners 0.14 -> 0.07, linebackers 0.06 -> 0.08). These thresholds restore the
+# shares the growth and decline above were tuned on: good CB 8, S 7, LB 5 (DL 6 as before); poor CB 2, S 2, LB 1, DL 0.
 RULES = {**RULES_47,                  # b81 #47c: (fields, kind, good, poor, young max years pro, old from, keys)
          "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
-         "LB": ((18, 19), KIND_SUM, 8, 2, 2, 10, (0x40, 0x49, 0x3E)),
-         "OL": ((), KIND_PLAYED, 1, -1, 2, 12, (0x45, 0x46))}
+         "CB": ((18, 20), KIND_SUM, 8, 2, 3, 9, (0x3E, 0x43, 0x40)),
+         "S": ((18, 20), KIND_SUM, 7, 2, 3, 10, (0x3E, 0x49, 0x40)),
+         "LB": ((18, 19), KIND_SUM, 5, 1, 2, 10, (0x40, 0x49, 0x3E)),
+         "OL": ((), KIND_PLAYED, 1, -1, 2, 12, (0x45, 0x46)),
+         "DL": ((19, 18), KIND_SUM, 6, 0, 3, 11, (0x48, 0x40))}
 ROW = 14
 # #47d's rules (the body of the #47d, #47e and #47f candidate discs and of cb688cea9), written out: the #47h layout reads
 # that body as legacy and upgrades it in place

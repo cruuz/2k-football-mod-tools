@@ -123,7 +123,7 @@ class StaticTests(unittest.TestCase):
             with self.subTest(step=step, ceiling=top, pin=pin[:8]):
                 self.assertEqual(hashlib.sha256(wp.code_for(0x1500000, step, rules, top)).hexdigest(), pin)
         self.assertEqual(hashlib.sha256(wp.code_for(0x1500000)).hexdigest(),
-                         "9a6f128d2b97a461056a35c7c30dc257086d0b5c1f2ad27af2c30e4af6c235af")         # #47h
+                         "2c6388cd4fc54162ccc3358757d4bfc6712b57366871ac8081c3e665c8dc7266")   # #47h + credit thresholds
 
     def test_47c_rules_and_ceiling(self):
         """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
@@ -131,12 +131,44 @@ class StaticTests(unittest.TestCase):
         self.assertEqual((wp.STEP_CEILING, wp.PREVIOUS_STEP_CEILING), (95, 100))
         self.assertEqual(wp.RULES["QB"][2:5], (105, 45, 3))
         self.assertEqual((wp.RULES["OL"][4], wp.RULES["LB"][4]), (2, 2))                    # #47d
-        for cls in set(wp.RULES) - {"QB", "OL", "LB"}:
+        for cls in set(wp.RULES) - {"QB", "OL", "LB", "CB", "S", "DL"}:                   # credit retune: CB S LB DL
             self.assertEqual(wp.RULES[cls], wp.RULES_47[cls], cls)
-        self.assertEqual(wp.RULES, wp.RULES_47D)                                           # #47h keeps the thresholds
+        for cls in set(wp.RULES) - {"CB", "S", "LB", "DL"}:
+            self.assertEqual(wp.RULES[cls], wp.RULES_47D[cls], cls)                        # #47h keeps the others
         earlier = wp.code_for(0x1500000, *wp.PREVIOUS_BODIES[-1])                          # #47d's body: one ceiling
         self.assertIn(bytes.fromhex("803c16%02x" % (wp.STEP_CEILING + 1 - wp.YOUNG_STEP)), earlier)
         self.assertNotIn(bytes.fromhex("803c16%02x" % (101 - wp.YOUNG_STEP)), earlier)
+
+    def test_47h_thresholds_follow_the_defensive_credit(self):
+        """b81 #47h + def-credit (coordinator ruling 11/29 19:57): the award page revision 2 re-credits simulated
+        tackles, interceptions and sacks to real position shares before the merge this owner reads, so a young
+        linebacker's good game (8 tackles + half-sacks) fell from 19.5 % to 6.6 % of his starts and a young corner's
+        (6 tackles + INT) rose from 7.1 % to 24.7 %; old players' poor games moved the same way (season one, three
+        roots, league-aging r47/retune47hc). The thresholds restore the shares the #47 growth and decline were tuned
+        on: good CB 8, S 7, LB 5, DL 6; poor CB 2, S 2, LB 1, DL 0. Fields, kinds, ages and keys are unchanged."""
+        want = {"CB": (8, 2), "S": (7, 2), "LB": (5, 1), "DL": (6, 0)}
+        for cls, (good, poor) in want.items():
+            self.assertEqual(wp.RULES[cls][2:4], (good, poor), cls)
+            self.assertEqual(wp.RULES[cls][:2] + wp.RULES[cls][4:], wp.RULES_47D[cls][:2] + wp.RULES_47D[cls][4:], cls)
+        # the documented rule on a corner (fields tackles, INT) and a linebacker (tackles, half-sacks), young and old
+        cb, lb = prog.POSITIONS.index("CB"), prog.POSITIONS.index("OLB")
+        cases = ((cb, 1, {18: 7}, False), (cb, 1, {18: 7, 20: 1}, True),       # young CB: 7 is no longer good, 8 is
+                 (lb, 1, {18: 5}, True), (lb, 1, {18: 4}, False),              # young LB: 5 is good now (was 8)
+                 (lb, 1, {18: 3, 19: 2}, True))                                # 3 tackles + a sack (2 half-sacks)
+        for pos, years, line, stepped in cases:
+            with self.subTest(pos=pos, line=line):
+                rec = bytearray(0x60); rec[0x35] = pos
+                struct.pack_into("<I", rec, 0x24, years << 8)
+                for k in wp.RULES[prog.CLASS_OF[prog.POSITIONS[pos]]][6]:
+                    rec[k] = 60
+                ptr = next(p for p in range(0x2000000, 0x2001000, 4) if ((p >> 2) + 3) * 159 & 0xFF >= 64)
+                out = model(bytes(rec), ptr, 3, line, 1)
+                self.assertEqual(out != bytes(rec), stepped)
+        old_cb = bytearray(0x60); old_cb[0x35] = cb; old_cb[wp.SPEED] = 80; old_cb[wp.AGILITY] = 80
+        struct.pack_into("<I", old_cb, 0x24, 12 << 8)
+        ptr = next(p for p in range(0x2000000, 0x2001000, 4) if not ((p >> 2) + 3) & 7)
+        self.assertEqual(model(bytes(old_cb), ptr, 3, {18: 2}, 1)[wp.SPEED], 79)          # old CB, 2 tackles: poor now
+        self.assertEqual(model(bytes(old_cb), ptr, 3, {18: 3}, 1)[wp.SPEED], 80)
 
     def test_47h_cadence_and_class_ceilings(self):
         """b81 #47h (LA10, men rated 90+): linemen's good weeks step three in four (skip byte 64 on OL and DL), the step
