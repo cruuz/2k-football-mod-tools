@@ -354,8 +354,10 @@ class BuildPlan:
     flatter_deep_ball: bool = False
     chop_block_toggle: bool = False
     dynamic_kickoff: bool = False
+    # b81 sim kickoff (11/29): the CPU aim and touchback choice are nflverse 2025's decision rates (72/65; they were 90/90,
+    # which returned 27 of 27 kickoffs in a played witness: nfl2k5_dynamic_kickoff.CPU_LANDING_PROBABILITY and its note)
     dynamic_kickoff_settings: dict[str, object] = field(default_factory=lambda: {
-        "touchback_yard": 35, "cpu_landing_probability": 90, "cpu_target_yards": (5, 15), "cpu_touchback_probability": 90})
+        "touchback_yard": 35, "cpu_landing_probability": 72, "cpu_target_yards": (5, 15), "cpu_touchback_probability": 65})
     # one EDGE / one LB / one interior pool across 4-3 and 3-4 (XBE pools + playbook recode + ROST
     # reclassification; needs a disc image; implies scheme_labels)
     position_pools: bool = False
@@ -3472,6 +3474,9 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     final, range_receipt = _cpu_kick_range_with_kicking(final)
     if range_receipt is not None:
         receipt["cpu_kick_range_source_update"] = {"result_sha256": sha256(final).hexdigest(), **range_receipt}
+    final, kickoff_retune = _dynamic_kickoff_cpu_current(final)   # b81 sim kickoff: the played kickoff's CPU settings
+    if kickoff_retune is not None:
+        receipt["dynamic_kickoff_cpu_source_update"] = {"result_sha256": sha256(final).hexdigest(), **kickoff_retune}
     if preflight:
         return True
     _copy_private_build_source(source, target, receipt, progress, consume)
@@ -3484,6 +3489,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     _apply_qb_room(plan, target, receipt, progress, prepared=room_prepared)
     _apply_cpu_trades(plan, target, receipt, progress, prepared=cpu_prepared)  # b81 trades-all (R6)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): after the last allocator owner
+    _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the played kickoff's CPU settings
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
     _compact_build_disc(target, reference, receipt, progress)
     _step("final_checks")
@@ -3493,7 +3499,8 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         _verify_qb_room(plan, room, _xbe_bytes(target))
     if cpu_prepared:
         _verify_cpu_trades(plan, cpu, _xbe_bytes(target))
-    if (room_prepared or cpu_prepared or range_receipt is not None) and _xbe_bytes(target) != final:
+    if (room_prepared or cpu_prepared or range_receipt is not None or kickoff_retune is not None) \
+            and _xbe_bytes(target) != final:
         raise ValueError("The quarterback edit did not read back as the prepared executable.")
     receipt["result"] = {**inspection, **receipt["result"], "path": str(target)}
     _verify_finished_game_disc(target, receipt, progress)
@@ -4191,6 +4198,36 @@ def _cpu_kick_range_with_kicking(payload):
     return patched, {k: v for k, v in result.items() if k not in ("reservations", "allocation")}
 
 
+PREVIOUS_DYNAMIC_KICKOFF_CPU = (90, 90)   # the CPU aim / touchback choice every build wrote before 11/29
+
+
+def _dynamic_kickoff_cpu_current(payload):
+    """b81 sim kickoff: an in-place copy of a built disc gets the dynamic kickoff's current CPU aim and touchback choice
+    (nflverse 2025's decision rates), as a full build of the same choices writes them, when the disc carries the previous
+    defaults (90/90); a disc built with its own values keeps them. (payload, None) when nothing changes."""
+    from . import nfl2k5_dynamic_kickoff as kickoff
+    if kickoff.status(payload) != "applied":
+        return payload, None
+    have = kickoff.read_settings(payload)
+    if (have["cpu_landing_probability"], have["cpu_touchback_probability"]) != PREVIOUS_DYNAMIC_KICKOFF_CPU:
+        return payload, None
+    patched, result = kickoff.retune_cpu(payload, cpu_landing_probability=kickoff.CPU_LANDING_PROBABILITY,
+                                         cpu_touchback_probability=kickoff.CPU_TOUCHBACK_PROBABILITY)
+    return patched, {k: v for k, v in result.items() if k != "edits"}
+
+
+def _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress):
+    patched, retune = _dynamic_kickoff_cpu_current(_xbe_bytes(target))
+    if retune is None:
+        return
+    progress("Dynamic kickoff: CPU aim and touchback choice", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched:
+        raise ValueError("The dynamic kickoff settings did not read back.")
+    receipt["steps"].append({"step": "dynamic_kickoff_cpu", **retune})
+    receipt["result"]["dynamic_kickoff_cpu"] = "applied"
+
+
 def _apply_cpu_kick_range_in_place(target, receipt, progress):
     patched, range_receipt = _cpu_kick_range_with_kicking(_xbe_bytes(target))
     if range_receipt is None:
@@ -4720,6 +4757,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): the last pool owner
     if range_upgrade is not None:
         receipt["v09_update"].append("cpu_kick_range")
+    expected, kickoff_retune = _dynamic_kickoff_cpu_current(expected)  # b81 sim kickoff: the played kickoff's CPU settings
+    if kickoff_retune is not None:
+        receipt["v09_update"].append("dynamic_kickoff_cpu")
     if preflight:
         from .modpack import hash_file
         if hash_file(source, progress=progress) != release["image_sha256"]:
@@ -4752,6 +4792,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_overtime_crash_fix_in_place(target, receipt, progress)  # b81 ot-crash review D3 (the expected chain's order)
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
+    _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _compact_build_disc(target, source, receipt, progress)
