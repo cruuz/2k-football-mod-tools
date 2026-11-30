@@ -1027,6 +1027,36 @@ def v09_disc_update(source, target, *, save_list_type_guard=False, modern_injure
                               cpu_trades=cpu_trades)
 
 
+def released_disc_name(source, executable: bytes | None = None) -> str | None:
+    """b81 owner pass W1 (review): the published SOFTDRINK release this disc image is, or None. Named only when the WHOLE
+    image is that release: its size and default.xbe pick the candidates (no hashing for any other disc), then the image's
+    SHA-256 must equal the release's image_sha256 (data/nfl2k5_released_discs.json; the hash the v0.9 route checks
+    before it writes). A same-size copy with one member changed, or a disc the v0.9 update produced, is not a release.
+    Nothing is cached (review re-check: each inspection runs in its own process, and a size and timestamp cannot tell a
+    rewrite in place from the original). Only the Build page's label line reads it; it changes no box or state."""
+    from .nfl2k5_disc_check import load_releases
+    import hashlib
+    try:
+        path = Path(source)
+        stat = path.stat()
+        candidates = [entry for entry in load_releases()
+                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        name = None
+        if candidates:
+            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
+            candidates = [entry for entry in candidates
+                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
+        if candidates:
+            image = hashlib.sha256()
+            with open(path, "rb") as handle:
+                for block in iter(lambda: handle.read(8 << 20), b""):
+                    image.update(block)
+            name = next((entry["name"] for entry in candidates if entry["image_sha256"] == image.hexdigest()), None)
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return None
+    return name
+
+
 def _v09_reference(source, executable):
     from .nfl2k5_disc_check import load_releases
     import hashlib
@@ -1787,6 +1817,7 @@ def apply_preset(plan: BuildPlan, name: str) -> BuildPlan:
         values["modern_numbers"] = False  # b81 modern numbers (review M1): its page is in the 128 MB scale-out pool
         values["helmet_side_numbers"] = False  # b81 #43 ruling 2: its fixed page tops the 128 MB scale-out pool
         values["classic_crowd"] = False        # b81 #43 ruling 2: likewise (the two cost 356 KB at 64 MB, NRG s37)
+        values["team_building"] = False        # b81 #45 F1: its seven resident pages top the 128 MB scale-out pool
         values["cpu_trades"] = None  # b81 trades-all: 128 MB standard only
         values["k128_memory"] = False
         values["k128_early"] = False         # b81 relrev M4: both need 128 MB memory
@@ -2606,9 +2637,12 @@ TEAM_BUILDING_LEFT_OUT = ("CPU team building was left out: it needs the draft AI
 
 @_core_step("team_building")
 def _apply_team_building(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
-    """b81 team building: after the draft AI and the economy (the xbe step) and the late owners; no allocation."""
+    """b81 team building: after the draft AI and the economy (the xbe step) and the late owners. b81 #45: it reserves its
+    pace page (one fixed late page, nfl2k5_team_building_pace) when the executable has none."""
     if not plan.team_building:
         return
+    if getattr(plan, "console_memory", None) == 64:   # b81 #45 F1, as helmet side numbers and the crowd (#43 ruling 2)
+        raise ValueError(TEAM_BUILDING_NEEDS_128)
     module = _core_module("nfl2k5_team_building")
     if module is None:
         raise RuntimeError("CPU team building needs nfl2k5_team_building.")
@@ -2990,7 +3024,7 @@ def _sim_outcomes_with_realism(payload):
     if module is None or realism is None or realism.status(payload) != "applied":
         return payload, None
     if module.status(payload) == "foreign":
-        raise ValueError("The simulated game outcomes in this disc were changed by another tool." + _REBUILD_HINT)
+        raise ValueError("The simulated game outcomes on this disc are not recognized by this Studio." + _REBUILD_HINT)
     return module.apply(payload)                 # idempotent; a fixed page, so it moves nothing
 
 
@@ -3543,21 +3577,28 @@ def _team_building_edit_payload(original):
     if state == "foreign":
         raise ValueError("The draft AI's need call or wish routine on this disc is not one CPU team building knows.")
     payload, economy_receipt = original, None
-    if state == "retail" and economy.status(payload) == "legacy":
+    # b81 #45: a disc with the previous team-building template ("previous") upgrades in place like a retail one
+    if state in ("retail", "previous") and economy.status(payload) == "legacy":
         payload, economy_receipt = economy.apply(payload)
-    if state == "retail" and not module.needs_met(payload):
+    if state in ("retail", "previous") and not module.needs_met(payload):
         draft = _core_module("nfl2k5_draft_ai")
         if draft is not None and draft.status(module.as_draft_ai(payload)) == "legacy":
             raise ValueError("This disc's draft AI is older than CPU team building needs. Build a new disc with CPU team "
                              "building on (a released v0.9 disc takes it through the v0.9 update).")
-        raise ValueError("CPU team building needs a disc built with the draft AI and the 2026 franchise economy.")
+        raise ValueError(TEAM_BUILDING_NEEDS_ECONOMY)
     payload, receipt = module.apply(payload)
     return payload, economy_receipt, receipt
 
 
-TEAM_BUILDING_V09_USE_UPDATE = ("This is the released SOFTDRINK 2K28 v0.9 disc. Add CPU team building through the v0.9 "
-                                "update instead (update-v09 --team-building): it also brings the disc's CPU decisions, "
-                                "kick aim and history storage current, as a full build has them.")
+# b81 #46 merge (coordinator ruling (a), 11/27): reached by a 128 MB standard disc built without the draft AI or the 2026
+# franchise economy (a player's own build with them off), or with an economy this Studio does not know (an internal beta 81
+# build from before #46): it says what to do.
+TEAM_BUILDING_NEEDS_ECONOMY = ("CPU team building needs a disc built with the draft AI and the 2026 franchise economy. Build "
+                               "a new disc with the franchise economy and CPU team building on (a released v0.9 disc takes "
+                               "it through the v0.9 update).")
+TEAM_BUILDING_V09_USE_UPDATE = ("This disc's game file (default.xbe) is the released SOFTDRINK 2K28 v0.9's. Add CPU team "
+                                "building through the v0.9 update instead (update-v09 --team-building): it also brings "
+                                "the disc's CPU decisions, kick aim and history storage current, as a full build has them.")
 TEAM_BUILDING_ECONOMY_NOTE = ("CPU team building needs the current 2026 franchise economy, so this copy's franchise "
                               "economy was brought up to date first, as a full build would have it.")
 
@@ -3636,8 +3677,8 @@ def _edit_installed_modern_numbers(plan, source, target, original, receipt, prog
                          "jersey numbers.")
     state = numbers.status(original)
     if state == "foreign":
-        raise ValueError("The jersey routine or the modern jersey numbers page in this disc was changed by another "
-                         "tool." + _REBUILD_HINT)
+        raise ValueError("The jersey routine or the modern jersey numbers page on this disc is not recognized by this "
+                         "Studio." + _REBUILD_HINT)
     patched, patch = numbers.set_mode(original, plan.modern_numbers)
     receipt["installed_modern_numbers_only"] = True
     receipt["modern_numbers_source_update"] = {"source_sha256": sha256(original).hexdigest(),
@@ -5071,7 +5112,7 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
                                ("crib_trophy_room", "nfl2k5_crib_trophy_room"),  # b778-xs1
                                ("inbox_standings", "nfl2k5_inbox_standings"),  # b778-pc3; no allocation
                                ("star_retention", "nfl2k5_star_retention"),  # b778-fa1
-                               ("team_building", "nfl2k5_team_building"),  # b81 team building; no allocation
+                               ("team_building", "nfl2k5_team_building"),  # b81 team building (#45: its pace pages, nfl2k5_team_building_pace)
                                ("practice_injuries", "nfl2k5_practice_injuries"),  # b778-pi1
                                ("cpu_ball_carriers", "nfl2k5_ball_carrier_ai"),  # b778-ai5
                                ("cpu_runner_vision", "nfl2k5_runner_vision"),  # b780 cv2-runner
@@ -5414,6 +5455,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["sim_rb_injuries"] = rb_injuries.status(_xbe_bytes(source)) if rb_injuries is not None else "unavailable"
     sim_realism = _core_module("nfl2k5_sim_realism")  # b779-sim2 r4
     out["sim_realism"] = sim_realism.status(_xbe_bytes(source)) if sim_realism is not None else "unavailable"
+    if sim_realism is not None and hasattr(sim_realism, "revision"):  # b81 #49 ruling: which revision a disc carries
+        out["sim_realism_revision"] = sim_realism.revision(_xbe_bytes(source))
     outcomes = _core_module("nfl2k5_sim_outcomes")  # b81 game outcomes
     out["sim_outcomes"] = outcomes.status(_xbe_bytes(source)) if outcomes is not None else "unavailable"
     qb_injuries = _core_module("nfl2k5_sim_qb_injuries")
@@ -6071,10 +6114,14 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     custom_intro = _core_module("nfl2k5_custom_intro")
     out["custom_intro"] = (custom_intro.image_status(source)
                            if custom_intro is not None and report.get("container") == "xiso" else "requires image")
+    out["softdrink_release"] = released_disc_name(source) if out.get("container") == "xiso" else None  # b81 owner pass W1
+    # b81 owner pass (coordinator 11/28): the v0.9 update (and the Build page's "On this v0.9 standard disc ...") is
+    # offered only when the whole image is the released v0.9 disc, the rule the label uses; a same-size copy with one
+    # member changed keeps v0.9's executable, and the update would refuse it at its image check anyway
     out["v09_standard_update"] = bool(
         out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
         and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")
-        and _v09_reference(source, _xbe_bytes(source)))
+        and out.get("softdrink_release") == "SOFTDRINK 2K28 v0.9")
     return out
 
 
@@ -7403,6 +7450,9 @@ def _apply_team_ratings(plan, target, receipt, progress):
 HELMET_SIDES_NEED_128 = ("Helmet side numbers need the 128 MB standard build: their code is on a fixed page at the top of "
                          "the extra executable sections, which a 64 MB build has no room to map. Clear the option for a "
                          "64 MB build.")
+TEAM_BUILDING_NEEDS_128 = ("CPU team building needs the 128 MB standard build: its code and resident tables are on seven "
+                           "pages at the top of the extra executable sections, which a 64 MB build has no room to map. "
+                           "Clear the option for a 64 MB build.")
 CLASSIC_CROWD_NEEDS_128 = ("The classic Seamen's crowd needs the 128 MB standard build: its code is on a fixed page at the "
                            "top of the extra executable sections, which a 64 MB build has no room to map. Clear the option "
                            "for a 64 MB build.")
@@ -7459,8 +7509,8 @@ def _apply_modern_numbers(plan, target, receipt, progress):
     payload = _xbe_bytes(target)
     state = numbers.status(payload)
     if state == "foreign":
-        raise ValueError("The jersey routine or the modern jersey numbers page in this source was changed by another "
-                         "tool, so modern jersey numbers cannot be set here." + _REBUILD_HINT)
+        raise ValueError("The jersey routine or the modern jersey numbers page in this source is not recognized by this "
+                         "Studio, so modern jersey numbers cannot be set here." + _REBUILD_HINT)
     want = "applied" if level == "modern" else "retail"
     if state == want:
         receipt["result"]["modern_numbers"] = want

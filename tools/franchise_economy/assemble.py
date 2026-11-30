@@ -64,7 +64,20 @@ R10_WINDOWS = {"r10_5de10": (0x5de10, 84),
                "r10_36f380": (0x36f380, 93),
                "r10_250b70": (0x250b70, 92),
                "r10_1646e0": (0x1646e0, 88),
-               "r10_1d12c0": (0x1d12c0, 88)}
+               "r10_1d12c0": (0x1d12c0, 88),
+               # b81 #46 (the combined judge's RR1): the K/P cover in three more unreferenced retail functions
+               "kp_sign": (0x28c2f0, 88),
+               "kp_cover": (0x2dcc10, 88),
+               "kp_spare": (0x2f7d00, 85),
+               # b81 #46 review (F3-F5, coordinator 11/27): the cover's one release and its minimum signing
+               "kp_pick": (0x256120, 93),
+               "kp_min": (0x28dc10, 91),
+               "kp_deal": (0x357960, 91),
+               # b81 #49 (revision 12): the native signing's health test (picker calls, offer gate) in three small
+               # unreferenced retail routines (0x3E9340..0x3E939C: two adjustor thunks and a getter, each wholly inside
+               # the window; kp-cover's free list; dead_code.references 0), and the wish scan's (economy_best_at, the
+               # re-check) in one unreferenced retail function (0x324730..0x324784, a 3-vector cross product)
+               "r12_picker": (0x3e9340, 93), "r12_best": (0x324730, 84)}
 # the input sections each window takes (value: economy_value's own bytes, placed before economy_floor's pin below)
 R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_87dc0': ['r10_rank'],
@@ -105,17 +118,21 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_65380': ['r10_low', 'r10_club_seats'],
                 'r10_65940': ['r10_prove'],
                 'r10_6f420': ['r10_rbest', 'r10_release'],
-                'r10_15e9d0': ['r10_rcount'],
+                'r10_15e9d0': ['r10_rcount', 'r10_rank_any'],   # b81 #45: rank_any after rcount (its spare bytes)
                 'r10_faa20': ['r10_camp_ahead'],
                 'r10_25cc20': ['r10_camp_keep'],
                 'r10_28d4a0': ['r10_camp_one'],
-                'r10_329c50': ['r10_hash'],
+                'r10_329c50': ['r10_hash', 'r10_clubs'],   # b81 #46: n_teams (the league's clubs) after r10_hash
                 'r10_31b000': ['r10_hole_room'],
                 'r10_36f380': ['r10_camp_cut'],
                 'r10_250b70': ['r10_camp_ok', 'r10_camp_fits'],
                 'r10_1646e0': ['r10_camp_cover'],
                 'r10_1d12c0': ['r10_camp_pos'],
-                'roster_v': ['r10_holefirst']}
+                'roster_v': ['r10_holefirst'],
+                'kp_spare': ['kp_fa'],
+                'kp_deal': ['kp_keep'],
+                'r12_picker': ['r12_picker_code'],
+                'r12_best': ['r12_best_code']}
 WINDOWS = {"value": (0x2BD440, 1082), "contracts": (0x3228A0, 215),
            "rookie": (0x322980, 280), "picks": (0x2BAB20, 403),
            "money": (0x31E580, 198), "reconcile": (0x2BFBE0, 370),
@@ -142,7 +159,7 @@ WINDOWS = {"value": (0x2BD440, 1082), "contracts": (0x3228A0, 215),
            "years": (0x322690, 133), **{name: window for name, window in R10_WINDOWS.items()}}
 # b778 fa2: retail routines the C code calls directly (rel32 instead of mov/call reg).
 NATIVE = {"n_rating": 0x246D80, "n_recount": 0xC3F00, "n_human": 0x13EC30, "n_team": 0xC4C50,
-          "n_teams": 0xC4BE0, "n_roster_limit": 0x247AF0, "n_salary": 0xE6380, "n_base": 0xE6040,
+          "n_roster_limit": 0x247AF0, "n_salary": 0xE6380, "n_base": 0xE6040,
           "n_prorated": 0xE6020, "n_frand": 0x48B90, "n_rand": 0x48B50, "n_trunc": 0x322260,
           "n_release": 0x2BD900, "n_cpu_sign": 0x322BB0, "n_cut_to": 0x2BF9A0, "n_need_low": 0x2BD880, "n_prune": 0x2BB9A0,
           "n_need_want": 0x2BD8C0, "n_at_position": 0xC3CB0, "n_minimum_at": 0x2BD410,
@@ -150,7 +167,11 @@ NATIVE = {"n_rating": 0x246D80, "n_recount": 0xC3F00, "n_human": 0x13EC30, "n_te
           # b81 practice squads (revision 8): the free-agent list's remove-by-value and append, the active list's
           # append (the squad's ps_append when the practice squad is installed) and remove-by-value.
           "n_fa_remove": 0x2425C0, "n_fa_add": 0x242560, "n_append": 0xC3EE0, "n_remove": 0xC3EB0,
-          "n_ir_return": 0x246F90, "n_next_class": 0x2BF8B0}
+          "n_ir_return": 0x246F90, "n_next_class": 0x2BF8B0,
+          # b81 #49 (revision 12): the two calls of the native signing 0x322BB0's scans that economy_picker_* replace
+          "n_fa_at": 0x242500, "n_offer_counted": 0x322BA0,
+          # b81 #49 (revision 12, the re-check): the i-th free agent at a position, the call economy_best_at replaces
+          "n_fa_pos": 0x242520}
 # b81 (revision 8): the practice squad's fixed ABI entries (its pinned caves; the roster arena bridges them).
 from mod_editor.core.nfl2k5_practice_squad_runtime import SYMBOLS as _SQUAD  # noqa: E402
 NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"],
@@ -306,7 +327,9 @@ def generate():
         lines += [f'        ).ljust({limit}, b"\\xcc")', "    ),"]
     lines += ["}", f"ROOKIE_TABLE_VA = {ROOKIE_TABLE_VA:#x}", "ROOKIE_TABLE = bytes.fromhex("]
     lines += ['    "' + table[i:i + 40].hex() + '"' for i in range(0, len(table), 40)]
-    lines += [")", "SYMBOLS = " + repr({k: v for k, v in symbols.items() if k.startswith("economy_")}), ""]
+    # b81 #45: price_group (the position -> price group table) for the team-building owner's pace page
+    lines += [")", "SYMBOLS = " + repr({k: v for k, v in symbols.items()
+                                        if k.startswith("economy_") or k in ("price_group", "rank_twice")}), ""]
     return "\n".join(lines)
 
 

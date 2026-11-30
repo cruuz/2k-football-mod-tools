@@ -38,7 +38,7 @@ class Revision3ImageTests(unittest.TestCase):
         cls.current, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_three_sites(self):
-        self.assertIn(economy.REVISION, (3, 4, 5, 6, 7, 8, 9, 10))   # b779 rc1 revision 4 / b780 revision 5 / hunt1 6 keep every revision-3 site
+        self.assertIn(economy.REVISION, (3, 4, 5, 6, 7, 8, 9, 10, 11, 12))   # b779 rc1 revision 4 / b780 revision 5 / hunt1 6 keep every revision-3 site; b81 to 12
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.USER_FLOOR, 7), bytes.fromhex("80b91c01000032"))
         text = image.read(0xE891F0, 120).decode("utf-16-le").split("\0")[0]
@@ -206,6 +206,30 @@ class NativeRosterEconomyTests(unittest.TestCase):
         raw = bytes(m.uc.mem_read(star, 84))
         self.assertEqual((raw[0x24] & 15, raw[0x27] & 15), (1, 1))
         self.assertLessEqual(m.call(0xE6380, ecx=star), market + 10)
+
+
+class HurtProveIt(unittest.TestCase):
+    """b81 #49 (economy revision 12): the prove-it deal never signs a hurt man. The quarterback room's page makes the
+    native signing pass hurt men by, and the deal names its man only through the budget (his ask + 1), so it would sign
+    another man in his place; revision 11 signed him hurt (76004, 2034, week 17: the Rams re-signed hurt 1255)."""
+
+    @unittest.skipUnless(HAVE_UC, "Unicorn is required")
+    def test_a_hurt_unsigned_star_takes_no_deal(self):
+        m = machine()
+        clear_free_agent_weeks(m)
+        team = m.team_base + 500 * 5
+        star = max(roster(m, team), key=lambda p: (m.uc.mem_read(p + 0x35, 1)[0] == 0, m.call(0xE6380, ecx=p)))
+        m.call(0x2BD900, ecx=team, edx=star, args=(1, 1))
+        raw = bytearray(m.uc.mem_read(star, 84))
+        raw[0x24] &= 0xF0
+        raw[0x27] &= 0xF0
+        raw[0x25] = (raw[0x25] & 31) | 0x20                   # one week unsigned: this week's pass makes it two
+        m.uc.mem_write(star, bytes(raw))
+        m.put(star + 0x20, (m.get(star + 0x20) & 0x003FFFFF) | 0x80000000 | 3 << 22)
+        m.put(0xE576A4, 8)
+        m.call(code.SYMBOLS["economy_week"], ecx=MENU, edx=0, args=(0, 0), budget=2_000_000_000)
+        self.assertEqual(m.uc.mem_read(star + 0x25, 1)[0] >> 5, 2)
+        self.assertEqual([t for t in range(32) if star in roster(m, m.team_base + 500 * t)], [])
 
 
 def clear_free_agent_weeks(m):
@@ -378,6 +402,15 @@ class WeeklyFillPortTests(unittest.TestCase):
                 if m.uc.mem_read(p + 0x35, 1)[0] in (1, 2) and t % 3 == 0:   # open a kicker or punter slot
                     m.call(0x2BD900, ecx=team, edx=p, args=(1, 1))
                     break
+            # b81 #46a: in season the economy's K/P cover now releases a club's second healthy kicker or punter (a club
+            # carries one); the retail roster has clubs with two, so both arms start with one of each at most and the
+            # comparison stays about the fill port.
+            seen = set()
+            for p in list(roster(m, team)):
+                pos = m.uc.mem_read(p + 0x35, 1)[0]
+                if pos in (1, 2) and pos in seen:
+                    m.call(0x2BD900, ecx=team, edx=p, args=(1, 1))
+                seen.add(pos)
         clear_free_agent_weeks(m)
         m.put(0xE3C278, 100000)          # every club under the cap: the rebuilt pass has nothing else to do
         m.put(0xE576A4, 8)

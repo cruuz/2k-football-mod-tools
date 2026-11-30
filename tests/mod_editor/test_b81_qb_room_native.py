@@ -390,6 +390,22 @@ class QB:
         self.address = self.index = None
 
 
+def install_picker_sites(uc):
+    """#49: the franchise economy's revision 12 makes the native signing 0x322BB0 pass every man who is not fully healthy
+    by (its window 0x3E9340 and the picker's two calls 0x322BE4, 0x322C59); the room's E1 and floor require that economy.
+    The fixtures here carry an earlier economy, so those three parts are written in as the economy writes them (only over
+    their retail bytes). An economy without them (a checkout before #49) leaves the picker as it was."""
+    import hashlib
+    from mod_editor.core import nfl2k5_franchise_economy as economy
+    for site in economy.sites() if hasattr(economy, "PICKER_PARTS") else ():
+        if site.va in economy.PICKER_PARTS:
+            now = bytes(uc.mem_read(site.va, len(site.patched)))
+            if now != site.patched and hashlib.sha256(now).hexdigest() != site.digest:
+                raise AssertionError(f"{site.va:#x} is neither retail nor the economy's picker part")
+            uc.mem_write(site.va, site.patched)
+    uc.ctl_flush_tb()
+
+
 def stub_record_getter(table):
     # mov eax,ecx; sub eax,CLUBS; xor edx,edx; mov ecx,500; div ecx; mov eax,[eax*4+table]; ret
     return (b"\x8b\xc1\x2d" + struct.pack("<I", CLUBS) + b"\x33\xd2\xb9\xf4\x01\x00\x00\xf7\xf1\x8b\x04\x85"
@@ -468,6 +484,8 @@ class League(unittest.TestCase):
 
     def install(self, settings, *, ir_store_va=0):
         self.uc.mem_write(VA, room.page_bytes(VA, settings, ir_store_va=ir_store_va))
+        install_picker_sites(self.uc)
+
 
     def settings(self, stages, **kwargs):
         self.uc.mem_write(VA + room.SETTINGS_OFFSET, room.settings_record(stages, **kwargs))
@@ -1826,7 +1844,8 @@ class Signings(SignLeague):
         values = {q.address: self.value(q) for q in (veteran, prime, young)}
         pool = [(q.address, q.ovr, values[q.address]) for q in self.free]
         self.assertLess(values[veteran.address], values[prime.address])
-        # The old way to ask (economy_cover's budget 0xFFFF, or value(prime) + 1) takes the injured veteran.
+        # The picker before #49 (picker_choice: no injury test) took the injured veteran at any budget that reached prime
+        # (economy_cover's 0xFFFF, or value(prime) + 1), so the candidate rule stepped down to young.
         self.assertEqual(picker_choice(pool, 0xFFFF), veteran.address)
         self.assertEqual(picker_choice(pool, values[prime.address] + 1), veteran.address)
         expected = next(q for q in sorted((prime, young), key=lambda q: -q.ovr)
@@ -1834,9 +1853,13 @@ class Signings(SignLeague):
         self.assertIs(expected, young)
         self.enter_sign()
         roster = self.club_list()
-        self.assertIn(young.address, roster)
+        # #49: the picker passes the injured veteran by (the economy's revision 12 calls), so E1 signs prime, the best
+        # healthy man within the room; before #49 it signed young.
+        from mod_editor.core import nfl2k5_franchise_economy as economy
+        signed, other = (prime, young) if hasattr(economy, "PICKER_PARTS") else (young, prime)
+        self.assertIn(signed.address, roster)
         self.assertNotIn(veteran.address, roster)
-        self.assertNotIn(prime.address, roster)
+        self.assertNotIn(other.address, roster)
 
     def test_t8_a_human_club_is_untouched_with_auto_sign_on_or_off(self):
         # C21 rule 5 (coordinator 11/20): E1/E2 never act on a user's club, auto sign/cut or not (the floor keeps F4).

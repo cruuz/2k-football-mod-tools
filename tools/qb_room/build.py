@@ -60,13 +60,14 @@ def compile_page(temp):
     entry, logic, moves, obj, script = (temp / name for name in ("entry.o", "room.o", "moves.o", "page.o", "page.ld"))
     # Piece 3 (the two entries, room.c's code and tables) first, exactly as before stage 4a; then moves.c and the
     # 4a stubs (entry.S section .text.sign), so adding 4a does not move a byte of piece 3. One output section: the
-    # tail piece (functions marked TAIL in moves.c) is placed at page + 0x2E10 in it, so every label and relocation
-    # stays page-relative; the bytes between the two pieces are not code and are never copied.
+    # tail piece (functions marked TAIL in moves.c, then the .tail_rodata tables: floor_min since F1) is placed at
+    # page + 0x2E10 in it, so every label and relocation stays page-relative; the bytes between the two pieces are
+    # not code and are never copied.
     script.write_text("SECTIONS { .text 0 : { *entry.o(.text) *room.o(.text) *room.o(.rodata*) qb_piece3_end = .; "
                       "*moves.o(.text) *moves.o(.rodata*) "
                       "*entry.o(.text.sign) *entry.o(.text.floor) *(.rodata*) *(.data*) *(COMMON) *(.bss*) "
                       f"qb_main_end = .; . = {RESERVED_CODE[0]:#x}; *(.text.mid) qb_mid_end = .; "
-                      f". = {TAIL_START:#x}; *(.text.tail) qb_tail_end = .; }} "
+                      f". = {TAIL_START:#x}; *(.text.tail) *(.tail_rodata) qb_tail_end = .; }} "
                       "/DISCARD/ : { *(.comment*) *(.note*) *(.eh_frame*) *(.got*) } }")
     subprocess.run(["as", "--32", "-o", entry, HERE / "entry.S"], check=True)
     for source, output in (("room.c", logic), ("moves.c", moves)):

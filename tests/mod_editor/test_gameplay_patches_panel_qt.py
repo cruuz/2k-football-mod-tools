@@ -66,7 +66,7 @@ class GameplayPatchesPanelTests(unittest.TestCase):
                     if key in ("load_user_team_guard", "weather_haze", "chop_block_toggle", "depth_locks", "music_policy", "music_unlock", "music_userlist", "camera", "kick_rules", "overtime", "position_row", "probowl_order", "penalties", "uniform_choice", "helmet_finish", "kick_laces", "punter_holder", "prospect_names", "dynamic_kickoff", "depth_chart_rows", "franchise_practice", "practice_squad", "player_star", "progression"):
                         self.assertFalse(check.isEnabled(), key)
                         self.assertIn("Haze reader unavailable; choose a supported USA source"
-                                      if key == "weather_haze" else "neither retail nor this patch", check.toolTip())
+                                      if key == "weather_haze" else "Not recognized by this Studio", check.toolTip())
                     elif key in NEEDS_IMAGE:
                         self.assertFalse(check.isEnabled(), key)  # disc-only change on a loose executable
                     else:

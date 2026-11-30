@@ -141,7 +141,7 @@ class LegacyInstallsCanBeUpdatedTests(_PanelCase):
     def test_a_foreign_install_is_still_refused_and_a_retail_one_is_still_plain(self) -> None:
         panel = self.panel(progression="foreign", franchise_economy="retail")
         self.assertFalse(panel.progression_check.isEnabled())
-        self.assertEqual(panel._badges["progression"].text(), "Unrecognized source data")
+        self.assertEqual(panel._badges["progression"].text(), "Not recognized by this Studio")
         self.assertTrue(panel.franchise_economy_check.isEnabled())
         self.assertNotEqual(panel._badges["franchise_economy"].text(), "Needs update")
 
@@ -512,7 +512,7 @@ class GameFixesNeedsUpdateTests(unittest.TestCase):
     def test_the_states_it_already_knew_read_as_before(self) -> None:
         panel = self.fixes(catch_slider="applied", draft_ai="foreign", progression="retail", player_star="legacy")
         self.assertEqual(panel.badges["catch_slider"].text(), "Already installed")
-        self.assertEqual(panel.badges["draft_ai"].text(), "Unrecognized source data")
+        self.assertEqual(panel.badges["draft_ai"].text(), "Not recognized by this Studio")
         self.assertTrue(panel.checks["progression"].isEnabled())
         self.assertIn("never drew the star", panel.checks["player_star"].toolTip())          # the star's own legacy text stays
 

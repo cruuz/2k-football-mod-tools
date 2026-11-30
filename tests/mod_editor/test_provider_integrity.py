@@ -225,9 +225,19 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [634, 10, 8, 9, 8, 9]
-            # b81 def-credit (stacked on #47h): 634 = 633 + the award page's frozen revision 1 (nfl2k5_awards_code_b81v1, the
-            # vote-only page the owner reads as "previous" and upgrades in place; on cb688cea9 the lane counted 638 = 637 + 1).
+            [638, 10, 8, 9, 8, 9]
+            # b81 #47h + def-credit merged with cb688cea9 (league-aging, 11/29): 638 = 637 (cb688cea9, below) + 1 (def-credit's
+            # frozen award page revision 1, nfl2k5_awards_code_b81v1, the vote-only page read as "previous" and upgraded
+            # in place; on #47h that lane counted 634 = 633 + 1).
+            # b81 integration (#49 + strict totals merge, 11/29): 637 = 636 (#49) + 1 (strict totals' frozen
+            # simulated-outcomes page revision 1, below; that lane counted 634 = 633 + 1).
+            # b81 #49 ruling (pre-existing): 636 = 635 + the frozen revision 4 QB bank before the combined levers
+            # nfl2k5_sim_qb_injuries_code_b81_v4a (the 11/20-11/22 discs, the rehearsal bbf2235f7 included).
+            # b81 #49 (the picker fix): 635 = 634 + the frozen C24 trades page template nfl2k5_qb_trades_code_b81_c24.
+            # b81 #49 (QB floor F1): 634 = 633 + the frozen trades-era room page template nfl2k5_qb_room_code_b81_383
+            # (pages built before the fix read "previous").
+            # b81 strict totals: 634 = 633 + the frozen simulated-outcomes page, revision 1, nfl2k5_sim_outcomes_b81_r1
+            # (pages built before the kickoff and blocked-punt fixes read "previous").
             # b81 integration (#40 merge): 633 = 632 + 1 (that lane counted 610 = 609 + 1).
             # b81 integration (#35 merge): 632 = 630 + 2 (that lane counted 611 = 609 + 2).
             # b81 integration (#38 merge): 630 = 628 + 2 (that lane counted 611 = 609 + 2).

@@ -289,7 +289,7 @@ class Owner(unittest.TestCase):
         """A revision-8 economy reads legacy and upgrades in place by its one new window; team building needs it."""
         from mod_editor.core import nfl2k5_franchise_economy as economy
         old = _fixture(STANDARD_XBE)
-        self.assertIn(economy.REVISION, (9, 10))     # b81 economy lane: revision 10 keeps economy_room_for_signing
+        self.assertIn(economy.REVISION, (9, 10, 11, 12))   # revisions 10, 11 (#45) and 12 (#49) keep economy_room_for_signing
         if economy.status(old) == "legacy":
             self.assertFalse(self.tb.needs_met(old))
             with self.assertRaises(self.tb.TeamBuildingError):
@@ -321,7 +321,9 @@ class Owner(unittest.TestCase):
                          self.payload[tb._offset(self.payload, tb.HEAD_CALL_VA):][:5])
         if RETAIL_XBE.is_file():
             restored, _ = tb.restore(patched, RETAIL_XBE.read_bytes())
-            self.assertEqual(restored, self.payload)
+            # b81 #45: Retail empties the pace page; its reservation stays (as every fixed page owner's)
+            self.assertEqual(restored, tb.reserved(self.payload))
+            self.assertEqual(tb.status(restored), "retail")
         self.assertLessEqual(receipt["code_bytes"], 3727)
 
     def test_the_neighbours_that_pin_its_windows_still_validate(self):
@@ -613,6 +615,7 @@ def _load_image(cls):
                 i = j
             else:
                 i += 1
+    _write_pace_page(cls)                         # b81 #45: the pace page (in the pool, above the code range)
     cls.PROBE = 0x3200000
     m.uc.mem_map(cls.PROBE, 0x1000)
     m.uc.ctl_flush_tb()
@@ -626,6 +629,15 @@ def _load_image(cls):
 CODE_START, CODE_END = 0x10000, 0x420200      # the executable's code (and the draft AI's header cave) in the image
 
 
+def _write_pace_page(cls):
+    """b81 #45: team building's pace pages (code and day state) at their fixed address with no day running (the image
+    predates them)."""
+    m, code = cls.m, cls.code
+    if not any(lo <= code.PAGE_VA + 0x6FFF <= hi for lo, hi, _p in m.uc.mem_regions()):
+        m.uc.mem_map(code.PAGE_VA, 0x7000)
+    m.uc.mem_write(code.PAGE_VA, code.PAGE + bytes(code.STATE_SIZE))
+
+
 def _restore_ram(cls):
     """The image's RAM back, outside the code range (a wish pass creates bids; a signing changes a roster)."""
     for lo, data in cls.ram:
@@ -637,6 +649,7 @@ def _restore_ram(cls):
                 cls.m.uc.mem_write(lo, data[:CODE_START - lo])
             if hi > CODE_END:
                 cls.m.uc.mem_write(CODE_END, data[CODE_END - lo:])
+    _write_pace_page(cls)
 
 
 class _ImageBase(unittest.TestCase):
@@ -701,10 +714,12 @@ class _ImageBase(unittest.TestCase):
         return out
 
     def _install(self, blobs, symbols):
-        """A runtime build (blobs, symbols from assemble.build) over the installed one, both branches retargeted."""
+        """A runtime build (blobs, symbols from assemble.build) over the installed one, both branches retargeted (b81 #45:
+        and its pace page)."""
         m, tb = self.m, self.tb
         for va, blob in blobs.items():
-            m.uc.mem_write(va, blob.ljust(len(self.code.WINDOWS[va]), b"\xcc"))
+            m.uc.mem_write(va, blob.ljust(len(self.code.WINDOWS[va]) if va in self.code.WINDOWS else 0x1000, b"\xcc")
+                           if va in self.code.WINDOWS else blob)
         m.uc.mem_write(tb.HEAD_CALL_VA, tb._branch(tb.HEAD_CALL_VA, 0xE8, symbols["tb_order"]))
         m.uc.mem_write(tb.WISH_JUMP_VA, tb._branch(tb.WISH_JUMP_VA, 0xE9, symbols["tb_wish_entry"]))
         m.uc.ctl_flush_tb()
@@ -1037,6 +1052,147 @@ class EntryPoints(_ImageBase):
                         self._install(code.WINDOWS, code.SYMBOLS)
         finally:
             _restore_ram(type(self))
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn required")
+class HurtBestFreeAgent(_ImageBase):
+    """b81 #49 (the re-check's items 1 and 5): on the kept league the best free-agent quarterback and kicker by retail's
+    rating 0x246D80(p, 1) are made hurt (injured bit, out 4 weeks) and stay rated best; the CPU club with the most room
+    and the person's club lose their quarterbacks and kickers (taken off the roster, so each has room to sign). Then whole
+    free-agency days (0x324600; "CPU signs and cuts for my club" is on in the image) through each wish path, the economy
+    on: team building (the CPU club's tb_wishes, the person's club the draft AI's cave), team building off (the draft
+    AI's cave for every club) and the draft AI off too (retail's two passes at 0x324414). On every path no club wishes on
+    a hurt man, the first day's wishes at QB and K go to the best healthy man there (both clubs at K, the person's club at
+    QB), every man the two clubs sign there is healthy, and the person's club signs. The CPU club signs a healthy kicker
+    with team building (it loses the best healthy one to the person's club, holds its four offers until they resolve,
+    then bids on and signs the next healthy one) and with retail's passes; through the draft AI's cave it bids on the
+    next healthy QB and K on every day it bids and is outbid in these days. With revision 12's wish-scan call (0x324321)
+    put back to retail (6e5e4c0db's economy), every path wishes on the hurt men every day and the two clubs sign no one
+    there: the gate refuses the hurt man at acceptance and the club targets him again the next day."""
+
+    DAYS, CONTROL_DAYS = 14, 3
+
+    def _days(self, path, fixed, days):
+        """{"hurt": {pos: man}, "best": {pos: man}, "clubs": [cpu, person], "wishes": [[(man, team)] per day],
+        "signed": {club: [men at QB or K]}} after `days` free-agency days through `path` ("tb", "draft" or "retail")."""
+        import unicorn
+        from mod_editor.core import nfl2k5_draft_ai as draft, nfl2k5_franchise_economy as economy
+        m, tb = self.m, self.tb
+        best_site = getattr(economy, "BEST_SITE", 0x324321)       # the wish scan's call (revision 12, the re-check)
+        code_bytes = {va: bytes(m.uc.mem_read(va, n))
+                      for va, n in ((draft.BODY_VA, len(draft.RETAIL_BODY)), (best_site, 5))}
+        root = m.get(0xB72918)
+        pos = lambda p: m.uc.mem_read(p + 0x35, 1)[0]
+        healthy = lambda p: not m.get(p + 0x20) & 0xBFC00000 and not m.get(p + 0x24) & 0x70000000
+        roster = lambda team: [m.get(team + 4 * k) for k in range(m.uc.mem_read(team + 0x11C, 1)[0])]
+        rec = {"hurt": {}, "best": {}, "wishes": [], "signed": {}}
+        hook = None
+        try:
+            if path == "draft":
+                m.uc.mem_write(tb.WISH_JUMP_VA, tb._branch(tb.WISH_JUMP_VA, 0xE9, tb.DRAFT_CAVE_VA))
+            elif path == "retail":
+                m.uc.mem_write(draft.BODY_VA, draft.RETAIL_BODY)
+            if not fixed:
+                m.uc.mem_write(best_site, b"\xe8" + struct.pack("<i", 0x242520 - best_site - 5))
+            m.uc.ctl_flush_tb()
+            free = self._free_agents()
+            rating = lambda p: struct.unpack("<f", struct.pack("<I", self._rating(p, 1)))[0]
+            for x in (0, 1):
+                ranked = sorted((p for p in free if pos(p) == x), key=lambda p: -rating(p))
+                a = ranked[0]
+                self.assertTrue(healthy(a), NAMES[x])
+                m.put(a + 0x20, m.get(a + 0x20) | 0x80000000 | 4 << 22)
+                self.assertEqual(max((p for p in free if pos(p) == x), key=rating), a, "the hurt man still rates best")
+                rec["hurt"][x], rec["best"][x] = a, next(p for p in ranked[1:] if healthy(p))
+            cpu = [i for i in range(32) if i not in self.user]
+            room = {i: m.call(0x2D82F0, ecx=self.teams[i], budget=50_000_000) for i in cpu}
+            rec["clubs"] = clubs = [max(cpu, key=lambda i: room[i] if room[i] < 1 << 31 else -1), self.user[0]]
+            for c in clubs:
+                for p in [p for p in roster(self.teams[c]) if pos(p) in (0, 1)]:
+                    m.call(0xC3EB0, ecx=self.teams[c], edx=p, budget=5_000_000)
+            day = []
+            wish = lambda uc, a, n, _: day.append((m.reg("EAX"), m.get(m.reg("ESP") + 4)))    # 0x324180(player, team)
+            hook = m.uc.hook_add(unicorn.UC_HOOK_CODE, wish, begin=0x324180, end=0x324180)
+            menu = self.PROBE + 0xC00
+            for _ in range(days):
+                m.uc.mem_write(menu, bytes(0x400))
+                day.clear()
+                m.call(0x324600, ecx=menu, budget=6_000_000_000)
+                rec["wishes"].append(list(day))
+            rec["signed"] = {c: [p for p in roster(self.teams[c]) if pos(p) in (0, 1)] for c in clubs}
+            rec["healthy"] = {p: healthy(p) for c in clubs for p in rec["signed"][c]}
+            return rec
+        finally:
+            if hook is not None:
+                m.uc.hook_del(hook)
+            for va, data in code_bytes.items():          # the wish body (with its jump) and the wish-scan call
+                m.uc.mem_write(va, data)
+            m.uc.ctl_flush_tb()
+            _restore_ram(type(self))
+
+    def _check_path(self, path, cpu_signs):
+        if not self.user or not self.m.get(0xE6013C):
+            self.skipTest("the image has no person's club with CPU signings on")
+        rec = self._days(path, True, self.DAYS)
+        cpu, person = (self.teams[c] for c in rec["clubs"])
+        hurt = set(rec["hurt"].values())
+        self.assertEqual([w for day in rec["wishes"] for w in day if w[0] in hurt], [])
+        pos = lambda p: self.m.uc.mem_read(p + 0x35, 1)[0]
+        first = rec["wishes"][0]
+        for team, wanted in ((cpu, (1,)), (person, (0, 1))):
+            at = {x: [p for p, t in first if t == team and pos(p) == x] for x in (0, 1)}
+            for x in wanted:
+                self.assertTrue(at[x], (path, team, NAMES[x]))
+            for x in (0, 1):
+                self.assertEqual(set(at[x]) - {rec["best"][x]}, set(), (path, team, NAMES[x]))
+        self.assertTrue(all(rec["healthy"].values()), rec)
+        self.assertTrue(rec["signed"][rec["clubs"][1]], (path, "the person's club"))
+        if cpu_signs:
+            self.assertTrue([p for p in rec["signed"][rec["clubs"][0]] if pos(p) == 1], (path, "the CPU club's kicker"))
+        control = self._days(path, False, self.CONTROL_DAYS)
+        for day in control["wishes"]:
+            self.assertTrue([w for w in day if w[0] in set(control["hurt"].values())], path)
+        self.assertEqual(control["signed"], {c: [] for c in control["clubs"]}, path)
+
+    def test_a_need_seat_candidate_out_one_or_two_weeks_is_passed_by(self):
+        """Re-check 2 (R2-2): tb_fits asks tn_healthy, not tn_present (out 2 weeks or fewer). For the first CPU club with a
+        hole at a need-seat position whose wish target is a free agent, that man is put out 1 week, then 2 weeks (injured
+        bit set): each time the club's wish there goes to another man, fully healthy (on 6e5e4c0db it stays on him)."""
+        m, tb = self.m, self.tb
+        best = self._best_free_agents()
+        free = set(self._free_agents())
+        healthy = lambda p: not m.get(p + 0x20) & 0xBFC00000 and not m.get(p + 0x24) & 0x70000000
+        case = None
+        try:
+            for club in (i for i in range(32) if i not in self.user):
+                team = self.teams[club]
+                for p, (score, t) in self._scores(team, best).items():
+                    if p not in tb.KEPT and score > 100000 and t in free and healthy(t):
+                        case = (club, team, p, t)
+                        break
+                if case:
+                    break
+            self.assertIsNotNone(case, "no CPU club with a hole at a need-seat position")
+            club, team, p, t = case
+            medical = m.get(t + 0x20)
+            for weeks in (1, 2):
+                with self.subTest(weeks=weeks):
+                    m.put(t + 0x20, medical | 0x80000000 | weeks << 22)
+                    score, target = self._scores(team, best)[p]
+                    self.assertNotEqual(target, t, (club, NAMES[p], weeks))
+                    self.assertTrue(target and healthy(target), (club, NAMES[p], weeks))
+                    m.put(t + 0x20, medical)
+        finally:
+            _restore_ram(type(self))
+
+    def test_team_building_on(self):
+        self._check_path("tb", cpu_signs=True)
+
+    def test_team_building_off_with_the_draft_ai(self):
+        self._check_path("draft", cpu_signs=False)
+
+    def test_team_building_and_the_draft_ai_off(self):
+        self._check_path("retail", cpu_signs=True)
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn required")
