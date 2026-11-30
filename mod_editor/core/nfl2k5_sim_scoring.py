@@ -257,7 +257,7 @@ RUN_BREAK_MEAN = 23.0
 # The breakaway chance per eligible catch outside the 20: receiver trait x this (retail 0.10). Pilot c6 at 0.10: 0.46
 # breakaway touchdowns a club-game from 21-48 yards (pass TDs from 21-40 0.43 vs NFL 0.30; pass TDs 1.71, band to 1.62)
 # and 3.75 red-zone trips (NFL 3.19); 0.06 (the coordinator's (3) with the catch extension putting the yards back).
-BREAKAWAY_CHANCE_SCALE = 0.06
+BREAKAWAY_CHANCE_SCALE = 0.05
 MATCHUP_SCALE = 5.0                                  # pilots: 4.0 -> implied strength SD 4.6, 6.0 -> 7.3 (NFL 5.2)
 DEFENSE = 0x00A971A0
 # b81 scoring2: the red-zone completion model lives on the simulated outcomes page (nfl2k5_sim_outcomes revision 4, fixed
