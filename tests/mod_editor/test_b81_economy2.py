@@ -320,19 +320,21 @@ class QB5(CoverMachine, unittest.TestCase):
         self.assertFalse(self.sign(m, team, QB))
 
     def test_a_camp_full_to_65_makes_room_for_the_floor(self):
-        """The after-stage pass (economy_clubs, upkeep) releases one non-starter (never a QB, K or P) from a camp full to 65
-        with no fit QB, so the floor's signing then passes the gate."""
-        m, team = self.camp(65)
-        self.assertEqual(self.count(m, team), 65)
-        for t in range(1, 32):
-            m.put(0xE5775C + 4 * t, 1)                                    # only club 0 is the computer's
-        before = self.members(m, team)
-        m.call(economy.SYMBOLS["economy_clubs"], ecx=m.ARENA + MENU_OFFSET, edx=0, budget=4_000_000_000)
-        gone = [p for p in before if p not in self.members(m, team)]
-        self.assertTrue(gone)
-        self.assertTrue(all(m.uc.mem_read(p + 0x35, 1)[0] not in (QB, K, P) for p in gone))
-        self.assertLessEqual(self.count(m, team), 64)
-        self.assertTrue(self.sign(m, team, QB))
+        """The after-stage pass (economy_clubs, upkeep) releases one non-starter (never a QB, K or P) from a camp (stage 6)
+        or preseason (stage 7) roster full to 65 with no fit QB, so the floor's signing then passes the gate."""
+        for stage in (6, 7):
+            with self.subTest(stage=stage):
+                m, team = self.camp(65, stage=stage)
+                self.assertEqual(self.count(m, team), 65)
+                for t in range(1, 32):
+                    m.put(0xE5775C + 4 * t, 1)                            # only club 0 is the computer's
+                before = self.members(m, team)
+                m.call(economy.SYMBOLS["economy_clubs"], ecx=m.ARENA + MENU_OFFSET, edx=0, budget=4_000_000_000)
+                gone = [p for p in before if p not in self.members(m, team)]
+                self.assertTrue(gone)
+                self.assertTrue(all(m.uc.mem_read(p + 0x35, 1)[0] not in (QB, K, P) for p in gone))
+                self.assertLessEqual(self.count(m, team), 64)
+                self.assertTrue(self.sign(m, team, QB))
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is not installed")
@@ -440,21 +442,21 @@ class MN2(unittest.TestCase):
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is not installed")
 class LA8(CoverMachine, unittest.TestCase):
-    """Halfback depth: the economy's HB minimum is 3 (fills, the draft need, club_level) and its cut keep target 4 (the cut and
-    the K/P cover's pick). On c6c32e654 the minimum was the native 2 and the keep target 3."""
+    """Halfback depth: the economy's HB minimum is 3 (fills, the draft need, club_level; the keep target stays 3: a keep
+    target of 4 carried 3.48 HBs a club in the pilot). On c6c32e654 the minimum was the native 2."""
 
     def test_the_tables(self):
         from mod_editor.core.nfl2k5_franchise_economy_code import WINDOWS
         at = WINDOWS[0x3C0920].index(bytes((3, 30, 30, 30, 30, 30, 30, 30, 2)))   # cut_rows row 0 (the maxima)
         self.assertEqual(at, 0x1D2)                                        # cut_rows keeps its revision-7 address
         rows, steps = WINDOWS[0x3C0920][at:at + 68], WINDOWS[0x3C0920][at - 34:at]   # cut_rows[4][17]; depth_step[2][17] before it
-        self.assertEqual(rows[17 + HB], 4)                                 # keep
+        self.assertEqual(rows[17 + HB], 3)                                 # keep (unchanged)
         self.assertEqual(rows[34 + HB], 3)                                 # minimum (unchanged)
         self.assertEqual(steps[HB], 1)                                     # depth_step[0]: retail minimum 2 + 1
         self.assertEqual(steps[:17], bytes((0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0)))
         self.assertEqual(economy.SYMBOLS["economy_draft_min"], 0x264AC0)   # roster_o: reads depth_step at its old address
         kp = WINDOWS[0x357960]
-        keep = bytes((30, 30, 30, 6, 6, 2, 2, 4, 1, 3, 3, 5, 2, 3, 4, 4, 4))
+        keep = bytes((30, 30, 30, 6, 6, 2, 2, 3, 1, 3, 3, 5, 2, 3, 4, 4, 4))
         self.assertIn(keep, kp)
 
     def test_a_club_with_two_halfbacks_signs_a_third(self):

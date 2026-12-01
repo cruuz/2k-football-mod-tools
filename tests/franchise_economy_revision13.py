@@ -1,6 +1,6 @@
 """Test fixture: the windows franchise economy revision 14 (b81 economy2) rewrites, as revision 13 installed them (the code
 template at c6c32e654, job/b81-squads). A current image with these windows back and revision 14's new windows and its
-release-remove site (0x2BD906) retail is a revision-13 image. The two calls whose targets moved are here too."""
+release-remove site (0x2BD906) retail is a revision-13 image."""
 
 WINDOWS = {
     0x2bd440: bytes.fromhex(   # value
@@ -144,16 +144,10 @@ WINDOWS = {
         "5589e55689ce53e82499daff89c30fb6861c010000be3100000029c685f67e0d6a00e83526faff5a0fafc629c38d65f889d8"
         "5b5e5dc3cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     ),
-    0x357960: bytes.fromhex(   # kp_deal
-        "538a412589cb83e01f50e86bf3e5ff5ab90a00000031d283c009f7f16689430a8b432425f0ff00f00d010002018943245bc3"
-        "1e1e1e0606020203010303050203040404cccccccccccccccccccccccccccccccccccccccccccccccc"
-    ),
     0x324730: bytes.fromhex(   # r12_best
         "ff742404e8e7ddf1ff89c2e83a4c0c00740589d8c2040089dae82c4c0c00740289c3c20400cccccccccccccccccccccccccc"
         "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     ),
-    0x247bc6: bytes.fromhex("e8292a1700"),   # the rollover's call of economy_rollover_reconcile (0x3BA5F4)
-    0x247e77: bytes.fromhex("e84be11500"),   # stage 9's call of economy_stage9 (0x3A5FC7)
 }
 
 

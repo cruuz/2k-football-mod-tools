@@ -612,9 +612,9 @@ def with_current_squad_windows(payload: bytes) -> bytes | str | None:
 # - MN2: a practice-squad signing calls the jersey routine 0x2BD260(p, club, 1) before its append (economy_join).
 # - EC4: decline_age (the price's aging and the cap casualties' "past his age") follows the league-aging lane's turning
 #   ages (data/nfl2k5_franchise_economy.json revision_10.aging).
-# - LA8: the economy's halfback minimum is 3 (fills, the draft need, club_level; the native 2 + depth_step) and its cut keep
-#   target 4 (cut_rows row 1 and the K/P cover's kp_keep), for the 3.2 halfbacks a club the 2026 rosters carry; the
-#   simulated carry split is nfl2k5_sim_rb_injuries' (its rotation, 8% since this change).
+# - LA8: the economy's halfback minimum is 3 (fills, the draft need, club_level; the native 2 + depth_step), for the 3.2
+#   halfbacks a club the 2026 rosters carry (the cut's keep target stays 3); the simulated carry split is
+#   nfl2k5_sim_rb_injuries' (its rotation, 8% since this change).
 # An image with revision 13's windows and the new windows and site retail reads as the same image with revision 14's, but
 # "legacy" where that reads "applied", so apply() upgrades it in place.
 KP1_SITE = 0x2BD906
@@ -641,22 +641,15 @@ PREVIOUS_REVISION_13 = {           # sha256 of each window revision 14 rewrites,
     0x3975f0: "e26eaba7cf3299492980d7429e9b6888f638f7bb6057abf6bdd8a49a1b95a38d",   # roster_e (economy_join after the renewal gate)
     0x3a5f20: "f6047bdea660ee68ff1c17fdc5f282bf6646b83aeb4200732b75b087b0f63567",   # roster_h (economy_cover_all calls upkeep)
     0x3e9740: "bfd13902c41adef11adc8789a465fb1be2a62512ad83b3d7e036aa1953dc33d1",   # roster_k (cut_pick asks economy_cut_skip)
-    0x3c0920: "e8e4988b22db4a5358fd12ce095acd28c1655041a8cedf3e52b59f52d21dbaf1",   # roster_n (economy_vet_pick asks economy_last; economy_gate_any after it; cut_rows and depth_step: HB keep 4, minimum 3)
+    0x3c0920: "e8e4988b22db4a5358fd12ce095acd28c1655041a8cedf3e52b59f52d21dbaf1",   # roster_n (economy_vet_pick asks economy_last; economy_gate_any after it; depth_step: HB minimum 3)
     0x343040: "71ef14740144bf797b80bbf7c018257629164a9a7d66c2f063881feb5fe73fe7",   # roster_r (squad_sign joins through economy_join)
     0x8e150: "b5bed29dc553cbe440fa7c2be297c100100bc4562cae050441c9f46e264d0b8a",   # r10_8e150 (decline_age: the turning ages)
     0x65940: "bc1c594b6dcc88b9c7b672f22206fea1f16655c6ce32e436a6f5a39cc3acc5e3",   # r10_65940 (economy_prove_club: economy_room_take when no club below 53 can sign)
     0xfaa20: "c3148b01cf894be20fe8e799d79eeebc95a9734484a65bae076cd07c19c5fe48",   # r10_faa20 (camp_ahead reads 0.01f at its new place)
     0x25cc20: "9a84a6216ec6d194ffd5a7405326c7290da3c1c8e1359524de8366a48c17e99e",   # r10_25cc20 (economy_cover14 after camp_keep)
     0x31b000: "0ad191c9e008703cf29aff17a45986055faa90e7bcaab46f5c50502ce14b5e6d",   # r10_31b000 (economy_cut_skip after hole_room)
-    0x357960: "7a0ff96c3247d04ebafe10706e99829d1a96662ee64c3c2ef14138b9cff229c8",   # kp_deal (kp_keep: HB 4)
     0x324730: "44315873b26f9bc9ce9ded643847b426ac2dce5dc83fbc466bc707b0c3b7a731",   # r12_best (economy_last after economy_best_at)
 }
-
-# Two calls whose targets moved inside their windows (roster_d's economy_rollover_reconcile by a byte; roster_h's tail now
-# places economy_stage9 before economy_cover_all): sha256 of each call as revisions 10-13 wrote it.
-PREVIOUS_REVISION_13[ROLLOVER_RECONCILE] = "77c92eadf294667cede7766353b9dc6407db90b9f29443a86e72c8c1190dc3c7"   # call 0x3BA5F4
-PREVIOUS_REVISION_13[STAGE9_SIM] = "04ff313ecb4d03ee71fce05802a24fa0fa31fdf16d487a83c4f8e164c336bb21"   # call 0x3A5FC7
-
 
 def with_current_r14_windows(payload: bytes) -> bytes | str | None:
     """b81 economy2: the image with each window revision 14 rewrites, as revision 13 left it, replaced by revision 14's and

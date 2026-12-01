@@ -528,9 +528,11 @@ class UpdateRoutes(unittest.TestCase):
                     plan = build.v09_disc_update(str(disc), str(target), team_building=team_building,
                                                  backfield_cards=not team_building, overwrite=True)
                     # b81 integration (#40 merge): the class templates step writes roster data in the disc's archive,
-                    # which this executable-only copy has not; it has its own tests (test_b81_league_aging)
+                    # which this executable-only copy has not; it has its own tests (test_b81_league_aging). So does the
+                    # squads' 16-reserve roster layout (test_b81_squads_layout).
                     with mock.patch.object(build, "_copy_private_build_source", side_effect=copy), \
                             mock.patch.object(build, "_apply_class_templates_in_place"), \
+                            mock.patch.object(build, "_apply_squads_roster_in_place"), \
                             mock.patch.object(build, "_compact_build_disc"), \
                             mock.patch.object(build, "_verify_finished_game_disc"), \
                             mock.patch.object(build, "inspect", return_value={}):
@@ -1070,7 +1072,11 @@ class HurtBestFreeAgent(_ImageBase):
     put back to retail (6e5e4c0db's economy), every path wishes on the hurt men every day and the two clubs sign no one
     there: the gate refuses the hurt man at acceptance and the club targets him again the next day."""
 
-    DAYS, CONTROL_DAYS = 14, 3
+    # b81 economy2: 30 days, not 14. Revision 14's prices (EC4) move the league RNG's club draw order, so the CPU club is
+    # first drawn on day 2 and its offer on the next healthy kicker resolves later: it wishes that man from day 2 and signs
+    # him on day 25-26 (repro/dbg_sign_tb30.txt). The window only has to be long enough to see the healthy signing; every
+    # invariant (no hurt wish, best healthy at the wish, a healthy kicker signed, the control wishing hurt men) is unchanged.
+    DAYS, CONTROL_DAYS = 30, 3
 
     def _days(self, path, fixed, days):
         """{"hurt": {pos: man}, "best": {pos: man}, "clubs": [cpu, person], "wishes": [[(man, team)] per day],
@@ -1104,6 +1110,7 @@ class HurtBestFreeAgent(_ImageBase):
                 m.put(a + 0x20, m.get(a + 0x20) | 0x80000000 | 4 << 22)
                 self.assertEqual(max((p for p in free if pos(p) == x), key=rating), a, "the hurt man still rates best")
                 rec["hurt"][x], rec["best"][x] = a, next(p for p in ranked[1:] if healthy(p))
+                rec.setdefault("ranked", {})[x] = [p for p in ranked if healthy(p)]       # by rating, the hurt man out
             cpu = [i for i in range(32) if i not in self.user]
             room = {i: m.call(0x2D82F0, ecx=self.teams[i], budget=50_000_000) for i in cpu}
             rec["clubs"] = clubs = [max(cpu, key=lambda i: room[i] if room[i] < 1 << 31 else -1), self.user[0]]
@@ -1111,7 +1118,22 @@ class HurtBestFreeAgent(_ImageBase):
                 for p in [p for p in roster(self.teams[c]) if pos(p) in (0, 1)]:
                     m.call(0xC3EB0, ecx=self.teams[c], edx=p, budget=5_000_000)
             day = []
-            wish = lambda uc, a, n, _: day.append((m.reg("EAX"), m.get(m.reg("ESP") + 4)))    # 0x324180(player, team)
+            # b81 economy2: the best healthy free agent is read AT THE WISH, not at the start of the day: a club drawn later
+            # in the day finds a man signed by an earlier club's offer that resolved since the day began (the CPU club's kicker
+            # on day 2). rec["wish_best"] holds (day, man, club, position, best healthy free at his position at that moment)
+            # for the two clubs at QB and K; len(rec["wishes"]) is the day being run (the day is appended after it completes).
+            rec["wish_best"] = []
+            cpu_team, person_team = (self.teams[c] for c in clubs)
+
+            def wish(uc, a, n, _):
+                p, team = m.reg("EAX"), m.get(m.reg("ESP") + 4)        # 0x324180(player, team)
+                day.append((p, team))
+                x = pos(p)
+                if team in (cpu_team, person_team) and x in (0, 1):
+                    free_now = set(self._free_agents())
+                    rec["wish_best"].append((len(rec["wishes"]), p, team, x,
+                                             next((q for q in rec["ranked"][x] if q in free_now), None)))
+
             hook = m.uc.hook_add(unicorn.UC_HOOK_CODE, wish, begin=0x324180, end=0x324180)
             menu = self.PROBE + 0xC00
             for _ in range(days):
@@ -1138,13 +1160,23 @@ class HurtBestFreeAgent(_ImageBase):
         hurt = set(rec["hurt"].values())
         self.assertEqual([w for day in rec["wishes"] for w in day if w[0] in hurt], [])
         pos = lambda p: self.m.uc.mem_read(p + 0x35, 1)[0]
-        first = rec["wishes"][0]
         for team, wanted in ((cpu, (1,)), (person, (0, 1))):
+            # the club's first day with wishes (b81 economy2: the native day 0x3243xx draws its clubs from the league RNG,
+            # n_teams draws with replacement, so a club need not be drawn on day 1; a change of any club's contract draws
+            # earlier in the day moves the order: with revision 14's prices this club was first drawn on a later day). On that
+            # day each wish at QB or K goes to the best healthy free agent there AT THE WISH (rec["wish_best"]): a man an
+            # earlier club's offer signed since the day began is no longer free, as the docstring says of the CPU club's kicker.
+            index = next((i for i, day in enumerate(rec["wishes"]) if any(t == team for _p, t in day)), None)
+            self.assertIsNotNone(index, (path, team, "no wishes at all"))
+            first = rec["wishes"][index]
             at = {x: [p for p, t in first if t == team and pos(p) == x] for x in (0, 1)}
             for x in wanted:
                 self.assertTrue(at[x], (path, team, NAMES[x]))
             for x in (0, 1):
-                self.assertEqual(set(at[x]) - {rec["best"][x]}, set(), (path, team, NAMES[x]))
+                moments = [(p, b) for (di, p, t, pp, b) in rec["wish_best"] if di == index and t == team and pp == x]
+                self.assertEqual([p for p, _b in moments], at[x], (path, team, NAMES[x], "the day's wishes at the position"))
+                for p, b in moments:
+                    self.assertEqual(p, b, (path, team, NAMES[x], "day", index + 1, "best healthy free at the wish"))
         self.assertTrue(all(rec["healthy"].values()), rec)
         self.assertTrue(rec["signed"][rec["clubs"][1]], (path, "the person's club"))
         if cpu_signs:

@@ -144,7 +144,9 @@ class SiteTests(unittest.TestCase):
                    # b81 #49: revision 12's picker window and the picker's two calls
                    or s.va in getattr(economy, "REVISION_12_NEW", ())
                    # b81 squads: revision 13's new windows and the promotion hook
-                   or s.va in getattr(economy, "REVISION_13_NEW", ())]
+                   or s.va in getattr(economy, "REVISION_13_NEW", ())
+                   # b81 economy2: revision 14's new windows and site and the windows it rewrote
+                   or s.va in getattr(economy, "REVISION_14_NEW", ()) or s.va in getattr(economy, "PREVIOUS_REVISION_13", ())]
         allowed += [(s.header_offset + 36, s.header_offset + 56) for s in _sections(v09)]
         stray = [i for i in range(len(v09)) if v09[i] != upgraded[i] and not any(a <= i < b for a, b in allowed)]
         self.assertEqual(stray, [])
@@ -170,8 +172,19 @@ class KeptPreseasonImage(unittest.TestCase):
             if lo < 0x3000000:
                 m.uc.mem_write(lo, data)
         for site in economy.sites():   # the image is revision 7: only revision 8's sites still hold retail bytes
+            # (b81 economy2: never revision 14's new site and windows: 0x2BD906's guard lives in roster_c's revision-14 tail,
+            # a window this revision-7 image does not carry, so the patched release would call into old bytes)
+            if site.va in getattr(economy, "REVISION_14_NEW", ()):
+                continue
             if hashlib.sha256(bytes(m.uc.mem_read(site.va, len(site.patched)))).hexdigest() == site.digest:
                 m.uc.mem_write(site.va, site.patched)
+        # b81 economy2 (MN2): the squad's append goes through economy_join (its jersey call, then the append); the
+        # revision-7 image's window holds int3 there, so the function's own bytes are written (a leaf: no other window)
+        from mod_editor.core import nfl2k5_franchise_economy_code as code
+        join, window = code.SYMBOLS["economy_join"], 0x3975f0
+        body = code.WINDOWS[window][join - window:join - window + 35]
+        if bytes(m.uc.mem_read(join, len(body))) == b"\xcc" * len(body):
+            m.uc.mem_write(join, body)
         if not squad_runtime:
             m.uc.mem_write(0xC3EE0, bytes.fromhex("8a811c010000"))      # the retail append: no practice squad installed
         if auto_sign_cut is not None:

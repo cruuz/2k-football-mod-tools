@@ -634,7 +634,10 @@ class FullbackRuleTests(unittest.TestCase):
         return m.call(self.code + inj.SUB_OFFSET, esi=self.team, budget=2000000)
 
     def test_a_fullback_keeps_one_carry_in_sixteen(self):
-        for draw, expected, asked in ((0, "fb", 1), (4095, "fb", 1), (4096, "hb1", 2), (65535, "hb1", 2)):
+        # (the stub answers every draw with `draw`: the re-drawn lead back's own rotation draw then reads the same value,
+        # so at 4096 he keeps the carry only while the rotation threshold is at or below it; b81 economy2: 8% = 5243)
+        lead_at_4096 = "hb1" if 4096 >= inj.ROTATION_THRESHOLD else "hb2"
+        for draw, expected, asked in ((0, "fb", 1), (4095, "fb", 1), (4096, lead_at_4096, 2), (65535, "hb1", 2)):
             with self.subTest(draw=draw):
                 m = self.machine(["fb", "hb1"], draw)
                 self.assertEqual(self.call(m), self.copies[expected])
@@ -697,9 +700,11 @@ class FullbackRuleTests(unittest.TestCase):
         self.assertEqual(sum(out.values()), 4000)
         self.assertLessEqual(out["fb"], 4000 * 0.10 / 16 * 1.8)   # 1/16 of 400 = 25 expected
         self.assertGreaterEqual(out["fb"], 4000 * 0.10 / 16 * 0.4)
+        rotation = inj.ROTATION_THRESHOLD / 65536              # b81 economy2: the lead back's rotation moves to HB2
+        expect = {"hb1": 0.46 / 0.90 * (1 - rotation), "hb2": (0.23 + 0.46 * rotation) / 0.90, "qb": 0.21 / 0.90}
         for role, share in mix:                                   # the others keep their relative shares
             if role != "fb":
-                self.assertAlmostEqual(out[role] / (4000 - out["fb"]), share / 0.90, delta=0.03, msg=role)
+                self.assertAlmostEqual(out[role] / (4000 - out["fb"]), expect[role], delta=0.03, msg=role)
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")

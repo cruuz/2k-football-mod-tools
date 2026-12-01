@@ -164,7 +164,7 @@ HEALTHY_HB_MASK = INJURY_MASK
 # took 63-64% of the club's backfield carries in every ten-season panel (league-aging #47g: 62.9 pooled, 59.3-67.1 by
 # season; second back 26.9). A first-order replay of that panel's backfield lines (the economy2 lane's la8_shares.py) puts
 # 6 more points of rotation at a lead share of about 59.8 and a second share of about 29.2, both inside the bands
-# (53-61, 23-31); the halfback depth the economy now keeps (minimum 3, keep target 4) gives the third back more of the
+# (53-61, 23-31); the halfback depth the economy now keeps (minimum 3, keep target 3) gives the third back more of the
 # carries an injury frees.
 ROTATION_THRESHOLD = 5243
 # b780 db2: a fullback (position byte 8) picked by the retail lottery keeps the carry when the 16-bit league draw is

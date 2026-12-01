@@ -294,16 +294,19 @@ class NativeTests(unittest.TestCase):
         try:
             for q in men:                                           # nobody restructured, nobody worth restructuring
                 self.m.uc.mem_write(q + 0x24, bytes((1, self.m.uc.mem_read(q + 0x25, 1)[0], 2, 1)))
-            big = men[0]                                            # one large 4-year deal: a restructure saves a lot
+            # one large 4-year deal: a restructure saves a lot (b81 economy2: on the club's highest-priced man, so the deal
+            # is not "overpaid" against his aging-discounted price after EC4's earlier decline ages)
+            big = max(men, key=lambda q: self.m.call(0x2BD440, ecx=q, edx=0, args=(0, 1, 4), budget=200_000_000) & 0xFFFF)
             self.m.uc.mem_write(big + 10, struct.pack("<H", 3000))
             self.m.uc.mem_write(big + 0x24, bytes((4, self.m.uc.mem_read(big + 0x25, 1)[0], 2, 4)))
-            for q in men[1:3]:
+            others = [q for q in men if q != big]
+            for q in others[:2]:
                 self.m.uc.mem_write(q + 0x26, bytes((6 | 2 << 4,)))
             self.assertEqual(self.m.call(SYM["economy_restructured"], args=(team,)), 2)
             self.assertEqual(self.m.call(SYM["economy_restructure_best"], args=(team,), budget=200_000_000), 1)
             self.assertEqual(self.m.uc.mem_read(big + 0x26, 1)[0], 6 | 2 << 4)
             self.m.uc.mem_write(big + 0x24, bytes((4, self.m.uc.mem_read(big + 0x25, 1)[0], 2, 4)))   # a fresh deal again
-            self.m.uc.mem_write(men[3] + 0x26, bytes((6 | 2 << 4,)))                                     # three now
+            self.m.uc.mem_write(others[2] + 0x26, bytes((6 | 2 << 4,)))                                  # three now
             self.assertEqual(self.m.call(SYM["economy_restructured"], args=(team,)), 3)
             self.assertEqual(self.m.call(SYM["economy_restructure_best"], args=(team,), budget=200_000_000), 0)
             self.assertEqual(self.m.uc.mem_read(big + 0x26, 1)[0], 2)

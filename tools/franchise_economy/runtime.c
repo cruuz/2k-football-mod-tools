@@ -418,7 +418,7 @@ SECTION(".roster_a") static void fill(u8 *team, void *menu, float chance, unsign
  * (KN4, economy_cover_all), so it is a function of its own. */
 void FAST economy_cover14(u8 *team, void *menu);
 SECTION(".roster_a") __attribute__((noinline)) void FAST upkeep(u8 *team, void *menu) {
-    if (*(u32 *)0xe576a4 >= 7) economy_cover14(team, menu);   /* b780 hunt1: in season a hurt K or P is covered; b81 #46: from the preseason (stage 7) on */
+    if (*(u32 *)0xe576a4 >= 6) economy_cover14(team, menu);   /* b81 economy2 (QB5): camp (stage 6) makes QB room; b81 #46: K/P cover from stage 7 on */
     economy_clear_cap(team);    /* b81 r10: over the cap, restructure once, then release by value lost */
     economy_camp(team, menu);   /* b81 r10: kickers and punters compete in camp */
     for (unsigned attempt = 0; attempt < 12; ++attempt) {
@@ -853,7 +853,7 @@ SECTION(".roster_l") void FAST economy_smart_cut(u8 *team, unsigned target) {
  * bids for at a position (QB 3, K 1, P 1, FB 2); 30 = no limit. */
 SECTION(".roster_n_rodata") __attribute__((aligned(1))) const u8 cut_rows[4][17] = {
     {3, 30, 30, 30, 30, 30, 30, 30, 2, 30, 30, 30, 30, 30, 30, 30, 30},     /* cut_max: above a modern maximum */
-    {2, 30, 30, 6, 6, 2, 2, 4, 1, 3, 3, 2, 2, 3, 4, 4, 4},                 /* cut_keep: above the 2024 keep target (HB 4: LA8) */
+    {2, 30, 30, 6, 6, 2, 2, 3, 1, 3, 3, 2, 2, 3, 4, 4, 4},                 /* cut_keep: above the 2024 keep target */
     /* cut_min, as before (nfl2k5_roster_refresh.CUT_MINIMUMS mirrors it for the injured players' rejoin cut): */
     {2, 1, 1, 5, 5, 2, 2, 3, 0, 3, 3, 2, 2, 3, 3, 3, 4},
     {3, 1, 1, 30, 30, 30, 30, 30, 2, 30, 30, 30, 30, 30, 30, 30, 30},     /* sign_max: the most a club signs or bids for */
@@ -864,8 +864,9 @@ SECTION(".roster_n_rodata") __attribute__((aligned(1))) const u8 cut_rows[4][17]
  * minimum call (0x31E02D in 0x31DEA0), whose minimum + round table - count put FS and SS last every round (year 1 of
  * a v0.9 franchise: 3 of the class's 22 safeties drafted, 35 of its 44 tackles). */
 /* b81 economy2 (LA8, revision 14; coord/LATER_TRIAGE.md: "CPU clubs carry 2.8 HBs vs 3.2 in 2026"): HB minimum 3 (retail 2)
- * for the fills, the draft need and club_level, and a keep target of 4 in the cut (the 2026 rosters: 3.24 HBs a club, 36
- * of 124 CPU clubs with 4 or more; Panel A 2028-2035: 2.7, a third of the clubs with only 2, almost none with 4). */
+ * for the fills, the draft need and club_level (the 2026 rosters: 3.24 HBs a club; the #47g arm 2027+: 2.74, a quarter of
+ * the clubs with only 2). A keep target of 4 was tried too: the economy2 pilot (3 roots x 2 seasons) carried 3.48, half
+ * the clubs with 4, so the keep target stays 3 and the minimum alone lifts the 2s. */
 SECTION(".roster_n_rodata") __attribute__((aligned(1))) const signed char depth_step[2][17] = {
     {0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0},
     {-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -1826,7 +1827,7 @@ SECTION(".kp_spare") KP void FAST kp_spare(u8 *team, u8 *mine) {
 /* The cover's one make-room release (above): the lowest healthy rating among men at depth row kp_keep[position] or below,
  * i.e. non-starters at a position holding more than its keep target (cut_rows row 1; LB 5 for the product's one-pool
  * scheme, OLB 3 + ILB 2). Never a QB (the QB room manages quarterbacks), a K or a P (30: no row reaches it). 0: nobody. */
-SECTION(".kp_keep") __attribute__((aligned(1), used)) const u8 kp_keep[17] = {30, 30, 30, 6, 6, 2, 2, 4, 1, 3, 3, 5, 2, 3, 4, 4, 4};   /* HB 4: LA8 */
+SECTION(".kp_keep") __attribute__((aligned(1), used)) const u8 kp_keep[17] = {30, 30, 30, 6, 6, 2, 2, 3, 1, 3, 3, 5, 2, 3, 4, 4, 4};
 /* Naked to fit its window (gcc's -Os body is 116 bytes): EDI = the club, EBX = the slot (last to first), EBP = the best
  * so far, [ESP] = its rating's bits (positive floats order as unsigned integers; ties go to the earlier slot). */
 SECTION(".kp_pick") __attribute__((naked)) u8 *FAST kp_pick(u8 *team) {
@@ -1896,7 +1897,9 @@ SECTION(".roster_h_tail") KP void FAST economy_cover_all(void *menu) {
 
 /* Stage 9's sim call (0x247E77, ECX = the week, EDX = EBP = the menu): the week's games, then the cover; returns to
  * 0x247E7C, which reloads EAX itself. */
-SECTION(".roster_h_tail") __attribute__((naked)) void economy_stage9(void) {
+/* b81 economy2: in its own input section after economy_cover_all, so it keeps its revision-10 address (0x3A5FC7; the stage-9
+ * call at 0x247E77 keeps its bytes) whatever order gcc emits the two in. */
+SECTION(".roster_h_tail2") __attribute__((naked)) void economy_stage9(void) {
     __asm__("call 0xc7cb0\nmov %ebp, %ecx\njmp economy_cover_all\n");
 }
 

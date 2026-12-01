@@ -439,8 +439,11 @@ def modern_depth(payload: bytes) -> bytes:
     from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
     image, out = XbeImage(payload), bytearray(payload)
-    for va, pos, value in ((pools.ROSTER_TARGETS_VA, 5, 2), (pools.ROSTER_TARGETS_VA, 6, 2),
-                           (pools.ROSTER_TARGETS_VA, 9, 3), (pools.ROSTER_MAXIMA_VA, 0, 3)):
+    cells = [(pools.ROSTER_TARGETS_VA, 5, 2), (pools.ROSTER_TARGETS_VA, 6, 2),
+             (pools.ROSTER_TARGETS_VA, 9, 3), (pools.ROSTER_MAXIMA_VA, 0, 3)]
+    if economy.REVISION >= 14:                         # b81 economy2 (LA8): HB minimum 3 (retail 2)
+        cells.append((pools.ROSTER_TARGETS_VA, 7, 3))
+    for va, pos, value in cells:
         at = image.offset(va + 4 * pos, 4)
         out[at:at + 4] = struct.pack("<I", value)
     for section in _sections(bytes(out)):

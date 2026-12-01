@@ -198,6 +198,8 @@ NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"
 # byte): they must not move (the team-building owner calls economy_cap; the practice-squad composition chains to
 # economy_fill_gate).
 STABLE = {"economy_floor": 0x2BD65C, "economy_penalty": 0x2BD68F, "economy_cap": 0x2BD6D7, "economy_fill_gate": 0x31E605,
+          # b81 economy2: the targets of the stage-9 and rollover calls keep their revision-10 addresses
+          "economy_stage9": 0x3A5FC7, "economy_rollover_reconcile": 0x3BA5F4,
           # b81 r10: the stage stubs keep their revision 3-9 addresses (the hook sites 0x248628 and 0x24809C keep their bytes)
           "economy_after": 0x323A1F, "economy_stage6": 0x323A2F}
 # Entry points that must sit at their window's first byte.
@@ -311,9 +313,12 @@ def generate():
         # input section, so gcc's function order inside .week cannot move them in front of it.
         script = script.replace("*(.week_rodata)", "*(.week_rodata) . = 0x1AF; *(.week_tail)")   # b81 r10: the stubs keep their addresses
         # b780 hunt1: economy_cover follows roster_h's read-only byte (economy_floor_protected stays at its address).
-        script = script.replace("*(.roster_h_rodata)", "*(.roster_h_rodata) *(.roster_h_tail)")
+        script = script.replace("*(.roster_h_rodata)", "*(.roster_h_rodata) *(.roster_h_tail) *(.roster_h_tail2)")
         # b780 econ3 (revision 7): economy_need follows economy_best_room, which keeps its address.
         script = script.replace("*(.roster_c_rodata)", "*(.roster_c_rodata) *(.roster_c_tail) *(.r14_remove_code)")
+        # b81 economy2: economy_rollover_reconcile keeps its revision-10 address (0x3BA5F4: the rollover's call at 0x247BC6
+        # keeps its bytes) after upkeep's fastcall shortened economy_clubs by a byte
+        script = script.replace("*(.roster_d_rodata) *(.r10_rollover)", "*(.roster_d_rodata) . = 0x144; *(.r10_rollover)")
         # b81 squads (revision 13): the gate's round helper follows the expiry, the promotion stub the squad mix
         script = script.replace("*(.roster_s_rodata)", "*(.roster_s_rodata) *(.roster_s_tail)")
         script = script.replace("*(.roster_q_rodata)", "*(.roster_q_rodata) *(.roster_q_tail)")

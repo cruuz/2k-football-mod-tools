@@ -336,7 +336,11 @@ def _franchise(payload, body):
     m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
     m.leaf(0x14E520, lambda: m.ret(), reason="informational dialog acknowledgement only")
     m.released = []
-    m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: m.released.append(m.reg("EDX")), begin=0x2BD900, end=0x2BD900)
+    m.released_clubs = []
+    def _on_release(*_):
+        m.released.append(m.reg("EDX"))
+        m.released_clubs.append((m.reg("ECX") - m.team_base) // 500)
+    m.uc.hook_add(m.u.UC_HOOK_CODE, _on_release, begin=0x2BD900, end=0x2BD900)
     m.call(0x13EE10, budget=2_000_000_000)
     return m
 
@@ -380,7 +384,12 @@ class CampTests(unittest.TestCase):
                                 | {self.economy.CLASS_WINDOW}
                                 # b81 #49: revision 12's new windows and calls (the native signing's and the wish
                                 # scan's health test), retail in every earlier revision
-                                | getattr(self.economy, "REVISION_12_NEW", frozenset())))
+                                | getattr(self.economy, "REVISION_12_NEW", frozenset())
+                                # b81 squads / economy2: revision 13's new windows and hook, revision 14's new windows
+                                # and site and the windows it rewrote
+                                | getattr(self.economy, "REVISION_13_NEW", frozenset())
+                                | getattr(self.economy, "REVISION_14_NEW", frozenset())
+                                | frozenset(getattr(self.economy, "PREVIOUS_REVISION_13", ()))))
         self.assertEqual(self.economy.status(self.fixed), "applied")
 
     def _camp(self, payload, stage, size):
@@ -423,15 +432,30 @@ class CampTests(unittest.TestCase):
             raw[0x25] = (raw[0x25] & 31) | 0x40
             m.uc.mem_write(p, bytes(raw))
         self.assertEqual(m.get(0xE576A4), 8)                  # the regular season
+        self._last_week = m.get(0xE576B4)
         before = [_count(m, m.team_base + 500 * t) for t in range(32)]
         m.released.clear()
+        m.released_clubs.clear()
         m.call(code.SYMBOLS["economy_week"], ecx=m.ARENA + 0x1A0000, edx=0, args=(0, 0), budget=int(2e10))
         after = [_count(m, m.team_base + 500 * t) for t in range(32)]
+        self._last_released_clubs = list(m.released_clubs)
         return before, after, len(m.released)
 
     def test_in_season_a_prove_it_deal_needs_an_open_spot_and_nobody_is_cut_for_it(self):
         before, after, released = self._week(self.fixed)
-        self.assertEqual(released, 0)
+        if self.economy.REVISION >= 14:
+            # b81 economy2 (EC1, revision 14): full CPU clubs in their every-fourth-week slot ((week + club) % 4 == 0)
+            # may make at most one make-room cut for a starter-grade prove-it signing and immediately sign back to 53;
+            # no other club cuts anyone.
+            eligible = {t for t in range(32) if before[t] >= 53 and ((self._last_week + t) & 3) == 0}
+            clubs = self._last_released_clubs
+            self.assertEqual(len(clubs), released)
+            self.assertEqual(len(clubs), len(set(clubs)))            # at most one cut per club
+            self.assertTrue(set(clubs).issubset(eligible), (clubs, eligible))
+            for t in clubs:
+                self.assertEqual((before[t], after[t]), (53, 53))
+        else:
+            self.assertEqual(released, 0)
         self.assertTrue(all(a >= b for a, b in zip(after, before)))
         self.assertTrue(all(a <= 53 for a in after))
         self.assertGreater(sum(after) - sum(before), 0)          # clubs with an open spot still sign

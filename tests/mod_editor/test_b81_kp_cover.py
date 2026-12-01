@@ -57,9 +57,12 @@ class Sites(unittest.TestCase):
         call = applied.read(STAGE9_SIM, 5)
         self.assertEqual((call[0], STAGE9_SIM + 5 + struct.unpack_from("<i", call, 1)[0]), (0xE8, stub))
         code = applied.read(stub, 12)                 # call 0xC7CB0; mov ecx, ebp; jmp economy_cover_all
-        self.assertEqual((code[0], code[5:7], code[7]), (0xE8, bytes.fromhex("89e9"), 0xEB))
+        # b81 economy2: the stub sits in its own input section (it keeps its revision-10 address, 0x3A5FC7, whatever order
+        # gcc emits the two functions in), so the assembler cannot shorten the jump: rel32 (0xE9), not rel8 (0xEB)
+        self.assertEqual((code[0], code[5:7], code[7]), (0xE8, bytes.fromhex("89e9"), 0xE9))
         self.assertEqual(stub + 5 + struct.unpack_from("<i", code, 1)[0], SIM)
-        self.assertEqual(stub + 9 + struct.unpack("<b", code[8:9])[0], economy.SYMBOLS["economy_cover_all"])
+        self.assertEqual(stub + 12 + struct.unpack("<i", code[8:12])[0], economy.SYMBOLS["economy_cover_all"])
+        self.assertEqual(stub, 0x3A5FC7)     # the stage-9 call's target is where revisions 10-13 put it
         site = next(s for s in economy.sites() if s.va == economy.STAGE9_SIM)
         self.assertEqual(hashlib.sha256(XbeImage(retail).read(STAGE9_SIM, 5)).hexdigest(), site.digest)
         self.assertIn(economy.STAGE9_SIM, economy.REVISION_10_NEW)
