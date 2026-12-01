@@ -112,6 +112,8 @@ class ProjectSettings(unittest.TestCase):
                     # b81 league-aging: and player development's current revision, after rookie faces (both v0.9's)
                     result = history.apply(mod_build._league_aging_upgrade(faces.upgrade_xbe(aim.apply(paged)[0])[0])[0])[0]
                     self.assertEqual(faces.xbe_status(result), "applied")
+                    # b81 squads: the copy carries the 16-man practice squads (capacity runtime, economy), before ot-crash
+                    result = mod_build._squads_upgrade(result)[0]
                     # b81 ot-crash review D3: then the playoff overtime crash fix (both discs: overtime "previous")
                     result, crash_fix = mod_build._overtime_crash_fix_upgrade(result)
                     self.assertEqual(receipt["sim_qb_source_update"], {

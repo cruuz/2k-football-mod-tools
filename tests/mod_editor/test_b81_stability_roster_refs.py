@@ -387,7 +387,9 @@ class Routes(unittest.TestCase):
         plan = mod_build.sim_qb_disc_edit(str(source), str(self.folder / "copy.iso"), "realistic")
         asked, seam = self.fake_disc(source, document)
         receipt = {}
-        with seam:
+        # b81 squads: this unit test's source is a fake image, not a disc; its roster is supplied by fake_disc, so the
+        # route's direct source-roster probe cannot open it (the real route reads a real disc).
+        with seam, patch.object(mod_build, "_squads_roster_pending", return_value=False):
             self.assertTrue(mod_build._edit_installed_sim_qb(plan, source, self.folder / "copy.iso", xbe, receipt,
                                                              lambda *_: None, preflight=True, consume=False,
                                                              reference=None))
@@ -404,6 +406,7 @@ class Routes(unittest.TestCase):
             mod_build._rookie_faces_upgrade(mod_build._cpu_kick_aim_with_kicking(
                 mod_build._sim_outcomes_with_realism(
                     qb.apply(pressure.apply(realism.apply(xbe)[0])[0], "realistic", reference=reference)[0])[0])[0])[0])[0])[0]
+        expected = mod_build._squads_upgrade(expected)[0]   # b81 squads: 16-man practice squads, before ot-crash
         expected = mod_build._overtime_crash_fix_upgrade(expected)[0]   # b81 ot-crash review D3
         update = receipt["sim_qb_source_update"]
         self.assertEqual(update["result_sha256"], _sha(expected))
@@ -417,7 +420,8 @@ class Routes(unittest.TestCase):
             Path(dst).write_bytes(xbe)
             receipt.setdefault("steps", [])
         full = {}
-        with seam, patch.object(mod_build, "_copy_private_build_source", side_effect=copied), \
+        with seam, patch.object(mod_build, "_squads_roster_pending", return_value=False), \
+                patch.object(mod_build, "_copy_private_build_source", side_effect=copied), \
                 patch.object(mod_build, "_apply_class_templates_in_place", return_value=None), \
                 patch.object(mod_build, "_compact_build_disc", side_effect=lambda *args: compaction.append(args)), \
                 patch.object(mod_build, "inspect", return_value={}), \
@@ -551,7 +555,8 @@ class Routes(unittest.TestCase):
             Path(dst).write_bytes(treated)
             receipt.setdefault("steps", [])
         receipt = {}
-        with unreadable, patch.object(mod_build, "_copy_private_build_source", side_effect=copied), \
+        with unreadable, patch.object(mod_build, "_squads_roster_pending", return_value=False), \
+                patch.object(mod_build, "_copy_private_build_source", side_effect=copied), \
                 patch.object(mod_build, "_apply_class_templates_in_place", return_value=None), \
                 patch.object(mod_build, "_compact_build_disc", return_value=None), \
                 patch.object(mod_build, "inspect", return_value={}), \
@@ -564,11 +569,12 @@ class Routes(unittest.TestCase):
         # simulated-game outcomes that ride with the realism owner; b81 league-aging: player development after rookie
         # faces; b81 ot-crash review D3: then the playoff overtime crash fix (the code's order: outcomes, kick aim,
         # rookie faces, league aging, history pool, overtime)
-        self._assert_copy(copy, receipt, mod_build._overtime_crash_fix_upgrade(mod_build._history_pool_upgrade(
+        self._assert_copy(copy, receipt, mod_build._overtime_crash_fix_upgrade(mod_build._squads_upgrade(
+            mod_build._history_pool_upgrade(
             mod_build._league_aging_upgrade(  # b81 aging
                 mod_build._rookie_faces_upgrade(  # b81 rookie-faces
                     mod_build._cpu_kick_aim_with_kicking(mod_build._sim_outcomes_with_realism(
-                        pressure.apply(realism.apply(frozen)[0])[0])[0])[0])[0])[0])[0])[0])
+                        pressure.apply(realism.apply(frozen)[0])[0])[0])[0])[0])[0])[0])[0])[0])
         # The sentence once, next to the floor's own notes (practice squad merge: this disc's earlier economy is
         # upgraded in place for the floor, and the report says so).
         floor_notes = receipt["qb_room_source_update"].get("added") or []

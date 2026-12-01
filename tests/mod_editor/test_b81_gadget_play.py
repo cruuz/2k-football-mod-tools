@@ -414,6 +414,7 @@ class BuildWiringTests(unittest.TestCase):
         upgraded, faces = build._rookie_faces_upgrade(expected)
         upgraded, aging = build._league_aging_upgrade(upgraded)   # b81 league-aging (the disc has v0.9's)
         upgraded, history = build._history_pool_upgrade(upgraded)
+        upgraded, _squads = build._squads_upgrade(upgraded)   # b81 squads: 16-man practice squads, before ot-crash
         upgraded, crash_fix = build._overtime_crash_fix_upgrade(upgraded)
         self.assertEqual(receipt["gadget_source_update"]["result_sha256"], _sha(upgraded))
         self.assertEqual(receipt["gadget_source_update"]["rookie_faces_upgraded"], faces is not None)
