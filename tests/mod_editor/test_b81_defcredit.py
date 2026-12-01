@@ -289,6 +289,30 @@ class InstallTests(unittest.TestCase):
                          "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)")
         self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
 
+    def test_reapplying_revision_6_is_a_noop(self):
+        from mod_editor.core import mod_build
+        # failing first: a revision-5 page must read as an EARLIER revision here. On a rev-5-as-current tree it is the
+        # current page (reads applied, previous_revision None), so this assertion fails there.
+        rev5, _ = space.install_code(self.patched, awards.OWNER, awards.code_for(revision=5),
+                                     previous=awards.code_for())
+        self.assertEqual(awards.previous_revision(rev5), 5)
+        images = [self.patched] + [honors.apply(older)[0] for older in
+                                   (self.older, self.rev2, self.rev3, self.rev4, self.rev5)]
+        for img in images:
+            self.assertEqual(awards.status(img), "applied")
+            again, receipt = awards.install(img)
+            self.assertEqual(again, img)                             # re-apply changes no byte
+            self.assertTrue(receipt["already_applied"])
+            self.assertEqual(receipt["changed_bytes"], 0)
+            self.assertEqual(honors.apply(img)[0], img)              # the honors route is a no-op too
+            patched, step = mod_build._season_awards_upgrade(img)
+            self.assertEqual(patched, img)                           # the Studio in-place route writes nothing
+            self.assertIsNone(step)
+        # the rev-5 page upgrades to the current page, and re-applying THAT is a no-op
+        up, _ = honors.apply(rev5)
+        self.assertEqual(up, self.patched)
+        self.assertEqual(awards.install(up)[0], up)
+
     def test_the_history_owner_reads_applied_beside_a_revision_2_page(self):
         from mod_editor.core import nfl2k5_franchise_footer as footer
         from mod_editor.core import nfl2k5_history as history
