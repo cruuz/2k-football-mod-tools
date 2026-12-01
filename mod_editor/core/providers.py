@@ -1029,7 +1029,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_realism.py": "52a9f459ceffc5900e54e058465515b1be320437fe7e9447ce166f8d4b8c5e2f",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "ebd81ba7a3b1b084d446216c6da7abbc956fee53192819109a102bbde49307ba",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
-        "mod_editor/core/nfl2k5_sim_outcomes.py": "37147e0a93733a48b208feb7796c19292eb6cd51338d84919610291babbb329b",  # b81 game outcomes: rides with Simulated season realism
+        "mod_editor/core/nfl2k5_sim_outcomes.py": "580219b2ca239ce084ccf71072b14745a537969240b981919e3cef1e71593a9a",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py": "85e372f31c60147971e962ea8b18644d7499b50fcb7f1bfe68c6c6e22c7b4dbc",  # b81 sim kickoff: frozen revision 2 page (cb688cea9), read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r3.py": "d3fe16a392dd697237a0e19a2811296a2ecc70dfc45a9f0ed7aa4ed8624a078c",  # b81 scoring2: frozen revision 3 page (bd3e4c28d), read "previous" and upgraded in place

@@ -565,8 +565,8 @@ class RevisionPins(unittest.TestCase):
     # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
     # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site; since the
     # third-down block (packed page) its jumps into the page land on the new offsets, so the site bytes are re-pinned.
-    PAGE = {(0.045, 0.08): "05cf1afaedddd7f1757aedc615e4f88b04191719dc409973dba562e2f5712bf0",
-            (0.07, 0.12): "f3688b6f44aee74998b0cb7abe07e185093080ef3c93af60823ae52f82362560"}
+    PAGE = {(0.045, 0.08): "24aaf273a40532d84f4136a8b191bdad54ebf94b34963e03ef220b752fffc948",
+            (0.07, 0.12): "ef673d0b26d6d02862c9dd95b76b4bea949104971caf346add3a491e8ba2c69c"}
     SITES = "2e4e08c4b60f68971467686a081b1ee72001d6df5a1b77f26f2bbd08c39897a2"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
@@ -684,8 +684,9 @@ class FrozenRevision3(unittest.TestCase):
 
     def test_revision_4_keeps_revision_3s_sites_and_adds_none(self):
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
-        old = [(label, va, retail, after) for label, va, retail, after in r3.sites(PAGE_VA)]
-        self.assertEqual(so.sites(PAGE_VA), old, "revision 3's sites, byte for byte")
+        old = [(label, va, retail, len(after)) for label, va, retail, after in r3.sites(PAGE_VA)]
+        cur = [(label, va, retail, len(after)) for label, va, retail, after in so.sites(PAGE_VA)]
+        self.assertEqual(cur, old, "revision 4 keeps revision 3's 19 sites (same labels, VAs, retail bytes and lengths; jumps re-pointed into the packed page)")
         self.assertEqual((r3.code_for(PAGE_VA)[r3.DATA_OFF:r3.DATA_OFF + 8], so.code_for(PAGE_VA)[so.DATA_OFF:so.DATA_OFF + 8]),
                          (b"SIMOUT3\0", b"SIMOUT4\0"))
 
@@ -1305,8 +1306,13 @@ class KeptStates(unittest.TestCase):
             if threshold is not None:
                 page[module.DATA_OFF + so.D_BLOCK_TD:module.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
             m.uc.mem_write(PAGE_VA, bytes(page[:module.STATE_OFF]))
+            prev_after = {}
+            if revision == 4:
+                from mod_editor.core import nfl2k5_sim_outcomes_b81_r1 as r1
+                prev_after = {va: a for _l, va, _r, a in r1.sites(PAGE_VA)}
             for label, va, retail, after in module.sites(PAGE_VA):
-                self.assertIn(bytes(m.uc.mem_read(va, len(retail))), (retail, after), label)
+                allowed = (retail, after, prev_after[va]) if va in prev_after else (retail, after)
+                self.assertIn(bytes(m.uc.mem_read(va, len(retail))), allowed, label)
                 m.uc.mem_write(va, retail if label in without else after)
         if rules == "off":
             m.uc.mem_write(so.KR_TOUCHBACK_SITE, b"\xd8")

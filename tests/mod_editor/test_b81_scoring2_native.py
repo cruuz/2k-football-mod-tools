@@ -284,13 +284,13 @@ class Completion(unittest.TestCase):
         the earlier block called the matchup scale directly. (The test machine's draws all read one word, u.)"""
         from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
         p, lo, span = outcomes_page.EXT_CHANCE, outcomes_page.EXT_MIN, outcomes_page.EXT_SPAN
-        for u in (0.08, 0.12):                       # the roll (trait x scale) fails; the extension draws u < EXT_CHANCE
+        for u in (0.08, 0.15):                       # the roll (trait x scale) fails; the extension draws u < EXT_CHANCE
             want = f32(f32(f32(f32(u) * f32(span / p)) + f32(lo)) + f32(6.0))
             with self.subTest(u=u):
                 self.assertAlmostEqual(self.complete(6.0, 60.0, u)[0], want, places=4)
                 self.assertEqual(self.complete(6.0, 60.0, u, outcomes=False)[0], f32(6.0))
         self.assertEqual(self.complete(6.0, 60.0, 0.5)[0], f32(6.0))              # no extension (u >= EXT_CHANCE)
-        self.assertEqual(self.complete(6.0, 22.0, 0.12)[0], f32(6.0))             # 6 + 22.9 would reach: none
+        self.assertEqual(self.complete(6.0, 22.0, 0.15)[0], f32(6.0))             # 6 + 23.1 would reach: none
         self.assertEqual(self.complete(6.0, 60.0, 0.03)[0], f32(30.0))            # a breakaway: stopped at the 30
 
     def test_eligibility_is_unchanged(self):
