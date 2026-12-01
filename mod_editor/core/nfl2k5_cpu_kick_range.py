@@ -183,6 +183,12 @@ def _levers(blob: bytes) -> dict | None:
     return {"launch_uplift": round(uplift, 6), "decide_factor": round(decide, 6), "cap_yards": round(cap_cm / YARD_CM, 4)}
 
 
+def _long_fg_range_site(payload: bytes) -> bytes | None:
+    """b81 sim kickoff (SC3b): if nfl2k5_cpu_long_fg is validly installed, return its expected RANGE_SITE patch."""
+    from . import nfl2k5_cpu_long_fg as long_fg
+    return long_fg._installed_site(payload)
+
+
 def _recognize(payload):
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
@@ -193,7 +199,9 @@ def _recognize(payload):
     if rows:
         allocations(payload)
     got = {label: image.read(va, len(retail)) for label, va, retail, _after in sites(code_va or 0)}
-    retail = all(got[label] == r for label, _va, r, _a in sites(0))
+    long_fg_site = _long_fg_range_site(payload)
+    range_delegated = long_fg_site is not None and got["decision_range"] == long_fg_site
+    retail = got["launch_power"] == LAUNCH_RETAIL and (got["decision_range"] == RANGE_RETAIL or range_delegated)
     if retail:
         if rows:
             _require(image.read(code_va, CODE_SIZE) == b"\xcc" * CODE_SIZE, "foreign CPU kick range helper")
@@ -203,7 +211,10 @@ def _recognize(payload):
     levers = _levers(blob)
     _require(blob == code_for(code_va, uplift=levers["launch_uplift"], decide=levers["decide_factor"],
                               cap_yards=levers["cap_yards"]), "foreign CPU kick range helper")
-    _require(all(got[label] == after for label, _va, _r, after in sites(code_va)), "mixed CPU kick range sites")
+    expected = {label: after for label, _va, _r, after in sites(code_va)}
+    _require(got["launch_power"] == expected["launch_power"]
+             and (got["decision_range"] == expected["decision_range"] or range_delegated),
+             "mixed CPU kick range sites")
     return "applied", levers
 
 
@@ -265,7 +276,11 @@ def apply(payload: bytes, *, uplift: float = LAUNCH_UPLIFT, decide: float = DECI
     payload, _ = space.install_code(payload, OWNER, code_for(code_va, uplift=uplift, decide=decide, cap_yards=cap_yards),
                                     previous=None if previous == b"\xcc" * CODE_SIZE else previous)
     if state == "retail":
-        payload = _write_sites(payload, [(label, va, retail, after) for label, va, retail, after in sites(code_va)])
+        long_fg_site = _long_fg_range_site(payload)
+        cur_range = XbeImage(payload).read(RANGE_SITE, len(RANGE_RETAIL))
+        to_write = [(label, va, retail, after) for label, va, retail, after in sites(code_va)
+                    if not (label == "decision_range" and long_fg_site is not None and cur_range == long_fg_site)]
+        payload = _write_sites(payload, to_write)
     result = payload
     _require(status(result) == "applied" and space.status(result) == "applied", "CPU kick range postcondition failed")
     return result, dict(common, **read_settings(result), from_state=state,
@@ -289,7 +304,11 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
         return payload, {"owner": OWNER, "status": "retail", "changed_bytes": 0}
     before = payload
     code_va = allocations(payload)["code"]["va"]
-    payload = _write_sites(payload, [(label, va, after, retail) for label, va, retail, after in sites(code_va)])
+    long_fg_site = _long_fg_range_site(payload)
+    cur_range = XbeImage(payload).read(RANGE_SITE, len(RANGE_RETAIL))
+    to_restore = [(label, va, after, retail) for label, va, retail, after in sites(code_va)
+                  if not (label == "decision_range" and long_fg_site is not None and cur_range == long_fg_site)]
+    payload = _write_sites(payload, to_restore)
     payload, _ = space.install_code(payload, OWNER, b"\xcc" * CODE_SIZE,
                                     previous=XbeImage(payload).read(code_va, CODE_SIZE))
     _require(status(payload) == "retail", "CPU kick range removal failed")

@@ -341,12 +341,17 @@ class Routes(unittest.TestCase):
         # where their needs are installed; the copy is then the room's executable plus them.
         trades = receipt.get("cpu_trades_source_update") or {}
         last = trades["result_sha256"] if trades.get("level") else room["result_sha256"]
-        # b81 sim kickoff: then, where the copy carries what they need, the CPU kicker range (SC3, a late pool owner, after
-        # the route's last allocator owner) and the played kickoff's CPU aim and touchback choice (90/90 -> 72/65)
-        from mod_editor.core import nfl2k5_cpu_kick_range as kick_range, nfl2k5_dynamic_kickoff as kickoff
+        # b81 sim kickoff: then, where the copy carries what they need, the CPU kicker range (SC3), CPU long field goals
+        # (SC3b, late pool owners after the route's last allocator owner) and the played kickoff's CPU settings (90/90 -> 72/65)
+        from mod_editor.core import (nfl2k5_cpu_kick_range as kick_range, nfl2k5_cpu_long_fg as long_fg,
+                                     nfl2k5_dynamic_kickoff as kickoff)
         update = receipt.get("cpu_kick_range_source_update")
         if update is not None:
             self.assertEqual(kick_range.status(written), "applied")
+            last = update["result_sha256"]
+        update = receipt.get("cpu_long_fg_source_update")
+        if update is not None:
+            self.assertEqual(long_fg.status(written), "applied")
             last = update["result_sha256"]
         update = receipt.get("dynamic_kickoff_cpu_source_update")
         if update is not None:

@@ -902,6 +902,12 @@ FIXED_PAGE_OWNERS += (TEAM_BUILDING_PACE_OWNER,)
 CPU_KICK_RANGE_OWNER = "nfl2k5_cpu_kick_range"
 CPU_KICK_RANGE_REQUEST = (CPU_KICK_RANGE_OWNER, "code", 192, 16)
 LATE_OWNERS += (CPU_KICK_RANGE_OWNER,)
+# b81 sim kickoff (SC3b, coordinator ruling 11/30): CPU fourth-down long field goal decision helper
+# (nfl2k5_cpu_long_fg, takes over FUN_0018B120's range store 0x18B1EE by caller return address 0x20AF9F / 0x20B2A6),
+# a 320-byte pool request, appended last after SC3 (it moves nobody).
+CPU_LONG_FG_OWNER = "nfl2k5_cpu_long_fg"
+CPU_LONG_FG_REQUEST = (CPU_LONG_FG_OWNER, "code", 320, 16)
+LATE_OWNERS += (CPU_LONG_FG_OWNER,)
 
 
 def _sim_outcomes_at(owner, at, size, align):
@@ -1147,7 +1153,8 @@ def dormant_union():
             # allocator's grown pool pages). Appended last, so no earlier directory slot moves.
             + (MODERN_NUMBERS_REQUEST, SIM_OUTCOMES_REQUEST) + ownership.REQUESTS
             + (TEAM_BUILDING_PACE_REQUEST,)   # b81 #45: team building's pace page, appended last (no earlier slot moves)
-            + (CPU_KICK_RANGE_REQUEST,))   # b81 sim kickoff (SC3): the CPU kicker range helper, appended last
+            + (CPU_KICK_RANGE_REQUEST,)       # b81 sim kickoff (SC3): the CPU kicker range helper, appended last
+            + (CPU_LONG_FG_REQUEST,))         # b81 sim kickoff (SC3b): CPU long field goals decision helper, appended last
 
 
 def is_scaleout(payload):

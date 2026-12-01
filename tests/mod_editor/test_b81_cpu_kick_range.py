@@ -114,7 +114,8 @@ class Helper(unittest.TestCase):
         from mod_editor.core import nfl2k5_xbe_space as space
         self.assertEqual(ck.REQUESTS, (space.CPU_KICK_RANGE_REQUEST,))
         self.assertIn(ck.OWNER, space.LATE_OWNERS)
-        self.assertEqual(space.dormant_union()[-1], space.CPU_KICK_RANGE_REQUEST)
+        self.assertIn(space.CPU_KICK_RANGE_REQUEST, space.dormant_union())
+        self.assertEqual(space.dormant_union()[-2:], (space.CPU_KICK_RANGE_REQUEST, space.CPU_LONG_FG_REQUEST))
 
     def test_a_retail_or_foreign_site_is_refused(self):
         im = _images()
