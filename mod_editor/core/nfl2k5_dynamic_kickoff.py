@@ -119,8 +119,9 @@ def _require(ok: bool, message: str) -> None:
 # b81 sim kickoff (11/29): the CPU kicker's landing-zone aim and the CPU returner's touchback choice are nflverse 2025's own
 # decision rates (2830 kickoffs from the 35, onside left out): 2031 landed outside the end zone (71.8%: the aim), and of
 # the 799 that reached the end zone the returner took 520 touchbacks (65.1%: the choice). The earlier 90/90 gave, in a
-# headless CPU v CPU played witness on the beta 81 base disc, 27 of 27 kicks returned and no touchback (NFL 2025: 18.4%
-# touchbacks to the 35, 76.0% returned).
+# headless CPU v CPU played witness on the beta 81 base disc (64 kickoffs, both random generators seeded per kick), 57
+# returned (89.1%) and 7 touchbacks to the 35 (10.9%); 72/65 gave 48 returned (75.0%, plus one touchdown) and 15
+# touchbacks (23.4%) (NFL 2025: 76.0% returned, 18.4% touchbacks to the 35).
 CPU_LANDING_PROBABILITY = 72
 CPU_TOUCHBACK_PROBABILITY = 65
 

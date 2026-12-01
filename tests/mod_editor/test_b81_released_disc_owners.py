@@ -359,7 +359,9 @@ class CurrentV09Update(unittest.TestCase):
         executable = mod_build._xbe_bytes(V09_DISC)
         release = mod_build._v09_reference(V09_DISC, executable)
         steps = []
-        real = mod_build._sportscenter_news_upgrade
+        # b81 sim kickoff (review G-1): the executable the route ends on is the one after its LAST expected step, the
+        # played kickoff's CPU settings (after the CPU kicker range); it was taken after the SportsCenter step before.
+        real = mod_build._dynamic_kickoff_cpu_current
 
         def last(payload):
             out = real(payload)
@@ -369,7 +371,7 @@ class CurrentV09Update(unittest.TestCase):
                                          save_list_type_guard=True, modern_injured_reserve=True, backfield_cards=True,
                                          gadget_play=True, team_building=True, sim_qb_injuries="realistic")
         with mock.patch("mod_editor.core.modpack.hash_file", return_value=release["image_sha256"]), \
-                mock.patch.object(mod_build, "_sportscenter_news_upgrade", side_effect=last):
+                mock.patch.object(mod_build, "_dynamic_kickoff_cpu_current", side_effect=last):
             cls.receipt = mod_build._update_v09_disc(plan, lambda *_: None, preflight=True, project=False)
         cls.folder = tempfile.TemporaryDirectory()
         before, after = Path(cls.folder.name) / "v09.xbe", Path(cls.folder.name) / "updated.xbe"
@@ -388,8 +390,18 @@ class CurrentV09Update(unittest.TestCase):
         self.assertEqual({key: state for key, state in changed.items() if state not in ("applied", "current")}, {})
         written = ("save_list_type_guard", "modern_injured_reserve", "backfield_cards", "gadget_play", "team_building",
                    "franchise_economy", "sim_qb_injuries", "sim_realism", "qb_room", "cpu_trades", "history_pool",
-                   "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "progression")
+                   "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "progression",
+                   "cpu_kick_range")   # b81 sim kickoff (SC3)
         self.assertEqual({key: self.after.get(key) for key in written if self.after.get(key) != "applied"}, {})
+
+    def test_the_played_kickoff_gets_this_releases_cpu_settings(self):
+        # b81 sim kickoff: the released disc's dynamic kickoff carries 90/90; the update brings it to 72/65
+        from mod_editor.core import nfl2k5_dynamic_kickoff as kickoff
+        keys = ("cpu_landing_probability", "cpu_touchback_probability")
+        self.assertEqual(tuple(self.before["dynamic_kickoff_settings"][k] for k in keys), (90, 90))
+        self.assertEqual(tuple(self.after["dynamic_kickoff_settings"][k] for k in keys),
+                         (kickoff.CPU_LANDING_PROBABILITY, kickoff.CPU_TOUCHBACK_PROBABILITY))
+        self.assertEqual(self.before["cpu_kick_range"], "retail")
 
     def test_it_moves_no_other_owner(self):
         unchanged = [key for key in self.before if key != "path" and isinstance(self.before[key], str)

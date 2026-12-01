@@ -37,9 +37,8 @@ from typing import Mapping
 
 OWNER = "nfl2k5_cpu_kick_range"
 BUILD_CAPTION = "CPU kicker range (with the kicking fixes)"
-HELP_TEXT = ("In games you play, CPU kickers try long field goals about as often as NFL kickers and make them about as "
-             "often: strong legs try from 55 to 59 yards, tries from 60 stay rare and nothing longer is tried. Your own "
-             "kicks, and any kick by your team, are unchanged.")
+HELP_TEXT = ("In games you play, a CPU club's kicker kicks about 2% farther, and the CPU's play calling reads the range "
+             "its kicker really has with the kicking fixes. Your own kicks, and any kick by your team, are unchanged.")
 CODE_SIZE = 192
 LAUNCH_ENTRY, DECIDE_ENTRY = 0x00, 0x30
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)    # = nfl2k5_xbe_space.CPU_KICK_RANGE_REQUEST

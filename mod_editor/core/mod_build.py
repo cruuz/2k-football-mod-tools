@@ -355,7 +355,7 @@ class BuildPlan:
     chop_block_toggle: bool = False
     dynamic_kickoff: bool = False
     # b81 sim kickoff (11/29): the CPU aim and touchback choice are nflverse 2025's decision rates (72/65; they were 90/90,
-    # which returned 27 of 27 kickoffs in a played witness: nfl2k5_dynamic_kickoff.CPU_LANDING_PROBABILITY and its note)
+    # which returned 57 of 64 kickoffs in a played witness: nfl2k5_dynamic_kickoff.CPU_LANDING_PROBABILITY and its note)
     dynamic_kickoff_settings: dict[str, object] = field(default_factory=lambda: {
         "touchback_yard": 35, "cpu_landing_probability": 72, "cpu_target_yards": (5, 15), "cpu_touchback_probability": 65})
     # one EDGE / one LB / one interior pool across 4-3 and 3-4 (XBE pools + playbook recode + ROST
@@ -5486,6 +5486,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["inbox_standings"] = inbox.status(_xbe_bytes(source)) if inbox is not None else "unavailable"
     rookie_faces = _core_module("nfl2k5_rookie_faces")  # b778-rh1
     out["rookie_faces"] = rookie_faces.xbe_status(_xbe_bytes(source)) if rookie_faces is not None else "unavailable"
+    from . import nfl2k5_cpu_kick_range as kick_range   # b81 sim kickoff (SC3; review G-1): reported like the kicking fixes
+    out["cpu_kick_range"] = kick_range.status(_xbe_bytes(source))
     alien = _core_module("nfl2k5_alien_prospect")  # b778-ee1
     out["alien_prospect"] = alien.xbe_status(_xbe_bytes(source)) if alien is not None else "unavailable"
     team_sleeves = _core_module("nfl2k5_team_sleeves")  # b778-sl1
