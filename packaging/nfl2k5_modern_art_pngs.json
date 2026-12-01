@@ -5838,14 +5838,26 @@
     },
     "data/nfl2k5_real_portraits/faces_04.png": {
       "height": 2048,
-      "sha256": "32d70a0a84a8fdb2ce64ed76effc80a9092ab5b5930908b972e933ab7f770d51",
-      "size": 1554861,
+      "sha256": "9b3468ec8e1dc1383cd615eca993c2db93ee22a422e20faad157a87136c12f7b",
+      "size": 2245099,
       "width": 2048
     },
     "data/nfl2k5_real_portraits/faces_04_pal.png": {
       "height": 256,
-      "sha256": "95995db4553c57a0f132c25081195e2664d230a53c9169f889972e45831253e9",
-      "size": 155154,
+      "sha256": "9d422f5dbab7608cfd8a63125d5948171f8d1e73bd49de3e44dea6fa6894b80b",
+      "size": 225874,
+      "width": 256
+    },
+    "data/nfl2k5_real_portraits/faces_05.png": {
+      "height": 2048,
+      "sha256": "7eef24fd99a08168ca34e45d673ef9ac2794b534bfcfdf0fa670022abeee9c84",
+      "size": 553820,
+      "width": 2048
+    },
+    "data/nfl2k5_real_portraits/faces_05_pal.png": {
+      "height": 256,
+      "sha256": "1d99344447c072fd9658395b4382016b7227b60703e7d587b579974e1f5d99ed",
+      "size": 56154,
       "width": 256
     },
     "data/nfl2k5_relief_2026_b81u/difference_jersey.png": {

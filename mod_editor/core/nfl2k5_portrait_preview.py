@@ -6,7 +6,7 @@ A roster record's Photo id (+0x06) selects one of three kinds of picture:
   4,303 ids): a 128 x 128 P8 texture in the disc's pack 0. It is read from the private source cache the Studio makes when
   you open your original disc. An enabled artwork project or a staged session replacement supplies the authored
   PNG for its selected ids. The preview uses the same 256-colour RGBA palette as the game writer.
-* ``30000``-``31199``: the real NFL headshots ``nfl2k5_real_portraits`` ships (data/nfl2k5_real_portraits), and the
+* ``30000``-``31999``: the real NFL headshots ``nfl2k5_real_portraits`` ships (data/nfl2k5_real_portraits), and the
   fictional draft faces ``nfl2k5_rookie_faces`` ships (data/nfl2k5_rookie_faces, ids 10000-21695 and their legacy ids).
   Both are added to the disc by the Rookie faces Build option, which is also what writes those ids into a roster.
 * ``7100`` and ``21696`` and above (the no-photo selectors), and any other id: the game draws its ``nophoto`` silhouette.

@@ -276,14 +276,14 @@ def refit(doc: dict, body: bytes, rows: list[dict], data: dict, *, as_of: str,
             corrections[existing[index]] = {**old, "fields": new, "rule": RULE + f" [{kind}] (replaces: {old['rule']})",
                                             "fit": fit, "as_of": as_of}
             change["mechanism"] = "existing correction rewritten"
-        elif injured:
-            layer.append({"fields": new, "first": p.first, "index": index, "last": p.last, "pool": "primary"})
-            change["mechanism"] = "edits layer (injured, rejoins on IR)"
         elif (index in new_inits and index not in force_correction
               and now == {k: inits[index]["fields"][k] for k in sorted(FIELDS)}):
             replaced_inits.append(copy.deepcopy(new_inits[index]))
             new_inits[index].update(fields=new, fit=fit, rule=RULE + f" [{kind}]", source=source, as_of=as_of)
             change["mechanism"] = "initializer"
+        elif injured:
+            layer.append({"fields": new, "first": p.first, "index": index, "last": p.last, "pool": "primary"})
+            change["mechanism"] = "edits layer (injured, rejoins on IR)"
         else:
             corrections.append({"index": index, "first": p.first, "last": p.last, "was": now, "fields": new,
                                 "source": source, "rule": RULE + f" [{kind}]", "as_of": as_of})
