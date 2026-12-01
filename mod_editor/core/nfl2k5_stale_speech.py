@@ -53,6 +53,8 @@ any other key uses refuses. A (list, context) whose recording the user replaced 
 * ``coach``: the club's head coach is no longer its 2004 coach (a 2004 storyline is no longer current);
 * ``season``: the build uses the 2026 season (a line dated by the year: "your 2004 <club>", "the beautiful new
   stadium", "Raljon, Maryland");
+* ``washington``: Washington no longer carries its retail nickname (b81 SB1: the home and visiting lines of the recaps
+  and the franchise news leave with Washington's own line);
 * ``always``: the recording names a building that was already gone in 2004 (Veterans Stadium, CMGI Field, Ericsson
   Stadium ...).
 
@@ -76,11 +78,35 @@ Stadium and storyline lines: 9453 -> "visiting us for the game.", 38506 -> "over
 stadium", 38502 -> "in the big city we had" (999); 38800, 38803, 13850 and 9455 are dropped. Created teams (speech id
 999) lose 9455's "And now, your very own created team." (ruled).
 
-Not edited (LATER): the halftime/postgame recaps and the franchise news (lists 5602 and 11166): there Washington
-would be called "the home players" or "the visitors" outside a game or on the wrong side, so they keep "Redskins".
+The halftime/postgame recaps and the franchise news (lists 5602 and 11166; b81 SB1, owner ruling 11/29 "Go with recs", review
+M1 option b): removing 29 alone would call Washington "the home players" or "the visitors" outside a game or on the
+wrong side, so with Washington renamed 29, 997 and 998 all leave both lists and every club without a recording of its
+own (Washington, created teams, the other unrecorded clubs) gets the neutral 999 line ("the players", "with the
+players.", "leaves the players.", "a field goal.", "Touchdown"); the recorded clubs keep their own lines. Their context
+handlers (0x139C10, 0x139C70, 0x139CD0, 0x139D10, 0x139D40 for the recaps, 0x21BE90, 0x21BEB0, 0x21C8F0 for the
+news) pass a club to 0x1398E0 or return a constant (999 with no news club, -1 with no recap club), so the ``team``
+model holds for them.
+
+SportsCenter takes (b81 SN1/SN4, sportscenter LATER items 1 and 4)
+-----------------------------------------------------------------
+A key of the index's second table has a stored first stream and a count of takes per speaker variant (rows of 16
+bytes: keys, take-count bytes, u16 key count, u16 variant mask, u8 variants). The speech sequencer's picker is
+0x66FD0 (pushed into the sequencer setup 0xC2F60 at 0x59288, called through [esi+0x1044] at 0xC339E when a phrase asks
+for take -1): it first tries the context-handler table (0x139970; neither key below has a row there), then, like its
+range-limited copy 0x66E80 (called from 0x1386C3, 0x1386E1, 0x13D473, 0x270313), asks 0x13CE60 (through 0xDB3B0) for
+the key's count and picks a take among 1..count; 0x13CBA0 resolves take t to the first stream plus the earlier
+variants' counts plus t - 1 and refuses a take past the count. So lowering a single-variant key's count from 2
+to 1 leaves its first take only, and no other stream number moves (first streams are stored, not summed). ``TAKES``
+lists the two takes that are false on the 2026 calendar: the final playoff picture's outro (51655) "Time to see which
+of these 12 teams will emerge as Super Bowl champs" (11431; seven seeds a conference now) and the sign-off after the
+Super Bowl (38671) "Don't forget the Pro Bowl next week" (8156; the 2026 calendar has no Pro Bowl game). With the
+2026 season each keeps its first take (11430 "So the playoff match ups are set in stone ...", 8155 "What a season
+we've had. We'll see you next season ..."). A key whose dropped take the user replaced (``keep_streams``) keeps its
+count. A take count that is neither the retail one nor this module's (another tool's index) is left alone for that
+key only, with a report line and a build note; the other key and every list edit still apply.
 
 A disc whose roster this module cannot read, or on which no condition holds, is left alone. Data only: two bytes per
-(list, context) in the one ``lines`` SPCI, stored uncompressed. Unwitnessed in game for these keys; the mechanism
+(list, context) and one byte per take count in the one ``lines`` SPCI, stored uncompressed. Unwitnessed in game for these keys; the mechanism
 (no match -> next line) was witnessed for 14039 (nfl2k5_stadium_welcome).
 """
 from __future__ import annotations
@@ -99,7 +125,8 @@ HOME_LINE, VISITOR_LINE, GENERIC_LINE, NO_CLUB_LINE = 997, 998, 999, 99
 TEAMS_2004 = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
               28, 29, 30, 37)
 
-R, A, P, N, C, S = "row", "always", "place", "nickname", "coach", "season"
+R, A, P, N, C, S, W = "row", "always", "place", "nickname", "coach", "season", "washington"
+WASHINGTON = 29                                  # Washington's speech id (the ``W`` condition reads its nickname)
 _STADIUM_LINE = {1: R, 3: R, 6: R, 7: R, 8: R, 11: R, 12: R, 14: R, 15: R, 18: R, 19: R, 22: R, 23: R, 24: R, 30: R}
 #: key -> {context: condition}; the comment is what the retail recording says (transcribed) and what plays instead
 RULES: dict[int, dict[int, str]] = {
@@ -147,6 +174,15 @@ RULES: dict[int, dict[int, str]] = {
     38248: {29: N},
     38853: {29: N},
     38854: {29: N},
+    # b81 SB1: the halftime/postgame recaps (list 5602) and the franchise news (list 11166). Without its own line and
+    # without the home/visiting lines every club without a recording says the neutral 999 line ("the players")
+    **{key: {29: N, 997: W, 998: W} for key in (38996, 38997, 38998, 38999, 39360, 39361, 39362, 39363, 53051, 53052,
+                                                51010, 51112, 51155, 51161)},
+}
+#: b81 SN1/SN4: take-count key -> (its first stream, retail takes, takes kept, condition); single-variant keys only
+TAKES: dict[int, tuple[int, int, int, str]] = {
+    51655: (11430, 2, 1, S),     # final picture outro; 11431 "... which of these 12 teams ..." (seven seeds a conference)
+    38671: (8155, 2, 1, S),      # sign-off after the Super Bowl; 8156 "Don't forget the Pro Bowl next week"
 }
 TEAM, TEAM_HOME, TEAM_VISITOR = "team", "team:home", "team:visitor"
 ID_OR_999, ID_OR_99, RAW, HIGHLIGHT, CALLER = "id_or_999", "id_or_99", "raw", "highlight", "caller"
@@ -161,10 +197,16 @@ HANDLERS = {
     38851: TEAM_VISITOR, 38859: TEAM_VISITOR, 38247: TEAM_VISITOR, 38853: TEAM_VISITOR,  # 0x139AA0
     50020: ID_OR_99, 512: RAW, 9444: CALLER,
     14039: ID_OR_999,                                       # the pregame welcome (nfl2k5_stadium_welcome), 0x137EC0
+    # b81 SB1: recaps 0x139C10 / 0x139C70 / 0x139CD0 / 0x139D10 / 0x139D40 and news 0x21BE90 / 0x21BEB0 / 0x21C8F0,
+    # each a club pointer into 0x1398E0 (or a constant when there is no club)
+    **{key: TEAM for key in (38996, 38997, 38998, 38999, 39360, 39361, 39362, 39363, 53051, 53052,
+                             51010, 51112, 51155, 51161)},
 }
 #: handler kind -> the handlers of the table at 0x4FC850 that are that kind (checked against the retail executable)
 HANDLER_ADDRESSES = {
-    TEAM: (0x139A40, 0x139AD0, 0x139B20, 0x139B90, 0x139BE0), TEAM_HOME: (0x139A00, 0x139A70),
+    TEAM: (0x139A40, 0x139AD0, 0x139B20, 0x139B90, 0x139BE0,
+           0x139C10, 0x139C70, 0x139CD0, 0x139D10, 0x139D40, 0x21BE90, 0x21BEB0, 0x21C8F0),   # b81 SB1
+    TEAM_HOME: (0x139A00, 0x139A70),
     TEAM_VISITOR: (0x139A20, 0x139AA0), ID_OR_999: (0x137EC0, 0x138FC0, 0x10CCE0), ID_OR_99: (0x138230,),
     RAW: (0x138BE0,), HIGHLIGHT: (0x2B3C10,), CALLER: (),
 }
@@ -243,6 +285,11 @@ RETAIL_LISTS = {
     5445: ("00000100020003000400050006000700080009000a000b000c000d000e000f0010001100120013001400150016001700180019"
            "001a001b001c001d001e001f002100220023002500280029002a002b002c002d002e005c005d005e005f006000610062006400"
            "7b007d009000a200e503e603e703"),
+    # b81 SB1: the recaps (5602) and the franchise news (11166)
+    5602: ("00000100020003000400050006000700080009000a000b000c000d000e000f00100011001200130014001500160017001800"
+           "19001a001b001c001d001e001f002100220023002500280029002a002b002c002d002e00a200e503e603e703"),
+    11166: ("00000100020003000400050006000700080009000a000b000c000d000e000f0010001100120013001400150016001700180019"
+            "001a001b001c001d001e001f002100220023002500280029002a002b002c002d002e00e503e603e703"),
     2385: ("00000100020003000400050006000700080009000a000b000c000d000e000f00100011001200130014001500160017001800"
          "19001a001b001c001d001e001f00220023002500280029002a002b002c002d002e006400650066006700680069006a006b00"
          "6c006d006e006f0070007100720073007400750076007700780079007a007b007c007d007e007f0080008100820083008400"
@@ -346,6 +393,8 @@ _LIST_KEYS = {
     9413: (1056,), 9424: (1234, 1325), 9425: (1234, 1630), 9426: (1234, 1732), 9474: (2745,),
     9475: (2745,), 9476: (2745,), 38851: (5423,), 38852: (5423,), 38859: (5555,), 38860: (5555,),
     38247: (4460,), 38248: (4460,), 38853: (5445,), 38854: (5445,),
+    **{key: (5602,) for key in (38996, 38997, 38998, 38999, 39360, 39361, 39362, 39363, 53051, 53052)},   # b81 SB1
+    **{key: (11166,) for key in (51010, 51112, 51155, 51161)},
 }
 
 
@@ -451,12 +500,128 @@ def decide(facts: dict[str, Any]) -> dict[int, dict[int, str]]:
                        if team.get("nickname") not in (None, RETAIL_NICKNAMES[ctx]) else None)
             elif cond == S:
                 why = "the build uses the 2026 season" if season else None
+            elif cond == W:
+                washington = teams.get(WASHINGTON, {})
+                why = (f"Washington's nickname is {washington.get('nickname')!r}: every club without a recording takes "
+                       "the neutral line" if washington.get("nickname") not in (None, RETAIL_NICKNAMES[WASHINGTON])
+                       else None)
             else:
                 why = (f"the club's head coach is {team.get('coach')!r}"
                        if team.get("coach") not in (None, RETAIL_COACHES[ctx]) else None)
             if why:
                 out.setdefault(key, {})[ctx] = why
     return out
+
+
+def _take_rows(body: bytes) -> Iterable[tuple[int, int, int, int, int]]:
+    """(key, first stream, variants, variant mask, offset of its take counts) for every second-table key."""
+    table = _rel(body, 0x34)
+    for row in range(body[0x41]):
+        at = table + 16 * row
+        count, mask, variants = struct.unpack_from("<HHB", body, at + 8)
+        keys_at, takes_at = _rel(body, at), _rel(body, at + 4)
+        keys = struct.unpack_from(f"<{count}H", body, keys_at)
+        for p, key in enumerate(keys):
+            first = struct.unpack_from("<H", body, keys_at + 2 * (count + p))[0]
+            yield key, first, variants, mask, takes_at + variants * p
+
+
+def take_firsts(body: bytes) -> dict[int, int]:
+    """key -> its first lines.bin stream (second table)."""
+    return {key: first for key, first, _variants, _mask, _at in _take_rows(body)}
+
+
+def take_sites(body: bytes) -> dict[int, dict[str, int]]:
+    """The ``TAKES`` keys: {key: first stream, takes, variants (mult), mask, body offset of the take count}."""
+    found: dict[int, dict[str, int]] = {}
+    for key, first, variants, mask, at in _take_rows(body):
+        if key in TAKES:
+            require(key not in found, f"take key {key} is listed twice in the speech index")
+            found[key] = {"first": first, "takes": body[at], "mult": variants, "mask": mask, "offset": at}
+    return found
+
+
+def take_state(body: bytes) -> str:
+    """retail / applied (some or all ``TAKES`` counts lowered) / foreign, after checking each key's shape."""
+    sites = take_sites(body)
+    states = set()
+    for key, (first, retail, kept, _cond) in TAKES.items():
+        site = sites.get(key)
+        if site is None or site["mult"] != 1 or site["first"] != first or site["takes"] not in (retail, kept):
+            return "foreign"
+        states.add("retail" if site["takes"] == retail else "applied")
+    return "applied" if "applied" in states else "retail"
+
+
+def decide_takes(facts: dict[str, Any]) -> dict[int, str]:
+    """take key -> reason for every ``TAKES`` entry whose condition holds (only ``season`` is used)."""
+    season = bool(facts.get("season_2026"))
+    return {key: "the build uses the 2026 season" for key, (_f, _r, _k, cond) in TAKES.items()
+            if cond == S and season}
+
+
+def _foreign_take(site: dict[str, int] | None, key: int) -> str | None:
+    """Why this key's take row is not one this module may change (None when it is retail or already lowered)."""
+    first, retail, lowered, _cond = TAKES[key]
+    if site is None:
+        return "the key is not in the speech index's take table"
+    if site["mult"] != 1 or site["first"] != first:
+        return (f"its take row is not the retail one (first stream {site['first']}, {site['mult']} speaker variants; "
+                f"retail: {first}, 1)")
+    if site["takes"] not in (retail, lowered):
+        return f"its take count is {site['takes']}, not the retail {retail}"
+    return None
+
+
+def patch_takes(body: bytes, decisions: dict[int, str],
+                keep_streams: Iterable[int] = ()) -> tuple[bytes, dict[str, Any]]:
+    """The body with each decided key's take count lowered (retail or already lowered only), except a key whose
+    dropped take the user's own commentary replaced (``keep_streams``). A key whose take row is not the retail one
+    (another tool's speech index) is left alone and listed in ``skipped``; the other keys still apply (b81 SN1/SN4
+    review F4: one unexpected count used to stop the whole step, list edits included)."""
+    keep = frozenset(keep_streams)
+    if not decisions:
+        return body, {"edits": [], "changed_bytes": 0, "kept_for_user_recordings": [], "skipped": []}
+    sites = take_sites(body)
+    out = bytearray(body)
+    edits, kept, skipped = [], [], []
+    for key in sorted(decisions):
+        first, retail, lowered, _cond = TAKES[key]
+        why = _foreign_take(sites.get(key), key)
+        if why is not None:
+            skipped.append({"key": key, "dropped_streams": list(range(first + lowered, first + retail)),
+                            "reason": why})
+            continue
+        dropped = set(range(first + lowered, first + retail))
+        if keep & dropped:
+            kept.append({"key": key, "streams": sorted(keep & dropped)})
+            continue
+        out[sites[key]["offset"]] = lowered
+        edits.append({"key": key, "takes": lowered, "kept_stream": first, "dropped_streams": sorted(dropped),
+                      "body_offset": f"0x{sites[key]['offset']:X}"})
+    result = bytes(out)
+    require(take_firsts(result) == take_firsts(body), "a take-count edit moved a stream number")
+    changed = sum(1 for a, b in zip(body, result) if a != b)
+    return result, {"edits": edits, "changed_bytes": changed, "kept_for_user_recordings": kept, "skipped": skipped}
+
+
+def skipped_notes(skipped: Iterable[dict[str, Any]]) -> list[str]:
+    """One plain line per SportsCenter take left alone (for the build's notes)."""
+    return [f"SportsCenter line {item['key']} was left as it is: {item['reason']} (another tool changed this disc's "
+            f"commentary index), so its recording{'s' if len(item['dropped_streams']) != 1 else ''} "
+            f"{', '.join(map(str, item['dropped_streams']))} can still play. The other commentary fixes were applied."
+            for item in skipped]
+
+
+def _patch_all(body: bytes, decisions: dict[int, dict[int, str]], takes: dict[int, str],
+               keep_streams: Iterable[int]) -> tuple[bytes, dict[str, Any]]:
+    keep = frozenset(keep_streams)
+    lists, receipt = patch_body(body, decisions, keep)
+    result, take_receipt = patch_takes(lists, takes, keep)
+    return result, {**receipt, "changed_bytes": sum(1 for a, b in zip(body, result) if a != b),
+                    "take_edits": take_receipt["edits"],
+                    "takes_kept_for_user_recordings": take_receipt["kept_for_user_recordings"],
+                    "takes_skipped": take_receipt["skipped"]}
 
 
 def disc_facts(path: Path | str) -> dict[str, Any]:
@@ -533,30 +698,37 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
     except (OSError, ValueError, KeyError, IndexError, AttributeError, struct.error) as exc:
         return {**head, "state": "skipped", "reason": f"no readable roster: {exc}", "changed_bytes": 0}
     decisions = decide({**facts, "season_2026": season_2026})
-    if not decisions:
+    takes = decide_takes({**facts, "season_2026": season_2026})
+    if not decisions and not takes:
         return {**head, "state": "not_needed", "reason": "no rule holds on this disc", "changed_bytes": 0}
     with rr._outer_image()(path, writable=True) as archive:
         entry, at, body = _read_body(archive)
-        result, receipt = patch_body(body, decisions, keep_streams)
+        result, receipt = _patch_all(body, decisions, takes, keep_streams)
         if receipt["changed_bytes"]:
             say(f"Stale booth lines: {len(receipt['edits'])} team and stadium contexts now take the game's own line or "
-                f"none")
+                f"none; {len(receipt['take_edits'])} SportsCenter "
+                + ("line keeps its" if len(receipt["take_edits"]) == 1 else "lines keep their") + " first take only")
             start = entry.virtual_offset + at + 0x20
             for i in range(0, SPCI_STORED, 2):
                 if body[i:i + 2] != result[i:i + 2]:
                     require(archive.write(start + i, result[i:i + 2]) == 2, "short write in the speech index")
             back = archive.read(start, SPCI_STORED)
             require(back == result, "the speech index did not read back")
-    return {**head, "state": "applied", "decisions": {str(k): v for k, v in decisions.items()}, **receipt}
+        for note in skipped_notes(receipt["takes_skipped"]):
+            say(note)
+    return {**head, "state": "applied", "decisions": {str(k): v for k, v in decisions.items()},
+            "take_decisions": {str(k): v for k, v in takes.items()}, **receipt,
+            "user_notes": skipped_notes(receipt["takes_skipped"])}
 
 
 def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = ()) -> int:
     """Bytes a fresh apply would still change on this disc (0 = every rule that holds is in place): the late-step
     survival check after the final archive pass."""
     from . import nfl2k5_roster_records as rr
-    decisions = decide({**disc_facts(path), "season_2026": season_2026})
-    if not decisions:
+    facts = {**disc_facts(path), "season_2026": season_2026}
+    decisions, takes = decide(facts), decide_takes(facts)
+    if not decisions and not takes:
         return 0
     with rr._outer_image()(path) as archive:
         _entry, _at, body = _read_body(archive)
-    return patch_body(body, decisions, keep_streams)[1]["changed_bytes"]
+    return _patch_all(body, decisions, takes, keep_streams)[1]["changed_bytes"]

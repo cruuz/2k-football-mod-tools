@@ -20,7 +20,10 @@ rules, each testing one director variable against byte constants. Three rules ke
   championships" after the divisional round. Its compares 15, 18, 16, 19, 20 become 16, 19, 19, 20, 21 (coordinator's
   ruling, 11/25): "two weeks to go now" after Week 16, the wildcard / final four / conference lines after the wild card,
   divisional and conference rounds, and only the generic game-ball line (always a candidate) after Weeks 15, 17 and 18.
-  "Pivotal Week 16" and "And then there were 12" no longer play ("Pivotal Week 14" and the early-season lines stay).
+  "Pivotal Week 16" and "And then there were 12" no longer play. b81 SN6 (owner ruling 11/29, "Go with recs"): child 3, "That'll
+  do it here for Pivotal Week 14. Things ought to get very interesting over the next three weeks" (after Week 14 of 18
+  four weeks remain) is silenced too: its compare (weeks played == 14, reached only for 10..15 weeks) becomes 127,
+  which no week count equals, so after Week 14 only the generic line plays. The early-season lines stay.
 
 And the final picture's seed lines (event 182, rule 5, by the spotlighted team's spot) were recorded for the six-seed
 field. The spotlight (FUN_00220AE0, unchanged by the mod) picks spot = rand % 7 + 1 from each conference's eight-team
@@ -36,21 +39,24 @@ keep their lines (#1: home field throughout; the 3 seed hosts the 6; the 4 meets
 line (3247, classifier case 1) cannot play on a seven-seed disc: nfl2k5_playoff_picture's recap_obsolete_bye_script
 (0x221001) already removed the classifier's bye cases.
 
-What this owner changes: 16 bytes of the wrapup director (an uncompressed outer entry of fixed size; nothing moves):
+What this owner changes: 17 bytes of the wrapup director (an uncompressed outer entry of fixed size; nothing moves):
   * event 182 rule 2: the week constants 17, 15, 16, 16 become 18, 16, 17, 17;
   * event 182 rule 5: the spot-2 leaf (pick child 43, line 3277) becomes the end-of-rule byte 0xFF twice; the spot-7
     compare becomes 8 (the spotlight selector 0x220AE0 never picks spot 8 in the seven-seed field);
   * event 165 rule 2: the week constants 19, 18, 20, 21 become 20, 19, 21, 22;
-  * event 170 rule 1: the week constants 15, 18, 16, 19, 20 become 16, 19, 19, 20, 21.
-The whole entry is pinned by SHA-256 (retail and applied); anything else is refused and nothing is written. Saves hold
+  * event 170 rule 1: the week constants 15, 18, 16, 19, 20 become 16, 19, 19, 20, 21, and the Week 14 compare 14
+    becomes 127 (b81 SN6).
+The whole entry is pinned by SHA-256 (retail and applied); anything else is refused and nothing is written. The
+16-byte revision (discs built before SN6) is pinned as "previous" and gets the one new byte in place. Saves hold
 no director data, so an existing franchise hears the new choices at its next show. The build runs it with the 2026
 season, after the season patch, and only when the executable has both 18 regular weeks and the fourteen-team bracket
 (``wanted``); on the retail calendar the retail lines are right and stay. The Studio's executable-only update cannot
 carry it (it is disc data): it lands with a rebuild.
 
-Not changed (LATER, coordinator 11/25): the final picture's outro key 51655 has two takes, one of them "Time to see
-which of these 12 teams will emerge as Super Bowl champs" (11431); a take count lives in the shared speech index
-(outer 3), which this owner does not touch.
+Not here: the final picture's outro key 51655 has two takes, one of them "Time to see which of these 12 teams will
+emerge as Super Bowl champs" (11431), and the sign-off key 38671's second take is "Don't forget the Pro Bowl next week"
+(8156). Take counts live in the shared lines speech index (outer 3), whose owner is nfl2k5_stale_speech (b81 SN1/SN4:
+with the 2026 season both keys keep their first take only).
 """
 from __future__ import annotations
 
@@ -96,12 +102,17 @@ SITES = (
     Site("primetime_week16_and_then_there_were_12", 0x3257, 170, 1, bytes([16]), bytes([19])),
     Site("primetime_field_narrows_to_four", 0x3262, 170, 1, bytes([19]), bytes([20])),
     Site("primetime_conference_championships", 0x3267, 170, 1, bytes([20]), bytes([21])),
+    # b81 SN6: "Pivotal Week 14 ... over the next three weeks" (child 3) -> never (no week count equals 127)
+    Site("primetime_pivotal_week14_three_weeks", 0x324D, 170, 1, bytes([14]), bytes([0x7F])),
 )
 CHANGED_BYTES = sum(len(site.retail) for site in SITES)
-#: outer entry size and SHA-256 of the whole entry (wrapper + body), retail and with this owner applied
+#: outer entry size and SHA-256 of the whole entry (wrapper + body), retail, with this owner applied, and as the
+#: 16-byte revision before b81 SN6 wrote it ("previous": every site but the Week 14 compare)
 ENTRY_PINS = {"size": 36_192,
               "retail": "860ac6bd6760179a78ae3f533d96fa5ded6c7acb2c60bbe12c91586929e55263",
-              "applied": "3dbf6c7ad35d63c7d6c1c00ba97a50379fb0b90cbbedb6914a735d742b298fdf"}
+              "applied": "3b5e06f83657a6aa57318b615d8ac082b98942d59ed86597374fd6944a6f830e",
+              "previous": "3dbf6c7ad35d63c7d6c1c00ba97a50379fb0b90cbbedb6914a735d742b298fdf"}
+PREVIOUS_RETAIL_SITES = ("primetime_pivotal_week14_three_weeks",)
 UI_TEXT = ("EXPERIMENTAL / UNWITNESSED. With the 2026 season: SportsCenter's playoff picture, sign-off and Primetime "
            "Players follow the 18-week calendar, and the final picture says nothing false about the 2 and 7 seeds.")
 
@@ -137,30 +148,43 @@ def _apply_sites(entry: bytes) -> bytes:
 
 
 def entry_state(entry: bytes) -> str:
-    """retail / applied / foreign for the wrapup director entry (pinned by its whole-entry SHA-256)."""
+    """retail / applied / previous / foreign for the wrapup director entry (pinned by its whole-entry SHA-256)."""
     if len(entry) != ENTRY_PINS["size"] or entry[:4] != b"DRCT":
         return "foreign"
     digest = sha(entry)
-    if digest == ENTRY_PINS["retail"]:
-        return "retail"
-    if digest == ENTRY_PINS["applied"]:
-        return "applied"
+    for state in ("retail", "applied", "previous"):
+        if digest == ENTRY_PINS[state]:
+            return state
     return "foreign"
 
 
+def _previous_sites_ok(entry: bytes) -> bool:
+    """Every site applied except the ones the previous revision did not write, which are retail."""
+    for site in SITES:
+        at = WRAPPER + site.body_offset
+        raw = bytes(entry[at:at + len(site.retail)])
+        if raw != (site.retail if site.label in PREVIOUS_RETAIL_SITES else site.applied):
+            return False
+    return True
+
+
 def patch_entry(entry: bytes) -> tuple[bytes, dict[str, Any]]:
-    """The entry with this owner's bytes. Retail only; an applied entry is returned unchanged."""
+    """The entry with this owner's bytes. Retail or the previous revision; an applied entry is returned unchanged."""
     state = entry_state(entry)
     if state == "applied":
         return bytes(entry), {"outer": OUTER, "state": "applied", "already_applied": True, "changed_bytes": 0}
-    require(state == "retail", f"outer entry {OUTER} (the SportsCenter director) is not the pinned retail or applied "
-                               "director; refusing")
-    require(_sites_state(entry) == "retail", "the SportsCenter director's sites are not retail")
+    require(state in ("retail", "previous"), f"outer entry {OUTER} (the SportsCenter director) is not the pinned "
+                                             "retail, previous or applied director; refusing")
+    require(_sites_state(entry) == "retail" if state == "retail" else _previous_sites_ok(entry),
+            f"the SportsCenter director's sites are not {state}")
     result = _apply_sites(entry)
     require(entry_state(result) == "applied", "the patched SportsCenter director is not the pinned one")
     changed = [i for i, (a, b) in enumerate(zip(entry, result)) if a != b]
-    require(len(changed) == CHANGED_BYTES, f"{len(changed)} bytes changed")
+    want = CHANGED_BYTES if state == "retail" else sum(len(site.retail) for site in SITES
+                                                       if site.label in PREVIOUS_RETAIL_SITES)
+    require(len(changed) == want, f"{len(changed)} bytes changed")
     return result, {"outer": OUTER, "state": "applied", "already_applied": False, "changed_bytes": len(changed),
+                    "from": state,
                     "sites": [{"label": s.label, "event": s.event, "rule": s.rule,
                                "body_offset": f"0x{s.body_offset:X}", "retail": s.retail.hex(),
                                "applied": s.applied.hex()} for s in SITES],
@@ -199,7 +223,7 @@ def read_entry(path: Path | str) -> bytes:
 
 
 def image_state(path: Path | str) -> str:
-    """retail / applied / foreign for a disc image or a loose pack folder."""
+    """retail / applied / previous / foreign for a disc image or a loose pack folder."""
     try:
         return entry_state(read_entry(path))
     except (OSError, ValueError, KeyError, IndexError):
@@ -235,7 +259,7 @@ def apply_to_image(path: Path | str, *, progress: Callable[[str], None] | None =
             readback = archive.read(entry.virtual_offset, entry.size)
             require(readback == after, f"outer entry {OUTER}: read-back differs")
     left = check_image(path)
-    require(not left, f"17-week or six-seed SportsCenter lines left after the write: {left}")
+    require(not left, f"17-week, six-seed or Week 14 SportsCenter lines left after the write: {left}")
     return {"owner": OWNER, "schema": SCHEMA, "label": LABEL, "state": "applied", "runtime_witnessed": False,
             "changed_bytes": receipt["changed_bytes"], "entry": receipt}
 
@@ -243,8 +267,8 @@ def apply_to_image(path: Path | str, *, progress: Callable[[str], None] | None =
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SportsCenter playoff picture and sign-off lines (2026 calendar).")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name, text in (("status", "retail / applied / foreign"),
-                       ("check", "release gate: exit 1 when a 17-week or six-seed site is left")):
+    for name, text in (("status", "retail / applied / previous / foreign"),
+                       ("check", "release gate: exit 1 when a 17-week, six-seed or Week 14 site is left")):
         command = sub.add_parser(name, help=text)
         command.add_argument("image", type=Path)
     args = parser.parse_args(argv)

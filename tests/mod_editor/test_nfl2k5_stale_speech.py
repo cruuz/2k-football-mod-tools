@@ -36,7 +36,17 @@ RETAIL_XBE = RETAIL.parent / "default.xbe"
 #: SHA-256 of the modelled functions in the retail executable: 0x1398E0 (0x90 bytes), 0x138200 (0x27), 0x2B3B90 (0x7A)
 MODELLED = {(0x1398E0, 0x90): "6160d8be6d4b47759006bec73a8d782ca5af65cb1fa3e16863b1b84af04599f2",
             (0x138200, 0x27): "e64caede6b746c98f6f1c287de1900fadc1377f4cf3ea32c2e50413dbca742a5",
-            (0x2B3B90, 0x7A): "8da0b94b25f762c53c9576f205b322e4d3ed3ed0fec82e8e1ab7a6933fd57849"}
+            (0x2B3B90, 0x7A): "8da0b94b25f762c53c9576f205b322e4d3ed3ed0fec82e8e1ab7a6933fd57849",
+            # b81 SB1: the recap (list 5602) and franchise news (list 11166) handlers: every path is a team pointer and
+            # "jmp 0x1398E0", or a constant (999 with no news club, -1 with no recap club); 0x21C8F0 with its jump table
+            (0x139C10, 0x5C): "cd96c19bacd8e2ab291185b79ba71a79a46e8da44e501db2cc934e567de9fa87",
+            (0x139C70, 0x60): "bd88231d523f664dd7ed20d90f5772bb74b0fbf473fc62671b444bb6d4f5c870",
+            (0x139CD0, 0x31): "3984042c499302a857063624bff1570acca84cca0296ce8f07e6d27f20bcf870",
+            (0x139D10, 0x27): "d8a4d397bcce0ad737331a4d73707863c99e8f593bd1fc7277dc1e262251c082",
+            (0x139D40, 0x1B): "1a291a32f905fdebff2bfc3c877782ebd403ba67984db0a493cd917fae8ed3dd",
+            (0x21BE90, 0x15): "2561d6fbe25c7c4f9825b4235136796a04e67c01dbbb9e5a6947fed7dba2b71b",
+            (0x21BEB0, 0x15): "fdea000af65052d03216c91fecb3c074e08fad13eb39abafc3c9769522d1a2ea",
+            (0x21C8F0, 0x40): "5b8ae52b586ae1990dce7c6f3d717535940a683d5b6077cfb75f38ca58935c24"}
 #: What Washington (speech id 29) hears, per key and side: (retail streams, streams after the edit), one per speaker
 #: variant (None = the phrase is dropped). The text is the transcript of the stream (retail ISO, small.en). The second
 #: speaker's touchdown and safety calls (9424/9426 v1) carry the stadium music after the call, 25 to 50 s, for every
@@ -74,7 +84,28 @@ WASHINGTON = {
     38859: {"visitor": ((21114,), (None,))},                                   # "Washington Redskins." -> dropped
     38860: {"home": ((21155,), (None,))},                                      # "Washington Redskins" -> dropped
     50020: {"home": ((27438,), (27440,)), "visitor": ((27438,), (27440,))},  # "Let's go Skins, I'll play some D!" ->
-}                                                                              # "Let's get some penetration, come on, they're running all over you!"
+    # "Let's get some penetration, come on, they're running all over you!"
+    # b81 SB1 (owner ruling 11/29, "Go with recs": review option b): the halftime/postgame recaps (list 5602) and the franchise
+    # news (list 11166) say the neutral 999 line for Washington on either side
+    38996: {"home": ((21200,), (21217,)), "visitor": ((21200,), (21217,))},  # "SKIN" -> "players."
+    38997: {"home": ((21247,), (21264,)), "visitor": ((21247,), (21264,))},  # "the skin" -> "the players."
+    38998: {"home": ((21294,), (21311,)), "visitor": ((21294,), (21311,))},  # "redskins" -> "Players!"
+    38999: {"home": ((21341,), (21358,)), "visitor": ((21341,), (21358,))},  # "The Redskins." -> "THE PLAYERS"
+    39360: {"home": ((21590,), (21607,)), "visitor": ((21590,), (21607,))},  # "a red-skinned field goal, but they
+    #                                                                          couldn't connect." -> "a field goal, ..."
+    39361: {"home": ((21637,), (21654,)), "visitor": ((21637,), (21654,))},  # "Touchdown for the Redskins." -> "Touchdown"
+    39362: {"home": ((21684,), (21701,)), "visitor": ((21684,), (21701,))},  # "Red Skin Touchdown." -> "a touchdown."
+    39363: {"home": ((21731,), (21748,)), "visitor": ((21731,), (21748,))},  # "red-skinned field goal." -> "a field goal."
+    53051: {"home": ((29777,), (29794,)), "visitor": ((29777,), (29794,))},  # "to the Redskins." -> "to the players"
+    53052: {"home": ((29824,), (29841,)), "visitor": ((29824,), (29841,))},  # "The Redskins." -> "The players."
+    51010: {"home": ((28688,), (28704,)), "visitor": ((28688,), (28704,))},  # "The Redskins" -> "THE PLAYERS"
+    51112: {"home": ((28952,), (28968,)), "visitor": ((28952,), (28968,))},  # "with the Redskins." -> "with the players."
+    51155: {"home": ((28998,), (29014,)), "visitor": ((28998,), (29014,))},  # "The Redskins." -> "the players."
+    51161: {"home": ((29044,), (29060,)), "visitor": ((29044,), (29060,))},  # "leaves the redskins." -> "leaves the players."
+}
+#: b81 SB1: lists 5602 (recaps) and 11166 (franchise news) and the keys that use them
+RECAP_KEYS = (38996, 38997, 38998, 38999, 39360, 39361, 39362, 39363, 53051, 53052)
+NEWS_KEYS = (51010, 51112, 51155, 51161)
 #: the stadium and storyline keys, for one removed context: key -> (context, streams after the edit, either side)
 OTHERS = {
     9453: (1, (17429,)),          # -> "visiting us for the game."
@@ -140,14 +171,39 @@ class Table(unittest.TestCase):
             self.assertNotIn(29, s.RULES.get(key, {}), key)
         for key in (9454, 38507, 38540, 38541, 38503, 38539, 38583, 38585):
             self.assertNotIn(key, s.RULES)                                # LATER
-        for key in (38996, 38997, 38998, 38999, 39360, 39361, 39362, 39363, 53051, 53052,   # list 5602: recaps
-                    51010, 51112, 51155, 51161):                                           # list 11166: news
-            self.assertNotIn(key, s.RULES)                                # "the visitors" would be a false statement
-        self.assertFalse({5602, 11166} & set(s.RETAIL_LISTS))
         shared = (9405, 9413, 9424, 9425, 9426, 9474, 9475, 9476, 38851, 38852, 38859, 38860, 38247, 38248, 38853,
                   38854)
         for key in shared:                                                # shared lists, all "Redskins" lines
             self.assertEqual(s.RULES[key], {29: s.N}, key)
+
+    def test_recaps_and_news_give_every_club_without_a_recording_the_neutral_line(self):
+        """b81 SB1 (review M1 option b, owner ruling 11/29 "Go with recs"): on lists 5602 and 11166 a club without its own
+        recording got "the home players" / "the visitors" (no side exists in a transaction), so Washington kept
+        "Redskins" there. With Washington renamed, 29, 997 and 998 leave both lists: Washington and every other club
+        without a recording (created teams included) get the neutral 999 line ("the players")."""
+        for key in RECAP_KEYS:
+            self.assertEqual((s._LIST_KEYS[key], s.RULES[key]), ((5602,), {29: s.N, 997: s.W, 998: s.W}), key)
+        for key in NEWS_KEYS:
+            self.assertEqual((s._LIST_KEYS[key], s.RULES[key]), ((11166,), {29: s.N, 997: s.W, 998: s.W}), key)
+        for index in (5602, 11166):
+            self.assertEqual(s.retail_values(index)[-3:], (997, 998, 999))       # the neutral line stays
+        modern = s.decide(modern_facts(season_2026=False))
+        for key in RECAP_KEYS + NEWS_KEYS:
+            self.assertEqual(sorted(modern[key]), [29, 997, 998], key)
+            self.assertEqual(s.HANDLERS[key], s.TEAM, key)
+        retail = s.decide(retail_facts())                                         # Washington still the Redskins
+        self.assertFalse(set(retail) & set(RECAP_KEYS + NEWS_KEYS))
+        renamed = retail_facts()
+        renamed["teams"][29]["nickname"] = "Commanders"
+        self.assertEqual(sorted(s.decide(renamed)[51010]), [29, 997, 998])
+
+    def test_sportscenter_takes_follow_the_season(self):
+        """b81 SN1/SN4 (sportscenter LATER items 1 and 4): two SportsCenter takes are false on the 2026 calendar; with
+        the 2026 season each key keeps its first take only."""
+        self.assertEqual(s.TAKES, {51655: (11430, 2, 1, s.S), 38671: (8155, 2, 1, s.S)})
+        self.assertEqual(sorted(s.decide_takes(modern_facts())), [38671, 51655])
+        self.assertEqual(s.decide_takes(modern_facts(season_2026=False)), {})
+        self.assertEqual(s.decide_takes(retail_facts()), {})
 
     def test_decisions_follow_the_disc(self):
         retail = s.decide(retail_facts())
@@ -228,6 +284,11 @@ class BuildWiring(unittest.TestCase):
                         "the pregame welcome for renamed stadiums did not survive the final passes",
                         "the stale team and stadium booth lines did not survive the final passes"):
             self.assertGreater(source.index(message), compact, message)
+        # b81 SN1/SN4 review F4: a SportsCenter take left alone reaches the build's notes (what the Studio shows)
+        step = source[source.index("stale_receipt = stale.apply_to_image("):]
+        step = step[:step.index("if plan.team_number_scale:")]
+        self.assertIn('for note in stale_receipt.get("user_notes", ()):', step)
+        self.assertIn('receipt["user_notes"].append(note)', step)
 
 
 @unittest.skipUnless(HAVE_RETAIL, "needs the user-owned USA disc folder")
@@ -277,6 +338,13 @@ class Retail(unittest.TestCase):
                 self.assertEqual(tuple(s.spoken(once, key, ctx, side)[1]), now, (key, side))
         # a club the edit leaves alone still hears its own line
         self.assertEqual(s.spoken(once, 1201, 18, "home"), s.spoken(self.body, 1201, 18, "home"))
+        # b81 SB1: a club without a recording (a created team, speech id 999) in the news: "The Home Players" /
+        # "The visitors" before, "THE PLAYERS" after; a recorded club keeps its own line
+        self.assertEqual((s.spoken(self.body, 51010, 999, "home")[1], s.spoken(self.body, 51010, 999, "visitor")[1]),
+                         ([28702], [28703]))
+        self.assertEqual((s.spoken(once, 51010, 999, "home")[1], s.spoken(once, 51010, 999, "visitor")[1]),
+                         ([28704], [28704]))
+        self.assertEqual(s.spoken(once, 51010, 18, "visitor"), s.spoken(self.body, 51010, 18, "visitor"))
 
     def test_the_users_own_recordings_stay_reachable(self):
         """Review S2: a (list, context) whose recording the user replaced keeps its value."""
@@ -307,8 +375,8 @@ class Retail(unittest.TestCase):
     def test_patch_is_idempotent_and_touches_only_rule_contexts(self):
         decisions = s.decide(modern_facts())
         once, receipt = s.patch_body(self.body, decisions)
-        self.assertEqual(receipt["changed_bytes"], 364)
-        self.assertEqual(s.patch_body(self.body, s.decide(modern_facts(season_2026=False)))[1]["changed_bytes"], 272)
+        self.assertEqual(receipt["changed_bytes"], 376)                     # b81 SB1: 364 + 2 lists x 3 contexts
+        self.assertEqual(s.patch_body(self.body, s.decide(modern_facts(season_2026=False)))[1]["changed_bytes"], 284)
         self.assertEqual(s.patch_body(self.body, s.decide(retail_facts()))[1]["changed_bytes"], 16)
         by_key, _users, lists = s.context_lists(once)
         for index in s.plan_lists(once):
@@ -320,6 +388,69 @@ class Retail(unittest.TestCase):
         self.assertTrue(all(once[i] == 0xFF for i in changed))
         twice, receipt = s.patch_body(once, decisions)
         self.assertEqual(twice, once)
+
+    def test_the_false_sportscenter_takes_are_dropped(self):
+        """b81 SN1/SN4. The lines SPCI's second table (take-count keys): the sequencer's picker 0x66FD0 (and its
+        range-limited copy 0x66E80) asks 0x13CE60 for a key's take count and picks among takes 1..count; 0x13CBA0 resolves take t to the key's stored first stream +
+        t - 1 and refuses t past the count. 51655 (final playoff picture outro) has 11430 "the playoff match ups are
+        set in stone ..." and 11431 "Time to see which of these 12 teams ..." (seven seeds a conference now); 38671
+        (the sign-off after the Super Bowl) has 8155 "What a season we've had. We'll see you next season" and 8156
+        "Don't forget the Pro Bowl next week" (no Pro Bowl on the 2026 calendar). Count 2 -> 1 keeps the first."""
+        sites = s.take_sites(self.body)
+        self.assertEqual({k: (v["first"], v["takes"], v["mult"], v["mask"]) for k, v in sites.items()},
+                         {51655: (11430, 2, 1, 1), 38671: (8155, 2, 1, 1)})
+        self.assertEqual(s.take_state(self.body), "retail")
+        groups_before = s.take_firsts(self.body)
+        once, receipt = s.patch_takes(self.body, s.decide_takes(modern_facts()))
+        self.assertEqual(receipt["changed_bytes"], 2)
+        self.assertEqual([i for i, (a, b) in enumerate(zip(self.body, once)) if a != b],
+                         sorted(sites[k]["offset"] for k in sites))
+        self.assertEqual({k: v["takes"] for k, v in s.take_sites(once).items()}, {51655: 1, 38671: 1})
+        self.assertEqual(s.take_state(once), "applied")
+        self.assertEqual(s.take_firsts(once), groups_before)                      # no stream number moves
+        self.assertEqual(s.first_streams(once), s.first_streams(self.body))
+        self.assertEqual(s.patch_takes(once, s.decide_takes(modern_facts()))[0], once)          # idempotent
+        self.assertEqual(s.patch_takes(self.body, {})[0], self.body)
+        # the user's own recording of a dropped take keeps that key's two takes
+        kept, receipt = s.patch_takes(self.body, s.decide_takes(modern_facts()), keep_streams={11431})
+        self.assertEqual({k: v["takes"] for k, v in s.take_sites(kept).items()}, {51655: 2, 38671: 1})
+        self.assertEqual(receipt["kept_for_user_recordings"], [{"key": 51655, "streams": [11431]}])
+        # a count that is neither retail nor this owner's: that key is left alone and named, the other still applies
+        foreign = bytearray(self.body)
+        foreign[sites[51655]["offset"]] = 3
+        out, receipt = s.patch_takes(bytes(foreign), s.decide_takes(modern_facts()))
+        self.assertEqual({k: v["takes"] for k, v in s.take_sites(out).items()}, {51655: 3, 38671: 1})
+        self.assertEqual([(i["key"], i["reason"]) for i in receipt["skipped"]],
+                         [(51655, "its take count is 3, not the retail 2")])
+
+    def test_an_unexpected_take_count_skips_that_key_only(self):
+        """b81 SN1/SN4 review F4: one unexpected take count (another tool's lines index) stopped the whole stale-speech
+        step, so the Washington and stadium list edits were left out too, even on a 2004-season disc with no take
+        decision at all. Now that key is left alone with a plain build note and everything else applies."""
+        sites = s.take_sites(self.body)
+        foreign = bytearray(self.body)
+        foreign[sites[51655]["offset"]] = 3
+        foreign = bytes(foreign)
+        decisions = s.decide(modern_facts())
+        # 2004 season: no take decision, the list edits apply and the odd count is not even looked at
+        out, receipt = s._patch_all(foreign, decisions, {}, ())
+        self.assertEqual(receipt["changed_bytes"], 376)
+        self.assertEqual((receipt["take_edits"], receipt["takes_skipped"]), ([], []))
+        # 2026 season: 38671 lowered, 51655 left alone and named, the 376 list bytes applied
+        out, receipt = s._patch_all(foreign, decisions, s.decide_takes(modern_facts()), ())
+        self.assertEqual(receipt["changed_bytes"], 377)
+        self.assertEqual([e["key"] for e in receipt["take_edits"]], [38671])
+        self.assertEqual([i["key"] for i in receipt["takes_skipped"]], [51655])
+        self.assertEqual(out[sites[51655]["offset"]], 3)
+        notes = s.skipped_notes(receipt["takes_skipped"])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("SportsCenter line 51655 was left as it is: its take count is 3, not the retail 2", notes[0])
+        self.assertIn("11431 can still play", notes[0])
+        self.assertIn("The other commentary fixes were applied.", notes[0])
+        # a take row that is not the retail shape at all (first stream moved) is named the same way
+        moved = {**sites[38671], "first": 9999}
+        self.assertIn("first stream 9999", s._foreign_take(moved, 38671))
+        self.assertIsNone(s._foreign_take(sites[38671], 38671))
 
     def test_refuses_a_foreign_list(self):
         _by_key, _users, lists = s.context_lists(self.body)
@@ -338,16 +469,45 @@ class Retail(unittest.TestCase):
             image = SyntheticXiso(Path(tmp), entries, pack_sizes=(size,), pack_sectors=(64,))
             before = image.path.read_bytes()
             with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
-                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 364)      # failing first
+                # b81 SN1/SN4: 376 list bytes + the two take counts
+                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 378)      # failing first
                 receipt = s.apply_to_image(image.path, season_2026=True)
-                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 364))
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 378))
+                self.assertEqual(sorted(receipt["take_decisions"]), ["38671", "51655"])
                 after = image.path.read_bytes()
-                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 364)
+                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 378)
                 self.assertEqual(s.apply_to_image(image.path, season_2026=True)["changed_bytes"], 0)
                 self.assertEqual(s.pending_bytes(image.path, season_2026=True), 0)
             with mock.patch.object(s, "disc_facts", side_effect=ValueError("no roster")):
                 self.assertEqual(s.apply_to_image(image.path)["state"], "skipped")
             self.assertEqual(image.path.read_bytes(), after)
+            self.assertEqual(receipt["user_notes"], [])
+
+    def test_a_disc_with_an_unexpected_take_count_still_gets_the_rest(self):
+        """b81 SN1/SN4 review F4, on a disc: the step applies, says which line it left and why (progress and the
+        build note), and the late-step survival check (pending_bytes) is satisfied."""
+        from nfl2k5_xiso_fixture import SyntheticXiso
+        offset = s.take_sites(self.body)[51655]["offset"]
+        outer3 = bytearray(self.outer3)
+        outer3[self.at + 0x20 + offset] = 3
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [(0, b"\x00" * 16), (1, b"\x01" * 16), (2, b"\x02" * 16), (3, bytes(outer3)), (4, b"\x04" * 16)]
+            size = 0x800 * 8 + len(outer3)
+            size += -size % 0x800
+            image = SyntheticXiso(Path(tmp), entries, pack_sizes=(size,), pack_sectors=(64,))
+            said = []
+            with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
+                receipt = s.apply_to_image(image.path, season_2026=True, progress=said.append)
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 377))
+                self.assertEqual(len(receipt["user_notes"]), 1)
+                self.assertIn("SportsCenter line 51655 was left as it is", receipt["user_notes"][0])
+                self.assertIn(receipt["user_notes"][0], said)
+                self.assertTrue(any("1 SportsCenter line keeps its first take only" in line for line in said), said)
+                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 0)
+                # a 2004-season disc with the same index: the list edits only, no note
+                image2 = SyntheticXiso(Path(tmp) / "b", entries, pack_sizes=(size,), pack_sectors=(64,))
+                receipt = s.apply_to_image(image2.path, season_2026=False)
+                self.assertEqual((receipt["state"], receipt["user_notes"]), ("applied", []))
 
 
 if __name__ == "__main__":

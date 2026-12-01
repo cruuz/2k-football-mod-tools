@@ -4438,7 +4438,7 @@ def _apply_sportscenter_news(plan, target, receipt, progress):
 
 def _apply_sportscenter_lines(target, receipt, progress):
     """b81 sportscenter: SportsCenter's playoff picture, sign-off and Primetime Players lines (nfl2k5_sportscenter_lines,
-    16 bytes of the wrapup director on the disc) for an executable with 18 regular weeks and seven seeds; the retail calendar keeps
+    17 bytes of the wrapup director on the disc) for an executable with 18 regular weeks and seven seeds; the retail calendar keeps
     the retail lines. Full builds (with the 2026 season) and the v0.9 update. Optional: a failure leaves it out."""
     _step("sportscenter_lines")
     lines = _core_module("nfl2k5_sportscenter_lines")
@@ -10939,6 +10939,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             receipt["steps"].append({"step": "stale_speech", **{k: v for k, v in stale_receipt.items() if k != "edits"},
                                      "edit_count": len(stale_receipt.get("edits", ()))})
             receipt["result"]["stale_speech"] = stale_receipt["state"]
+            for note in stale_receipt.get("user_notes", ()):     # b81 SN1/SN4 review F4: a take left alone, named
+                if note not in receipt.setdefault("user_notes", []):
+                    receipt["user_notes"].append(note)
     if plan.team_number_scale:
         _step("team_number_scale")
         # b776-ns1: after every executable writer (the hair styles' late owner and the Super Bowl hosts' season codes): a late

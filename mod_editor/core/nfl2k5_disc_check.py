@@ -12,6 +12,21 @@ It reads only.  It accepts an ``.xiso`` and a raw (redump-style) dump alike, bec
 disc's own directory.  A disc made with Customize SOFTDRINK or other Build options is a different disc on purpose;
 the check says so instead of calling it damaged when most files differ.
 
+b81 ED1: the same file also holds the retail ESPN NFL 2K5 (USA) disc's file list (key ``retail``, kept apart from the
+``discs`` list of releases that other readers use to name a SOFTDRINK release).  A disc whose default.xbe is the retail
+executable cannot be a SOFTDRINK release (the mod is native code in that file), so it is compared with the retail
+disc instead: a clean retail disc is named as retail, and a damaged retail dump is reported against retail.
+
+The Xbox Live update programs (update.xbe, dashupdate.xbe: ``nfl2k5_disc_identity.OPTIONAL_FILES``) are on every
+pressed disc, but plenty of good dumps leave them out or carry a small stand-in, and Install accepts such images.
+2K5 Mod Studio does not read them; the game uses them only in its Xbox Live code (retail: 0x1C1B2, reached only from
+the XONLINE library at 0x4ABBF0, reads d:\\dashupdate.xbe's version, and when y:\\xboxdash.xbe or
+y:\\XODash\\xonlinedash.xbe is missing or older it calls 0x1BDF9, which reboots the console into the updater through
+0x1BC1D and HalReturnToFirmware; d:\\update.xbe is named only in XONLINE code, 0x4ABEA2).  So a MISSING or RESIZED
+updater is listed under ``optional``, named in the text and never counted against the disc.  A same-size updater
+with changed bytes (or one the image ends inside) is a difference like any other file, with a note on what the file
+is (b81 ED1 review re-check R1).
+
 Command line::
 
     python3 -m mod_editor.core.nfl2k5_disc_check "SOFTDRINK 2K28 v0.8.xiso.iso"
@@ -29,6 +44,17 @@ import os
 import sys
 from pathlib import Path
 from typing import Any, Callable, Iterable
+
+from .nfl2k5_disc_identity import OPTIONAL_FILES  # the Xbox Live update programs: missing or resized is a note only
+
+#: what each update program is, in the user's words (checked in the retail executable; see the module docstring)
+UPDATER_ROLE = {
+    "dashupdate.xbe": ("the Xbox dashboard updater",
+                       "The game's Xbox Live code can restart the console into it when the console's own dashboard is "
+                       "missing or older than it."),
+    "update.xbe": ("an Xbox Live update program",
+                   "Only the game's Xbox Live code refers to it."),
+}
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "nfl2k5_released_discs.json"
@@ -60,11 +86,20 @@ def _read_exact(fd: int, offset: int, length: int) -> bytes:
     return bytes(out)
 
 
-def load_releases(path: Path = DATA) -> list[dict[str, Any]]:
+def _document(path: Path) -> dict[str, Any]:
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     if document.get("schema") != SCHEMA:
-        raise DiscCheckError(f"{path.name} is not a released-disc list ({SCHEMA})")
-    return list(document["discs"])
+        raise DiscCheckError(f"{Path(path).name} is not a released-disc list ({SCHEMA})")
+    return document
+
+
+def load_releases(path: Path = DATA) -> list[dict[str, Any]]:
+    return list(_document(path)["discs"])
+
+
+def load_retail(path: Path = DATA) -> list[dict[str, Any]]:
+    """The retail disc records (b81 ED1). Never part of load_releases: they are not SOFTDRINK releases."""
+    return list(_document(path).get("retail", []))
 
 
 def _entries(fd: int, size: int, *, lenient: bool = False) -> tuple[int, dict[str, Any]]:
@@ -157,15 +192,40 @@ def _rank(result: dict[str, Any], target: dict[str, Any], image_size: int, order
             target.get("image_size") == image_size, -order)
 
 
-def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None, progress: Progress | None = None) -> dict[str, Any]:
+def _retail_reference(retail: list[dict[str, Any]], releases: list[dict[str, Any]], fd: int, size: int, base: int,
+                      by_lower: dict[str, Any], hashed: dict[str, tuple], progress: Progress | None):
+    """The retail record whose default.xbe this disc carries byte for byte, or None (b81 ED1). Only default.xbe is
+    hashed here (the comparison reuses it). A record whose executable a release also lists is never used."""
+    entry = by_lower.get("default.xbe")
+    if entry is None:
+        return None
+    released = {r.get("files", {}).get("default.xbe", {}).get("sha256") for r in releases}
+    for record in retail:
+        want = record.get("files", {}).get("default.xbe")
+        if not want or want.get("sha256") in released or int(entry.size) != want.get("size"):
+            continue
+        if "default.xbe" not in hashed:
+            hashed["default.xbe"] = _file_hashes(fd, size, base, entry, progress, 0, int(entry.size))
+        digest, _chunks, readable = hashed["default.xbe"]
+        if readable == entry.size and digest == want.get("sha256"):
+            return record
+    return None
+
+
+def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None,
+          retail: Iterable[dict[str, Any]] | None = None, progress: Progress | None = None) -> dict[str, Any]:
     """Compare an image with the released discs. Returns a result dict; ``describe(result)`` says it in plain words.
 
     The existing "damaged" state includes both localized mismatches and truncated files. A nonempty
     "cut_short" list proves that the image ends inside a listed file. Otherwise the differing bytes
     can also come from a custom build. "matches" compares game-file contents, "different" indicates
-    broader changes, and "unreadable" means the disc directory could not be read."""
+    broader changes, and "unreadable" means the disc directory could not be read.
+
+    b81 ED1: "reference" says what the image was compared with: "release" (a SOFTDRINK release, named by "release")
+    or "retail" (the retail disc record named by "release", taken when the image's default.xbe is that disc's)."""
     path = Path(image)
     rel = list(releases) if releases is not None else load_releases()
+    stock = list(retail) if retail is not None else load_retail()
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     try:
         size = os.fstat(fd).st_size
@@ -174,20 +234,24 @@ def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None
         except DiscCheckError as exc:
             return dict(state="unreadable", image=str(path), image_size=size, detail=str(exc))
         by_lower = {k.lower(): e for k, e in entries.items()}
+        hashed: dict[str, tuple] = {}
+        original = _retail_reference(stock, rel, fd, size, base, by_lower, hashed, progress)
+        if original is not None:
+            result = _compare(original, fd, size, base, by_lower, hashed, progress)
+            return dict(result, reference="retail", image=str(path), image_size=size, partition_base=base)
         candidates = _candidates(rel, by_lower)
         if not candidates:
-            return dict(state="different", image=str(path), image_size=size, release=None,
+            return dict(state="different", image=str(path), image_size=size, release=None, reference="release",
                         detail="none of this disc's files are on a released SOFTDRINK disc")
         # every candidate is compared, but each file is hashed at most once; a release that matches fully wins,
         # otherwise the best-ranked comparison (_rank) is the one reported
-        hashed: dict[str, tuple] = {}
         compared = [(_compare(target, fd, size, base, by_lower, hashed, progress), target, order)
                     for order, target in enumerate(candidates)]
     finally:
         os.close(fd)
     full = [item for item in compared if item[0]["state"] == "matches"]
     best = max(full or compared, key=lambda item: _rank(item[0], item[1], size, item[2]))[0]
-    return dict(best, image=str(path), image_size=size, partition_base=base)
+    return dict(best, reference="release", image=str(path), image_size=size, partition_base=base)
 
 
 def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, Any]:
@@ -199,10 +263,19 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
     done = changed_bytes = 0
     chunk = target.get("chunk", CHUNK)
     compared_bytes = 0
-    differing, missing, extra, cut = [], [], [], []
+    differing, missing, extra, cut, optional = [], [], [], [], []
     for low in sorted(files):
         name, want = files[low]
         entry = by_lower.get(low)
+        if low in OPTIONAL_FILES and (entry is None or entry.size != want["size"]):
+            # an update program left out or replaced by a stand-in (as many good dumps are): named, never counted.
+            # The same size with other bytes falls through: that is damage or a deliberate change (review re-check R1).
+            if entry is None:
+                optional.append(dict(file=name, reason="missing"))
+            else:
+                optional.append(dict(file=name, reason="size", expected=want["size"], found=entry.size))
+            done += want["size"]
+            continue
         if entry is None:
             missing.append(name)
             changed_bytes += want["size"]
@@ -241,7 +314,7 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
             extra.append(e.path)
             compared_bytes += e.size
             changed_bytes += e.size
-    names = [low for low in files if low in by_lower]
+    names = [low for low in files if low in by_lower and not any(o["file"].lower() == low for o in optional)]
     same_size = {low for low in names if low in checked_directories or by_lower[low].size == files[low][1]["size"]}
     sizes_matching = len(same_size)
     differing_names = {d["file"].lower() for d in differing} | {c["file"].lower() for c in cut}
@@ -256,7 +329,8 @@ def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, An
         state = "different"
     return dict(state=state, release=target["name"], release_sha256=target.get("image_sha256"),
                 release_size=target.get("image_size"), differing=differing, missing=missing, extra=extra,
-                cut_short=cut, differing_share=round(share, 4), ranges=ranges,
+                cut_short=cut, optional=optional, updater_notes=_updater_notes(differing, cut),
+                differing_share=round(share, 4), ranges=ranges,
                 names_matching=len(names), sizes_matching=sizes_matching, files_matching=files_matching)
 
 
@@ -270,16 +344,77 @@ def _ranges(chunks: list[int], chunk: int, size: int) -> list[list[float]]:
     return [[round(a * chunk / MIB, 1), round(min(b * chunk, size) / MIB, 1)] for a, b in out]
 
 
+def _role(names: list[str]) -> str:
+    roles = [UPDATER_ROLE.get(n.lower(), ("an Xbox Live update program", ""))[0] for n in names]
+    return " and ".join(roles)
+
+
+def _optional_note(optional: list[dict[str, Any]], *, retail: bool) -> str:
+    """Plain sentences naming the update programs that are missing or not their recorded size (b81 ED1 review F2 and
+    re-check R1: what the code shows, nothing more)."""
+    missing = [o["file"] for o in optional if o["reason"] == "missing"]
+    resized = [o["file"] for o in optional if o["reason"] != "missing"]
+    parts = []
+    if missing:
+        parts.append(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing")
+    if resized:
+        parts.append(f"{' and '.join(resized)} {'is' if len(resized) == 1 else 'are'} not the "
+                     f"{'retail' if retail else 'released'} size")
+    names = [o["file"] for o in optional]
+    plural = len(names) > 1
+    it = "them" if plural else "it"
+    return (f"{' and '.join(parts)}. {'They are' if plural else 'That is'} {_role(names)} on the disc: 2K5 Mod Studio "
+            f"does not read {it}, and the game uses {it} only in its Xbox Live code. Many good dumps leave {it} out or "
+            "carry a small stand-in, so "
+            + ("Install SOFTDRINK 2K28 works with this image." if retail else "the game files are not affected."))
+
+
+def _updater_note(name: str) -> str:
+    """The note under a same-size update program whose bytes differ (review re-check R1)."""
+    role, what = UPDATER_ROLE.get(name.lower(), ("an Xbox Live update program", ""))
+    return (f"{name} is {role}. {what} If you did not change it yourself, make a new copy of your disc.").replace(
+        "  ", " ")
+
+
+def _updater_notes(differing: list[dict[str, Any]], cut: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """One note per update program that differs or that the image ends inside. A same-size updater the image ends
+    inside is in both lists; it is named once (b81 ED1 re-check 2)."""
+    names: list[str] = []
+    for item in [*differing, *cut]:
+        if item["file"].lower() in OPTIONAL_FILES and item["file"] not in names:
+            names.append(item["file"])
+    return [dict(file=name, note=_updater_note(name)) for name in names]
+
+
 def describe(result: dict[str, Any]) -> str:
     state = result["state"]
     name = result.get("release") or "a released SOFTDRINK disc"
     if state == "unreadable":
         return result["detail"]
+    retail = result.get("reference") == "retail"
+    optional = result.get("optional") or []
+    note = " " + _optional_note(optional, retail=retail) if optional else ""
+    if retail and state == "matches":
+        return ("This image is the retail ESPN NFL 2K5 disc (USA), not a SOFTDRINK 2K28 disc. "
+                + ("Every game file matches the retail disc" if optional else
+                   "Its game files match the retail disc file for file")
+                + f", so it is a clean copy.{note} To play SOFTDRINK 2K28, use Install SOFTDRINK 2K28 with this image, "
+                "then check the new image.")
     if state == "matches":
-        return (f"This image matches {name} file for file. The game files are intact. For a freeze, report the steps "
-                "leading up to it, your console or emulator setup and a capture if available.")
+        return (f"This image matches {name} {'file for file' if not optional else 'in every game file'}. The game files "
+                f"are intact.{note} For a freeze, report the steps leading up to it, your console or emulator setup and "
+                "a capture if available.")
     lines = []
-    if result.get("cut_short"):
+    if retail and result.get("cut_short"):
+        lines.append("This image has the retail ESPN NFL 2K5 game file (default.xbe), but it ends inside another file "
+                     "of the retail ESPN NFL 2K5 disc (USA). Make a new copy of your disc, then check it again before "
+                     "you use Install SOFTDRINK 2K28.")
+    elif retail:
+        lines.append("This image has the retail ESPN NFL 2K5 game file (default.xbe), but other files differ from the "
+                     "retail ESPN NFL 2K5 disc (USA) in the places listed below. It may be a damaged copy or a disc "
+                     "changed by another tool. Make a new copy of your disc, then check it again before you use "
+                     "Install SOFTDRINK 2K28.")
+    elif result.get("cut_short"):
         lines.append(f"This image ends inside a game file from {name}. Install the game again from your clean disc "
                      "with Install SOFTDRINK 2K28, then check the new image.")
     elif state == "damaged":
@@ -296,9 +431,10 @@ def describe(result: dict[str, Any]) -> str:
                      "(the image file ends early).")
     for d in result.get("differing", [])[:12]:
         if d["reason"] == "directory":
-            lines.append(f"- {d['file']} is a file where the release has a folder.")
+            lines.append(f"- {d['file']} is a file where the {'retail disc' if retail else 'release'} has a folder.")
         elif d["reason"] == "size":
-            lines.append(f"- {d['file']} is {d['found']:,} bytes. The release has {d['expected']:,}.")
+            lines.append(f"- {d['file']} is {d['found']:,} bytes. The {'retail disc' if retail else 'release'} has "
+                         f"{d['expected']:,}.")
         else:
             where = ", ".join(f"{a}-{b} MiB" for a, b in d["mib"][:6]) + (" and more" if len(d["mib"]) > 6 else "")
             lines.append(f"- {d['file']} differs at {where}.")
@@ -307,7 +443,14 @@ def describe(result: dict[str, Any]) -> str:
     for m in result.get("missing", []):
         lines.append(f"- {m} is missing.")
     for e in result.get("extra", [])[:6]:
-        lines.append(f"- {e} is not on the released disc.")
+        lines.append(f"- {e} is not on the {'retail' if retail else 'released'} disc.")
+    notes = result.get("updater_notes")
+    if notes is None:
+        notes = _updater_notes(result.get("differing", []), result.get("cut_short", []))
+    for item in notes:
+        lines.append(f"- {item['note']}")
+    if optional:
+        lines.append(f"- Not a problem: {_optional_note(optional, retail=retail)}")
     return "\n".join(lines)
 
 

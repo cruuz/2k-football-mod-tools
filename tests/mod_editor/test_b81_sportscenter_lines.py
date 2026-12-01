@@ -36,6 +36,9 @@ DIVISION_SIGN_OFF = 7
 #: event 170 (Berman's Primetime Players) children: the generic game-ball line, "two weeks to go now", "Pivotal Week 16",
 #: "And then there were 12", "this special wildcard edition", "as the field narrows to four", "conference championships"
 GENERIC, TWO_TO_GO, WEEK16, TWELVE, WILDCARD, FINAL_FOUR, CONFERENCE = 7, 4, 5, 6, 8, 9, 10
+#: b81 SN6 (owner ruling 11/29, "Go with recs"): child 3, "That'll do it here for Pivotal Week 14. Things ought to get very
+#: interesting over the next three weeks" (after Week 14 of 18 four weeks remain), is silenced
+PIVOTAL14 = 3
 
 
 def _path(name):
@@ -244,8 +247,10 @@ class LinesTests(unittest.TestCase):
         self.assertIn(TWO_TO_GO, before[15])
         self.assertIn(TWELVE, before[17])
         self.assertIn(WILDCARD, before[18])
-        for weeks in range(0, 15):
+        self.assertIn(PIVOTAL14, before[14])                              # retail: "over the next three weeks"
+        for weeks in range(0, 14):
             self.assertEqual(after[weeks], before[weeks], f"{weeks} weeks: unchanged")
+        self.assertEqual(after[14], {GENERIC})                            # b81 SN6: only the generic line
         self.assertEqual(after[15], {GENERIC})
         self.assertEqual(after[16], before[15])
         self.assertIn(TWO_TO_GO, after[16])
@@ -257,11 +262,30 @@ class LinesTests(unittest.TestCase):
         self.assertEqual([w for w in range(24) if CONFERENCE in after[w]], [21])
         for weeks in (22, 23):
             self.assertEqual(after[weeks], before[weeks])
-        self.assertFalse(any({WEEK16, TWELVE} & after[w] for w in range(24)))
+        self.assertFalse(any({WEEK16, TWELVE, PIVOTAL14} & after[w] for w in range(24)))
+        # no weeks value at all reaches child 3 (the rule's other variable values included)
+        tree = self.after[PRIMETIME]
+        self.assertFalse(any(PIVOTAL14 in outcome for weeks in range(-1, 128)
+                             for outcome in tree.outcomes({WEEKS_INSTRUCTION: weeks}, range(-1, 10))))
+
+    def test_the_previous_revision_upgrades_in_place(self):
+        """b81 SN6: a director written by the 16-byte revision (discs built before SN6) is recognised and gets the one
+        new byte; nothing else changes."""
+        site = next(x for x in sl.SITES if x.label == "primetime_pivotal_week14_three_weeks")
+        self.assertEqual((site.body_offset, site.event, site.rule, site.retail, site.applied),
+                         (0x324D, PRIMETIME, 1, bytes([14]), bytes([0x7F])))
+        previous = bytearray(self.applied)
+        previous[sl.WRAPPER + site.body_offset] = 14
+        previous = bytes(previous)
+        self.assertEqual(sl.sha(previous), sl.ENTRY_PINS["previous"])
+        self.assertEqual(sl.entry_state(previous), "previous")
+        upgraded, receipt = sl.patch_entry(previous)
+        self.assertEqual((upgraded, receipt["changed_bytes"], receipt["already_applied"]), (self.applied, 1, False))
+        self.assertIn(PIVOTAL14, _selectable(_trees(previous)[PRIMETIME], 14))
 
     def test_pins_idempotence_and_refusal(self):
         self.assertEqual(self.receipt["changed_bytes"], sl.CHANGED_BYTES)
-        self.assertEqual(sl.CHANGED_BYTES, 16)
+        self.assertEqual(sl.CHANGED_BYTES, 17)                            # b81 SN6: 16 + the Week 14 compare
         self.assertEqual(sl.entry_state(self.applied), "applied")
         again, receipt = sl.patch_entry(self.applied)
         self.assertEqual(again, self.applied)
@@ -306,6 +330,18 @@ class FinalPassTests(unittest.TestCase):
             stub.check_image.reset_mock()
             mod_build._verify_sportscenter_lines("disc", {"result": {"sportscenter_lines": "skipped (not 18 weeks)"}})
             stub.check_image.assert_not_called()
+
+    def test_the_build_and_the_check_say_what_the_step_writes(self):
+        """b81 SN6 review F5: the build step's docstring still said 16 bytes after the Week 14 compare made it 17, and
+        the release-gate help still named only 17-week and six-seed sites."""
+        import re
+        from mod_editor.core import mod_build
+        said = re.search(r"(\d+) bytes of the wrapup director", mod_build._apply_sportscenter_lines.__doc__ or "")
+        self.assertIsNotNone(said)
+        self.assertEqual(int(said.group(1)), sl.CHANGED_BYTES)
+        source = Path(sl.__file__).read_text(encoding="utf-8")
+        self.assertIn("exit 1 when a 17-week, six-seed or Week 14 site is left", source)
+        self.assertNotIn("17-week or six-seed", source)
 
 
 if __name__ == "__main__":

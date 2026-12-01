@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -250,6 +251,276 @@ class SameNamesReleaseTests(unittest.TestCase):
             best = max(ranked, key=lambda item: item[0])[1]
             self.assertEqual(best["release"], "SOFTDRINK 2K28 v0.9")
             self.assertEqual(best["state"], "damaged" if damaged else "matches")
+
+
+class RetailDiscTests(unittest.TestCase):
+    """b81 ED1 (edwards rehearsal, 11/21): Check my SOFTDRINK disc on the clean retail USA disc (7b4b493b) said "This
+    disc's game files differ from SOFTDRINK 2K28 v0.9 (64 MB experimental) ... use Install SOFTDRINK 2K28 with your
+    clean disc" instead of saying it is the retail disc. A disc whose default.xbe is the retail executable cannot be
+    any SOFTDRINK release (the mod is native code in that file), so it is compared with the retail disc's own record."""
+
+    RETAIL_IMAGE_SHA256 = "7b4b493b9492ecfb353ae97c7243210c8dd4fe1601eb34549eea67ad6ee68bc9"
+
+    @staticmethod
+    def disc() -> dict[str, bytes]:
+        """As on the retail disc, the large pack comes after default.xbe (files are laid out by name here)."""
+        base = files(seed=21)
+        return {"default.xbe": base["default.xbe"], "small.txt": base["small.txt"], "vc.bin": base["big.bin"]}
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.dir.name)
+        self.chunk = mock.patch.object(dc, "CHUNK", 512 << 10)
+        self.chunk.start()
+        self.retail_image = self.root / "retail.xiso.iso"
+        self.retail_image.write_bytes(build_xdvdfs(self.disc()))
+        self.release_image = self.root / "release.xiso.iso"
+        mod = self.disc()
+        mod["default.xbe"] = mod["default.xbe"] + b"native code"      # a release: grown executable, same packs
+        self.release_image.write_bytes(build_xdvdfs(mod))
+        self.retail = [dc.make_entry("Retail test disc", self.retail_image)]
+        self.releases = [dc.make_entry("Test release", self.release_image)]
+
+    def tearDown(self):
+        self.chunk.stop()
+        self.dir.cleanup()
+
+    def test_a_clean_retail_disc_is_named_as_retail(self):
+        result = dc.check(self.retail_image, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"], result["release"]),
+                         ("matches", "retail", "Retail test disc"), result)
+        text = dc.describe(result)
+        self.assertIn("retail ESPN NFL 2K5 disc", text)
+        self.assertIn("not a SOFTDRINK 2K28 disc", text)
+        self.assertIn("Install SOFTDRINK 2K28", text)
+        self.assertNotIn("Test release", text)
+        self.assertNotIn("Customize SOFTDRINK", text)
+        self.assertNotIn("—", text)
+        raw = self.root / "retail-raw.iso"
+        write_xdvdfs(raw, self.disc(), base_offset=0x18300000)       # a redump-style dump of the same disc
+        self.assertEqual(dc.check(raw, releases=self.releases, retail=self.retail)["reference"], "retail")
+
+    def offset(self, name: str) -> int:
+        import os
+        fd = os.open(self.retail_image, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        try:
+            base, entries = dc._entries(fd, os.fstat(fd).st_size)
+        finally:
+            os.close(fd)
+        return base + entries[name].sector * 2048
+
+    def test_a_damaged_retail_dump_is_compared_with_retail(self):
+        blob = bytearray(self.retail_image.read_bytes())
+        start = self.offset("vc.bin")
+        blob[start + (1 << 20) + 5] ^= 0xFF          # one byte inside the third 512 KiB piece of vc.bin
+        bad = self.root / "retail-bad.iso"
+        bad.write_bytes(bytes(blob))
+        result = dc.check(bad, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"]), ("damaged", "retail"), result)
+        self.assertEqual([d["file"] for d in result["differing"]], ["vc.bin"])
+        text = dc.describe(result)
+        self.assertIn("retail ESPN NFL 2K5 disc", text)
+        self.assertIn("vc.bin differs at 1.0-1.5 MiB", text)
+        self.assertNotIn("Test release", text)
+        cut = self.root / "retail-cut.iso"
+        cut.write_bytes(self.retail_image.read_bytes()[:start + 700_000])
+        result = dc.check(cut, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"]), ("damaged", "retail"), result)
+        self.assertIn("retail ESPN NFL 2K5 disc", dc.describe(result))
+
+    def test_a_softdrink_disc_is_still_compared_with_the_releases(self):
+        result = dc.check(self.release_image, releases=self.releases, retail=self.retail)
+        self.assertEqual((result["state"], result["reference"], result["release"]),
+                         ("matches", "release", "Test release"), result)
+        custom = self.disc()
+        custom["default.xbe"] = custom["default.xbe"] + b"other code"   # a Customize build: not retail, not the release
+        result = dc.check(self.write("custom.iso", build_xdvdfs(custom)), releases=self.releases, retail=self.retail)
+        self.assertEqual((result["reference"], result["release"]), ("release", "Test release"), result)
+        self.assertNotIn("retail ESPN NFL 2K5 disc", dc.describe(result))
+
+    def write(self, name: str, blob: bytes) -> Path:
+        path = self.root / name
+        path.write_bytes(blob)
+        return path
+
+    @staticmethod
+    def with_updaters(disc: dict[str, bytes]) -> dict[str, bytes]:
+        """The two Xbox Live update programs every pressed disc carries (nfl2k5_disc_identity.OPTIONAL_FILES)."""
+        return {**disc, "update.xbe": b"XBEH update " * 300, "dashupdate.xbe": b"XBEH dash " * 900}
+
+    def test_a_retail_dump_without_the_dashboard_updaters_is_a_clean_retail_copy(self):
+        """b81 ED1 review F2: the Studio treats update.xbe and dashupdate.xbe as optional (present on a pressed disc,
+        absent from plenty of good dumps or replaced by a small stand-in; 2K5 Mod Studio does not read them, the game
+        only in its Xbox Live code) and Install accepts images without them. Check Disc told such a dump "Make a new
+        copy of your disc". Missing or resized, one or both: still a clean retail copy, the file is named, and nothing
+        tells the user to dump again. (A same-size CHANGED updater is a difference: see the next test.)"""
+        full = self.with_updaters(self.disc())
+        record = [dc.make_entry("Retail test disc", self.write("retail-full.iso", build_xdvdfs(full)))]
+        trimmed = {
+            "without dashupdate.xbe": {k: v for k, v in full.items() if k != "dashupdate.xbe"},
+            "without update.xbe": {k: v for k, v in full.items() if k != "update.xbe"},
+            "without both": {k: v for k, v in full.items() if k not in ("update.xbe", "dashupdate.xbe")},
+            "with a shortened dashupdate.xbe": {**full, "dashupdate.xbe": full["dashupdate.xbe"][:2048]},
+            "with a stand-in update.xbe": {**full, "update.xbe": b"XBEH stub"},
+        }
+        for label, disc in trimmed.items():
+            with self.subTest(label):
+                image = self.write(label.replace(" ", "-") + ".iso", build_xdvdfs(disc))
+                result = dc.check(image, releases=self.releases, retail=record)
+                self.assertEqual((result["state"], result["reference"]), ("matches", "retail"), result)
+                self.assertEqual((result["missing"], result["differing"], result["cut_short"]), ([], [], []), result)
+                named = sorted(o["file"] for o in result["optional"])
+                self.assertEqual(named, sorted(set(full) - set(disc)) or
+                                 sorted(k for k in disc if disc[k] != full[k]), result)
+                text = dc.describe(result)
+                self.assertTrue(text.startswith("This image is the retail ESPN NFL 2K5 disc (USA)"), text)
+                self.assertNotIn("new copy", text)
+                self.assertNotIn("damaged", text)
+                self.assertIn("Install SOFTDRINK 2K28", text)
+                for name in named:
+                    self.assertIn(name, text)
+                self.assertIn("Xbox Live code", text)
+                self.assertNotIn("neither the game", text)                   # review re-check R1: the game does use it
+                with mock.patch.object(dc, "load_retail", return_value=record), \
+                        mock.patch.object(dc, "load_releases", return_value=self.releases), \
+                        mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+                    self.assertEqual(dc.main([str(image)]), 0)               # the command line says "matches"
+        # a game file that matters is still a problem, and the optional one is still only a note
+        bad = {k: v for k, v in full.items() if k not in ("dashupdate.xbe", "small.txt")}
+        result = dc.check(self.write("retail-no-small.iso", build_xdvdfs(bad)), releases=self.releases, retail=record)
+        self.assertEqual((result["state"], result["reference"], result["missing"]), ("different", "retail", ["small.txt"]))
+        self.assertEqual([o["file"] for o in result["optional"]], ["dashupdate.xbe"])
+        text = dc.describe(result)
+        self.assertIn("Make a new copy of your disc", text)
+        self.assertIn("- small.txt is missing.", text)
+        self.assertNotIn("- dashupdate.xbe is missing.", text)
+        self.assertIn("dashupdate.xbe", text)
+
+    def test_a_release_disc_without_the_dashboard_updaters_still_matches_its_release(self):
+        """The same rule for the released discs (v0.8, v0.9 and later): a SOFTDRINK disc installed from a dump that had
+        no dashboard updaters has none either. It matches its release; the missing updater is named, nothing else."""
+        mod = self.with_updaters(self.disc())
+        mod["default.xbe"] = mod["default.xbe"] + b"native code"
+        release = [dc.make_entry("Test release", self.write("release-full.iso", build_xdvdfs(mod)))]
+        for gone in (("dashupdate.xbe",), ("update.xbe", "dashupdate.xbe")):
+            with self.subTest(gone=gone):
+                disc = {k: v for k, v in mod.items() if k not in gone}
+                result = dc.check(self.write("release-" + "-".join(gone) + ".iso", build_xdvdfs(disc)),
+                                  releases=release, retail=self.retail)
+                self.assertEqual((result["state"], result["reference"], result["release"]),
+                                 ("matches", "release", "Test release"), result)
+                self.assertEqual(sorted(o["file"] for o in result["optional"]), sorted(gone))
+                text = dc.describe(result)
+                self.assertIn("matches Test release", text)
+                self.assertIn("Xbox dashboard updater", text)
+                self.assertNotIn("Install the game again", text)
+                self.assertNotIn("differ", text)
+        # a damaged game file next to a missing updater is still damaged, against the release
+        disc = {k: v for k, v in mod.items() if k != "dashupdate.xbe"}
+        disc["vc.bin"] = disc["vc.bin"][:100] + b"\xff" + disc["vc.bin"][101:]
+        result = dc.check(self.write("release-bad.iso", build_xdvdfs(disc)), releases=release, retail=self.retail)
+        self.assertEqual((result["state"], [d["file"] for d in result["differing"]]), ("damaged", ["vc.bin"]), result)
+
+    def test_a_changed_updater_of_the_same_size_is_a_difference(self):
+        """b81 ED1 review re-check R1: a same-size updater with changed bytes is not a trimmed dump (no dump tool does
+        that); it is damage or a deliberate change, and the game's Xbox Live code can restart the console into
+        d:\\dashupdate.xbe (retail 0x1C1B2, reached only from the XONLINE library at 0x4ABBF0: it reads the version of
+        d:\\dashupdate.xbe, then of y:\\xboxdash.xbe and y:\\XODash\\xonlinedash.xbe, and when either is missing or
+        older calls 0x1BDF9, which reboots into the updater through 0x1BC1D / HalReturnToFirmware). So it is reported
+        as a difference, against retail and against a release, with a plain note on what the file is."""
+        full = self.with_updaters(self.disc())
+        record = [dc.make_entry("Retail test disc", self.write("retail-full2.iso", build_xdvdfs(full)))]
+        mod = dict(full, **{"default.xbe": full["default.xbe"] + b"native code"})
+        release = [dc.make_entry("Test release", self.write("release-full2.iso", build_xdvdfs(mod)))]
+        for reference, base, records in (("retail", full, dict(releases=self.releases, retail=record)),
+                                         ("release", mod, dict(releases=release, retail=self.retail))):
+            for name in ("dashupdate.xbe", "update.xbe"):
+                with self.subTest(reference=reference, file=name):
+                    changed = dict(base)
+                    changed[name] = changed[name][:100] + b"\xff" + changed[name][101:]     # one byte, same size
+                    result = dc.check(self.write(f"{reference}-{name}.iso", build_xdvdfs(changed)), **records)
+                    self.assertEqual((result["state"], result["reference"]), ("damaged", reference), result)
+                    self.assertEqual(([d["file"] for d in result["differing"]], result["optional"]), ([name], []))
+                    text = dc.describe(result)
+                    self.assertIn(f"- {name} differs at", text)
+                    self.assertIn("Xbox Live code", text)
+                    self.assertIn("If you did not change it yourself, make a new copy of your disc", text)
+                    self.assertNotIn("neither the game", text)
+                    if name == "dashupdate.xbe":
+                        self.assertIn("restart the console into it when the console's own dashboard is missing or "
+                                      "older than it", text)
+                    with mock.patch.object(dc, "load_retail", return_value=records["retail"]), \
+                            mock.patch.object(dc, "load_releases", return_value=records["releases"]), \
+                            mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+                        self.assertEqual(dc.main([str(self.root / f"{reference}-{name}.iso")]), 1)
+
+    def test_an_updater_the_image_ends_inside_is_named_once(self):
+        """b81 ED1 re-check 2: a same-size updater the image ends inside is in "differing" and in "cut_short", and its
+        note was printed once per list. One note per file, in the text and in the JSON result."""
+        full = self.with_updaters(self.disc())       # laid out by name: dashupdate, default, small, update, vc
+        record = [dc.make_entry("Retail test disc", self.write("retail-full3.iso", build_xdvdfs(full)))]
+        mod = dict(full, **{"default.xbe": full["default.xbe"] + b"native code"})
+        release = [dc.make_entry("Test release", self.write("release-full3.iso", build_xdvdfs(mod)))]
+        for reference, image, records in (("retail", self.write("r3.iso", build_xdvdfs(full)),
+                                           dict(releases=self.releases, retail=record)),
+                                          ("release", self.write("m3.iso", build_xdvdfs(mod)),
+                                           dict(releases=release, retail=self.retail))):
+            with self.subTest(reference=reference):
+                fd = os.open(image, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+                try:
+                    base, entries = dc._entries(fd, os.fstat(fd).st_size)
+                finally:
+                    os.close(fd)
+                cut = self.write(f"{reference}-cut-in-update.iso",
+                                 image.read_bytes()[:base + entries["update.xbe"].sector * 2048 + 1000])
+                result = dc.check(cut, **records)
+                self.assertEqual((result["state"], result["reference"]), ("damaged", reference), result)
+                self.assertIn("update.xbe", [d["file"] for d in result["differing"]])
+                self.assertIn("update.xbe", [c["file"] for c in result["cut_short"]])
+                text = dc.describe(result)
+                self.assertIn("- update.xbe is cut short", text)
+                self.assertEqual(text.count("update.xbe is an Xbox Live update program."), 1, text)   # the text: once
+                self.assertEqual([n["file"] for n in result.get("updater_notes", [])], ["update.xbe"])  # the JSON: once
+                self.assertEqual(json.loads(json.dumps(result))["updater_notes"], result["updater_notes"])
+
+    def test_the_shipped_records_list_the_optional_files(self):
+        """Every shipped record carries both updaters, so the rule above is what keeps a trimmed dump clean."""
+        from mod_editor.core import nfl2k5_disc_identity as identity
+        for record in dc.load_releases() + dc.load_retail():
+            self.assertEqual({f.lower() for f in record["files"]} & identity.OPTIONAL_FILES, identity.OPTIONAL_FILES,
+                             record["name"])
+        self.assertEqual(dc.OPTIONAL_FILES, identity.OPTIONAL_FILES)
+
+    def test_the_shipped_retail_record(self):
+        from mod_editor.core import nfl2k5_disc_identity as identity
+        records = dc.load_retail()
+        self.assertEqual([r["name"] for r in records], ["ESPN NFL 2K5 (USA) retail disc"])
+        retail = records[0]
+        self.assertEqual((retail["image_sha256"], retail["image_size"], retail["partition_base"]),
+                         (self.RETAIL_IMAGE_SHA256, identity.RETAIL_XISO_SIZE, 0))
+        self.assertEqual(retail["files"]["default.xbe"]["sha256"], identity.RETAIL_XBE_SHA256)
+        self.assertEqual(retail["files"]["vc_53450030/0"]["sha256"], identity.RETAIL_PACK0_SHA256)
+        self.assertEqual({path: size for path, _offset, size in identity.RETAIL_LAYOUT},
+                         {path: f["size"] for path, f in retail["files"].items() if path != "vc_53450030"})
+        for name, record in retail["files"].items():
+            self.assertEqual(len(record["chunks"]), max(1, -(-record["size"] // retail["chunk"])), name)
+        # the retail record is never a release: the Build page's release name and the disc identity read load_releases
+        releases = dc.load_releases()
+        self.assertNotIn(retail["name"], [r["name"] for r in releases])
+        self.assertNotIn(identity.RETAIL_XBE_SHA256, [r["files"]["default.xbe"]["sha256"] for r in releases])
+
+    def test_the_real_retail_disc(self):
+        import os
+        image = os.environ.get("NFL2K5_RETAIL_XISO")
+        if not image or not Path(image).is_file():
+            self.skipTest("the retail USA disc image (NFL2K5_RETAIL_XISO) is absent")
+        with mock.patch.object(dc, "CHUNK", 8 << 20):
+            result = dc.check(image)
+        self.assertEqual((result["state"], result["reference"], result["release"]),
+                         ("matches", "retail", "ESPN NFL 2K5 (USA) retail disc"), result)
+        text = dc.describe(result)
+        self.assertTrue(text.startswith("This image is the retail ESPN NFL 2K5 disc (USA)"), text)
+        self.assertNotIn("SOFTDRINK 2K28 v0.9", text)
 
 
 if __name__ == "__main__":

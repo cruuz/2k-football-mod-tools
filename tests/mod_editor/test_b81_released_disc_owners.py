@@ -131,8 +131,13 @@ class ReleaseLabel(unittest.TestCase):
     def test_a_copy_with_one_member_changed_is_not_named(self):
         from mod_editor.core import nfl2k5_disc_check as check
         result = check.check(ONE_MEMBER_COPY)
-        self.assertEqual((result["release"], len(result["differing"]), result["missing"], result["extra"]),
-                         ("SOFTDRINK 2K28 v0.9", 1, [], []))   # the fixture: exactly one member differs
+        # the fixture: exactly one member differs, one byte inside dashupdate.xbe (the Xbox dashboard updater; same
+        # size). b81 ED1 review re-check R1: only a missing or resized updater is optional; changed bytes are a
+        # difference (the game's Xbox Live code can restart the console into that file). The release label below
+        # still needs the whole image.
+        self.assertEqual((result["release"], [d["file"] for d in result["differing"]], result["missing"],
+                          result["extra"], result["optional"]),
+                         ("SOFTDRINK 2K28 v0.9", ["dashupdate.xbe"], [], [], []))
         self.assertEqual(Path(ONE_MEMBER_COPY).stat().st_size, V09_DISC.stat().st_size if V09_DISC.is_file() else 6338576384)
         self.assertEqual(mod_build._xbe_bytes(ONE_MEMBER_COPY)[:4], b"XBEH")
         self.assertIsNone(mod_build.released_disc_name(ONE_MEMBER_COPY))

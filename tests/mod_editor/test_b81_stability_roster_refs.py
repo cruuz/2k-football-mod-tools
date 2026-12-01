@@ -656,6 +656,40 @@ class RosterEditorDiscCopy(unittest.TestCase):
                       panel.RosterEditorPanel.disc_copy_message(fallback, "d.iso"))
         self.assertEqual(panel.RosterEditorPanel.disc_copy_message({}, "d.iso"), "Disc ready: d.iso. Open it in xemu.")
 
+    def test_measured_again_is_said_only_for_the_disc_roster(self):
+        """b81 PO3 (rev-pos3 R1): on a Custom 0 percent disc whose roster cannot be read the copy gets the frozen
+        references and no note (the stage is off), and the message used to fall back to "measured again on your
+        edited roster". It says that only when the record's source is the disc roster."""
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from types import SimpleNamespace
+        from mod_editor.core import nfl2k5_roster_records as rosters
+        from mod_editor.gui import roster_editor_panel_qt as panel
+        message = panel.RosterEditorPanel.disc_copy_message
+        plain = "Disc ready: d.iso. Open it in xemu."
+        module = mod_build._core_module("nfl2k5_sim_qb_injuries")
+        for mode, rate, reader, note in (
+                ("custom", 0, {"side_effect": rosters.RosterRecordError("foreign roster")}, None),
+                ("custom", 0, {"return_value": None}, None),                     # no roster beside it
+                ("realistic", .310, {"return_value": None}, None),
+                ("realistic", .310, {"side_effect": rosters.RosterRecordError("foreign roster")},
+                 mod_build.SIM_QB_STABILITY_NOTES["unreadable"])):
+            with self.subTest(mode=mode, rate=rate, reader=reader):
+                plan = SimpleNamespace(sim_qb_injuries=mode, sim_qb_injury_rate=rate)
+                with patch.object(mod_build, "_disc_roster", **reader):
+                    _references, record = mod_build._sim_qb_stability(plan, module, self.folder / "copy.xiso.iso")
+                self.assertEqual(record["source"], "frozen calibration references")
+                text = message({"sim_qb_stability": {**record, "changed": True}}, "d.iso")
+                self.assertNotIn("measured again", text)
+                self.assertEqual(text, plain if note is None else f"{plain} {note}")
+        measured = {"sim_qb_stability": {"source": "disc roster", "reference": list(rules.STABILITY_REFERENCE),
+                                         "changed": True}}
+        self.assertEqual(message(measured, "d.iso"),
+                         f"{plain} Simulated injuries: the long-franchise injury balance was measured again on your "
+                         "edited roster.")
+        unchanged = {"sim_qb_stability": {"source": "unchanged", "reason": "x",
+                                          "note": mod_build.SIM_QB_STABILITY_NOT_UPDATED}}
+        self.assertEqual(message(unchanged, "d.iso"), f"{plain} {mod_build.SIM_QB_STABILITY_NOT_UPDATED}")
+
 
 class LineupRolesKeepTheReferences(unittest.TestCase):
     def test_installing_lineup_roles_on_a_treated_executable_keeps_the_references(self):
