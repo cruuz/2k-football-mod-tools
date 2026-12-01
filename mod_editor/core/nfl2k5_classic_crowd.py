@@ -52,6 +52,33 @@ This owner gives the Seamen their own, in their colours (teal, black, white) wit
   Each helper replays the read and, when the team's identity (+0x118, the byte the superfan selector 0x81760 also
   reads) is the Seamen's (230), returns the ``SM`` text instead. Every other team reads its own code as before.
 
+b81 art2 SM2 (the owner ruled both in for beta 81, 11/29): the same page also gives the Seamen their own uniform
+choice and their own menu colours (PROVED OFFLINE by static reading of the USA executable; Unicorn on the native
+Team Select, slot writers, card and loading-screen names and the kit loader, tests/mod_editor/
+test_b81_seamen_kit_colours.py). The helpers sit at ``SM2_OFFSET`` (the crowd's helpers keep the first 256 bytes):
+
+* Kit. The Seamen's record is the 1984 Dolphins template's, which keeps ten Dolphins year pairs (styles 1..10) beside
+  their own style 14, and FUN_000e2a90 says style 0 (the 2026 Dolphins primary) always exists, so Team Select's
+  uniform handlers (0xE2F70 / 0xE2FB0 / 0xE3050 / 0xE3090) stepped them through eleven Dolphins kits. Every game setup
+  writes slot 0 (0x2C0AE2, 0x63A47, 0x77CA2, 0x13408A, 0x15DBA6, 0x2C535C, 0x2C548C, 0x2C560C) and the slot getters
+  0xE3010 / 0xE30F0 feed the kit loader (0x615A0 through the step-down FUN_000e2f20), the card store 0x31EF10, the
+  Team Select and Controller Assign prefetch (0x31EF40), the loading-screen and in-game helmet names
+  ("helm_h%s_%1d" 0xF47F0, 0xF50A0, 0x1C1060), 0x34AD40 and the save/replay copy 0x738D6. For a team whose identity
+  word is the Seamen's and whose own style byte (+0x192) is not 0 (their kit is on the disc), five hooks make that
+  style the only one: 0xE2A90 (entry) says only it exists; 0xE2F20 (exit, 0xE2F42) steps every slot down to it; the
+  getters 0xE3010 / 0xE30F0 return it for the setup's home / away team (0xE5FE68 / 0xE5FE6C, the team the game pairs
+  with each slot: 0x617E0 copies those two into the match contexts); 0x320A9F (a menu that draws the managed team's
+  helmet with the home slot) returns it for the team it draws (EBX). So the label reads "2006 Uniform", the loader
+  names 14h14 / 14a14 and no card, helmet or loading picture asks for a Dolphins style. A slot writer's 0 stays in
+  memory and is read as their style.
+* Colours. The eight readers of the menu colour table 0x4E7FE0 (0x68D70 primary, 0x68DC0 secondary, 0x68E10 accent,
+  0x68E60 background, 0x68EB0 / 0x68F10 darker / lighter, 0x6B5B0 / 0x6B630 menu background) find a row by the art
+  code. For the Seamen identity each reader's entry jumps to its own retail "row found" code with the Seamen's row
+  (``SEAMEN_COLOURS``, on this page) in place of the Dolphins'.
+Every other team (and the Seamen without their own kit on the disc, for the kit hooks) runs the retail code: each hook
+replays the bytes it replaced and returns to the next retail instruction. Two of the colour hooks lie inside the
+scorebar's native guards; nfl2k5_scorebug_ingame recognises them whole (``shared_guard_fields``).
+
 Its own build setting (``classic_crowd``, on in the experimental preset) and optional step, right after the classic
 teams, which it needs.
 """
@@ -98,6 +125,16 @@ RECOLOURED = ("coachshirt", "uniformfair", "uniformfoul") + tuple(f"p{n:03d}" fo
 # whole mark: its saturated texels grown by MARK_GROW are refilled by diffusion from their neighbours)
 PAINTED_OUT = {"inflatablehelmet": ((48, 42, 101, 109), (48, 147, 101, 214), (202, 65, 245, 78))}
 MARK_GROW = 3
+# b81 art2 (SM2, owner 11/29 "Go with recs": the Dolphins sideline staff and cheerleaders in the stand packages): the
+# stands' TSETs were recoloured by palette only, which left (1) the Dolphins logo on the assistant coaches' teal shirts
+# (coach_asst_1..3, one TSET in all eight stand files: the dolphin on the left sleeve and on the left chest) and (2)
+# orange-red flecks on the cheerleaders' rain outfits (cheerleader00/01, home files: the plain recolour keeps orange of
+# lower saturation) and a small round emblem on their tops. Now the shirts' two marks and the emblem are refilled from
+# the cloth around them (``paint_out_tset``, boxes in texels of the retail level 0) and the cheerleaders take the warm
+# recolour, as their cutaway uniforms do.
+TSET_PAINTED_OUT = {**{f"coach_asst_{n}": ((0, 12, 12, 32), (97, 75, 122, 94)) for n in (1, 2, 3)},
+                    **{f"cheerleader0{n}": ((194, 47, 206, 60),) for n in (0, 1)}}   # the round emblem on the top
+TSET_WARM = ("cheerleader00", "cheerleader01")
 PAINTED_HEADS = ("head01", "head02")          # the Dolphins' face paint (head03 is a picture)
 HEAD_FACE_TOP = 32                            # rows above this hold the ear, teeth and lips
 
@@ -106,11 +143,13 @@ class ClassicCrowdError(ValueError):
     """The crowd files or the redirect cannot be made."""
 
 
-UI_LABEL = "The Seamen's own crowd (classic teams)"
+UI_LABEL = "The Seamen's own crowd, uniform choice and menu colours (classic teams)"
 HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. When the 2006 Seamen play, the fans in the stands, the crowd cutaways, the "
              "cheerleaders and the tunnel's inflatable helmet wear Seamen teal, black and white with no Dolphins marks, "
              "and ESPN Stadium (their home) shows their own end zones, instead of the Dolphins' sets they share a slot "
-             "with. Made from your own disc's Dolphins files. Built only with the Classic teams in Quick Game option.")
+             "with. Uniform select offers them only their own 2006 uniform (no Dolphins uniform), and the menus show "
+             "them in teal and black instead of the Dolphins' aqua and orange. Made from your own disc's Dolphins "
+             "files. Built only with the Classic teams in Quick Game option.")
 
 
 def require(ok, message):
@@ -189,9 +228,19 @@ def _u32(value):
 
 
 def code_for(va):
-    """(the page's bytes, {helper name: VA}). Offset 0: "SM" (UTF-16, NUL); then the six helpers (177 B). Each replays the
-    site's own read(s) and, when the team's identity byte is the Seamen's, returns the SM text instead; flags are free at
-    every site (the next instructions set or ignore them) and no other register changes."""
+    """(the page's bytes, {helper name: VA}): the crowd's text and helpers in the first 256 bytes (``_crowd_code``), then
+    the SM2 block at ``SM2_OFFSET`` (the Seamen's colour row and the kit and colour helpers, ``_sm2_code``)."""
+    head, labels = _crowd_code(va)
+    block, more = _sm2_code(va + SM2_OFFSET, va)
+    require(len(head) <= SM2_OFFSET and SM2_OFFSET + len(block) <= CODE_SIZE, "the page's two blocks overlap or overflow")
+    labels.update(more)
+    return (head.ljust(SM2_OFFSET, b"\xcc") + block).ljust(CODE_SIZE, b"\xcc"), labels
+
+
+def _crowd_code(va):
+    """(the crowd block's bytes, {helper name: VA}). Offset 0: "SM" (UTF-16, NUL); then the six helpers (177 B). Each
+    replays the site's own read(s) and, when the team's identity byte is the Seamen's, returns the SM text instead; flags
+    are free at every site (the next instructions set or ignore them) and no other register changes."""
     text = va
     out = bytearray(CODE.encode("utf-16le") + b"\0\0")
     out = out.ljust(8, b"\0")
@@ -234,8 +283,207 @@ def code_for(va):
     helper("helmet_away", b"\x8b\x88\x0c\x01\x00\x00"                  # mov ecx,[eax+0x10C]
            + b"\x80\xb8\x18\x01\x00\x00" + bytes([IDENTITY])
            + b"\x75" + bytes([len(sub) - 1]) + sub)
-    require(len(out) <= 256, "helpers exceed their 256 bytes")
-    return bytes(out).ljust(CODE_SIZE, b"\xcc"), labels
+    require(len(out) <= SM2_OFFSET, "helpers exceed their 256 bytes")
+    return bytes(out), labels
+
+
+# -- SM2: the Seamen's uniform choice and menu colours (b81 art2; the module docstring has the story) -----------------
+
+SM2_OFFSET = 0x100                            # the SM2 block in the page; the crowd's helpers keep the first 256 bytes
+IDENTITY_FIELD, STYLE_FIELD = 0x118, 0x192    # team record: the identity word, the team's own style (kit index) byte
+HOME_TEAM, AWAY_TEAM = 0xE5FE68, 0xE5FE6C     # the setup's home / away team (getters 0x77B00 / 0x77B40)
+HOME_SLOT, AWAY_SLOT = 0xE60210, 0xE60214     # their uniform slots (getters 0xE3010 / 0xE30F0, setters 0xE3000 / 0xE30E0)
+SLOT_DISPATCH, SLOT_ABSENT = 0xE2A98, 0xE2C2F  # FUN_000e2a90's jump-table dispatch and its "no such style" exit
+COLOUR_TABLE, COLOUR_STRIDE = 0x4E7FE0, 0x1C  # the menu colour table (80 rows keyed by the art code)
+# The Seamen's menu colour row, in the table's layout (nfl2k5_team_names_2026: +4 the menu background scale, +8 primary,
+# +0xC secondary, +0x10 "the background uses the secondary", +0x12 "the secondary is the darker", +0x14 accent,
+# +0x18 translucent background), drawn by the 2026 colour rules (data/nfl2k5_team_colours_2026.json "rules"):
+#   primary    their teal 009284 (data/nfl2k5_classic_teams/kits.json K14: "Primary colour 009284 sampled from the
+#              Information screen"; the crowd's TEAL; the scorebug panel's anchor is the same teal family, 02A081);
+#   secondary  black, written as retail's near-black 101010 (the rule; their facemask, the anchor's outline, and the
+#              crowd's recolour turns the Dolphins' orange to black);
+#   scale      0.90: the primary's Rec.709 luma (114) brought to retail's band ("light darkened to lum 105", rounded to
+#              0.05 as every 2026 row: Dolphins 0.95, Titans 0.75);
+#   flags      0 / 1: the background is the primary (not white, silver or grey) and the secondary is the darker;
+#   accent     the teal (a slot colour; the teal-and-black Jaguars' row takes its teal the same way, and black would
+#              vanish on the dark menu);
+#   background C0005A52: the kit's own dark teal (tools/b77/ss2_kit.py TEAL_DARK, the road numbers), alpha C0 as every
+#              row and no brighter than the Dolphins' retail C00A5F60.
+SEAMEN_COLOURS = dict(scale=0.90, primary=0xFF009284, secondary=0xFF101010, flag10=0, flag12=1, accent=0xFF009284,
+                      background=0xC0005A52)
+# (name, site VA, retail bytes, form): "jmp" = jump to the helper, "call" = call it; NOP padding to the retail length
+KIT_SITES = (("kit_valid", 0xE2A90, bytes.fromhex("85c00f8497010000"), "jmp"),        # test eax,eax; je 0xE2C2F
+             ("kit_step", 0xE2F42, bytes.fromhex("8bc25ec390"), "jmp"),               # mov eax,edx; pop esi; ret; (pad)
+             ("kit_home_slot", 0xE3010, bytes.fromhex("a11002e600"), "jmp"),           # mov eax,[0xE60210]
+             ("kit_away_slot", 0xE30F0, bytes.fromhex("a11402e600"), "jmp"),           # mov eax,[0xE60214]
+             ("kit_managed_slot", 0x320A9F, bytes.fromhex("e86c25dcff"), "call"))      # call 0xE3010 (EBX: the team drawn)
+# (name, reader entry, its retail "row found" code after the index scaling, the register that holds the row offset there)
+COLOUR_SITES = (("colour_primary", 0x68D70, 0x68DA9, "edi"),       # mov eax,[edi+0x4E7FE8]
+                ("colour_secondary", 0x68DC0, 0x68DF9, "edi"),     # mov eax,[edi+0x4E7FEC]
+                ("colour_accent", 0x68E10, 0x68E49, "edi"),        # mov eax,[edi+0x4E7FF4]
+                ("colour_background", 0x68E60, 0x68E9F, "edi"),    # mov eax,[edi+0x4E7FF8] (the index store 0xB35050 has no reader)
+                ("colour_darker", 0x68EB0, 0x68EEB, "eax"),        # cmp word [eax+0x4E7FF2],0 ...
+                ("colour_lighter", 0x68F10, 0x68F4B, "eax"),
+                ("colour_menu", 0x6B5B0, 0x6B5EB, "eax"),          # cmp word [eax+0x4E7FF0],0 ... call 0x69FA0
+                ("colour_menu_other", 0x6B630, 0x6B66B, "eax"))    # (no static caller; hooked so no reader is left out)
+COLOUR_ENTRY = bytes.fromhex("85c9535657")                          # test ecx,ecx; push ebx; push esi; push edi
+# Retail code the helpers return into or rely on (va, size, sha256 of the retail bytes): anything else there is foreign.
+GUARDS = ((0xE2A98, 472, "26a2ae757a64c16b616a6df5e579c5c3b03ddb2e19930c558e846b12324d62f9"),   # E2A90's cases + table
+          (0xE2F20, 34, "9e87b9e4280e2c01cb08d11b5488fbfea5df8959047cc1a229ce35042762a4cd"),    # E2F20 up to its exit
+          (0x320A60, 63, "ed939e449adee85d30d57b2f13f061a239cf7948b25455f140456dd0f6bd108d"),   # EBX = the team drawn
+          (0x320AA4, 15, "c5c0464fee9d4112134e588e125b5497aa69e6e768977e2544c86aef3ab7eaa6"),
+          (0x68D75, 62, "1e5c8d7a396a71227dbcad3ae30e3991ac9344d07bfff36b005ebe0bd93fdef2"),    # the eight readers' bodies
+          (0x68DC5, 62, "ced384e7df28fb443d2c9291c73b06ebfb4b0c30bc593b91bd8e95a7fb46bc4c"),
+          (0x68E15, 62, "5665eb09f60bfb71d7d53249934b3e750b846a38c1356f110a18ecbb908787ae"),
+          (0x68E65, 68, "c46172749f422f68b8b417b24198559853c1407e2c79f388f1363ca26b0c16c0"),
+          (0x68EB5, 84, "6f358c85d09a621342d8ccf46de7ad29e0c1c04d1fb9544687c26b9549dd6d86"),
+          (0x68F15, 84, "817a73cca7cefb87da99909042140c590a525902429ca6b746700584a4991d9a"),
+          (0x6B5B5, 114, "5042615d3d935c0d438c982c159aad5ecd305f335885cd364fe8091d954564b8"),
+          (0x6B635, 114, "d9ff4a03e7a2ee6d13ebbfa56889a3301501bbb50c7d01de1fac4de026010eb2"))
+
+
+class _Code:
+    """A few x86 forms with labels: raw bytes, and rel8 / rel32 jumps and calls to a label or an absolute VA."""
+
+    def __init__(self, va):
+        self.va, self.items = va, []
+
+    def raw(self, data):
+        self.items.append(bytes(data))
+
+    def label(self, name):
+        self.items.append(("label", name))
+
+    def rel8(self, opcode, target):
+        self.items.append(("rel8", bytes(opcode), target))
+
+    def rel32(self, opcode, target):
+        self.items.append(("rel32", bytes(opcode), target))
+
+    def assemble(self):
+        def size(item):
+            if isinstance(item, bytes):
+                return len(item)
+            return 0 if item[0] == "label" else len(item[1]) + (1 if item[0] == "rel8" else 4)
+        labels, at = {}, self.va
+        for item in self.items:
+            if not isinstance(item, bytes) and item[0] == "label":
+                require(item[1] not in labels, f"label {item[1]} twice")
+                labels[item[1]] = at
+            at += size(item)
+        out = bytearray()
+        for item in self.items:
+            if isinstance(item, bytes):
+                out += item
+            elif item[0] != "label":
+                kind, opcode, target = item
+                end = self.va + len(out) + len(opcode) + (1 if kind == "rel8" else 4)
+                rel = (labels[target] if isinstance(target, str) else target) - end
+                if kind == "rel8":
+                    require(-128 <= rel <= 127, f"short jump to {target} out of range")
+                    out += opcode + struct.pack("<b", rel)
+                else:
+                    out += opcode + struct.pack("<i", rel)
+        return bytes(out), labels
+
+
+def _sm2_code(va, page_va):
+    """(the SM2 block's bytes at ``va``, {helper name: VA}). The row first, then the helpers. Registers: every helper
+    keeps what its retail bytes kept (the getters change EAX only, as `mov eax,[slot]`; E2A90 keeps ECX and EDX; E2F20
+    leaves EAX = ECX = EDX = the style, as its own exit does; a colour reader's Seamen path enters the reader's own
+    "row found" code with the pushes it made). The team pointer is only tested against zero (JECXZ), never ordered."""
+    c = SEAMEN_COLOURS
+    u32 = _u32
+    a = _Code(va)
+    a.raw(struct.pack("<IfIIHHII", page_va, c["scale"], c["primary"], c["secondary"], c["flag10"], c["flag12"],
+                      c["accent"], c["background"]))                       # 28 bytes, key -> the "SM" text
+    a.raw(b"\xcc" * 4)
+    # is_seamen: ZF set when ECX is a team record whose identity word is the Seamen's; every register kept
+    a.label("is_seamen")
+    a.rel8(b"\xe3", "is_seamen_null")                                       # jecxz
+    a.raw(b"\x66\x81\xb9" + u32(IDENTITY_FIELD) + struct.pack("<H", IDENTITY) + b"\xc3")   # cmp word [ecx+0x118],230; ret
+    a.label("is_seamen_null")
+    a.raw(b"\x83\xf9\x01\xc3")                                              # cmp ecx,1 (ECX = 0: ZF clear); ret
+    # own_style: EAX = the team's own style byte when ECX is the Seamen's record and that byte is not 0, else EAX kept
+    a.label("own_style")
+    a.rel32(b"\xe8", "is_seamen")
+    a.rel8(b"\x75", "own_style_done")
+    a.raw(b"\x80\xb9" + u32(STYLE_FIELD) + b"\x00")                         # cmp byte [ecx+0x192],0
+    a.rel8(b"\x74", "own_style_done")
+    a.raw(b"\x0f\xb6\x81" + u32(STYLE_FIELD))                               # movzx eax, byte [ecx+0x192]
+    a.label("own_style_done")
+    a.raw(b"\xc3")
+    # the slot getters 0xE3010 / 0xE30F0: the slot, or the setup team's own style when that team is the Seamen
+    for name, slot, team in (("kit_home_slot", HOME_SLOT, HOME_TEAM), ("kit_away_slot", AWAY_SLOT, AWAY_TEAM)):
+        a.label(name)
+        a.raw(b"\xa1" + u32(slot) + b"\x51" + b"\x8b\x0d" + u32(team))      # mov eax,[slot]; push ecx; mov ecx,[team]
+        a.rel32(b"\xe8", "own_style")
+        a.raw(b"\x59\xc3")                                                  # pop ecx; ret
+    # 0x320A9F: the home slot as the getter reads it, keyed to the team that menu draws (EBX)
+    a.label("kit_managed_slot")
+    a.raw(b"\xa1" + u32(HOME_SLOT) + b"\x51\x8b\xcb")                       # mov eax,[0xE60210]; push ecx; mov ecx,ebx
+    a.rel32(b"\xe8", "own_style")
+    a.raw(b"\x59\xc3")
+    # E2F20's exit (ESI = the team, EDX = the stepped-down slot): the retail result, or the Seamen's own style
+    a.label("kit_step")
+    a.raw(b"\x8b\xc2\x8b\xce")                                              # mov eax,edx; mov ecx,esi
+    a.rel32(b"\xe8", "own_style")
+    a.raw(b"\x8b\xd0\x8b\xc8\x5e\xc3")                                      # mov edx,eax; mov ecx,eax; pop esi; ret
+    # E2A90's entry (EAX = the team, ECX = the style): for the Seamen with their own style only that style exists
+    a.label("kit_valid")
+    a.raw(b"\x85\xc0")                                                      # test eax,eax
+    a.rel32(b"\x0f\x84", SLOT_ABSENT)                                       # je 0xE2C2F (xor eax,eax; ret)
+    a.raw(b"\x51\x8b\xc8")                                                  # push ecx; mov ecx,eax
+    a.rel32(b"\xe8", "is_seamen")
+    a.raw(b"\x59")                                                          # pop ecx (flags kept)
+    a.rel8(b"\x75", "kit_valid_retail")
+    a.raw(b"\x80\xb8" + u32(STYLE_FIELD) + b"\x00")                         # cmp byte [eax+0x192],0
+    a.rel8(b"\x74", "kit_valid_retail")
+    a.raw(b"\x52\x0f\xb6\x90" + u32(STYLE_FIELD)                            # push edx; movzx edx, byte [eax+0x192]
+          + b"\x33\xc0\x3b\xca\x0f\x94\xc0\x5a\xc3")                        # xor eax,eax; cmp ecx,edx; sete al; pop edx; ret
+    a.label("kit_valid_retail")
+    a.rel32(b"\xe9", SLOT_DISPATCH)                                         # jmp 0xE2A98 (jmp [ecx*4+0xE2C34])
+    # the colour readers: their own pushes, then the Seamen's row in place of the found row, or the retail lookup
+    row_offset = va - COLOUR_TABLE                                          # [row_offset + 0x4E7FE0 + field] = row field
+    for name, entry, resume, register in COLOUR_SITES:
+        a.label(name)
+        a.raw(b"\x53\x56\x57")                                              # push ebx; push esi; push edi
+        a.rel32(b"\xe8", "is_seamen")
+        a.rel8(b"\x74", name + "_seamen")
+        a.raw(b"\x85\xc9")                                                  # test ecx,ecx
+        a.rel32(b"\xe9", entry + len(COLOUR_ENTRY))                         # the retail `je` on a NULL team, then the lookup
+        a.label(name + "_seamen")
+        a.raw((b"\xbf" if register == "edi" else b"\xb8") + u32(row_offset))
+        a.rel32(b"\xe9", resume)
+    return a.assemble()
+
+
+def _sm2_sites():
+    """(name, site VA, retail bytes, form) for the 13 SM2 sites."""
+    return tuple(KIT_SITES) + tuple((name, entry, COLOUR_ENTRY, "jmp") for name, entry, _resume, _reg in COLOUR_SITES)
+
+
+def sm2_site_edits(page_va):
+    """(name, site VA, retail bytes, hooked bytes) for the 13 SM2 sites with the page at ``page_va``."""
+    _code, labels = code_for(page_va)
+    out = []
+    for name, va, retail, form in _sm2_sites():
+        hook = (b"\xe8" if form == "call" else b"\xe9") + struct.pack("<i", labels[name] - va - 5)
+        out.append((name, va, retail, hook + b"\x90" * (len(retail) - len(hook))))
+    return tuple(out)
+
+
+def shared_guard_fields():
+    """(va, retail bytes, hooked bytes, label) of the SM2 hooks that lie inside other owners' pinned guards (the
+    scorebar's primary and secondary readers, nfl2k5_scorebug_ingame.shared_fields), at the fixed page."""
+    from . import nfl2k5_xbe_space as space
+    inside = {0x68D70: "classic_crowd.colour_primary", 0x68DC0: "classic_crowd.colour_secondary"}
+    return tuple((va, retail, hook, inside[va]) for _name, va, retail, hook in sm2_site_edits(space.CLASSIC_CROWD_VA)
+                 if va in inside)
+
+
+def _guards_ok(image):
+    return all(hashlib.sha256(image.read(va, size)).hexdigest() == digest for va, size, digest in GUARDS)
 
 
 def site_bytes(name, labels):
@@ -268,37 +516,62 @@ def _formats_ok(image):
     return True
 
 
+def _previous_content(va):
+    """b81 art2: the page as the first version installed it (#44, every beta 81 build before SM2): the crowd's text and
+    six helpers alone (the same bytes the page now keeps in its first 256), int3 after them."""
+    head, _labels = _crowd_code(va)
+    return head.ljust(CODE_SIZE, b"\xcc")
+
+
 def xbe_status(payload):
-    """'retail' (every site retail, the owner absent or empty), 'applied' (the helpers in the owner and every site
-    calling them), else 'foreign'."""
+    """'retail' (every crowd and SM2 site retail, the owner absent or empty), 'applied' (the helpers in the owner and every
+    site calling them), 'previous' (b81 art2: the first version, the crowd's helpers and six sites only, every SM2 site
+    retail; apply_xbe upgrades it in place), else 'foreign'. The retail code the SM2 helpers return into (GUARDS) must be
+    retail in all of them."""
     from .nfl2k5_cave_oracle import XbeImage
     try:
         image = XbeImage(payload)
-        if not _formats_ok(image):
+        if not _formats_ok(image) or not _guards_ok(image):
             return "foreign"
         sites = {name: image.read(va, len(retail)) for name, va, retail in SITES}
+        sm2 = {name: image.read(va, len(retail)) for name, va, retail, _form in _sm2_sites()}
+        retail_sites = (all(sites[n] == r for n, _v, r in SITES)
+                        and all(sm2[n] == r for n, _v, r, _f in _sm2_sites()))
         if not _reserved(payload):
-            return "retail" if all(sites[n] == r for n, _v, r in SITES) else "foreign"
+            return "retail" if retail_sites else "foreign"
         a = allocation(payload)
         body = image.read(a["va"], CODE_SIZE)
         content, labels = code_for(a["va"])
         if body in (bytes(CODE_SIZE), b"\xcc" * CODE_SIZE):
-            return "retail" if all(sites[n] == r for n, _v, r in SITES) else "foreign"
+            return "retail" if retail_sites else "foreign"
+        crowd_hooked = all(sites[n] == site_bytes(n, labels) for n, _v, _r in SITES)
+        if (body == _previous_content(a["va"]) and crowd_hooked
+                and all(sm2[n] == r for n, _v, r, _f in _sm2_sites())):
+            return "previous"
         if body != content:
             return "foreign"
-        return "applied" if all(sites[n] == site_bytes(n, labels) for n, _v, _r in SITES) else "foreign"
+        hooked = (crowd_hooked
+                  and all(sm2[n] == hook for n, _v, _r, hook in sm2_site_edits(a["va"])))
+        return "applied" if hooked else "foreign"
     except (ValueError, KeyError, IndexError, struct.error):
         return "foreign"
 
 
 def apply_xbe(payload):
-    """Install the helpers (reserving the owner when the first space pass did not) and point the six sites at them.
-    Replay is a no-op."""
+    """Install the helpers (reserving the owner when the first space pass did not) and point the six crowd sites and the
+    thirteen SM2 sites at them. Refused without the classic teams (the Seamen exist only with them). Replay is a no-op."""
     from . import nfl2k5_xbe_space as space
+    from . import nfl2k5_classic_teams as classic
     from .nfl2k5_bump_strength import _sections, section_digest
     from .nfl2k5_cave_oracle import XbeImage
+    try:
+        teams = classic.xbe_status(payload)
+    except (ValueError, KeyError, IndexError, struct.error):
+        teams = "foreign"
+    require(teams == "applied", f"the classic teams are not installed in this executable ({teams}); the Seamen exist "
+                                "only with them")
     state = xbe_status(payload)
-    require(state in ("retail", "applied"), f"the executable's crowd sites are {state}")
+    require(state in ("retail", "applied", "previous"), f"the executable's crowd sites are {state}")
     if state == "applied":
         return payload, dict(status="already_applied", changed_bytes=0)
     before = payload
@@ -308,16 +581,26 @@ def apply_xbe(payload):
         payload, reservation = space.extend_scaleout(payload, REQUESTS)
     a = allocation(payload)
     content, labels = code_for(a["va"])
-    from . import nfl2k5_classic_teams as classic
     require(classic.executable(payload, a["va"]), "the crowd helper page is not executable")
-    payload, _ = space.install_code(payload, OWNER, content)
+    # b81 art2: a page of the first version takes the SM2 block in place (same page, same address; the crowd's 256
+    # bytes and its six sites stay exactly as they are)
+    payload, _ = space.install_code(payload, OWNER, content,
+                                    previous=_previous_content(a["va"]) if state == "previous" else None)
     image = XbeImage(payload)
     buf = bytearray(payload)
     edits = []
     for name, va, retail in SITES:
         off = image.offset(va, len(retail))
-        require(bytes(buf[off:off + len(retail)]) == retail, f"crowd site {va:#x} is not retail")
         new = site_bytes(name, labels)
+        if state == "previous":
+            require(bytes(buf[off:off + len(retail)]) == new, f"crowd site {va:#x} is not the first version's")
+            continue
+        require(bytes(buf[off:off + len(retail)]) == retail, f"crowd site {va:#x} is not retail")
+        buf[off:off + len(retail)] = new
+        edits.append(dict(label=name, va=hex(va), before=retail.hex(), after=new.hex()))
+    for name, va, retail, new in sm2_site_edits(a["va"]):                   # SM2: the Seamen's kit choice and colours
+        off = image.offset(va, len(retail))
+        require(bytes(buf[off:off + len(retail)]) == retail, f"SM2 site {va:#x} ({name}) is not retail")
         buf[off:off + len(retail)] = new
         edits.append(dict(label=name, va=hex(va), before=retail.hex(), after=new.hex()))
     for section in _sections(buf):
@@ -325,6 +608,7 @@ def apply_xbe(payload):
     result = bytes(buf)
     require(xbe_status(result) == "applied", "classic crowd executable read-back")
     return result, dict(status="applied", owner_va=hex(a["va"]), labels={k: hex(v) for k, v in labels.items()},
+                        **({"upgraded_from_previous": True} if state == "previous" else {}),
                         edits=edits, reservation={k: v for k, v in reservation.items() if k != "allocations"},
                         changed_bytes=sum(x != y for x, y in zip(before, result)) + abs(len(result) - len(before)))
 
@@ -422,6 +706,83 @@ def paint_out(retail, recoloured, boxes, grow=MARK_GROW, rounds=1500):
     return np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
 
+def cloth_mark_mask(retail, box, limit=40):
+    """b81 art2: the texels of a small mark on plain cloth inside ``box`` (x0, y0, x1, y1): every texel further than
+    ``limit`` (largest channel difference) from the box's median cloth colour, grown by one texel, kept inside the box.
+    Unlike ``mark_mask`` it does not take the saturated cloth itself (the teal shirt is as saturated as the logo)."""
+    import numpy as np
+    rgb = retail[..., :3].astype(np.int64)
+    x0, y0, x1, y1 = box
+    win = rgb[y0:y1, x0:x1].reshape(-1, 3)
+    cloth = np.sort(win, axis=0)[len(win) // 2]                       # per-channel median (integer)
+    far = np.zeros(rgb.shape[:2], bool)
+    far[y0:y1, x0:x1] = np.abs(rgb[y0:y1, x0:x1] - cloth).max(axis=2) > limit
+    grown = far.copy()
+    grown[1:] |= far[:-1]
+    grown[:-1] |= far[1:]
+    grown[:, 1:] |= far[:, :-1]
+    grown[:, :-1] |= far[:, 1:]
+    inside = np.zeros_like(grown)
+    inside[y0:y1, x0:x1] = True
+    return grown & inside
+
+
+def paint_out_tset(decoded, edited, chunk, texture, boxes, rounds=1500):
+    """b81 art2: one P8 TSET texture (``texture``: a ``nfl2k5_kit_fixes_2026._tset_textures`` entry) with the marks in
+    ``boxes`` refilled from the cloth around them (the harmonic fill of ``paint_out``), on its recoloured palette
+    (``edited`` holds it). Level 0 takes the fill; each smaller level takes, for the texels whose footprint holds a
+    filled texel, the mean of that footprint. Every texel is the palette colour nearest it (the palette is unchanged);
+    every texel outside the marks keeps its index. Returns the new decoded bytes."""
+    import numpy as np
+    from . import nfl2k5_kit_fixes_2026 as fixes
+    planes = fixes.read_planes(decoded, chunk, texture)
+    retail = fixes.read_palette(decoded, chunk, texture)[planes[0]].astype(np.uint8)
+    palette = fixes.read_palette(edited, chunk, texture)
+    recoloured = palette[planes[0]].astype(np.uint8)
+    marks = np.zeros(planes[0].shape, bool)
+    out = recoloured.astype(np.float64).copy()
+    h, w = marks.shape
+    for box in boxes:
+        m = cloth_mark_mask(retail, box)
+        marks |= m
+        ys, xs = np.nonzero(m)
+        if not len(ys):
+            continue
+        wy0, wy1 = max(0, ys.min() - 2), min(h, ys.max() + 3)
+        wx0, wx1 = max(0, xs.min() - 2), min(w, xs.max() + 3)
+        win, mm = out[wy0:wy1, wx0:wx1, :3], m[wy0:wy1, wx0:wx1]
+        ring = np.zeros_like(mm)
+        ring[1:] |= mm[:-1]
+        ring[:-1] |= mm[1:]
+        ring[:, 1:] |= mm[:, :-1]
+        ring[:, :-1] |= mm[:, 1:]
+        ring &= ~mm
+        win[mm] = win[ring].mean(axis=0)
+        inner = mm[1:-1, 1:-1]
+        for _ in range(rounds):
+            avg = (win[:-2, 1:-1] + win[2:, 1:-1] + win[1:-1, :-2] + win[1:-1, 2:]) / 4.0
+            win[1:-1, 1:-1][inner] = avg[inner]
+    filled = np.clip(np.rint(out), 0, 255)
+    opaque = palette[:, 3] >= 128
+
+    def nearest(rgb):
+        d = ((rgb[:, None, :3] - palette[None, :, :3]) ** 2).sum(axis=2)
+        d[:, ~opaque] = 1 << 40
+        return d.argmin(axis=1).astype(np.uint8)
+
+    new_planes = [p.copy() for p in planes]
+    new_planes[0][marks] = nearest(filled[marks])
+    for level in range(1, len(planes)):
+        f = 1 << level
+        ph, pw = planes[level].shape
+        if ph * f > h or pw * f > w:
+            break
+        foot = marks[:ph * f, :pw * f].reshape(ph, f, pw, f).any(axis=(1, 3))
+        mean = filled[:ph * f, :pw * f].reshape(ph, f, pw, f, 4).mean(axis=(1, 3))
+        new_planes[level][foot] = nearest(mean[foot])
+    return fixes.write_texture(edited, chunk, texture, new_planes)
+
+
 def _picture(name):
     import numpy as np
     from PIL import Image
@@ -442,10 +803,15 @@ def _texture_span(span, kind, stands):
         if not stands:
             return None, None                         # the cutaways' TSETs are generic clothes, no club colour
         textures = fixes._tset_textures(bytes(decoded))
+        painted = []
         for t in textures:
-            _palette_recolour(edited, chunk.system_bytes + t["palette"])
+            _palette_recolour(edited, chunk.system_bytes + t["palette"], warm=t["name"] in TSET_WARM)
+            if t["name"] in TSET_PAINTED_OUT:
+                edited = bytearray(paint_out_tset(bytes(decoded), bytes(edited), chunk, t, TSET_PAINTED_OUT[t["name"]]))
+                painted.append(t["name"])
         new, _fit = fans._refit(span, bytes(edited))
-        return new, "recolour " + ",".join(t["name"] for t in textures)
+        return new, "recolour " + ",".join(t["name"] for t in textures) + (
+            "; marks painted out " + ",".join(painted) if painted else "")
     texture = parse_texture(decoded, chunk)
     name = texture.name
     if not stands and name in PAINTED_HEADS:

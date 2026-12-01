@@ -77,7 +77,8 @@ REVERTED_TO_V09 += ("08H5", "08A5", "08H6", "08A6", "37H2", "37A2", "30H3", "30A
 V09_FONT_RECOLOURED = ("30A0",)
 # b81 fold-in (11/24): the approved kits' helmet numerals (hn48..hn57, chunks 23-32) as the lanes staged them: colour swaps
 # of the released set (digit_derived), whole sets of ten
-HELMET_NUMERALS = ("04H0", "06A0", "06H0", "09A0", "09H0", "11A0", "11H0")
+HELMET_NUMERALS = ("04H0", "06A0", "06H0", "09A0", "09H0", "11A0", "11H0",
+                   "24A11", "24H11")    # b81 art2 (HS3, gap row 81): the Super Chargers' side numerals, solid white
 # b81-uniform-pass2 fold-in (11/24): the approved kits' textures as the lanes drew them (P/art/final: collars, sleeve
 # stripes, the Patriots shoulder stripe, the Seahawks/Chargers set, the lane's clubs) and the advisor's alternates fixes
 # (copies of approved primary jerseys and collars, the Lions grey), in retail-free form. Their jersey rows repaint more
@@ -96,6 +97,31 @@ PASS2_ADDED = (("00A0", "pants00"), ("01H0", "pants00"), ("02A0", "pants00"), ("
                ("29A0", "pants00"), ("29H0", "pants00"), ("30A0", "pants00"), ("30A0", "sleeve00"), ("30H0", "pants00"),
                ("30H0", "sleeve00"), ("37A0", "pants00"), ("37A0", "sleeve00"), ("37H0", "pants00"),
                ("09A9", "socks00"), ("09H9", "socks00"))   # advisor 11/24: Defend the Den dark socks
+# UN1 (owner 11/29: the uniform gap list is in scope): pants side stripes at their 2026 widths (Cardinals black 00H6/00A6
+# and desert 00H7/00A7, Packers Rivalries 10H5/10A5), each with a v0.9 | new | real sheet (art2/un1/SHEETS.json)
+UN1_ADDED = (("00A6", "pants00"), ("00A7", "pants00"), ("00H6", "pants00"), ("00H7", "pants00"), ("10A5", "pants00"),
+             ("10H5", "pants00"))
+# UN1 helper K (owner 11/29): colour and line rules on pants and sleeves (Nickel City grey, Anvil pants charcoal, Colts
+# stripes 7 / 7 / 7, belt-loop outlines, Summit White sleeve swoosh and band, Packers Rivalries sleeve band); their own
+# tests are in test_b81_un1k_kits.py, each with a v0.9 | new | real sheet (art2/un1/SHEETS_K.json)
+UN1K_ADDED = (("01A0", "pants00"), ("03A8", "pants00"), ("03A8", "sleeve00"), ("03H8", "pants00"), ("03H8", "sleeve00"),
+              ("08A0", "pants00"), ("08A5", "sleeve00"), ("10A5", "sleeve00"), ("10H5", "sleeve00"), ("11A0", "pants00"),
+              ("11A3", "pants00"), ("11H0", "pants00"), ("11H3", "pants00"))
+# UN1 helper K2 (owner 11/29): drawn marks on pants (Broncos navy 08H6/08A6 hip wedge, Bills 03H0/03A0 hip buffalo); the
+# Arctic and desert sleeve marks extend rows already listed. Their own tests are in test_b81_un1k2_kits.py, each with a
+# v0.9 | new | real sheet (art2/un1/SHEETS_K2.json)
+UN1K2_ADDED = (("03A0", "pants00"), ("03H0", "pants00"), ("08A6", "pants00"), ("08H6", "pants00"))
+# UN1 digit_derived rules on the arm digits (Seahawks 26H0 wolf grey, Cardinals black 00H6/00A6 cleared): their own tests
+# are in test_b81_un1_glyphs.py; the redrawn-set inventory below is the shipped and derived sets before UN1
+UN1_ARM_RULES = ("26H0", "00H6", "00A6")
+UN1_ARM_CLEARED = ("00H6", "00A6")                     # the Cardinals black alternate: no shoulder or sleeve numbers
+
+
+def un1g(row):
+    """UN1 helper G (11/30): digit_derived rules on released digits (Cardinals black and desert number edges, the Panthers
+    blue alternate's helmet numerals, the Anvil Strike 1's outline, the Nickel City, Arctic and Bold City restands): not
+    redrawn sets; their own tests are in test_b81_un1g_glyphs.py."""
+    return row["kind"] == "digit_derived" and any(d.startswith("b81un1g-") for d in row.get("defects", []))
 # rows whose input an earlier step of the build writes (the swoosh step sw1 leaves these sleeves, not the released v0.9 ones):
 # pinned to that input, sw1's after pin (BuildInputRows); the gate measures them on a build of the branch base (B81_TEXEL_INPUTS)
 BUILD_INPUT_ROWS = (("07H0", 3), ("09A9", 3), ("09H9", 3), ("26A0", 3), ("26H0", 3))
@@ -126,6 +152,13 @@ WHOLE_JERSEY = ("09A9", "09H9", "26H4")
 #: R2 (order R2-C): the Commanders road shoulder swoosh, drawn by the game across the torso texture's front/back seam:
 #: (first column, first row, last column + 1, last row + 1) of the hook on the front panel and the tail on the back panel
 WAS_ROAD_SWOOSH = ((54, 9, 72, 22), (250, 9, 268, 22), (283, 14, 298, 40), (483, 14, 496, 40))
+# UN1 helper K2: the boxes beyond the chest strip two jersey rows may touch: the Cowboys Arctic 07H7/07A7 torso cap where
+# sw1's navy swoosh pieces are cleared (a clear rule only), and the Packers Rivalries 10H5/10A5 chest GB monogram redrawn
+# at its real proportions (it reaches four columns past the strip)
+ARCTIC_CAP = ((56, 13, 67, 19), (257, 12, 269, 19), (283, 17, 296, 38), (485, 17, 497, 37))
+GB_MONOGRAM = ((192, 58, 222, 113),)
+JERSEY_EXTRA = {"29A0": WAS_ROAD_SWOOSH, "07H7": ARCTIC_CAP, "07A7": ARCTIC_CAP, "10H5": GB_MONOGRAM,
+                "10A5": GB_MONOGRAM}
 
 
 def kit_rows():
@@ -260,7 +293,7 @@ class KitDocument(unittest.TestCase):
 
     def test_the_first_batch_is_the_reviewed_kits(self):
         self.assertEqual(sorted((r["selector"], r["texture"]) for r in kit_rows() if r["texture"] != "jersey00"),
-                         sorted(list(PASS2_ADDED) + [("00A6", "sleeve00"), ("00A7", "sleeve00"), ("00H6", "sleeve00"), ("00H7", "sleeve00"), ("01A9", "pants00"),
+                         sorted(list(PASS2_ADDED) + list(UN1_ADDED) + list(UN1K_ADDED) + list(UN1K2_ADDED) + [("00A6", "sleeve00"), ("00A7", "sleeve00"), ("00H6", "sleeve00"), ("00H7", "sleeve00"), ("01A9", "pants00"),
                           ("01H9", "pants00"),
                           ("02A3", "pants00"), ("02H3", "pants00"),
                           ("03A0", "sleeve00"), ("03H0", "sleeve00"), ("04A2", "pants00"), ("04H2", "pants00"),
@@ -304,9 +337,11 @@ class KitDocument(unittest.TestCase):
         # real size, the Texans memorial oval, the Panthers alternate and Bills Nickel City shields.
         # Batch 4 (KITS4) named the only jerseys repainted beyond that strip: see test_the_batch_4_whole_jersey_rows.
         # R2 (order R2-C): the Commanders road 29A0 also repaints its two shoulder swooshes (WAS_ROAD_SWOOSH).
+        # UN1 helper K: + the Titans Music City 28H7/28A7 shoulder-cap swoosh recolour (a rule, no clear or runs)
+        # UN1 helper K2: + the Arctic torso-cap clear and the Rivalries GB monogram (JERSEY_EXTRA); no new jersey row
         jerseys = [r for r in kit_rows() if r["texture"] == "jersey00"]
-        self.assertEqual(len(jerseys), 170)
-        self.assertEqual(len({r["selector"] for r in jerseys}), 170)
+        self.assertEqual(len(jerseys), 172)
+        self.assertEqual(len({r["selector"] for r in jerseys}), 172)
         self.assertTrue(set(WHOLE_JERSEY) <= {r["selector"] for r in jerseys})
         for row in jerseys:
             if row["selector"] in WHOLE_JERSEY or row["selector"] in PASS2_JERSEY:
@@ -314,16 +349,17 @@ class KitDocument(unittest.TestCase):
             for op in row["ops"]:                   # a clear stays inside the strip (or 29A0's swoosh boxes) too
                 for x0, y0, x1, y1 in op.get("boxes", ()) if op["op"] == "clear" else ():
                     self.assertTrue((58 <= y0 and y1 <= 113 and 90 <= x0 and x1 <= 216)
-                                    or (row["selector"] == "29A0" and any(a <= x0 and x1 <= c and b <= y0 and y1 <= d
-                                                                          for a, b, c, d in WAS_ROAD_SWOOSH)),
+                                    or any(a <= x0 and x1 <= c and b <= y0 and y1 <= d
+                                           for a, b, c, d in JERSEY_EXTRA.get(row["selector"], ())),
                                     (row["selector"], (x0, y0, x1, y1)))
             for run in [r for op in row["ops"] if op["op"] == "runs" for r in op["rows"]]:   # [row, first column, colours]
-                if row["selector"] == "29A0" and any(x0 <= run[1] and run[1] + len(run[2]) // 6 <= x1 and y0 <= run[0] < y1
-                                                     for x0, y0, x1, y1 in WAS_ROAD_SWOOSH):
+                if any(x0 <= run[1] and run[1] + len(run[2]) // 6 <= x1 and y0 <= run[0] < y1
+                       for x0, y0, x1, y1 in JERSEY_EXTRA.get(row["selector"], ())):
                     continue
                 self.assertTrue(58 <= run[0] <= 112, (row["selector"], run[:2]))   # down to the old lettering some kits lose
                 self.assertTrue(90 <= run[1] and run[1] + len(run[2]) // 6 <= 216, (row["selector"], run[:2]))
-        for selector in ("25H7", "25A7", "28H7", "28A7", "11H4", "11A4", "07H9", "07A9"):
+        # (the Titans Music City 28H7/28A7 left this list: worn 11/15 vs JAX, UN1 helper K recolours its swooshes white)
+        for selector in ("25H7", "25A7", "11H4", "11A4", "07H9", "07A9"):
             self.assertNotIn(selector, {r["selector"] for r in jerseys})        # open: no 2026 picture of the look
 
     def test_no_row_touches_a_helmet_or_the_far_away_atlas(self):
@@ -349,8 +385,9 @@ class UnifDocument(unittest.TestCase):
 
     def test_the_rows_set_only_reviewed_fields(self):
         rows = unif_rows()
-        self.assertEqual(len(rows), 48)
-        self.assertEqual(len({r["selector"] for r in rows}), 48)
+        # 48 + the Rams Fearsome White 23H11/23A11 (UN1: arm numbers on the sleeve, route 4, as the 2026-11-25 game)
+        self.assertEqual(len(rows), 50)
+        self.assertEqual(len({r["selector"] for r in rows}), 50)
         self.assertFalse(set(self.ON_THE_SLEEVE) & {r["selector"] for r in rows})
         for row in rows:
             self.assertEqual((row["chunk"], row["texture"]), (0, "Unif"), row["selector"])
@@ -463,6 +500,10 @@ class DigitDocument(unittest.TestCase):
     def test_the_redrawn_sets_are_whole_ten_jersey_digits_and_arm_digits_where_the_kit_has_them(self):
         by, helmet = {}, {}
         for row in all_digit_rows():
+            if row["selector"] in UN1_ARM_RULES and row["kind"] == "digit_derived" and row["chunk"] >= 33:
+                continue                            # UN1 arm rules (test_b81_un1_glyphs.py)
+            if un1g(row):
+                continue                            # UN1 helper G rules (test_b81_un1g_glyphs.py)
             if 23 <= row["chunk"] <= 32:            # the helmet numerals (b81 fold-in): see HELMET_NUMERALS below
                 helmet.setdefault(row["selector"], set()).add(row["chunk"])
                 continue
@@ -482,6 +523,12 @@ class DigitDocument(unittest.TestCase):
             self.assertEqual(info.get(REGISTRATION_KEY), "as_authored", path.name)
             self.assertEqual(registration_mode(path.read_bytes()), "as_authored")
         for row in all_digit_rows():
+            if row["selector"] in UN1_ARM_CLEARED and row["kind"] == "digit_derived" and row["chunk"] >= 33:
+                continue                            # UN1: no arm numbers on that jersey (an empty glyph by rule)
+            if un1g(row):
+                continue                            # UN1 helper G rules on the released glyphs, not redrawn art (the desert
+                                                    # 1 holds 459 solid texels and the Bold City digits 0.71-0.80 in three
+                                                    # colours as released): test_b81_un1g_glyphs.py
             rgba = picture(row)
             if rgba is None:
                 continue
@@ -501,6 +548,9 @@ class DigitDocument(unittest.TestCase):
         for row in all_digit_rows():
             if row["chunk"] > 22:
                 continue
+            if un1g(row) and not any(op["op"] == "remap" for op in row["derive"]):
+                continue                            # UN1 helper G colour rules keep the released shapes (their heights are
+                                                    # gap items of their own: 00H6/00A6 6 8 9, 00H7/00A7 9, the Colts set)
             rgba = picture(row)
             if rgba is None:
                 continue
@@ -566,7 +616,12 @@ class DigitDocument(unittest.TestCase):
         # reality". Rounds 1 and 2 had stood every Chargers set upright; pass2 dropped those rows from the home and road and
         # then (coordinator 11/24) from the six alternates, so the build keeps the released v0.9 digits on all eight
         self.assertEqual(CHARGERS_R2, ())
-        self.assertEqual([r for r in all_digit_rows() if r["selector"] in CHARGERS], [])
+        jersey = [r for r in all_digit_rows() if r["selector"] in CHARGERS and not 23 <= r["chunk"] <= 32]
+        self.assertEqual(jersey, [])
+        # b81 art2 (HS3, gap row 81): only the Super Chargers' HELMET numerals change (outline -> solid white, by rule)
+        helmet = [r for r in all_digit_rows() if r["selector"] in CHARGERS]
+        self.assertEqual(sorted({r["selector"] for r in helmet}), ["24A11", "24H11"])
+        self.assertTrue(all(r["derive"] == [{"op": "fill_enclosed", "colour": "#FFFFFF"}] for r in helmet))
 
     def test_the_bengals_digits_wear_a_hairline_ring_and_open_counters(self):
         # Noah 11/18: "bengals jersey number font isnt accurate". Measured against the 2026 frames the ring was 2 to 3
@@ -1378,8 +1433,10 @@ class RealDisc(unittest.TestCase):
 NAMEPLATES = {
     **{s: ("#101010", None, 3, 3) for s in ("12A0", "12A6", "12H6")},       # Jaguars road and Bold City: thin horizontals
     "12H0": ("#FFFFFF", None, 3, 3),                                       # Jaguars home: white, no black outline
-    "00A0": ("#A0233F", None, 3, 3), "00H0": ("#FFFFFF", None, 3, 3),      # Cardinals: cut-corner face
-    "00A6": ("#A0233F", None, 3, 3), "00H6": ("#A0233F", None, 3, 3),      # the black alternate wears red names
+    # Cardinals: cut-corner face; UN1 (owner: "Cardinals letters lighter than real"): stems 4 smoothed at level 28, the
+    # H stem's coverage 0.177 of the cap as the real WINGARD plate (0.175); the 3-texel letters read 0.125
+    "00A0": ("#A0233F", None, 4, 3), "00H0": ("#FFFFFF", None, 4, 3),
+    "00A6": ("#A0233F", None, 4, 3), "00H6": ("#A0233F", None, 4, 3),      # the black alternate wears red names
     "01A9": ("#FFFFFF", "#D40038", 3, 4), "01H9": ("#FFFFFF", "#D40038", 3, 4),  # Falcons 1966: white, thin red edge
     "02H0": ("#FFFFFF", None, 3, 3), "02H2": ("#FFFFFF", None, 3, 3),
     "11A0": ("#0C3A9C", None, 3, 3), **{s: ("#FFFFFF", None, 3, 3) for s in ("11H0", "11A3", "11A4", "11H3", "11H4")},
@@ -1387,7 +1444,30 @@ NAMEPLATES = {
     "18A7": ("#0E2878", None, 3, 3), "18H7": ("#0E2878", None, 3, 3),      # Giants Vintage White: slab serif
     **{s: ("#145F47", None, 3, 3) for s in ("19A0", "19A7", "19H7")},       # Jets white: green, as the real names
     "27A0": ("#0E0E0E", None, 3, 3),                                       # Buccaneers road: black, the strip was red
+    # UN1: Dolphins condensed capitals with open counters and a thin orange edge (WILLIS, BIGGERS), white and aqua
+    "14H0": ("#FFFFFF", "#F4581F", 3, 4), "14A0": ("#00929B", "#F4581F", 3, 4),
+    # UN1 helper G: the Dolphins 14H10/14A10 strips are that drawing in the kit's own orange, edge included (one colour)
+    "14H10": ("#FC4C02", None, 5, 6), "14A10": ("#FC4C02", None, 5, 6),
+    # UN1 helper G2: our own serif strips drawn from a font with coverage edges (49ers heavy bracketed serif, Commanders
+    # and Packers Rivalries condensed Roman serif): the fully opaque run of the H stem and of the E's top bar at its
+    # last column
+    "25H0": ("#FFFFFF", None, 2, 6), "25A0": ("#B0080E", None, 2, 6),
+    "29H0": ("#FFFFFF", None, 2, 3), "29A0": ("#5E1519", None, 2, 3),
+    "10H5": ("#FFB612", None, 2, 3), "10A5": ("#FFB612", None, 2, 3),
 }
+#: UN1 helper G2: the H stem coverage (rows 7-12) of the font-drawn strips, which are not whole texels as drawn strips are
+UN1G2_FONT_STEM = {"25H0": 3.25, "25A0": 3.25, "10H5": 2.88, "10A5": 2.88, "29H0": 2.88, "29A0": 2.88}
+#: UN1 helper G: those two strips are the 14H0 picture with fill and edge in one orange, so their letter is the 14H0 fill
+#: plus its one-texel edge (rows 3-28, the H stem 3 + 2): the 14H0 letters as they read on the jersey, edge and all
+ONE_COLOUR_EDGED = {"14H10": "14H0", "14A10": "14H0"}
+#: UN1 (owner 11/29): name strips changed by build-time rules on the released letters (Battle Red navy, Alpha Dawg
+#: orange, an X in the X cell): no redrawn letters and no widths row; their own tests are in test_b81_un1_glyphs.py
+UN1_NAME_RULES = ("21A4", "21H4", "25H2", "30A3", "30H3", "37A2", "37H0", "37H2",
+                  "07A7", "07H7")              # UN1 helper G: the Arctic letters in the navy of the digits (a recolour)
+#: UN1 helper G2: the Broncos strips are the released letters made heavier by rule (counter columns repeated, then
+#: widen_letters) with their widths row: released letters (black under the clear texels, as released), not a redrawn
+#: strip, so they stay out of the redrawn-strip inventory; their own tests are in test_b81_un1g2_glyphs.py
+UN1G2_NAME_RULES = ("08A0", "08A5", "08A6", "08H0", "08H6")
 NAME_GLYPHS = "'-ABCDEFGHIJKLMNOPQRSTUVWXYZc"
 #: Noah 11/19 (decision 3): the Browns road name strips recoloured to the charcoal of the road numbers; letters, soft
 #: edges and glyph widths as released (a ``names_png`` row, no ``name_widths`` row)
@@ -1399,7 +1479,9 @@ def names_rows(kind=None):
     build time from the strip the nameplate pass leaves; see strip_picture)."""
     kinds = ("names_png", "names_derived") if kind == "names_png" else (kind,) if kind else (
         "names_png", "names_derived", "name_widths")
-    return [r for r in gf.digits_b81()["textures"] if r["kind"] in kinds]
+    return [r for r in gf.digits_b81()["textures"] if r["kind"] in kinds
+            and not (r["kind"] == "names_derived" and r["selector"] in UN1_NAME_RULES)
+            and not (r["kind"] in ("names_derived", "name_widths") and r["selector"] in UN1G2_NAME_RULES)]
 
 
 _STRIPS = {}
@@ -1521,7 +1603,9 @@ class NameplateDocument(unittest.TestCase):
             cell = rgba[7:13, 32 * (i + 1):32 * (i + 1) + 6, 3].astype(float) / 255
             stem = float(np.median(cell.sum(1)))
             fill, outline, drawn, _bar = NAMEPLATES[row["selector"]]
-            want = 0.14 * 24 if row["selector"].startswith("11") else drawn + (2 if outline else 0)
+            want = (0.14 * 24 if row["selector"].startswith("11") else 0.177 * 24 if row["selector"].startswith("00")
+                    else UN1G2_FONT_STEM[row["selector"]] if row["selector"] in UN1G2_FONT_STEM
+                    else drawn + (2 if outline else 0))                              # Cardinals: UN1, the real weight
             self.assertAlmostEqual(stem, want, delta=0.2, msg=row["selector"])
 
     def test_every_glyph_starts_on_its_offset_and_fits_its_stored_width(self):
@@ -1552,6 +1636,14 @@ class NameplateDocument(unittest.TestCase):
             if rgba is None:
                 continue
             got = measure_strip(rgba, widths[row["selector"]], hex_rgb(fill))
+            if row["selector"] in ONE_COLOUR_EDGED:                                  # UN1 helper G (see above)
+                source = ONE_COLOUR_EDGED[row["selector"]]
+                base = [r for r in names_rows("names_png") if r["selector"] == source][0]
+                want = measure_strip(strip_picture(base), widths[source], hex_rgb(NAMEPLATES[source][0]))
+                self.assertEqual(got["cap"], (want["cap"][0] - 1, want["cap"][1] + 1), row["selector"])
+                self.assertEqual(got["counters"], want["counters"], row["selector"])
+                self.assertGreaterEqual(got["o_counter_width"], 2, row["selector"])
+                continue
             self.assertEqual(got["cap"], (4, 27), row["selector"])                   # 24 rows, as every 2026 strip
             self.assertEqual(got["stem"], {stem}, row["selector"])
             self.assertEqual(got["bar"], bar, row["selector"])
@@ -1616,7 +1708,10 @@ class RealDiscNameplates(unittest.TestCase):
             self.assertTrue(kf.layout_fits(kf.atlas_glyph_starts(bytes(out)[chunk.offset:chunk.end_offset]), widths))
             fill, _outline, stem, bar = NAMEPLATES[row["selector"]]
             got = measure_strip(compiled, [w for _x, w in widths], hex_rgb(fill))
-            self.assertEqual((got["cap"], got["stem"], got["bar"]), ((4, 27), {stem}, bar), row["selector"])
+            if row["selector"] in ONE_COLOUR_EDGED:                 # UN1 helper G: the 14H0 fill plus its edge, one colour
+                self.assertEqual(got["cap"], (3, 28), row["selector"])
+            else:
+                self.assertEqual((got["cap"], got["stem"], got["bar"]), ((4, 27), {stem}, bar), row["selector"])
             self.assertTrue(all(n >= 1 for n in got["counters"].values()), row["selector"])
 
     def test_the_gold_saints_kits_stop_cutting_m_and_w(self):

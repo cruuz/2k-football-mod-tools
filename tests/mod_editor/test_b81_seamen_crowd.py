@@ -89,7 +89,9 @@ class DesignTests(unittest.TestCase):
         code, labels = crowd.code_for(0x1600000)
         self.assertEqual(len(code), crowd.CODE_SIZE)
         self.assertEqual(code[:6], "SM".encode("utf-16le") + b"\0\0")
-        self.assertLessEqual(len(code.rstrip(b"\xcc")), 256)
+        # b81 art2 SM2: the page also holds the Seamen's kit and colour block at SM2_OFFSET; the crowd keeps 256 bytes
+        self.assertEqual(crowd.SM2_OFFSET, 256)
+        self.assertLessEqual(len(code[:crowd.SM2_OFFSET].rstrip(b"\xcc")), 256)
         for name, va, retail in crowd.SITES:
             hook = crowd.site_bytes(name, labels)
             self.assertEqual((len(hook), hook[0]), (len(retail), 0xE8))
@@ -271,7 +273,9 @@ class RetailTests(unittest.TestCase):
         self.assertEqual(crowd.apply_xbe(after)[1]["status"], "already_applied")
         self.assertEqual(ct.xbe_status(after), "applied")
         self.assertEqual(space.status(after), "applied")
-        self.assertEqual(len(receipt["edits"]), 6)
+        # the six crowd sites, then the thirteen SM2 sites (b81 art2: the Seamen's kit choice and menu colours)
+        self.assertEqual([e["label"] for e in receipt["edits"]][:6], [n for n, _v, _r in crowd.SITES])
+        self.assertEqual(len(receipt["edits"]), 6 + 13)
         before_rows = [a for a in space.layout(payload)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         after_rows = [a for a in space.layout(after)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         for row in before_rows:
@@ -322,7 +326,7 @@ class RetailTests(unittest.TestCase):
                 made, was = textures(data), textures(retail[name])
                 self.assertEqual(set(made), set(was))
                 touched = (set(crowd.PICTURES) | set(crowd.CLEAR) | set(crowd.PAINTED_HEADS) | set(crowd.DECALS)
-                           | set(crowd.RECOLOURED) | set(crowd.PAINTED_OUT))
+                           | set(crowd.RECOLOURED) | set(crowd.PAINTED_OUT) | set(crowd.TSET_PAINTED_OUT))
                 for tex, rgba in made.items():
                     if tex.startswith("endzone_"):
                         # review M1: the 's' packages (ESPN Stadium, the Seamen's home) carry the classic field's own
@@ -345,6 +349,14 @@ class RetailTests(unittest.TestCase):
                     if tex in crowd.WARM:                           # review S1: no orange-red left on the uniforms
                         self.assertEqual(_warm(rgba), 0, (name, tex))
                         self.assertGreater(_warm(was[tex]), 1000, (name, tex))
+                    if tex in crowd.TSET_WARM:                      # b81 art2 (SM2): the stands' cheerleaders too
+                        self.assertEqual(_warm(rgba), 0, (name, tex))
+                    if tex in crowd.TSET_PAINTED_OUT:               # b81 art2 (SM2): the staff shirts' Dolphins marks
+                        for box in crowd.TSET_PAINTED_OUT[tex]:
+                            mark = crowd.cloth_mark_mask(was[tex], box)
+                            if tex.startswith("coach_asst_"):
+                                self.assertGreater(int(mark.sum()), 20, (name, tex, box))   # the logo was there
+                            self.assertEqual(int(crowd.cloth_mark_mask(rgba, box).sum()), 0, (name, tex, box))
                     if tex in crowd.PAINTED_OUT:                    # review S1: nothing saturated left in the marks
                         for box in crowd.PAINTED_OUT[tex]:
                             inside = crowd.mark_mask(was[tex], box)

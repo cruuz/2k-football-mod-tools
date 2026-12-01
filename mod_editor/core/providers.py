@@ -569,7 +569,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
         "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
         "mod_editor/core/nfl2k5_pants_hem_2026.py": "ae9e1b88f56788ae2e3ec819f535461aa6872047102de1a7d24e9243c596f22d",
-        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f44753ec53c4e47a96dd0b5af50b3f2329dcd367ef3733ff54cc8c35a2bfb052",
+        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f919fc6718b9dc1de28aeec8f2e01409102e9ddb16e60cc05fa7f552b628e254",
         "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
         "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
         "mod_editor/core/nfl2k5_era_rules_code.py": "a493d389359ac7f360b92a03b6713a2ffa8f41a31b1032e3f9824bf8f332499b",
@@ -598,7 +598,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "4870c5541453fb9c4eb8c3ecd5cc4db9b06e3c01d26129d9e8f5e2ee67fc801a",  # b791-h3: step context and optional steps
+        "mod_editor/core/build_steps.py": "d9d8984247582b4991957cacf803033cc21bf10230fc8fe6f13bba8b47fe7dda",  # b791-h3: step context and optional steps
         "mod_editor/core/mod_build.py": "70faebb5141aea5e4fbb625d72570afa446dbafd05a6a4771eeef96fd1f99e19",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
@@ -763,14 +763,14 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
         "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
         "mod_editor/core/nfl2k5_pants_hem_2026.py": "ae9e1b88f56788ae2e3ec819f535461aa6872047102de1a7d24e9243c596f22d",
-        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f44753ec53c4e47a96dd0b5af50b3f2329dcd367ef3733ff54cc8c35a2bfb052",
+        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "f919fc6718b9dc1de28aeec8f2e01409102e9ddb16e60cc05fa7f552b628e254",
         "mod_editor/core/nfl2k5_nameplate_fixes_2026.py": "00b710b798240ff4041040237076c35fd1b350ff56cff98c178d83a8eaefb2c4",
         "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
         "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
         "mod_editor/core/nfl2k5_historic_teams_quick_game.py": "ae5ec8f54426e7faebfec7506baad623ed5950b944146e8bcc7a5080a8614a38",
         "mod_editor/core/nfl2k5_historic_teams_quick_game_code.py": "de1f93902ea8d78c7484344a19118a7e2c23163ee6beac59e76a3d061b09b10c",
         "mod_editor/core/nfl2k5_historic_teams_quick_game_code_b778.py": "3476183ffa3faf91db310ea64fb095dc21437fd20cd77f28e4b0ae23985f5cb5",  # b780 modes2: frozen beta-78 .. v0.9 RC revision
-        "mod_editor/core/nfl2k5_classic_teams.py": "c068cbcc51394f6ccb1d392532c82afc6fe4248753035cfb02b2c7d899863f62",
+        "mod_editor/core/nfl2k5_classic_teams.py": "a7b18f6bc9528f3875ba966c4c2608f8fb21c851d4af6d7e4fbd697f5fc3b244",
         "mod_editor/core/nfl2k5_classic_art.py": "7f5682d76b185c090e85b436d87127565b95cc0c19fab3c1d416274ba67eb155",
         "mod_editor/core/nfl2k5_classic_kit_art.py": "8095764ce78cf7f08dbed5244cdccb4a2090a4edaca6508c7f67b7d1ce84ded7",
         "mod_editor/core/nfl2k5_classic_face.py": "3e220a1b888036bf9d53b90e9e318b1033a60b66a6b39e4eab3a8061d41548b9",
@@ -1022,13 +1022,13 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_qb_trades_code_b81_c24.py": "defde11b7bc58f737e69f56ded79e5c364e97f3643c165cda771fb67d320f753",  # b81 #49: frozen C24 trades template (0a81b94d4; "previous" since #49)
         "mod_editor/core/nfl2k5_cpu_trades.py": "3a7e29d2c495ad3d9bcbdd863afe6b9bcc3cedbe73e72029bd35773e6f0dd5a2",  # b81 trades-all (R6): mod_build loads it by name, right after the room
         "mod_editor/core/nfl2k5_cpu_trades_code.py": "c4e1fc41244e493d437fe0556f0447f259997981f89225d6d41efda2f1835525",  # b81 trades-all: its generated page template
-        "mod_editor/core/nfl2k5_helmet_side_numbers.py": "c10876d8ef2c26740f3559706d8678de673730a7e260285ddc35eaafec9e6069",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
+        "mod_editor/core/nfl2k5_helmet_side_numbers.py": "03eb7c8d10d60d62fa7027cfec30f0a0184cdadd1e99b2182d6d1afebe1f9caa",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
         "mod_editor/core/nfl2k5_sportscenter_news.py": "4255429d47b2dadae1cdd56b7254d988d7837ae9a8476fedaf8fb4bba28197eb",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "709940dd6ef1fad6bd1f6dc15657b29e41c176824434c3269c2263c949a79d33",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
         "mod_editor/core/nfl2k5_sim_realism.py": "7d48e3f090c7466068f347792e24b09f2ba369f680c4814a614acba63aef7e57",  # b779-sim2 r6
-        "mod_editor/core/nfl2k5_classic_crowd.py": "ebd81ba7a3b1b084d446216c6da7abbc956fee53192819109a102bbde49307ba",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
+        "mod_editor/core/nfl2k5_classic_crowd.py": "7d5add5fa1420d721e3d0529a7f57cd467ce8dc5adbd6cec98835a3bd6d414b4",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "52a5d68e411cf2651fc3a79752ed9f9ba7589e3f6509e3026b997d07d7ad525b",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
@@ -1072,7 +1072,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_scorebug_exact.py": "2d6f954868d78bb08c179ea3fb092f1de19f75c4087dd2ea58f75f4923c50a09",
         "mod_editor/core/nfl2k5_scorebug_fonts.py": "b292f93b7bc25b64a379069b77c9172c1b92cf79553bfe4a7be835d1ad7119e9",
         "mod_editor/core/nfl2k5_indicator_names.py": "6d55f821ae030d506a20b0c863bf060b9bc2285ba063535ac9a49dbbfed809ec",
-        "mod_editor/core/nfl2k5_scorebug_ingame.py": "092394682baf2c803e64d350a0fb85834a0b19b12ef0b60c14260839403fba34",
+        "mod_editor/core/nfl2k5_scorebug_ingame.py": "facc8a7697073a8a18a949175640df9b7c0bef0e614fac061829395257ad17d8",
         "mod_editor/core/nfl2k5_team_names_2026.py": "dbc2b15d73e7750fb4cf1f184690f976942695d4e5f555ce63f12ca8ac6a07be",
         "mod_editor/core/nfl2k5_scorebug_mnf_font.py": "4aab9c01ea57c255671d7c3dde9e473173cf1b28fdd0004a4e2c053330415709",
         "mod_editor/core/nfl2k5_scorebug_resources.py": "5f8ce5d164a98d96bc8a996c98a03b676200752f97f2e7ab6a52a0c142eabe11",
@@ -1260,7 +1260,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_kit_fixes_2026_ku1.json": "9227fb1ef129725bcf72cc8c208a0433eb45b69af14fe5b8a1f99d3c381f62cb",
         "data/nfl2k5_kit_fixes_2026_sw1.json": "857e2cc360d95f830840bf2db620dfb5499e92eb4e12e0c319fcff205102f459",
         "data/nfl2k5_kit_fixes_2026_names.json": "cb354c62aa6b6e8de0ff01e9f25937f0a2e54169bfc37932bd689599529693fb",
-        "data/nfl2k5_glyph_fixes_2026_b81u.json": "0873fe7a578b7f01b2782ccb2a9a08373db776cd98aeb6edd917e013c44394e4",
+        "data/nfl2k5_glyph_fixes_2026_b81u.json": "869fa354d40aa535b7f16291ad84e33b9faff41fe5cc9dc70487e928c3b1b080",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_0.png": "26d9a687f3d5b42b484cee12564b93815034384654dcc5e137e69957f89e20c9",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_1.png": "6388edb77bb69daddeebda1b96d96b2cf0532b7314a02492ea5f78290cff195c",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_2.png": "5dc0b5217b5df5da541acb6e87b9a9bbe4d953d7c505db3753f09124901b9ca8",
@@ -1271,7 +1271,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_7.png": "aea9b035bc6002a1fc8edacbd90bf92efbbe7d45f89a78431abdf2dc1cfa14ac",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_8.png": "af14b2106f6660fa732d7f81db9f527a9cd9391bdd13b76b2ef3dbc26887b88d",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_9.png": "1ae468d59da7633fb677373729d2df4a2f31cb5701d5799893e8cf4dd20e38a8",
-        "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_names.png": "c8dd32e3df3797b645191583efe042172e6d1e8da652ad50765ec2846cc9fcf2",
+        "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_names.png": "e1c023ca9337dac48af99103accceb54e1d1b62c24ba5318a99e08d6feed63c9",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_arm_0.png": "09f227a1463e3d3e07c0b8ed96383c16e40c575f7772d452643eeebc6acd2acd",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_arm_1.png": "c08191d18d99abe876117a12253c73623b5fd9f30688e6c2f1db9523cf5842ee",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_arm_2.png": "322d2a8d0cfa36059ccb5cc40e429d44dc1efe0926b1903640ae9512ce4ad208",
@@ -1292,8 +1292,8 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_jersey_7.png": "169bcb26af7ee1616ca306329781145a2fc8ea8e7c878bd9ebd271a1aec7e745",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_jersey_8.png": "cad9475458bb6594dad79becfac37dbb71f80bcf58c5ec38f879802d4da4622a",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_jersey_9.png": "2111dbed90563a3c2b5743ecdae254795d0c6ad223d726a8198a718803b48400",
-        "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_names.png": "2307808e6e9fcc58fcd029283e043a565e7d098823ba853f40259387dfcd1485",
-        "data/nfl2k5_glyph_fixes_2026_b81u/ATL_01A9_names.png": "c41e417dac423b3f045c06bbd63050ec9e7d6376e298ce8f1339276d591584d6",
+        "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_names.png": "8af95febd15b64ce4b8239da3c0654059f4d840584c96f62e8aea01bdddddff3",
+        "data/nfl2k5_glyph_fixes_2026_b81u/ATL_01A9_names.png": "dbf9f1a5ffc148c8bb6f7d5643b793c7a8257fcbe58178fbe6bfa637bdb8b17a",
         "data/nfl2k5_glyph_fixes_2026_b81u/BAL_02H0_names.png": "8b5bfff28269d2c5352d157e5d0211a74ebce98ee9fe0dd154475582346bc816",
         "data/nfl2k5_glyph_fixes_2026_b81u/CIN_06A0_digit_jersey_0.png": "4e1b612ff355170a68ad41dcc67571a3921ff4632bec0b41c13033543d27e88d",
         "data/nfl2k5_glyph_fixes_2026_b81u/CIN_06A0_digit_jersey_1.png": "1be4533843283c071646b6bda9fbaa01877b9b0c85b1fdce602d48f5f411888b",
@@ -1359,6 +1359,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/DET_09A9_digit_jersey_9.png": "455b8d996d1b7e555857c69c23c04c466668acbf4d55d0d60686e31cc8387839",
         "data/nfl2k5_glyph_fixes_2026_b81u/DET_09H2_digit_arm_7.png": "e8aa701b948e5668cab133fce6dfd4566ebaeb77ad7d5e9d480e16363d7dcde8",
         "data/nfl2k5_glyph_fixes_2026_b81u/DET_09H2_digit_jersey_7.png": "a772a53be2788b16a985c59a95f68ad1f7f6c4d849dafa3f4462c9d0241bca18",
+        "data/nfl2k5_glyph_fixes_2026_b81u/GB_10H5_names.png": "bf0f5c4ea308593f3f0bf223e3de2c4cf85cb2d8da2e35a79e71be7e62e8b537",
         "data/nfl2k5_glyph_fixes_2026_b81u/IND_11A0_names.png": "c149e9477a02f091dcc561a878e6cf6560821bddac59e13fdbf88309c4a341fa",
         "data/nfl2k5_glyph_fixes_2026_b81u/IND_11A3_names.png": "a14b2f73bec7000d1eccc4bad36be3036b76fe23ef91061a52de6f1b55205306",
         "data/nfl2k5_glyph_fixes_2026_b81u/JAX_12H0_names.png": "888a4b693598b11afbaa94248b2aa20e796058e65fd52bd49526268fd2809f98",
@@ -1372,6 +1373,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_7.png": "09aeb69a77161ded4a8b62a080f0a83d6c7aa6a82f74b276ba8e5ae0df9b32e0",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_8.png": "abe397d895eee5396a1f5b140d68f93fb643a4efcf82d2da0d517b90ea441954",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_9.png": "9bf8bf05148f104274356037d6acb1953aa43526f2d203a05b9aef4bf86f926c",
+        "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_names.png": "5cd5717d3ba95745824c37a872d9e6b067f8ca1958c57077045da31b10f19113",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_0.png": "88a51bd17650b4e3096a98a1de87d68ad9b0f37b864c66b7c2c08ec3fd5f1367",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_1.png": "1bb55a0e58f39f8625b183d1c5f0b95f63ef792dcb60741145b03eccf6ace5bf",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_2.png": "d88d0f7a742a441d859a5ee59fea72f6b814a982b25b184a2c5bf684838a40b2",
@@ -1402,6 +1404,8 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_7.png": "5e47ea14159581e34e5287ebd340fdbe220def8765926e08c494c7817ff48102",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_8.png": "940a092d5a2776bce8eb123f504939288d12a6d6727b23d0a72a961468fbf4b4",
         "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_9.png": "4d0cb29b471686cb30b899348b2ef9dc545efbde6408b8c7c3d4338db68d94ad",
+        "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_names.png": "323d2609029d68d62ece815aa74e487fa2c59158ab4eadcc78d66d269b976437",
+        "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H10_names.png": "e493e766fbd84850691547c1afe195402544b56039cb45a1879dc0e9e2cccc3d",
         "data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_0.png": "14d7bc9ce2ea84c8274f883b9bf3df7dce7d0dfca44c65c1c11edb81b5ad3de0",
         "data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_1.png": "84c16129ffa3dd301bb4a68ef1f05929d68366e2cbc6ea354ad58e9346203827",
         "data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_2.png": "6a63705c0dcc114305620b11b55cc28a1d617a68826c986f7588adb4306cf35e",
@@ -1423,7 +1427,7 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/NE_16H0_digit_jersey_8.png": "8eafecc103bccdc8eae30914dcbd2407b05211f718f41dcccf8a22f48630cfff",
         "data/nfl2k5_glyph_fixes_2026_b81u/NE_16H0_digit_jersey_9.png": "e75452eb6951aae52b7bc894efdee112bf105534f98a42d9b4a22a03d8e35887",
         "data/nfl2k5_glyph_fixes_2026_b81u/NO_17A1_names.png": "5c7fd7414db7941ea7f5fdc3a31d5567f87d2d4978c70a03773626aeb140ee17",
-        "data/nfl2k5_glyph_fixes_2026_b81u/NYG_18A7_names.png": "5a8badf703068af8ba8713cc7f8d9b966ce39d4b5adbef3238db9ddba94a7745",
+        "data/nfl2k5_glyph_fixes_2026_b81u/NYG_18A7_names.png": "e555d92e4fda290d6a90736c46d5a7101c57659d123fead6fc8328ddedf0c243",
         "data/nfl2k5_glyph_fixes_2026_b81u/NYJ_19A0_digit_arm_2.png": "d0fed3bb15c042590817430138497a70df7ace7c56163d32044afcf503ad2fef",
         "data/nfl2k5_glyph_fixes_2026_b81u/NYJ_19A0_digit_jersey_2.png": "8e472e5e68e0aefbff4aff04c3e75cb3439d9e40af6a8ae3e7ba797308954ff5",
         "data/nfl2k5_glyph_fixes_2026_b81u/NYJ_19A0_names.png": "77d3bd88536a23960be6ef0ee1505e58246d925b631dab8be6bbe6b096231657",
@@ -1491,16 +1495,16 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26A4_digit_jersey_7.png": "8f961d4ab6b4f32793ea9edb50573b88487b582c1570fa2ab21098240e0fbaf4",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26A4_digit_jersey_8.png": "f3870c1edff1a13a764d4af4f899e41829fa0d043d2971120169de9bfe1eca0d",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26A4_digit_jersey_9.png": "ecfeab28195b27c20219bd9353e55be58560f28222f085b3ef52d894dbfb84bb",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_0.png": "891e4d0645aca00b91b1fe6a308445467a978711b82f5256b47f0814e12d2c54",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_1.png": "15fd02429d8c881254d33cb567f4dfa36b880cfddd687f3252e754a67d0d0cec",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_2.png": "f2947f4d0674cc51528f848f2a2e4306f35c65066ae75f22ecd9416f073c189d",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_3.png": "c519e11a879d7b000608237dd32a9def57065779834215f667fa01fdb6dd29f8",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_4.png": "9543b6eba7f37fdc58af469eb52e2124645f24225bc204a994bd347b9b8a3f3b",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_5.png": "5fb68b1f8f2979ab1ac2e6686f8c9ba0034936a5679a3e308a2da5f02d240daf",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_6.png": "c455a918c11e199e750d71c9ed09eb9c40594b2760e9388f335b962df19395a7",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_7.png": "a2c0d3bddaa4118019ae7424433020c9304bcecafcde95552005908c9bbb83b3",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_8.png": "a43057a5781aa22f9c501800dd9d367ac86a0f5061ae0ff32b968c2aa58c1e54",
-        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_9.png": "cc3ccb2d8925db2d28f66a98a87f4645b2f9ffadce4ac4408860ba03a27aaac8",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_0.png": "870c5077665b98ecce85397c0dba3aa535b084783c7215f1befc32de01e8d17a",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_1.png": "7267a141252287db2eb74d74765d50660f029bf973da824e9ca2d3a5f0090f20",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_2.png": "16c30f2dc2721cfdc8807d3d23e0b96ab9b462f6af96582a1fbbdf4f1b325680",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_3.png": "b0a1a10761de725fd7545b9c6a2036431982a67e22e5fb57c0b3473113b029e1",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_4.png": "61c64a0e049b40738abfdd149db30f072af80e4b42e2ba75c6a7e6cc2d667168",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_5.png": "b610938935dc9192539eda31c702ee07d92552bf223c9320d06065927295f183",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_6.png": "f1d8c583dc504e16588f54637635b85b41d0d511c27ce42af777ca51925a05e1",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_7.png": "afd6bec10604815964c6b5116777ce817a33afdf1ae2b2b9cb772693623bc35a",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_8.png": "15c6dd24d30a9009e167b8bd1ff0fb5334529e68179bc1a3ca5787dac0e72035",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_arm_9.png": "cd521c36555ca7490df18b18d9c63fdb33d014ff405e865633c617f0a3092d8d",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_0.png": "b799cd20012a45628ee4c2c1a1373bc30c09bdbfbceac9ae0e1ebed1e7a5995e",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_1.png": "8760526e4751c50e04ac1ac2573ed39ad5b2c53f8905bb519c62be6d860f7b7a",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_2.png": "7fe000e44b8ddfd418f8b8579f9cb5ba1c87099c53fd50f521e701316799d1c7",
@@ -1511,7 +1515,9 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_7.png": "96893120593042089f6ad2a2e97c5739ee5f53f6a5d65a7e92dee4029667febc",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_8.png": "5834598c952b7258eaca3aba78f21a54fb191fc3e5cc92f7212edf3700c681d1",
         "data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_9.png": "cfc4e6fdc39e8101c77ec81dd524665e3909772d77d8e572c4a65a1bf58dbaf0",
-        "data/nfl2k5_glyph_fixes_2026_b81u/TB_27A0_names.png": "c2facd55d6439c17b47faf18f6a1fa2e9604bcd94ee7ed3aefdad47e01046c57",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SF_25A0_names.png": "3381f6c3bd0ac0c90bf0d88eeeedc6d52f176640b683c60c4881fa66cac2d867",
+        "data/nfl2k5_glyph_fixes_2026_b81u/SF_25H0_names.png": "4b3468ca6509a142d0ddd8a009746c0c255fa6abd4eac9b492ec26941a877f8e",
+        "data/nfl2k5_glyph_fixes_2026_b81u/TB_27A0_names.png": "0b711b205cff5be9cb953d4fedeaf0f360261d47de302516c4368467acc968e2",
         "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_arm_0.png": "6aa01acc5a56e677cdbcdc72da1b28ea516c97e1a9ced5d245702016edf8ebb7",
         "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_arm_1.png": "64fd06af6bb93bc40b7df2bb5fd1054b9944e7c0ae25be42f1eadab0d8ad94d1",
         "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_arm_2.png": "94af7fef0df5af8927e649ff0cad3cdeb9eed269fe668c1d32f9203cad2f6bc2",
@@ -1532,9 +1538,11 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_7.png": "34fc69d02c88c01d0d63d01821885e4e8ce5387e44378169ff72166c596dc87f",
         "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_8.png": "5c1385b458f26e11bc5d04bf9884ca1936f74fbe42144c0a0f7a03c4fdeb93ec",
         "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_9.png": "c75073a37930a06be156832835ba4c8bf6821a5cb4342f3514b288d40c316add",
+        "data/nfl2k5_glyph_fixes_2026_b81u/WAS_29A0_names.png": "fe37715925ed8facc6605323a2349b4d8fc44a125f07bad5637f864e695c3846",
+        "data/nfl2k5_glyph_fixes_2026_b81u/WAS_29H0_names.png": "30b8c99b2ddedb85d80472bd4bb3a35effaf7fe0b9d7de5c6a1c4a0264ae016d",
         "data/nfl2k5_kit_fixes_2026_b81.json": "d2a9e3239050947bc69a4ade58491b3578e3859d841831749dfd163ef24d2da7",
-        "data/nfl2k5_kit_fixes_2026_b81u.json": "f849672186a91d3aa91d4220cce802ad9015e3d08d7f3eefe7514778df2f03c8",
-        "data/nfl2k5_sideline_2026_b81u.json": "5ab2db190a2658d0e6d8be6569b1ee3930fcd1a9ee6abdc80cb19c7b12352ef6",
+        "data/nfl2k5_kit_fixes_2026_b81u.json": "3546b9ae90b6a6b93cb2880f5965eb607f7de9fe843b56152cedf63e21817a47",
+        "data/nfl2k5_sideline_2026_b81u.json": "e0f7e75031f6d6aac9aee5c066d59617b8e3001b3321b5986b408481eee3571d",
         "data/nfl2k5_relief_2026_b81u.json": "b4a07b3efbcba1d8e63fc2af19be3f659b7503dce027b4445ae33f6dda17b043",
         "data/nfl2k5_relief_2026_b81u/difference_jersey.png": "f4d24e2c69457b2b08c9ffb9fd9e3c023bea9d41e342842907b8286323f28387",
         "data/nfl2k5_relief_2026_b81u/difference_sleeve.png": "31bb10e5979ee53b022816f1311b4d53d949c606d888186ac85103104b1a7983",

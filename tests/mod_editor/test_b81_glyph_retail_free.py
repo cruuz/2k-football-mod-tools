@@ -35,8 +35,10 @@ def withdrawn():
     return {path: row for path, row in catalog.NOT_AUTHORED.items() if path.startswith(ART)}
 
 
-PAINTED_ROWS = 112   # rows that list texels: Giants 80 and Cowboys navy 20 (remap + paint), Ravens 4 12 (remap +
+PAINTED_ROWS = 119   # rows that list texels: Giants 80 and Cowboys navy 20 (remap + paint), Ravens 4 12 (remap +
                      # clear_rgb + paint of the visible redraw); the Raiders road edge and the Jaguars strip list none
+                     # UN1 (11/29): 6 name strips whose X cell held a Y (remap + keep + paint of our own X)
+                     # UN1 helper G (11/30): the Colts Anvil Strike 1 (recolour + paint of its white outline texels)
 
 
 class Document(unittest.TestCase):
@@ -63,13 +65,24 @@ class Document(unittest.TestCase):
         # b81-uniform-pass2 (Noah 11/23, "use charcoal browns numbers but old font"): plus the 20 Browns road rows, a colour swap;
         # less the 20 Commanders road rows (advisor round 2, 11/24: v0.9 numbers back); b81 fold-in (11/24): plus the 70 helmet
         # numeral rows of the approved kits (colour swaps); advisor, alternates round (11/24): less the 20 Packers Rivalries rows
-        # (10H5/10A5 back to the v0.9 numbers)
-        self.assertEqual(len(derived), 465)
-        self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 3)
+        # (10H5/10A5 back to the v0.9 numbers); art2 HS3 (11/29): plus the 20 Super Chargers helmet numeral rows (fill_enclosed);
+        # UN1 (11/29): plus 30 arm-digit rows (Seahawks home recolour 10, Cardinals black alternate cleared 20) and 8 name
+        # strips (Battle Red recolour + X, Alpha Dawg recolour, the X cell of four more strips); UN1 helper G (11/30): plus
+        # 77 digit rows (Cardinals black and desert number edges 40, Panthers blue-alternate helmet numerals 20, the Anvil
+        # Strike 1, the Nickel City, Arctic and Bold City restands 16) and the 2 Arctic name strips (recolour); UN1 helper G2
+        # (11/30): plus the 5 Broncos name strips (counter columns repeated, then widen_letters); the Cardinals 6 8 9 and
+        # desert 9 restands are a remap added to 8 of helper G's rows (no new row)
+        self.assertEqual(len(derived), 607)
+        self.assertEqual(sum(r["kind"] == "names_derived" for r in derived), 18)
         for row in derived:
-            if row["kind"] == "names_derived":                   # the Jaguars strip: an instruction, no texel (F3)
-                # b81-nameplates (owner 11/25): the thinned letters then get coverage edges, still no texel
+            if row["kind"] == "names_derived" and row["selector"] in ("12A0", "12A6", "12H6"):
+                # the Jaguars strip: an instruction, no texel (F3); b81-nameplates (owner 11/25): the thinned letters
+                # then get coverage edges, still no texel
                 self.assertEqual([op["op"] for op in row["derive"]], ["thin_letters", "smooth_letters"])
+            elif row["kind"] == "names_derived":                 # UN1: a recolour, or our own X in a cleared X cell;
+                # UN1 helper G2: the Broncos letters heavier (counter columns repeated, then widen_letters; no texel)
+                self.assertTrue({op["op"] for op in row["derive"]} <= {"remap", "keep", "paint", "clear_rgb", "recolour",
+                                                                       "widen_letters"})
         for row in derived:
             self.assertNotIn("png", row)
             self.assertEqual(len(row["rgba_sha256"]), 64)
@@ -232,6 +245,41 @@ class Operations(unittest.TestCase):
         dark = gf.derive_digit(a, [dict(op="inline_dark", colour="#D96428")])
         self.assertTrue(np.array_equal(dark[..., 3], a[..., 3]))
 
+    def test_fill_enclosed_fills_the_stroke_inside_and_keeps_counters(self):
+        """b81 art2 (gap row 81, HS3): an outline-only digit (the Super Chargers helmet numerals) becomes solid by rule.
+        An outline '0' (a ring round a ring) and an outline '8' whose two loops touch at the waist: the inside of the
+        stroke takes the line colour at full alpha, the counters and the surround stay clear and untouched."""
+        def ring(a, y0, x0, y1, x1):
+            a[y0, x0:x1 + 1] = a[y1, x0:x1 + 1] = (255, 255, 255, 255)
+            a[y0:y1 + 1, x0] = a[y0:y1 + 1, x1] = (255, 255, 255, 255)
+        zero = np.zeros((20, 16, 4), np.uint8)
+        zero[..., :3] = (12, 34, 56)                       # colour stored under clear texels
+        ring(zero, 2, 3, 17, 12)                           # outer line
+        ring(zero, 5, 6, 14, 9)                            # inner line (round the counter)
+        out = gf.derive_digit(zero, [dict(op="fill_enclosed", colour="#FFFFFF")])
+        stroke = np.zeros((20, 16), bool)
+        stroke[3:17, 4:12] = True
+        stroke[5:15, 6:10] = False
+        self.assertTrue((out[stroke & (zero[..., 3] == 0)] == (255, 255, 255, 255)).all())
+        counter = np.zeros((20, 16), bool)
+        counter[6:14, 7:9] = True
+        self.assertTrue(np.array_equal(out[counter], zero[counter]))                # the counter stays clear
+        outside = np.ones((20, 16), bool)
+        outside[2:18, 3:13] = False
+        self.assertTrue(np.array_equal(out[outside], zero[outside]))                # the surround is untouched
+        eight = np.zeros((24, 14, 4), np.uint8)
+        ring(eight, 1, 2, 22, 11)                          # outer line
+        ring(eight, 3, 4, 9, 9)                            # upper counter's line
+        ring(eight, 13, 4, 20, 9)                          # lower counter's line
+        eight[11, 2:12] = (255, 255, 255, 255)             # the waist line joins the outer line (as the real 8 does)
+        out8 = gf.derive_digit(eight, [dict(op="fill_enclosed", colour="#FFFFFF")])
+        self.assertEqual(int((out8[4:9, 5:9, 3] == 0).sum()), 20)                  # both counters stay clear
+        self.assertEqual(int((out8[14:20, 5:9, 3] == 0).sum()), 24)
+        self.assertTrue((out8[2:11, 3, 3] == 255).all() and (out8[12:22, 10, 3] == 255).all())
+        self.assertTrue((out8[10, 3:11, 3] == 255).all() and (out8[12, 3:11, 3] == 255).all())  # both stroke insides
+        solid = self.glyph()                               # a solid digit has no inside to fill: unchanged
+        self.assertTrue(np.array_equal(gf.derive_digit(solid, [dict(op="fill_enclosed", colour="#FFFFFF")]), solid))
+
     def test_an_unknown_operation_is_refused(self):
         with self.assertRaises(ValueError):
             gf.derive_digit(self.glyph(), [dict(op="paste")])
@@ -287,8 +335,13 @@ class ReleasedDisc(unittest.TestCase):
         for row in self.rows:
             ops = row["derive"]
             if row["kind"] == "names_derived":
-                self.assertEqual([op["op"] for op in ops], ["thin_letters", "smooth_letters"])
-                continue
+                kinds = [op["op"] for op in ops]
+                if kinds == ["thin_letters", "smooth_letters"]:     # the Jaguars strip ships no texel at all
+                    continue
+                # UN1: a recolour of the strip, or our own X in a cell that held a Y (cleared by rule first); UN1 helper
+                # G2: the Broncos letters one texel heavier (remap of counter columns, widen_letters)
+                self.assertTrue(set(kinds) <= {"remap", "keep", "paint", "clear_rgb", "recolour", "widen_letters"},
+                                row["selector"])
             if not any(op["op"] == "paint" for op in ops):
                 continue
             base = self.base(row, self.span(row))

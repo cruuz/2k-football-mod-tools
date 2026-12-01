@@ -160,6 +160,14 @@ class Data:
                 require(isinstance(self.presentation[key]["stadium_info"], dict), f"{key}: stadium_info")
             if "announcer" in self.presentation[key]:
                 require(self.presentation[key]["announcer"] == "generic", f"{key}: announcer")   # b81-seamen
+            if "coach" in self.presentation[key]:                                              # b81 art2 (SM2)
+                coach = self.presentation[key]["coach"]
+                require(isinstance(coach, dict) and set(coach) <= COACH_FIELDS and {"first", "last"} <= set(coach)
+                        and coach.get("created") is True, f"{key}: coach")
+                for part in ("first", "last"):
+                    text = coach[part]
+                    require(isinstance(text, str) and 1 <= len(text) <= COACH_NAME_MAX and text.isascii()
+                            and "\0" not in text, f"{key}: coach {part} name")
             for tag in self.presentation[key].get("players", ()):
                 _validate_tag(key, tag, rows)
 
@@ -672,6 +680,65 @@ def resolve_kit(choice, code, spares, has_kit):
 # retail roster 99 is also the "Los Angeles DreamTeam" row's id; nothing recorded is keyed to it.
 GENERIC_ANNOUNCER = 0x63
 
+# b81 art2 (SM2; the owner 11/29 "Go with recs", coordinator ruling): a team of its own riding a franchise template kept
+# the template's head coach. The Seamen's Dolphins template carries the 2004 Dolphins' coach (Dave Wannstedt: his name,
+# biography, 81-79 career, model c14 and photo 7014), shown in their menus and on their sideline. classic.json "coach"
+# {"created": true, "first", "last"} replaces that record with the game's own created-team coach read from the user's
+# roster (nfl2k5_coach_staff: the first free record, model c50, no photo; free flag cleared, generic-announcer flag set,
+# career and seasons with the team zeroed) under the given name; the biography lines are empty. Only the coach record
+# and three new strings change; every other team's file is untouched.
+COACH_FIELDS = frozenset(("created", "first", "last", "why"))
+COACH_NAME_MAX = 24
+
+
+def created_coach_template(main):
+    """The game's created-team coach record (bytes) from the main roster resource ``main`` (ROST with its header).
+    The classic step runs last of the roster writers, so ``main`` is the FINAL roster of a build: grown by the capacity
+    arena, whose tables move but whose coach table does not (nfl2k5_coach_staff._coach_table reads both forms; the
+    retail-size parser refused a grown roster and stopped the build at this step). Only the record's non-string bytes
+    (CONTENT_START..) are used, and they are the same on the retail and the grown roster."""
+    from . import nfl2k5_coach_staff as staff
+    body = bytes(main[32:])
+    return staff._template_record(body, staff._coach_table(body))
+
+
+def finish_coach(raw, spec, template):
+    """A compiled one-team file whose head coach record becomes a created-team coach named by ``spec``."""
+    from . import nfl2k5_coach_staff as staff
+    from . import nfl2k5_roster_records as rr
+    require(raw[:4] == b"ROST", "finish_coach: not a ROST resource")
+    body = bytearray(raw[32:])
+    team = rr.RosterDocument(bytes(body)).teams[0]
+    at = team.coach_offset
+    require(at is not None and at + staff.RECORD_SIZE <= len(body), "finish_coach: the team has no coach record")
+    content = bytearray(staff.created_record({"body": staff.CREATED_BODY, "photo": staff.NO_PHOTO}, template, None))
+    # b81 art2 (SM2 witness 11/30): in game the first version showed the main roster's spare record (asterisk names, no
+    # tendencies) instead of this coach: its strings were appended after the file's text and its announcer flag was set.
+    # The record now keeps the template coach's flag byte as it was (no generic bit; the Seamen's speech id is already
+    # the generic 99, so no recorded coach line can name him) and its strings are written INSIDE the old coach's own
+    # string span (first name .. end of the last biography line), so every pointer stays in the file's text region and
+    # the file keeps its size.
+    content[staff.FLAGS - staff.CONTENT_START] = body[at + staff.FLAGS] & ~staff.FLAG_FREE & 0xFF
+    body[at + staff.CONTENT_START:at + staff.RECORD_SIZE] = content
+    targets = [at + field + struct.unpack_from("<i", body, at + field)[0] - 1 for field in staff.STRING_FIELDS]
+    start = min(targets)
+    end = max(targets)
+    while bytes(body[end:end + 2]) != b"\0\0":
+        end += 2
+    end += 2                                                    # the old span: first string .. last terminator
+    texts = (spec["first"], spec["last"], "", "", "")
+    packed, where = bytearray(), []
+    for text in texts:
+        where.append(start + len(packed))
+        packed += text.encode("utf-16le") + b"\0\0"
+    require(len(packed) <= end - start, "finish_coach: the new coach strings do not fit the old coach's string span")
+    body[start:end] = bytes(packed) + bytes(end - start - len(packed))
+    for field, target in zip(staff.STRING_FIELDS, where):
+        struct.pack_into("<i", body, at + field, target - (at + field) + 1)
+    out = bytearray(raw[:32])
+    out.extend(body)
+    return bytes(out)
+
 
 def finish_file(raw, team, *, identity, stadium_id, style, announcer=None):
     """Identity, home row id, kit and (when named) the play-by-play id on a compiled team file."""
@@ -722,6 +789,7 @@ def compile_files(main, templates, data, *, spares, has_kit, prefix="", one_pool
     main_photos = more.named_photos(main_doc)
     people = more.main_people(main)
     homes = franchise_stadium_ids(main)
+    coach_template = None                                           # b81 art2 (SM2): read once, only when a team asks
     files, receipts = [], {}
     for n, key in enumerate(data.order()):
         team = dict(data.teams[key], team_key=key)
@@ -739,6 +807,10 @@ def compile_files(main, templates, data, *, spares, has_kit, prefix="", one_pool
         raw = finish_file(raw, team, identity=identity, stadium_id=stadium_id, style=style,
                           announcer=data.presentation[key].get("announcer"))
         raw = finish_stadium(raw, data.presentation[key].get("stadium_info"))
+        if data.presentation[key].get("coach"):
+            if coach_template is None:
+                coach_template = created_coach_template(main)
+            raw = finish_coach(raw, data.presentation[key]["coach"], coach_template)
         files.append((data.filename(key, prefix), raw))
         receipts[key] = dict(file=data.filename(key, prefix), identity=identity, style=style, kit=how,
                              stadium_id=stadium_id, template=team["template"], sha256=sha(raw),

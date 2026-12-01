@@ -342,10 +342,18 @@ __all__ = ["OWNER", "LABEL", "BUILD_KEY", "BUILD_CAPTION", "HELP_TEXT", "ROUTE",
 
 # ------------------------------------------------------------------------------------------------ kits and disc image
 # b81 helmet-sides (lane lead): the Chargers' 2026 home and road kits take route 5. The SOFTDRINK build (and retail)
-# gives them route 2 (set B, large at the back); only these two kits change, only the Unif route word changes, and only
-# this step writes route 5, so a disc never carries route 5 without the owner above.
-KITS = ("24H0", "24A0")
-ROUTE_BEFORE = 2
+# gives them route 2 (set B, large at the back); only the Chargers' kits change, only the Unif route word changes, and
+# only this step writes route 5, so a disc never carries route 5 without the owner above.
+# b81 art2 (HS3, owner 11/29 "Go with recs": side numbers on every 2026 kit that really wears them): every Chargers
+# helmet of the 2026 season carries the number on both sides (white shell: weeks 2, 4, 5, 6 including both gold-pants
+# games; navy Super Chargers shell: week 9) and no other club's 2026 helmet does. So the gold-pants combinations
+# (24H10/24A10, the primary jersey and white shell; route 0 before), Charger Power (24H9/24A9, the white shell; route 2)
+# and Super Chargers (24H11/24A11, the navy shell; route 2) take route 5 as well. Each kit's route before this step is
+# its own (KIT_ROUTE_BEFORE); retail and the SOFTDRINK build hold those values.
+KIT_ROUTE_BEFORE = {"24H0": 2, "24A0": 2, "24H9": 2, "24A9": 2, "24H10": 0, "24A10": 0, "24H11": 2, "24A11": 2}
+KITS = tuple(KIT_ROUTE_BEFORE)
+ROUTE_BEFORE = 2                # the primaries' route before (kept for readers of the first version)
+PREVIOUS_KITS = ("24H0", "24A0")   # the first version (helmet-sides lane, 11/22-24) moved these two only
 UNIF_CHUNK_HEADER = 0x20
 UNIF_ROUTE_OFFSET = 0x3C        # Unif chunk body +0x3C = payload +0x0C, read by the accessor 0x8E830
 def _kit_unif(image, index, entry):
@@ -374,14 +382,24 @@ def kit_routes(path) -> dict[str, int]:
 
 
 def kit_status(path) -> str:
+    """retail (every kit on its own route before), applied (every kit on route 5), previous (the first version: only
+    24H0/24A0 on route 5, the others on their route before; the in-place edit upgrades it) or foreign."""
     try:
-        routes = set(kit_routes(path).values())
+        routes = kit_routes(path)
     except (OSError, ValueError, KeyError, IndexError, struct.error):
         return "foreign"
-    return {frozenset({ROUTE_BEFORE}): "retail", frozenset({ROUTE}): "applied"}.get(frozenset(routes), "foreign")
+    if routes == KIT_ROUTE_BEFORE:
+        return "retail"
+    if all(route == ROUTE for route in routes.values()):
+        return "applied"
+    if routes == {k: (ROUTE if k in PREVIOUS_KITS else before) for k, before in KIT_ROUTE_BEFORE.items()}:
+        return "previous"
+    return "foreign"
 
 
-def _write_kits(path, value: int, expect: int) -> list[dict]:
+def _write_kits(path, value: int, expect=None) -> list[dict]:
+    """Write ``value`` into every kit's route word. A kit must hold ``value`` already or its expected route (``expect``;
+    by default its own route before, KIT_ROUTE_BEFORE)."""
     from . import nfl2k5_bump_texture_writer as bump
     rows = []
     with bump._Image.open(Path(path), writable=True) as image:
@@ -394,7 +412,8 @@ def _write_kits(path, value: int, expect: int) -> list[dict]:
             entries = by_name.get(selector + ".IFF", [])
             _require(len(entries) == 1, f"{selector}: kit package absent or duplicated")
             segments, route = _kit_unif(image, index, entries[0])
-            _require(route in (expect, value), f"{selector}: helmet-number route {route}, expected {expect}")
+            want = KIT_ROUTE_BEFORE[selector] if expect is None else expect
+            _require(route in (want, value), f"{selector}: helmet-number route {route}, expected {want}")
             plans.append((selector, segments, route))
         for selector, segments, route in plans:
             if route != value:
@@ -406,7 +425,7 @@ def _write_kits(path, value: int, expect: int) -> list[dict]:
 
 def image_status(path) -> str:
     """retail / applied / partial / foreign for the disc: the owner in default.xbe, set E in the player models (the
-    hair styles growth) and the Chargers' two kits."""
+    hair styles growth) and the Chargers' kits (a disc of the first version, two kits on route 5, reads partial)."""
     from . import nfl2k5_hair_styles as hair
     from . import nfl2k5_music_archive as archive
     try:
@@ -420,12 +439,12 @@ def image_status(path) -> str:
         return "retail"
     if xbe == "applied" and kits == "applied":
         return "applied" if hair.resource_status(path) == "applied" else "partial"
-    return "partial" if {xbe, kits} <= {"retail", "applied"} else "foreign"
+    return "partial" if {xbe, kits} <= {"retail", "applied", "previous"} else "foreign"
 
 
 def apply_to_image(path, read_xbe, write_xbe) -> dict:
-    """Build step: the owner (the last late allocator owner), then the two kits. Needs the hair styles growth with set
-    E on the same image (otherwise route 5 would bind nothing)."""
+    """Build step: the owner (the last late allocator owner), then the Chargers' kits. Needs the hair styles growth
+    with set E on the same image (otherwise route 5 would bind nothing)."""
     from . import nfl2k5_hair_styles as hair
     _require(hair.resource_status(path) == "applied", "helmet side numbers need the player models with set E "
                                                     "(Hair styles)")
@@ -434,10 +453,10 @@ def apply_to_image(path, read_xbe, write_xbe) -> dict:
     if patched != before:
         write_xbe(path, patched)
     _require(read_xbe(path) == patched and status(patched) == "applied", "the route-5 owner does not read back")
-    kits = _write_kits(path, ROUTE, ROUTE_BEFORE)
+    kits = _write_kits(path, ROUTE)
     _require(kit_status(path) == "applied", "the Chargers' kits do not read back on route 5")
     return {"label": BUILD_CAPTION, "evidence": LABEL, "runtime_witnessed": False,
             "xbe": {k: v for k, v in xbe_receipt.items() if k not in ("edits", "code_install")}, "kits": kits}
 
 
-__all__ += ["KITS", "ROUTE_BEFORE", "kit_routes", "kit_status", "image_status", "apply_to_image"]
+__all__ += ["KITS", "KIT_ROUTE_BEFORE", "ROUTE_BEFORE", "kit_routes", "kit_status", "image_status", "apply_to_image"]

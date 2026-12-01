@@ -30,7 +30,12 @@ ROW_KEYS = {"selector", "parts", "field", "compose", "before_sha256", "after_sha
 #: pants since b3c82862f; the helmet cleanup writes 04A2/04H2's atlas): their before pins come from a Studio build
 SINCE_V09 = {"04H0", "04A2", "04H2"}
 #: sleeve changes below the sideline step's own palette-noise rule (a swoosh recolour of a few atlas texels)
-SETTLED = {("00A6", "sleeve"), ("00H6", "sleeve"), ("11A3", "sleeve"), ("11H3", "sleeve"), ("17A3", "sleeve")}
+SETTLED = {("11A3", "sleeve"), ("11H3", "sleeve"), ("17A3", "sleeve"),
+           # UN1 helper K: the Broncos road belt loops (waist rows the atlas crop does not show) and the Anvil pants
+           # charcoal leave the composed atlas as it was
+           ("08A0", "pants"), ("11A3", "pants"), ("11H3", "pants"),
+           # UN1 helper K2: the Bills road hip buffalo (waist rows the retail atlas crop of 03A0 does not change)
+           ("03A0", "pants")}
 #: the stalest pants and sleeves (the survey's worst pants, the Saints, Bengals and Buccaneers)
 WORST = ("26A4", "14A0", "15A0", "15H0", "25H0", "27H0", "17H8", "06H5", "03A0", "17H0")
 

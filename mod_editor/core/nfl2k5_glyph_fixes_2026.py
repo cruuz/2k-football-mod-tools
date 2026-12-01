@@ -63,7 +63,7 @@ ART = ROOT / "data/nfl2k5_glyph_fixes_2026"
 DATA_B81U = ROOT / "data/nfl2k5_glyph_fixes_2026_b81u.json"
 KINDS = ("names_retint", "digit_png", "digit_retint", "names_png", "name_widths", "digit_derived", "names_derived")
 DERIVE_OPS = ("remap", "embolden", "edge", "inline_fill", "inline_dark", "recolour", "paint", "thin_letters", "smooth_letters", "clear_rgb",
-              "hidden_from_base", "keep")
+              "hidden_from_base", "keep", "fill_enclosed", "widen_letters")
 NAMES_CHUNK = 43
 NAME_CHUNK = 44                         # the raw NAME chunk: 29 (atlas offset, glyph width) pairs for ' - A..Z c
 NAME_METRICS = slice(0x2C, 0xA0)
@@ -290,6 +290,66 @@ def _colour(text):
     return None if text is None else np.array(hex_rgb(text), np.int64)
 
 
+def _regions(solid):
+    """4-connected regions of a boolean picture: (label per texel, solid flag per label). Pure integer work."""
+    h, w = solid.shape
+    label = np.full((h, w), -1, np.int64)
+    kinds = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if label[y0, x0] >= 0:
+                continue
+            k, flag = len(kinds), bool(solid[y0, x0])
+            kinds.append(flag)
+            label[y0, x0] = k
+            stack = [(y0, x0)]
+            while stack:
+                y, x = stack.pop()
+                for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= yy < h and 0 <= xx < w and label[yy, xx] < 0 and bool(solid[yy, xx]) == flag:
+                        label[yy, xx] = k
+                        stack.append((yy, xx))
+    return label, kinds
+
+
+def fill_enclosed(a, colour):
+    """b81 art2 (gap row 81, HS3): an outline-only digit becomes a solid one, by rule. The glyph's line (alpha >= 128)
+    is a ring round each stroke; the clear texels inside the ring (the stroke's own inside) take the line's colour at
+    full alpha, while the clear texels outside the digit and inside its counters stay as they are. Regions are 4-connected;
+    counting region steps from the clear surround (a region touching the picture's edge), a stroke inside is two steps
+    in (surround, line, inside) and a counter four (surround, line, inside, line, counter). Line texels touching a
+    filled texel and no clear texel take full alpha (the line's inner half); its outer edge keeps its alpha."""
+    out = np.array(a, np.uint8, copy=True)
+    line = out[..., 3] >= 128
+    label, kinds = _regions(line)
+    h, w = line.shape
+    neighbours = [set() for _ in kinds]
+    for y in range(h):
+        for x in range(w):
+            for yy, xx in ((y + 1, x), (y, x + 1)):
+                if yy < h and xx < w and label[yy, xx] != label[y, x]:
+                    neighbours[label[y, x]].add(int(label[yy, xx]))
+                    neighbours[label[yy, xx]].add(int(label[y, x]))
+    edge = set(label[0].tolist()) | set(label[-1].tolist()) | set(label[:, 0].tolist()) | set(label[:, -1].tolist())
+    steps = {k: 0 for k in sorted(edge) if not kinds[k]}
+    frontier = sorted(steps)
+    while frontier:
+        nxt = []
+        for k in frontier:
+            for n in sorted(neighbours[k]):
+                if n not in steps:
+                    steps[n] = steps[k] + 1
+                    nxt.append(n)
+        frontier = nxt
+    inside = sorted(k for k, n in steps.items() if n == 2 and not kinds[k])
+    fill = np.isin(label, inside)
+    out[fill, :3] = np.asarray(colour, np.int64)
+    out[fill, 3] = 255
+    clear = ~line & ~fill
+    out[line & _grow(fill) & ~_grow(clear), 3] = 255
+    return out
+
+
 def derive_digit(before_rgba, ops):
     """The digit picture an op list makes from the glyph the build holds (level-0 RGBA, uint8 h x w x 4)."""
     a = np.array(before_rgba, np.uint8, copy=True)
@@ -337,6 +397,8 @@ def derive_digit(before_rgba, ops):
             a = thin_letters(a, op)
         elif kind == "smooth_letters":
             a = smooth_letters(a, op)
+        elif kind == "widen_letters":
+            a = widen_letters(a, op)
         elif kind == "hidden_from_base":
             # b81-retail-free-art (ruling 2): the colour under every clear texel is the glyph's own colour at that texel
             # (as a picture editor leaves it), by rule
@@ -355,6 +417,8 @@ def derive_digit(before_rgba, ops):
         elif kind == "clear_rgb":
             # b81-retail-free-art: the colour stored under every clear texel (alpha 0), by rule, never by listing them
             a[a[..., 3] == 0, :3] = _colour(op["colour"])
+        elif kind == "fill_enclosed":
+            a = fill_enclosed(a, _colour(op["colour"]))
         elif kind == "paint":
             # the texels that differ from the glyph the build holds: [row, first column, "RRGGBBAA" per texel]
             for y, x0, values in op["runs"]:
@@ -677,6 +741,33 @@ def smooth_letters(strip, op):
             seen = cover[0] > 0
             region[seen, :3] = colour[seen].astype(np.uint8)
     return out
+
+
+# -- heavier letters (UN1 helper G2, owner 11/29: the uniform gap list; the Broncos name letters are lighter and narrower
+# than this season's plates). Each letter of the strip the build holds gets ``by`` texels heavier across: a texel takes the
+# strongest alpha of itself and the ``by`` texels to its left inside its glyph cell, so every vertical stroke grows by
+# ``by`` texels and keeps its soft edges, bars keep their rows, and a texel that gains alpha takes the letters' colour
+# ``fill``. Counters lose ``by`` columns; the row's ``remap`` before it repeats a counter column first. Integer only.
+
+def widen_letters(strip, op):
+    """The ``widen_letters`` operation on a nameplate strip (32 x 1024 RGBA), per glyph cell (``offsets``)."""
+    rgba = np.array(strip, np.uint8, copy=True)
+    width = rgba.shape[1]
+    by, cell = int(op["by"]), 32
+    require(1 <= by <= 4, "widen_letters takes 1 to 4 texels")
+    fill = _colour(op["fill"]).astype(np.uint8)
+    for x0 in (int(v) for v in op["offsets"]):
+        require(0 <= x0 and x0 + cell <= width, "glyph cell outside the strip")
+        region = rgba[:, x0:x0 + cell]
+        alpha = region[..., 3].copy()
+        require(not alpha[:, cell - by:].any(), "a widened glyph is wider than its cell")
+        new = alpha.copy()
+        for k in range(1, by + 1):
+            new[:, k:] = np.maximum(new[:, k:], alpha[:, :-k])
+        grown = new > alpha
+        region[grown, :3] = fill
+        region[..., 3] = new
+    return rgba
 
 
 def digit_level0(span):

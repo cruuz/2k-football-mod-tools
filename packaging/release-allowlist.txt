@@ -848,6 +848,7 @@ data/nfl2k5_glyph_fixes_2026_b81u/DET_09A9_digit_jersey_8.png
 data/nfl2k5_glyph_fixes_2026_b81u/DET_09A9_digit_jersey_9.png
 data/nfl2k5_glyph_fixes_2026_b81u/DET_09H2_digit_arm_7.png
 data/nfl2k5_glyph_fixes_2026_b81u/DET_09H2_digit_jersey_7.png
+data/nfl2k5_glyph_fixes_2026_b81u/GB_10H5_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/IND_11A0_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/IND_11A3_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/JAX_12H0_names.png
@@ -861,6 +862,7 @@ data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_6.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_7.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_8.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_digit_arm_9.png
+data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_0.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_1.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_2.png
@@ -891,6 +893,8 @@ data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_6.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_7.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_8.png
 data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_digit_arm_9.png
+data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_names.png
+data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H10_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_0.png
 data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_1.png
 data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_2.png
@@ -1000,6 +1004,8 @@ data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_6.png
 data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_7.png
 data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_8.png
 data/nfl2k5_glyph_fixes_2026_b81u/SEA_26H4_digit_jersey_9.png
+data/nfl2k5_glyph_fixes_2026_b81u/SF_25A0_names.png
+data/nfl2k5_glyph_fixes_2026_b81u/SF_25H0_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/TB_27A0_names.png
 data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_arm_0.png
 data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_arm_1.png
@@ -1021,6 +1027,8 @@ data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_6.png
 data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_7.png
 data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_8.png
 data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_jersey_9.png
+data/nfl2k5_glyph_fixes_2026_b81u/WAS_29A0_names.png
+data/nfl2k5_glyph_fixes_2026_b81u/WAS_29H0_names.png
 data/nfl2k5_relief_2026_b81u.json
 data/nfl2k5_relief_2026_classic.json
 data/nfl2k5_relief_2026_b81u/difference_jersey.png

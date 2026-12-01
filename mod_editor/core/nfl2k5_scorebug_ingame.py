@@ -622,15 +622,24 @@ def xbe_status(payload: bytes, *, scorebug_folder=_AUTO) -> str:
 @lru_cache(maxsize=1)
 def shared_fields():
     """In-place fields another owner writes inside these guards, each recognized whole: the 2026 menu colour rows of
-    nfl2k5_team_names_2026 (job u3) in the retail team colour table that scorebar v3 reads. A row counts only when all
-    of its bytes are the pinned 2026 value, so a partial or foreign row still fails the guard. Where the names module
-    or its pinned data is absent (a bundle without them), nothing extra is recognized: the guard stays retail-only."""
+    nfl2k5_team_names_2026 (job u3) in the retail team colour table that scorebar v3 reads, and (b81 art2 SM2) the
+    classic Seamen's two five-byte hooks at the entries of the primary and secondary readers 0x68D70 / 0x68DC0 (a jump
+    to their fixed page; every other team runs the retail reader). A field counts only when all of its bytes are the
+    pinned value, so a partial or foreign field still fails the guard. Where an owner's module or its pinned data is
+    absent (a bundle without it), its fields are not recognized: the guard stays retail-only there."""
+    fields = []
     try:
         from . import nfl2k5_team_names_2026 as names
         sites = names.xbe_sites()
+        fields += [(va, before, after, label) for label, va, before, after in sites if label.startswith("menu_colours.")]
     except (ImportError, OSError, ValueError):
-        return ()
-    return tuple((va, before, after, label) for label, va, before, after in sites if label.startswith("menu_colours."))
+        pass
+    try:
+        from . import nfl2k5_classic_crowd as classic_crowd
+        fields += list(classic_crowd.shared_guard_fields())
+    except (ImportError, OSError, ValueError):
+        pass
+    return tuple(fields)
 
 
 def guard_bytes(payload, va, size):
