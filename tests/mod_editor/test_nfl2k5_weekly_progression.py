@@ -108,6 +108,18 @@ class StaticTests(unittest.TestCase):
                 self.assertTrue(receipt["upgraded_from_legacy"])
                 self.assertEqual(wp.status(new), "applied")
                 self.assertEqual(new, self.applied)
+        for rules, skips, ceilings in wp.PREVIOUS_H47_BODIES:
+            with self.subTest(h47_legacy=True, ceilings=ceilings):
+                old, _ = space.install_code(
+                    self.applied, wp.OWNER,
+                    wp.code_for(code_va, rules=rules, cadence_skip=skips, class_ceiling=ceilings),
+                    previous=wp.code_for(code_va),
+                )
+                self.assertEqual(wp.status(old), "legacy")
+                new, receipt = wp.apply(old)
+                self.assertTrue(receipt["upgraded_from_legacy"])
+                self.assertEqual(wp.status(new), "applied")
+                self.assertEqual(new, self.applied)
         self.assertEqual(wp.YOUNG_STEP, 2)
 
     def test_earlier_bodies_are_pinned(self):
@@ -122,19 +134,26 @@ class StaticTests(unittest.TestCase):
         for (step, rules, top), pin in zip(wp.PREVIOUS_BODIES, pins):
             with self.subTest(step=step, ceiling=top, pin=pin[:8]):
                 self.assertEqual(hashlib.sha256(wp.code_for(0x1500000, step, rules, top)).hexdigest(), pin)
+        h47_pins = ("556b30741fdcc443918f89531e070c2975763beaedeb3ecc98793aa720393bbb",)  # #47h (2b0759ebe)
+        self.assertEqual(len(wp.PREVIOUS_H47_BODIES), len(h47_pins))
+        for (rules, skips, ceilings), pin in zip(wp.PREVIOUS_H47_BODIES, h47_pins):
+            self.assertEqual(
+                hashlib.sha256(wp.code_for(0x1500000, rules=rules, cadence_skip=skips, class_ceiling=ceilings)).hexdigest(),
+                pin,
+            )
         self.assertEqual(hashlib.sha256(wp.code_for(0x1500000)).hexdigest(),
-                         "556b30741fdcc443918f89531e070c2975763beaedeb3ecc98793aa720393bbb")   # #47h + credit thresholds
+                         "65999e42f7d942bafe17bc30805a6ef3920440101bd1664828dcc01eee2d0feb")   # #47i
 
     def test_47c_rules_and_ceiling(self):
         """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
-        linebackers step through years pro 2 (#47d); every other class keeps #47's rule."""
+        linebackers step through years pro 2 (#47d); WR good moves to 92 (#47i); every other class keeps #47's rule."""
         self.assertEqual((wp.STEP_CEILING, wp.PREVIOUS_STEP_CEILING), (95, 100))
         self.assertEqual(wp.RULES["QB"][2:5], (105, 45, 3))
         self.assertEqual((wp.RULES["OL"][4], wp.RULES["LB"][4]), (2, 2))                    # #47d
-        for cls in set(wp.RULES) - {"QB", "OL", "LB", "CB", "S", "DL"}:                   # credit retune: CB S LB DL
+        for cls in set(wp.RULES) - {"QB", "WR", "OL", "LB", "CB", "S", "DL"}:              # credit + #47i WR
             self.assertEqual(wp.RULES[cls], wp.RULES_47[cls], cls)
-        for cls in set(wp.RULES) - {"CB", "S", "LB", "DL"}:
-            self.assertEqual(wp.RULES[cls], wp.RULES_47D[cls], cls)                        # #47h keeps the others
+        for cls in set(wp.RULES) - {"WR", "CB", "S", "LB", "DL"}:
+            self.assertEqual(wp.RULES[cls], wp.RULES_47D[cls], cls)                        # #47h/#47i keep the others
         earlier = wp.code_for(0x1500000, *wp.PREVIOUS_BODIES[-1])                          # #47d's body: one ceiling
         self.assertIn(bytes.fromhex("803c16%02x" % (wp.STEP_CEILING + 1 - wp.YOUNG_STEP)), earlier)
         self.assertNotIn(bytes.fromhex("803c16%02x" % (101 - wp.YOUNG_STEP)), earlier)
@@ -171,14 +190,14 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(model(bytes(old_cb), ptr, 3, {18: 3}, 1)[wp.SPEED], 80)
 
     def test_47h_cadence_and_class_ceilings(self):
-        """b81 #47h (LA10, men rated 90+): linemen's good weeks step three in four (skip byte 64 on OL and DL), the step
-        stops at 88 on the offensive line and 90 for linebackers and safeties; every other class keeps every good game
-        and 95. The rows carry both bytes; the body reads them (imul by -97, cmp al with the skip byte, cl = the stop)."""
-        self.assertEqual(wp.CADENCE_SKIP, {"OL": 64, "DL": 64})
-        self.assertEqual(wp.CLASS_CEILING, {"OL": 88, "LB": 90, "S": 90})
+        """b81 #47h/#47i (LA10 + OL/DL symmetry): DL good weeks step three in four (skip byte 64), OL stops at 91 on
+        every good week, DL/LB/S/QB stop at 90; every other class keeps every good game and 95. The rows carry both
+        bytes; the body reads them (imul by -97, cmp al with the skip byte, cl = the stop)."""
+        self.assertEqual(wp.CADENCE_SKIP, {"DL": 64})
+        self.assertEqual(wp.CLASS_CEILING, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 90})
         table = wp.rows()
-        want = {"QB": (0, 94), "KP": (0, 94), "WR": (0, 94), "CB": (0, 94), "S": (0, 89), "RB": (0, 94), "FB": (0, 94),
-                "TE": (0, 94), "LB": (0, 89), "OL": (64, 87), "DL": (64, 94)}                 # (skip, stop), written out
+        want = {"QB": (0, 89), "KP": (0, 94), "WR": (0, 94), "CB": (0, 94), "S": (0, 89), "RB": (0, 94), "FB": (0, 94),
+                "TE": (0, 94), "LB": (0, 89), "OL": (0, 90), "DL": (64, 89)}                 # (skip, stop), written out
         for i, cls in enumerate(prog.CLASSES):
             row = table[i * wp.ROW:(i + 1) * wp.ROW]
             self.assertEqual((row[6], row[8]), want[cls], cls)
@@ -371,7 +390,7 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(self.boundary_trials(d47), [])
         earlier = wp.code_for(self.code_va, wp.YOUNG_STEP, wp.RULES_47, wp.PREVIOUS_STEP_CEILING)
         self.assertGreater(len(self.boundary_trials(earlier)), 10)
-        self.assertEqual(len(self.boundary_trials()), 6)    # #47h: C years 1-2 at 50 / 93 (week 5 skipped), ILB 93 (90)
+        self.assertEqual(len(self.boundary_trials()), 7)    # #47i: C 93 (91) x2, ILB 93 (90) x2, QB 93 (90) x3
 
     def boundary_trials_47h(self, body=None):
         """b81 #47h boundaries, the expected values written out (not read from the module). This record's hash
@@ -402,19 +421,47 @@ class RuleTests(unittest.TestCase):
         return bad
 
     def test_boundaries_of_the_47h_rules(self):
-        """b81 #47h: 30 fixed trials through the native body (cadence weeks, the 88 / 90 / 95 stops, years pro limits,
-        the QB AY/A line). #47d's body in the same allocation fails them (fail-first inside the test)."""
-        self.assertEqual(self.boundary_trials_47h(), [])
-        self.assertEqual(wp.code_for(self.code_va)[-len(wp.rows()) - 64:].count(wp.rows()), 1)   # the body carries rows()
+        """b81 #47h: 30 fixed trials through the pinned #47h body (cadence weeks, the 88 / 90 / 95 stops, years pro
+        limits, the QB AY/A line). #47d's body in the same allocation fails them (fail-first inside the test)."""
+        rules, skips, ceilings = wp.PREVIOUS_H47_BODIES[0]
+        h47_body = wp.code_for(self.code_va, rules=rules, cadence_skip=skips, class_ceiling=ceilings)
+        self.assertEqual(self.boundary_trials_47h(h47_body), [])
+        self.assertEqual(wp.code_for(self.code_va)[-len(wp.rows()) - 64:].count(wp.rows()), 1)   # current body carries rows()
         self.assertEqual(len(self.boundary_trials_47h(wp.code_for(self.code_va, *wp.PREVIOUS_BODIES[-1]))), 12)
 
     def test_47h_cadence_weeks_native(self):
-        """A young centre who plays every week of a 17-week season steps exactly in the weeks the hash keeps (written
-        out for this record: 13 of weeks 1-17), never in weeks 2, 5, 10, 13."""
+        """A young defensive end with a good game every week of a 17-week season steps exactly in the weeks the hash
+        keeps (written out for this record: 13 of weeks 1-17), never in weeks 2, 5, 10, 13; a young centre (OL) steps
+        every week under #47i."""
         kept = {1, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17}
         for week in range(1, 18):
-            got = self.boundary(12, 1, 60, {0: 1}, None, week)
-            self.assertEqual(got, [62, 62] if week in kept else [60, 60], week)
+            got_dl = self.boundary(16, 1, 60, {0: 1, 19: 6}, None, week)
+            self.assertEqual(got_dl, [62, 62] if week in kept else [60, 60], week)
+            got_ol = self.boundary(12, 1, 60, {0: 1}, None, week)
+            self.assertEqual(got_ol, [62, 62], week)
+
+
+    def test_47i_ol_dl_symmetry_qb_ceiling_and_wr_threshold(self):
+        """b81 #47i (ATTRIBUTION_1201): #47h cut OL pass blocking -5.8 vs DL -3.1 (K1 sacks 2.575), left QB weekly
+        ceiling at 95 (L8 comp% 65.4-65.9%), and WR good=80 drove L5 WR 22-24 +2.85. Now OL keeps every good week up
+        to 91, DL keeps 3-in-4 cadence and stops at 90, QB stops at 90, and WR good is 92 rec yds."""
+        self.assertEqual(wp.CADENCE_SKIP, {"DL": 64})
+        self.assertEqual(wp.CLASS_CEILING, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 90})
+        self.assertEqual(wp.RULES["WR"][2:4], (92, 15))
+        cases = (
+            (12, 1, 5, {0: 1}, [(50, 52), (89, 91), (90, 90), (93, 93)]),           # C (OL): no skip on wk 5, stops at 91
+            (16, 1, 4, {0: 1, 19: 6}, [(50, 52), (88, 90), (89, 89), (93, 93)]),    # DE (DL): wk 4 kept, stops at 90
+            (16, 1, 5, {0: 1, 19: 6}, [(50, 50)]),                                  # DE (DL): wk 5 skipped by cadence
+            (0, 1, 5, {0: 1, 6: 20, 8: 210}, [(50, 52), (88, 90), (89, 89)]),       # QB: AY/A 10.5 stops at 90
+            (3, 1, 5, {0: 1, 13: 80}, [(50, 50)]),                                  # WR: 80 yds no longer steps
+            (3, 1, 5, {0: 1, 13: 91}, [(50, 50)]),                                  # WR: 91 yds holds
+            (3, 1, 5, {0: 1, 13: 92}, [(50, 52), (93, 95), (94, 94)]),              # WR: 92 yds steps up to 95
+        )
+        for pos, years, week, line, pairs in cases:
+            for rating, want in pairs:
+                with self.subTest(pos=pos, years=years, week=week, rating=rating):
+                    got = self.boundary(pos, years, rating, line, None, week)
+                    self.assertEqual(got, [want] * len(got))
 
 
 if __name__ == "__main__":

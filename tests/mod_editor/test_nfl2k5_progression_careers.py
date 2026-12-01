@@ -217,7 +217,7 @@ class RoutineTests(unittest.TestCase):
             changed = sum(a != b for a, b in zip(before, runs[0]))
             self.assertGreater(changed, len(before) // 2)
             for i, (a, b) in enumerate(zip(*runs)):
-                if before[i][0x35] != 0:
+                if before[i][0x35] not in (0, 7):          # QB uses ANY/A rule; RB veteran form raised to 1300/400 (#47i)
                     self.assertEqual(a, b, f"seed {seed} player {i} position {before[i][0x35]}")
 
     def test_quarterback_rule(self):
@@ -333,7 +333,7 @@ class RoutineTests(unittest.TestCase):
                 if table and rating != 0x51 and p.GROUP_OF_FAMILY[family] != 0 and rec[rating] not in (0, 100):
                     self.assertGreaterEqual(after[rating] - rec[rating], -cap, f"years {years} rating {rating:#x}")
                     worst[years] = min(worst.get(years, 0), after[rating] - rec[rating])
-        self.assertTrue(all(v >= -1 for y, v in worst.items() if y < 17))
+        self.assertTrue(all(v >= -1 for y, v in worst.items() if y < p.QB_CAP_STEP_YEARS[0]))
 
     def test_generation_and_retail_aging_untouched_for_rookies(self):
         rng, teams = self.league(3, teams=2, size=30)

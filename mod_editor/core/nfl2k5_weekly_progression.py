@@ -16,9 +16,9 @@ Only in a franchise (league type 2) regular-season game (stage 8) and only for a
 ratings by one point:
 
 * a young player (years pro <= 3; b81 #47c/#47d: QB <= 3, linemen and linebackers <= 2) with a good game: +YOUNG_STEP
-  (b81: 2) on his position's key ratings, never past his class's step ceiling (b81 #47h: offensive line 88,
-  linebackers and safeties 90, every other class 95); a lineman's good week (offensive and defensive line) steps
-  three weeks in four (CADENCE_SKIP), every other class on every good game;
+  (b81: 2) on his position's key ratings, never past his class's step ceiling (b81 #47i: offensive line 91,
+  defensive line, linebackers, safeties and quarterbacks 90, every other class 95); a defensive lineman's good week
+  steps three weeks in four (CADENCE_SKIP), every other class on every good game;
 * an older player (years pro >= the position's decline year) who sat out or had a poor game: -1 speed and -1 agility
   or stamina (a QB: speed only), one such week in four;
 * nothing else (poor or idle young players, average games, kickers and punters, injured players, other modes).
@@ -42,10 +42,10 @@ CODE_SIZE = 608
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Franchise: weekly player progression"
 HELP_TEXT = ("EXPERIMENTAL. After each franchise regular-season game, a young player with a good game gains two points "
-             "on his key ratings (linemen in three good weeks of four), never past 95 (offensive linemen 88, "
-             "linebackers and safeties 90), and an older player who sat out or played poorly loses a point of "
-             "speed every few weeks. Injured players, playoffs and other modes are unchanged. Small next to the "
-             "offseason changes.")
+             "on his key ratings (defensive linemen in three good weeks of four), never past 95 (offensive linemen 91, "
+             "defensive linemen, linebackers, safeties and quarterbacks 90), and an older player who sat out or played "
+             "poorly loses a point of speed every few weeks. Injured players, playoffs and other modes are unchanged. "
+             "Small next to the offseason changes.")
 HOOK = ("weekly_merge", 0x00134E05, bytes.fromhex("e8a6e6ffff"))            # call 0x1334B0 (per-player stat merge)
 FN_MERGE, FN_STAT_NOW = 0x001334B0, 0x0014EE40
 FN_LEAGUE, FN_STAGE, FN_WEEK = 0x000C4B80, 0x000C4BB0, 0x000C4E70
@@ -91,8 +91,11 @@ PREVIOUS_STEP_CEILING = 100
 # #47e arm (league-aging r47/h47_model.py): men 90+ after season one 203.8 -> 193.5, young offensive linemen's season
 # gain +5.0 -> +3.6, linebackers +3.2 -> +2.9, defensive linemen +0.9 -> +0.7, every other class unchanged.
 CADENCE_MUL = 0x9F                    # imul eax, ebx, 0x9F (sign-extended: -97 = 159 mod 256)
-CADENCE_SKIP = {"OL": 64, "DL": 64}   # skip when (h x 159) & 0xFF < 64: three good weeks in four step
-CLASS_CEILING = {"OL": 88, "LB": 90, "S": 90}   # the weekly step stops at this key rating (every other class 95)
+# b81 #47i: #47h's OL skip 64 + OL ceiling 88 (with OL young_max 2 vs DL young_max 3 and DL ceiling 95) cut OL pass
+# blocking -5.8 vs DL -3.1 and pushed sacks to 2.575. OL now keeps every good week up to 91 while DL keeps 3-in-4
+# cadence and stops at 90; QB stops at 90 to curb accuracy creep; WR good threshold moves 80 -> 92 (L5 WR 22-24).
+CADENCE_SKIP = {"DL": 64}             # skip when (h x 159) & 0xFF < 64: three good weeks in four step
+CLASS_CEILING = {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 90}   # weekly step ceiling (every other class 95)
 QB_MIN_ATTEMPTS = 15
 SPEED, AGILITY, STAMINA = 0x36, 0x37, 0x39
 KIND_QB, KIND_SUM, KIND_PLAYED, KIND_NONE = 0, 1, 2, 3
@@ -119,13 +122,15 @@ RULES_47 = {
 # starters' good games (no credit, at the #47d thresholds: CB 11.1 %, S 22.0 %, LB 33.0 %, DL 38.0 % of their lines) and
 # old players' poor weeks (CB 46.9 %, S 56.6 %, LB 20.9 %, DL 50.8 %), closest integer with the credit. Final: good CB 8,
 # S 7, LB 6, DL 6; poor CB 2, S 3, LB 1, DL 1.
-RULES = {**RULES_47,                  # b81 #47c: (fields, kind, good, poor, young max years pro, old from, keys)
+RULES = {**RULES_47,                  # b81 #47c/#47h/#47i: (fields, kind, good, poor, young max years pro, old from, keys)
          "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
+         "WR": ((13,), KIND_SUM, 92, 15, 3, 10, (0x44, 0x3F, 0x47)),
          "CB": ((18, 20), KIND_SUM, 8, 2, 3, 9, (0x3E, 0x43, 0x40)),
          "S": ((18, 20), KIND_SUM, 7, 3, 3, 10, (0x3E, 0x49, 0x40)),
          "LB": ((18, 19), KIND_SUM, 6, 1, 2, 10, (0x40, 0x49, 0x3E)),
          "OL": ((), KIND_PLAYED, 1, -1, 2, 12, (0x45, 0x46)),
          "DL": ((19, 18), KIND_SUM, 6, 1, 3, 11, (0x48, 0x40))}
+RULES_47H = {**RULES, "WR": ((13,), KIND_SUM, 80, 15, 3, 10, (0x44, 0x3F, 0x47))}   # #47h body (2b0759ebe)
 ROW = 14
 # #47d's rules (the body of the #47d, #47e and #47f candidate discs and of cb688cea9), written out: the #47h layout reads
 # that body as legacy and upgrades it in place
@@ -154,11 +159,13 @@ def require(ok, message):
         raise WeeklyProgressionError(message)
 
 
-def rows(rules=None, h47=None) -> bytes:
+def rows(rules=None, h47=None, cadence_skip=None, class_ceiling=None) -> bytes:
     """The rule table, ROW bytes a class. Earlier bodies (``rules`` given): fields, kind, good and poor as int16, young,
-    old, keys. #47h (the default): good as int8, the cadence skip byte, poor as int8, the step stop byte (the class's
-    ceiling + 1 - YOUNG_STEP: a key rating steps while below it), young, old, keys."""
+    old, keys. #47h/#47i (the default): good as int8, the cadence skip byte, poor as int8, the step stop byte (the
+    class's ceiling + 1 - YOUNG_STEP: a key rating steps while below it), young, old, keys."""
     h47 = rules is None if h47 is None else h47
+    skips = CADENCE_SKIP if cadence_skip is None else cadence_skip
+    ceilings = CLASS_CEILING if class_ceiling is None else class_ceiling
     out = bytearray()
     for cls in CLASSES:
         fields, kind, good, poor, young, old, keys = (RULES if rules is None else rules)[cls]
@@ -166,20 +173,21 @@ def rows(rules=None, h47=None) -> bytes:
         k = list(keys) + [0] * (3 - len(keys))
         if h47:
             require(-128 <= good <= 127 and -128 <= poor <= 127, f"{cls} thresholds must fit a signed byte")
-            stop = CLASS_CEILING.get(cls, STEP_CEILING) + 1 - YOUNG_STEP
-            out += struct.pack("<4BBbBbBBB3B", *f, kind, good, CADENCE_SKIP.get(cls, 0), poor, stop, young, old, *k)
+            stop = ceilings.get(cls, STEP_CEILING) + 1 - YOUNG_STEP
+            out += struct.pack("<4BBbBbBBB3B", *f, kind, good, skips.get(cls, 0), poor, stop, young, old, *k)
         else:
             out += struct.pack("<4BBhhBB3B", *f, kind, good, poor, young, old, *k)
     require(len(out) == ROW * len(CLASSES), "rule rows")
     return bytes(out)
 
 
-def code_for(code_va, young_step=None, rules=None, ceiling=None):
+def code_for(code_va, young_step=None, rules=None, ceiling=None, *, cadence_skip=None, class_ceiling=None):
     """The cave (CODE_SIZE bytes): wk_merge, called from 0x134E05 with eax = roster player, [esp+4] = match copy,
     [esp+8] = club; it returns like 0x1334B0 (ret 8) with ebx, esi, edi and ebp preserved. young_step / rules /
-    ceiling: an earlier release's body (PREVIOUS_BODIES); with none of them, the current (#47h) body: per-class
-    cadence and step ceiling from the rule rows."""
-    h47 = young_step is None and rules is None and ceiling is None
+    ceiling: an earlier release's body (PREVIOUS_BODIES); with none of them (or cadence_skip/class_ceiling given),
+    the #47h/#47i body: per-class cadence and step ceiling from the rule rows."""
+    h47 = (cadence_skip is not None or class_ceiling is not None) or (
+        young_step is None and rules is None and ceiling is None)
     step = YOUNG_STEP if young_step is None else young_step
     top = STEP_CEILING if ceiling is None else ceiling
     a = _Asm(code_va)
@@ -271,7 +279,7 @@ def code_for(code_va, young_step=None, rules=None, ceiling=None):
     a.label("cls")
     a.raw(bytes(CLASSES.index(CLASS_OF[name]) for name in POSITIONS))
     a.label("rows")
-    a.raw(rows(rules, h47))
+    a.raw(rows(rules, h47, cadence_skip=cadence_skip, class_ceiling=class_ceiling))
     body = a.assemble()
     require(len(body) <= CODE_SIZE, f"weekly progression is {len(body)} bytes, CODE_SIZE {CODE_SIZE}")
     return body.ljust(CODE_SIZE, b"\xcc")
@@ -298,6 +306,7 @@ PREVIOUS_BODIES = ((1, RULES_47, 100),                # b778 pg1 .. b81 integrat
                    (2, RULES_47, 100),                # b81 league-aging .. #47 (07be9fc13, RC1)
                    (2, RULES_47C, 95),                # #47c (841dddeb0 candidate discs; review 47d #8)
                    (2, RULES_47D, 95))                # #47d .. #47g (ebafb957c .. 902d4739c; cb688cea9)
+PREVIOUS_H47_BODIES = ((RULES_47H, {"OL": 64, "DL": 64}, {"OL": 88, "LB": 90, "S": 90}),)   # #47h (2b0759ebe)
 
 
 def _previous_body(payload, code_va):
@@ -305,6 +314,10 @@ def _previous_body(payload, code_va):
     raw = XbeImage(payload).read(code_va, CODE_SIZE)
     for step, rules, top in PREVIOUS_BODIES:
         body = code_for(code_va, step, rules, top)
+        if raw == body:
+            return body
+    for rules, skips, ceilings in PREVIOUS_H47_BODIES:
+        body = code_for(code_va, rules=rules, cadence_skip=skips, class_ceiling=ceilings)
         if raw == body:
             return body
     return None

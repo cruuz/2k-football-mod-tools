@@ -258,16 +258,17 @@ class AgingTests(unittest.TestCase):
             early_new, early_old = sum(new[(cls_, "skill")][1:4]), sum(old[(cls_, "skill")][1:4])
             self.assertLess(early_new, 0.75 * early_old, cls_)
             self.assertLessEqual(sum(new[(cls_, "skill")][4:7]), 1.6, cls_)        # capped from 25: 0 or +0.5 a year
-        # quarterbacks grow into starters at 25-28 (+1.0 a year on their skills since #47b; +1.5 before)
-        self.assertGreater(sum(new[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 1.5)
+        # quarterbacks grew +1.0/yr at 25-28 in #47b ('b81_47b'); #47i trims to +0.5 at 25-27 to stop accuracy inflation
+        b47b = self.means("b81_47b")
+        self.assertGreater(sum(b47b[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 1.5)
+        self.assertLessEqual(sum(new[("QB", "skill")][4:8]), 2.0)
 
     def test_backs_keep_the_b780_years_pro_placement(self):
-        # retune r1 (paired-r0): moving the backs' slide a year earlier on top of the new clock made CPU halfback starters
-        # fall 7.6 overall in ten seasons; their table keeps b780's years-pro placement, and the production shift and the
-        # retirement ages do the rest (L6 in the lane's gates)
-        new, old = self.means("b81"), self.means("b780")
-        self.assertAlmostEqual(sum(new[("RB", "physical")][4:9]), sum(old[("RB", "physical")][4:9]), delta=1.2)
-        self.assertLess(sum(new[("RB", "physical")][4:12]), -9.0)
+        # retune r1 (paired-r0) kept b780's years-pro placement through #47b ('b81_47b'); #47i steepens age 26-31+ RB
+        # physical decline so 29-31 backs fall out of HB1 seats (L6/L7) while restored HB high templates hold L2 HB.
+        new, b47b, old = self.means("b81"), self.means("b81_47b"), self.means("b780")
+        self.assertAlmostEqual(sum(b47b[("RB", "physical")][4:9]), sum(old[("RB", "physical")][4:9]), delta=1.2)
+        self.assertLess(sum(new[("RB", "physical")][4:12]), -20.0)
 
     def test_the_rb_production_shift_is_for_outliers(self):
         code = pg.career_code(pg.career_layout(self.retail)[2])[0]
@@ -908,7 +909,7 @@ class GrowthTargets47bTests(unittest.TestCase):
         return [native[(ci, 1)][y] + dd[(cls_, "skill")][y] for y in range(pg.CURVE_LEN)]
 
     def test_quarterbacks_grow_less_at_25_28(self):
-        new, old = self.skill("b81", "QB"), self.skill("b81_47", "QB")
+        new, old = self.skill("b81_47b", "QB"), self.skill("b81_47", "QB")
         self.assertAlmostEqual(sum(old[4:8]) - sum(new[4:8]), 2.0, delta=0.6)      # 4 seasons x 0.5
         self.assertLess(new[12], old[12])                                           # the slide starts at 33
         self.assertGreater(sum(new[4:8]), 3.0)                                      # they still grow into starters
@@ -927,6 +928,57 @@ class GrowthTargets47bTests(unittest.TestCase):
         upgraded, receipt = pg.apply(image)
         self.assertTrue(receipt["upgraded_from_legacy"])
         self.assertEqual(upgraded, pg.apply(self.retail)[0])
+
+
+class Fix47iAgingBalanceTests(unittest.TestCase):
+    """b81 #47i (ATTRIBUTION_1201): trim QB skill inflation and unclamp ages 34-36 (L8 comp%, L5 QB 34-36, L2 QB),
+    steepen late-career RB decline and stop 700-yard veteran RBs from gaining form upgrades (L7 Mixon, L6 old HBs),
+    keep cb688cea9 ('b81_47b') upgrading cleanly as legacy, and revert #47g2's -1 cut on HB high templates (L2 HB)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        cls.profiles = pg._profiles(cls.retail)
+
+    def mean_curve(self, version, cls_, group_idx):
+        v = pg._version(version)
+        curves, weights = pg.patched_tables(self.profiles, shape=v["shape"])
+        native = pg._native_means(curves, weights, self.profiles)
+        dd = pg.decline_tables(curves, weights, self.profiles, v["target"], v["age_at_year"])
+        ci = pg.CLASSES.index(cls_)
+        return [native[(ci, group_idx)][y] + dd[(cls_, pg.GROUPS[group_idx])][y] for y in range(pg.CURVE_LEN)]
+
+    def test_qb_growth_trimmed_and_34_36_unclamped(self):
+        self.assertEqual(pg.QB_CAP_STEP_YEARS, (13, 15))
+        new_sk = self.mean_curve("b81", "QB", 1)
+        old_sk = self.mean_curve("b81_47b", "QB", 1)
+        self.assertLessEqual(sum(new_sk[4:8]), 2.0)                  # ages 25-28: trimmed vs +4.4
+        self.assertGreater(sum(old_sk[4:8]) - sum(new_sk[4:8]), 2.0)
+        self.assertLessEqual(sum(new_sk[13:16]) / 3.0, -1.5)         # ages 34-36: real decline, no +1/+2 dd prop-up
+
+    def test_rb_decline_and_veteran_form_threshold(self):
+        self.assertGreaterEqual(pg.PERF_RULES["RB"][3][0], 1200)     # 875-yd veteran back does not get +2/+3 form boost
+        new_ph = self.mean_curve("b81", "RB", 0)
+        new_sk = self.mean_curve("b81", "RB", 1)
+        self.assertLessEqual(new_ph[11], -5.0)                       # yp 11 (Mixon 2026->2027) steep physical drop
+        self.assertLessEqual(new_sk[11], -4.0)                       # yp 11 steep skill drop
+
+    def test_b81_47b_tables_read_legacy_and_upgrade(self):
+        image = _write_version(self.retail, "b81_47b")
+        self.assertEqual(pg.status(image), "legacy")
+        upgraded, receipt = pg.apply(image)
+        self.assertTrue(receipt["upgraded_from_legacy"])
+        self.assertEqual(upgraded, pg.apply(self.retail)[0])
+
+    def test_hb_high_templates_reverted_from_47g2_cut(self):
+        from mod_editor.core import nfl2k5_my_career_prospects as pr
+        from mod_editor.core import nfl2k5_roster_records as rr
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        hb = rf.POSITIONS.index("HB")
+        ovrs = [pr.native_overall(rr.PlayerRecord.decode(_template_record(by[4 * hb + k], hb)), lineman=False) for k in range(2)]
+        self.assertEqual(ovrs, [75, 74])                             # reverted #47g2 -1 cut (was 74, 73)
+        for k in range(2):
+            self.assertEqual(by[4 * hb + k]["durability"], 95)       # keeps #47g Durability pair 95/71
 
 
 if __name__ == "__main__":
