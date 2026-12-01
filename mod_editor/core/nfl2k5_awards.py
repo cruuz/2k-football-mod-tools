@@ -31,10 +31,14 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
     or 14 interceptions), worth 280 offence points x the larger fraction of the record. That exception never beats a
     quarterback with an MVP-calibre season (``MVP_CALIBRE``, 36,000 offence points) on a club at .500 or better.
     OPOY / OROY: offence points against each position's award season, x 80-100% for the club's record.
-    DPOY / DROY: 10 a sack, 2 a QB hit (field 107), 20 an interception, 6 a forced fumble, 0.3 a tackle, x a position weight.
-    All-Pro: QB, HB, FB, three WR, TE, two T, two G, C, two DE, two DT, two LB, two CB, two S, K, P (24). The first of each
-    retail category takes its best-at-position slot (the honors owner records those); the other fifteen get history field 104
-    here (Franchise only, regular class). The return-man slot is cleared.
+    DPOY / DROY: 10 a sack, 2 a QB hit (field 107), 20 an interception, 6 a forced fumble, 0.3 a tackle, divided by
+    that season's position-group peer mean (defenders on clubs 0..31 with >= 12 games and > 0 points, shrunk with weight
+    4 toward ``PEER_PRIOR``) and multiplied by ``ROLE_WEIGHT`` (revision 6: invariant to gradual stat drift across
+    franchise seasons).
+    All-Pro: QB, HB, FB, three WR, TE, two T, two G, C, two DE, two DT, two LB, two CB, two S, K, P (24). Defensive
+    All-Pro categories compare raw ``defense_points`` directly. The first of each retail category takes its
+    best-at-position slot (the honors owner records those); the other fifteen get history field 104 here (Franchise
+    only, regular class). The return-man slot is cleared.
 * The defensive credit (job b81-defcredit; site 0x1356F4, the simulator's commit ``FUN_001356D0`` calling the game merge
   0x135310; only simulated games reach it: the scheduled quick sim 0x10B9E0 and Game Cast 0xEC65A). A simulated game keeps
   no per-player defensive counters (the design R1 re-drew live counters that are null there: [s+0x20], [s+0x28], [s+0x30]
@@ -44,21 +48,23 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
   defensive kinds present (+0x1C, +0x24, +0x2C, +0x34 = 1.0, set by the engine when a man is first named). Before the
   commit every interception, sack (and its second man) and tackle (and assist) by a defender is drawn again among the
   defending club's fourteen defensive lineup slots (15-28) credited with the game, by the real share of each role
-  (``CREDIT_SHARES``, nflverse 2021-2025: corner, safety, linebacker, end, tackle) and within a role by the game's own
-  derived ratings (0x246A80 coverage, pass rush, tackling) raised to a power per role and stat (``CREDIT_POWERS``;
-  revisions 3 and 4 fit how much of each role's credit a club's top man takes in nflverse 2021-2025); 15% of each interception
-  draw goes to the club's best coverage back. A man named this way is marked present like the engine marks him. With the
-  cornerback tackle owner installed (its season-only corner bonus at 0x1334C3) corners take a smaller share of the drawn
-  tackles (``CREDIT_SHARES_CB``). Counts, yards, flags, scores and every other player's line are unchanged; the draw has its
-  own generator seeded from the game (week, game cell, season count, record count, first record), never the game's
-  0x48B90 stream, so the games themselves are the same as without it. The box score, the season line and the career
-  agree because all three are counted from the same rewritten records.
+  (``CREDIT_SHARES``, nflverse 2021-2025 under the release roster's positions: corner, safety, linebacker, end, tackle)
+  and within a role by the game's own derived ratings (0x246A80 coverage, pass rush, tackling) raised to a power per
+  role and stat (``CREDIT_POWERS``) mixed with a strictly within-role top-man bonus (``CREDIT_TOP_BONUS``: revision 6
+  gives 25% of CB INT to the top coverage CB, 25% of S INT to the top coverage S, and 18% of LB tackles to the top
+  tackling LB while lowering LB tackle power from 8 to 2 so widening generated LB rating spreads do not produce 200+
+  tackle outliers and CB/S interception shares remain invariant across franchise years). A man named this way is marked
+  present like the engine marks him. With the cornerback tackle owner installed (its season-only corner bonus at
+  0x1334C3) corners take a smaller share of the drawn tackles (``CREDIT_SHARES_CB``). Counts, yards, flags, scores and
+  every other player's line are unchanged; the draw has its own generator seeded from the game (week, game cell, season
+  count, record count, first record), never the game's 0x48B90 stream, so the games themselves are the same as without
+  it. The box score, the season line and the career agree because all three are counted from the same rewritten records.
 
-Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Not witnessed in game; the rule is proven on the
-stored seasons (native == twin, 40 of 40) and in a paired season panel (games byte for byte the control's). Revision 1
-(the vote and All-Pro only, frozen in ``nfl2k5_awards_code_b81v1``), revision 2 (the credit with one rating power per
-stat, ``nfl2k5_awards_code_b81v2``), revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``) and
-revision 4 (game-position shares, ``nfl2k5_awards_code_b81v4``) read "previous" and are upgraded in place to revision 5.
+Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Revision 1 (the vote and All-Pro only, frozen in
+``nfl2k5_awards_code_b81v1``), revision 2 (the credit with one rating power per stat, ``nfl2k5_awards_code_b81v2``),
+revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``), revision 4 (game-position shares,
+``nfl2k5_awards_code_b81v4``) and revision 5 (cross-role INT bonus and rev 5 DPOY weights, ``nfl2k5_awards_code_b81v5``)
+read "previous" and are upgraded in place to revision 6.
 """
 from __future__ import annotations
 
@@ -71,6 +77,7 @@ from . import nfl2k5_awards_code_b81v1 as runtime_v1
 from . import nfl2k5_awards_code_b81v2 as runtime_v2
 from . import nfl2k5_awards_code_b81v3 as runtime_v3
 from . import nfl2k5_awards_code_b81v4 as runtime_v4
+from . import nfl2k5_awards_code_b81v5 as runtime_v5
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -99,18 +106,20 @@ SITE_TABLE = (
 )
 CREDIT_SITE = 0x001356F4
 REVISION_1_SITES = ("vote",)          # the frozen vote-only page (nfl2k5_awards_code_b81v1)
-CURRENT_REVISION = 5                  # vote (DPOY weights) + All-Pro + the defensive credit (rating power per role and stat)
-PREVIOUS_REVISIONS = (1, 2, 3, 4)     # frozen earlier pages, upgraded in place
-_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, 4: runtime_v4, CURRENT_REVISION: runtime}
+CURRENT_REVISION = 6                  # peer-ratio DPOY/DROY + raw All-Pro + within-role top_bonus credit + LB tkl p=2
+PREVIOUS_REVISIONS = (1, 2, 3, 4, 5)  # frozen earlier pages, upgraded in place
+_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, 4: runtime_v4, 5: runtime_v5, CURRENT_REVISION: runtime}
 _UPGRADED_FROM = {1: "revision 1 (vote only)", 2: "revision 2 (credit, one power per stat)",
-                  3: "revision 3 (credit, first power per role)", 4: "revision 4 (credit, game-position shares)"}
+                  3: "revision 3 (credit, first power per role)", 4: "revision 4 (credit, game-position shares)",
+                  5: "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)"}
 # real role shares of the drawn credit, thousandths: corner, safety, linebacker, end, tackle (the runtime's share table)
-# (revision 4: each real defender counted under this roster's position for him; defcredit conc/g5_reference)
-CREDIT_SHARES = {"int": (349, 396, 188, 42, 25), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
-CREDIT_BEST_BACK = 0.15                 # share of every interception draw given to the club's best coverage back (rev 5)
+# (revision 6: exact release-roster INT reference because top_bonus is strictly within-role)
+CREDIT_SHARES = {"int": (402, 382, 157, 39, 20), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
+# within-role top-man share in hundredths (the runtime's top_bonus table): role -> (interceptions, sacks, tackles)
+CREDIT_TOP_BONUS = {"CB": (25, 0, 0), "S": (25, 0, 0), "LB": (0, 0, 18), "DE": (0, 0, 0), "DT": (0, 0, 0)}
 CREDIT_SHARES_CB = (115, 260, 328, 139, 158)    # tackles beside the cornerback tackle owner's season-only corner bonus
 # within a role, weight = rating ** power (the runtime's power table): role -> (interceptions, sacks, tackles)
-CREDIT_POWERS = {"CB": (2, 2, 2), "S": (2, 2, 2), "LB": (2, 8, 8), "DE": (2, 1, 1), "DT": (2, 2, 1)}
+CREDIT_POWERS = {"CB": (2, 2, 2), "S": (2, 2, 2), "LB": (2, 8, 2), "DE": (2, 1, 1), "DT": (2, 2, 1)}
 AWARD_CALL, AWARD_TAIL = 0x00116E55, 0x00116E5F     # the champions owner's call site and the honors owner's tail
 
 # Retail routines the runtime calls or reads, pinned by SHA-256 of their retail bytes (own sites masked; the two
@@ -157,9 +166,9 @@ def _runtime(revision: int):
 
 
 def code_for(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> bytes:
-    """The page: the current runtime (revision 5: vote with the revised DPOY weights, All-Pro, defensive credit with a power
-    per role and stat) or a frozen earlier revision (1: vote only; 2: the credit with one power per stat; 3: its first power
-    per role; 4: game-position shares)."""
+    """The page: the current runtime (revision 6: peer-ratio DPOY/DROY, raw defensive All-Pro, within-role top-man
+    bonuses and LB tackle power 2) or a frozen earlier revision (1: vote only; 2: one power per stat; 3: first power
+    per role; 4: game-position shares; 5: cross-role INT bonus and rev 5 DPOY weights)."""
     module = _runtime(revision)
     result = bytearray(module.CODE)
     for offset, kind, symbol, value in module.RELOCATIONS:
@@ -185,7 +194,7 @@ def sites(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> list[t
 
 
 def previous_revision(payload: bytes) -> int | None:
-    """1 to 4 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
+    """1 to 5 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
     try:
         page = XbeImage(payload).read(CODE_VA, CODE_SIZE)
     except Exception:  # noqa: BLE001 - an image without the page has no earlier revision
@@ -241,9 +250,9 @@ def allocations(payload: bytes) -> dict[str, dict]:
 def owned_state(payload: bytes):
     """-> ("retail" | "previous" | "applied", allocations | None); anything else raises. "previous" is revision 1 (the
     vote-only page of the beta 81 integration builds before job b81-defcredit), revision 2 (that job's first credit, one
-    rating power per stat, in its pilot and panel builds), revision 3 (its first power per role, pilot 4) or revision 4
-    (game-position shares, the scout panel);
-    ``install`` upgrades any of them in place."""
+    rating power per stat, in its pilot and panel builds), revision 3 (its first power per role, pilot 4), revision 4
+    (game-position shares, the scout panel) or revision 5 (cross-role INT bonus and rev 5 DPOY weights, the preview
+    panel); ``install`` upgrades any of them in place."""
 
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
@@ -351,8 +360,12 @@ apply = install
 # ---- the rule on plain data (the native runtime's twin) -------------------------------------------------------------
 OPOY_REF = {P["QB"]: 460, P["WR"]: 315, P["HB"]: 355, P["TE"]: 310}          # offence points of an award season
 OROY_REF = {P["QB"]: 250, P["WR"]: 300, P["HB"]: 355, P["TE"]: 300}
-# revision 5 (def-credit, coordinator ruling 11/30): DE 100 -> 80, CB 130 -> 150, S 120 -> 110 (runtime.c role_weight)
-ROLE_WEIGHT = {P["CB"]: 150, P["FS"]: 110, P["SS"]: 110, P["OLB"]: 80, P["ILB"]: 80, P["DT"]: 120, P["DE"]: 80}
+# revision 6: within-season peer-ratio DPOY/DROY weights and shrunk peer priors (runtime.c role_weight, peer_prior)
+ROLE_WEIGHT = {P["CB"]: 88, P["FS"]: 92, P["SS"]: 92, P["OLB"]: 80, P["ILB"]: 80, P["DT"]: 130, P["DE"]: 175}
+PEER_GROUPS = ("DE", "DT", "LB", "CB", "S")
+PEER_PRIOR = {"DE": 1842, "DT": 1096, "LB": 599, "CB": 565, "S": 660}
+PEER_PRIOR_WEIGHT = 4
+PEER_MIN_GAMES = 12
 OFFENSE = frozenset(P[n] for n in ("QB", "HB", "FB", "WR", "TE"))
 DEFENSE = frozenset(ROLE_WEIGHT)
 NOT_VOTED = frozenset(P[n] for n in ("K", "P", "C", "G", "T"))
@@ -426,6 +439,32 @@ def offense_award(s, ref, pct) -> int:
     return offense_points(s) * 10 // ref * tf // 100
 
 
+def defense_peer_refs(players) -> dict[str, int]:
+    """Within-season peer mean defense_points per defensive group (clubs 0..31, games >= 12, dp > 0), shrunk with
+    PEER_PRIOR_WEIGHT toward PEER_PRIOR (matching runtime.c pass 0 -> pass 1)."""
+    sums = {g: 0 for g in PEER_GROUPS}
+    cnts = {g: 0 for g in PEER_GROUPS}
+    for p in players:
+        if p["team"] < 32 and p["pos"] in DEFENSE:
+            dp = defense_points(p)
+            if dp > 0 and p.get("games", 0) >= PEER_MIN_GAMES:
+                g = AP_CATEGORY[p["pos"]]
+                sums[g] += dp
+                cnts[g] += 1
+    refs = {}
+    for g in PEER_GROUPS:
+        r = (PEER_PRIOR_WEIGHT * PEER_PRIOR[g] + sums[g]) // (PEER_PRIOR_WEIGHT + cnts[g])
+        refs[g] = r or 1
+    return refs
+
+
+def defense_award(s, peer_refs) -> int:
+    pos = s["pos"]
+    if pos not in DEFENSE:
+        return 0
+    return defense_points(s) * ROLE_WEIGHT[pos] * 10 // peer_refs[AP_CATEGORY[pos]]
+
+
 def all_pro_score(s, pct) -> int:
     pos, cat = s["pos"], AP_CATEGORY[s["pos"]]
     if cat == "QB":
@@ -444,7 +483,7 @@ def all_pro_score(s, pct) -> int:
     if cat == "P":
         punts = s.get("punts", 0)
         return _pos0(s.get("punt_yds", 0)) * 100 // punts if punts >= 40 else 0
-    return defense_points(s) * ROLE_WEIGHT[pos] // 100
+    return defense_points(s)
 
 
 def second_best(records) -> int:
@@ -491,13 +530,14 @@ def choose_awards(players, record, clubs=None) -> dict:
         mvp = mvp_other
     else:
         mvp = mvp_qb if mvp_qb is not None else mvp_other
+    peer_refs = defense_peer_refs(rows)
     opoy = best((p, offense_award(p, OPOY_REF.get(p["pos"], 0), win_pct1000(record(p["team"]))))
                 for p in rows if p["pos"] in OFFENSE and p is not mvp)
-    dpoy = best((p, defense_points(p) * ROLE_WEIGHT[p["pos"]] // 100) for p in rows if p["pos"] in DEFENSE and p is not mvp)
+    dpoy = best((p, defense_award(p, peer_refs)) for p in rows if p["pos"] in DEFENSE and p is not mvp)
     rookies = [p for p in rows if p.get("yrs") == 1]
     oroy = best((p, offense_award(p, OROY_REF.get(p["pos"], 0), win_pct1000(record(p["team"]))))
                 for p in rookies if p["pos"] in OFFENSE)
-    droy = best((p, defense_points(p) * ROLE_WEIGHT[p["pos"]] // 100) for p in rookies if p["pos"] in DEFENSE)
+    droy = best((p, defense_award(p, peer_refs)) for p in rookies if p["pos"] in DEFENSE)
     return {"mvp": mvp, "opoy": opoy, "dpoy": dpoy, "oroy": oroy, "droy": droy, "all_pro": all_pro(rows, record)}
 
 
@@ -521,6 +561,7 @@ def all_pro(players, record) -> dict:
 
 
 __all__ = ["OWNER", "REQUESTS", "HELP_TEXT", "CODE_SIZE", "CODE_VA", "AwardsError", "code_for", "labels", "sites", "status",
-           "CURRENT_REVISION", "PREVIOUS_REVISIONS", "CREDIT_POWERS", "CREDIT_BEST_BACK", "previous_revision",
-           "owned_state", "applied_sites", "read_settings", "reservations", "install", "apply", "guard_digests",
-           "choose_awards", "all_pro", "offense_points", "defense_points"]
+           "CURRENT_REVISION", "PREVIOUS_REVISIONS", "CREDIT_POWERS", "CREDIT_TOP_BONUS", "PEER_PRIOR",
+           "PEER_PRIOR_WEIGHT", "PEER_MIN_GAMES", "previous_revision", "owned_state", "applied_sites", "read_settings",
+           "reservations", "install", "apply", "guard_digests", "choose_awards", "all_pro", "offense_points",
+           "defense_points", "defense_peer_refs", "defense_award"]

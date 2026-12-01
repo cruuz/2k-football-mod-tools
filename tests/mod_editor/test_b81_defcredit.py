@@ -52,6 +52,8 @@ REVISION_2_PAGE_SHA256 = "e0ca37eec143c9f4ab178d62e8dc9739b06b495d13d623aa70e3f0
 REVISION_3_PAGE_SHA256 = "c3b7ee841ae31c2ef3608c5b08d7b2904f6f1d6965469404ac240fe165c43bd8"
 # game-position shares (14840e10c), carried by the #47h + credit scout panel's build (frozen)
 REVISION_4_PAGE_SHA256 = "a1d3eb910fd3b2e084f847411a1ac1914e536d766e169b3e292e053c38618395"
+# cross-role INT bonus + rev 5 DPOY weights (5b88e1915), carried by the preview panel (frozen)
+REVISION_5_PAGE_SHA256 = "93b49ba307617e700be9fe2d92138df1bcad40265c300fd72cead7ecd0bc51f8"
 ROLES = ("CB", "S", "LB", "DE", "DT")
 SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
 LOG = 0xE53800
@@ -105,21 +107,26 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=2)).hexdigest(), REVISION_2_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=2), awards.sites())
         self.assertNotEqual(awards.code_for(revision=2), awards.code_for())
-        self.assertEqual(awards.CURRENT_REVISION, 5)
+        self.assertEqual(awards.CURRENT_REVISION, 6)
 
     def test_revision_3_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=3)).hexdigest(), REVISION_3_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=3), awards.sites())
         self.assertNotEqual(awards.code_for(revision=3), awards.code_for())
-        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4))
+        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4, 5))
 
     def test_revision_4_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=4)).hexdigest(), REVISION_4_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=4), awards.sites())
         self.assertNotEqual(awards.code_for(revision=4), awards.code_for())
 
-    def test_the_dpoy_weights_and_the_best_back_share_are_the_native_tables(self):
-        # revision 5 (coordinator ruling 11/30): ends 80, corners 150, safeties 110; equal within each All-Pro category
+    def test_revision_5_is_frozen_and_its_sites_are_the_current_ones(self):
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=5)).hexdigest(), REVISION_5_PAGE_SHA256)
+        self.assertEqual(awards.sites(revision=5), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=5), awards.code_for())
+
+    def test_the_dpoy_weights_peer_prior_and_top_bonus_are_the_native_tables(self):
+        # revision 6: peer-ratio DPOY/DROY weights + peer_prior[5] + strictly within-role top_bonus[R_N][K_N]
         text = SOURCE.read_text(encoding="utf-8")
         found = re.search(r"static const u8 role_weight\[17\] = \{([^}]*)\};", text)
         self.assertEqual(tuple(int(x) for x in found.group(1).split(",")),
@@ -127,13 +134,27 @@ class StaticTests(unittest.TestCase):
         w = awards.ROLE_WEIGHT
         P = {name: i for i, name in enumerate(("QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB", "C",
                                                "G", "T", "DT", "DE"))}
-        self.assertEqual((w[P["DE"]], w[P["DT"]], w[P["ILB"]], w[P["CB"]], w[P["FS"]]), (80, 120, 80, 150, 110))
+        self.assertEqual((w[P["DE"]], w[P["DT"]], w[P["ILB"]], w[P["CB"]], w[P["FS"]]), (175, 130, 80, 88, 92))
         self.assertEqual((w[P["FS"]], w[P["OLB"]]), (w[P["SS"]], w[P["ILB"]]))
-        self.assertIn("m->w[k] * %.2gf + (i == top ? %.2gf : 0.0f)" % (1 - awards.CREDIT_BEST_BACK, awards.CREDIT_BEST_BACK), text)
+        found_pr = re.search(r"static const u16 peer_prior\[5\] = \{([^}]*)\};", text)
+        self.assertIsNotNone(found_pr)
+        self.assertEqual(tuple(int(x) for x in found_pr.group(1).split(",")),
+                         tuple(awards.PEER_PRIOR[g] for g in awards.PEER_GROUPS))
+        at_pr = runtime.LABELS["peer_prior"]
+        self.assertEqual(struct.unpack_from("<5H", runtime.CODE, at_pr),
+                         tuple(awards.PEER_PRIOR[g] for g in awards.PEER_GROUPS))
+        found_tb = re.search(r"static const u8 top_bonus\[R_N\]\[K_N\] = \{(.*?)\};", text, re.S)
+        self.assertIsNotNone(found_tb)
+        tb_rows = [tuple(int(x) for x in r.split(",")) for r in re.findall(r"\{([^{}]*)\}", found_tb.group(1))]
+        self.assertEqual(tb_rows, [awards.CREDIT_TOP_BONUS[r] for r in ROLES])
+        at_tb = runtime.LABELS["top_bonus"]
+        self.assertEqual(runtime.CODE[at_tb:at_tb + 15], bytes(v for r in ROLES for v in awards.CREDIT_TOP_BONUS[r]))
+        self.assertEqual(awards.CREDIT_TOP_BONUS,
+                         {"CB": (25, 0, 0), "S": (25, 0, 0), "LB": (0, 0, 18), "DE": (0, 0, 0), "DT": (0, 0, 0)})
 
     def test_the_twin_powers_are_the_native_table(self):
-        # revision 3 (pilot 3, 11/30): within a role, rating ** power[role][stat]; tackles steepest for linebackers and
-        # flat for the two ends and two tackles a lineup holds, safeties and corners flatter than linebackers
+        # revision 6: LB tackle power lowered 8 -> 2 with an 18% within-role top_bonus so widening generated LB rating
+        # spreads do not produce 200+ tackle outliers; LB sacks stay 8 > DE 1
         text = SOURCE.read_text(encoding="utf-8")
         found = re.search(r"static const u8 power\[R_N\]\[K_N\] = \{(.*?)\};", text, re.S)
         self.assertIsNotNone(found)
@@ -141,8 +162,8 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(rows, [awards.CREDIT_POWERS[r] for r in ROLES])
         at = runtime.LABELS["power"]
         self.assertEqual(runtime.CODE[at:at + 15], bytes(v for r in ROLES for v in awards.CREDIT_POWERS[r]))
-        tackles = {r: awards.CREDIT_POWERS[r][2] for r in ROLES}
-        self.assertGreater(tackles["LB"], tackles["S"])
+        self.assertEqual(awards.CREDIT_POWERS["LB"], (2, 8, 2))
+        self.assertGreater(awards.CREDIT_TOP_BONUS["LB"][2], 0)
         self.assertGreater(awards.CREDIT_POWERS["LB"][1], awards.CREDIT_POWERS["DE"][1])
 
     def test_the_credit_never_compares_pointers_signed(self):
@@ -176,6 +197,8 @@ class InstallTests(unittest.TestCase):
         cls.rev3, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=3),
                                          previous=awards.code_for())
         cls.rev4, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=4),
+                                         previous=awards.code_for())
+        cls.rev5, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=5),
                                          previous=awards.code_for())
 
     def test_honors_installs_both_sites_and_the_guards_hold(self):
@@ -219,7 +242,7 @@ class InstallTests(unittest.TestCase):
         return problems
 
     def test_upgrades_give_a_fresh_page_and_touch_only_the_award_bytes(self):
-        for older in (self.older, self.rev2, self.rev3, self.rev4):
+        for older in (self.older, self.rev2, self.rev3, self.rev4, self.rev5):
             upgraded, _ = honors.apply(older)
             self.assertEqual(self._upgrade_problems(older, upgraded), [])
         # failing first: a deliberately wrong page, and a byte changed outside the reservations, are both caught
@@ -255,6 +278,15 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(awards.previous_revision(self.rev4), 4)
         upgraded, receipt = honors.apply(self.rev4)
         self.assertEqual(receipt["awards"]["upgraded_from"], "revision 4 (credit, game-position shares)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
+
+    def test_revision_5_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.rev5), honors.status(self.rev5)), ("previous", "previous"))
+        self.assertEqual(awards.previous_revision(self.rev5), 5)
+        self.assertTrue(awards.read_settings(self.rev5)["defensive_credit"])
+        upgraded, receipt = honors.apply(self.rev5)
+        self.assertEqual(receipt["awards"]["upgraded_from"],
+                         "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)")
         self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
 
     def test_the_history_owner_reads_applied_beside_a_revision_2_page(self):
@@ -468,8 +500,9 @@ class NativeSnapshotTests(unittest.TestCase):
 
     def _pool_model(self, machine, side, cb):
         """The C of build_pool on plain data with the owner's twin tables (CREDIT_SHARES, CREDIT_SHARES_CB, CREDIT_POWERS,
-        CREDIT_BEST_BACK): the lineup slots 15..28 credited with the game, role by the slot, rating ** power, role share
-        over the roles present, the best coverage back's share of every interception."""
+        CREDIT_TOP_BONUS): the lineup slots 15..28 credited with the game, role by the slot, rating ** power normalized
+        within each role, mixed with top_bonus[role][stat] for that role's top-rated man, then scaled by role share over
+        the roles present."""
         m = machine.m
         machine.restore()
         lo = LIVE[side]
@@ -484,8 +517,11 @@ class NativeSnapshotTests(unittest.TestCase):
                  for k, cat in enumerate((9, 4, 11))]
             rows.append((2 + 2 * ((p - lo) // 84) + side, role, w))
         present = {r for _i, r, _w in rows}
-        backs = [i for i, (_b, r, _w) in enumerate(rows) if r <= 1]
-        top = max(backs, key=lambda i: rows[i][2][0]) if backs else None     # first of the highest, like the C's ">"
+        top = {}
+        for k in range(3):
+            for r in present:
+                members = [i for i, (_b, rr, _w) in enumerate(rows) if rr == r]
+                top[(k, r)] = max(members, key=lambda i: rows[i][2][k])     # first of the highest, like the C's ">"
         tables = (awards.CREDIT_SHARES["int"], awards.CREDIT_SHARES["sacks"],
                   awards.CREDIT_SHARES_CB if cb else awards.CREDIT_SHARES["tackles"])
         out = []
@@ -493,16 +529,18 @@ class NativeSnapshotTests(unittest.TestCase):
             ww = []
             for k in range(3):
                 row = tables[k]
-                v = row[role] / sum(row[r] for r in present) * w[k] / sum(x[2][k] for x in rows if x[1] == role)
-                if k == 0 and top is not None:
-                    v = v * (1 - awards.CREDIT_BEST_BACK) + (awards.CREDIT_BEST_BACK if i == top else 0.0)
-                ww.append(v)
+                v = w[k] / sum(x[2][k] for x in rows if x[1] == role)
+                tb = awards.CREDIT_TOP_BONUS[ROLES[role]][k]
+                if tb:
+                    bonus = tb * 0.01
+                    v = v * (1.0 - bonus) + (bonus if i == top[(k, role)] else 0.0)
+                ww.append(row[role] / sum(row[r] for r in present) * v)
             out.append((b, role, tuple(ww)))
         return out
 
     def test_every_pool_weight_is_the_twin_model_of_the_c(self):
-        # review F5 (11/30): the role-share draws cannot tell revision 4 from 5 on this game (one interception); every
-        # man's three weights can. Both sides, with and without the corner owner's tackle row.
+        # Every man's three weights match the Python model to 1e-6 on both sides, with and without the corner bonus, and
+        # each present role's total weight equals its exact share table proportion (strictly invariant within-role bonus).
         for side in (0, 1):
             for cb in (0, 1):
                 native, model = self._pool_native(self.new, side, cb), self._pool_model(self.new, side, cb)
@@ -511,12 +549,23 @@ class NativeSnapshotTests(unittest.TestCase):
                 for (b, _r, wn), (_b, _r2, wm) in zip(native, model):
                     for k in range(3):
                         self.assertAlmostEqual(wn[k], wm[k], delta=1e-6, msg=(side, cb, b, k))
-        # failing first: the revision 4 page (interception row 403/379/160/38/20, a tenth to the best back) is not this model
+                present = {r for _b, r, _w in native}
+                tables = (awards.CREDIT_SHARES["int"], awards.CREDIT_SHARES["sacks"],
+                          awards.CREDIT_SHARES_CB if cb else awards.CREDIT_SHARES["tackles"])
+                for k, row in enumerate(tables):
+                    denom = sum(row[r] for r in present)
+                    for r in present:
+                        role_sum = sum(wn[k] for _b, rr, wn in native if rr == r)
+                        self.assertAlmostEqual(role_sum, row[r] / denom, delta=1e-6, msg=(side, cb, k, ROLES[r]))
+        # failing first: the revision 5 page (cross-role 15% INT bonus and LB tackle power 8) misses both INT and LB
+        # tackle weights against revision 6's model
         path, payload = _snapshot()
-        older = SnapshotMachine(path, payload, awards.code_for(revision=4), awards.sites()[1][3])
-        native, model = self._pool_native(older, 0, 1, revision=4), self._pool_model(self.new, 0, 1)
+        older = SnapshotMachine(path, payload, awards.code_for(revision=5), awards.sites()[1][3])
+        native, model = self._pool_native(older, 0, 1, revision=5), self._pool_model(self.new, 0, 1)
         self.assertEqual([(b, r) for b, r, _w in native], [(b, r) for b, r, _w in model])
         self.assertGreater(max(abs(wn[0] - wm[0]) for (_b, _r, wn), (_b2, _r2, wm) in zip(native, model)), 1e-3)
+        lb_tkl_diff = max(abs(wn[2] - wm[2]) for (_b, r, wn), (_b2, _r2, wm) in zip(native, model) if ROLES[r] == "LB")
+        self.assertGreater(lb_tkl_diff, 1e-2)
 
     def test_on_a_console_stack_at_0xd0_the_credit_is_the_same(self):
         # the console and xemu put the stack at 0xD00xxxxx (negative as a signed 32-bit value) where this harness uses
@@ -584,18 +633,15 @@ class NativeSnapshotTests(unittest.TestCase):
             for role, share in zip(ROLES, table):
                 got = drawn[k][role] / n
                 want = share / 1000
-                if k == "int" and role in ("CB", "S"):
-                    tol = awards.CREDIT_BEST_BACK + 0.02        # 15% of each draw goes to the best coverage back
-                else:
-                    tol = max(0.02, 4 * (want * (1 - want) / n) ** 0.5)
+                tol = max(0.02, 4 * (want * (1 - want) / n) ** 0.5)
                 self.assertAlmostEqual(got, want, delta=tol, msg=f"{k} {role} {dict(drawn[k])}")
         self.assertLess(drawn["sacks"]["LB"] / max(1, sum(drawn["sacks"].values())), 0.25)
 
 
     def _within_role_deviations(self, machine, runs=300, revision=awards.CURRENT_REVISION):
-        """[(stat, side, role, worst |drawn share - rating ** power share|, tolerance)] over re-seeded draws: solo tacklers
-        (+5 of a run or catch) and sackers (+0xD of a sack), each man's draws within his role against
-        rating ** CREDIT_POWERS[role] / the role's total, for the pool (lineup slots 15..28 credited with the game)."""
+        """[(stat, side, role, worst |drawn share - within-role model share|, tolerance)] over re-seeded draws: solo
+        tacklers (+5 of a run or catch) and sackers (+0xD of a sack), each man's draws within his role against the rev 6
+        within-role model (rating ** CREDIT_POWERS[role] mixed with CREDIT_TOP_BONUS[role]), for lineup slots 15..28."""
         m = machine.m
         machine.restore()
         roles = machine.pool_roles()
@@ -628,9 +674,14 @@ class NativeSnapshotTests(unittest.TestCase):
                     if len(men) < 2 or n < 150:
                         continue
                     total = sum(weight[(k, b)] for b in men)
+                    top_b = max(men, key=lambda b: weight[(k, b)])
+                    bonus = awards.CREDIT_TOP_BONUS[role][column[k]] * 0.01
                     worst, tol = 0.0, 0.0
                     for b in men:
-                        want, got = weight[(k, b)] / total, drawn[(k, b)] / n
+                        want = weight[(k, b)] / total
+                        if bonus:
+                            want = want * (1.0 - bonus) + (bonus if b == top_b else 0.0)
+                        got = drawn[(k, b)] / n
                         if abs(got - want) > worst:
                             worst, tol = abs(got - want), max(0.03, 4 * (want * (1 - want) / n) ** 0.5)
                     out.append((k, side, role, round(worst, 4), round(tol, 4)))

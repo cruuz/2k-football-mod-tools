@@ -114,6 +114,7 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(table("opoy_ref", 17), tuple(awards.OPOY_REF.get(i, 0) for i in range(17)))
         self.assertEqual(table("oroy_ref", 17), tuple(awards.OROY_REF.get(i, 0) for i in range(17)))
         self.assertEqual(table("role_weight", 17), tuple(awards.ROLE_WEIGHT.get(i, 0) for i in range(17)))
+        self.assertEqual(table("peer_prior", 5), tuple(awards.PEER_PRIOR[g] for g in awards.PEER_GROUPS))
         self.assertEqual(table("ap_size", 15), tuple(n for _c, n in awards.ALL_PRO))
         self.assertEqual(awards.ALL_PRO_SIZE, 24)
 
@@ -192,6 +193,34 @@ class TwinTests(unittest.TestCase):
         lb = man("LB", "ILB", 0, tackles=150, sacks2=12, def_int=3, ff=2, qbh=14)
         de = man("DE", "DE", 1, tackles=60, sacks2=36, ff=3, qbh=40)
         self.assertIs(self.vote([lb, de])["dpoy"], de)
+
+    def test_peer_ratio_is_invariant_to_uniform_position_scale_drift(self):
+        # revision 6: scaling every DE's stats up by 20% scales both the star DE and his DE peers together, leaving DPOY
+        # on the standout CB; fixed multipliers (rev 5) flip to the DE
+        def make_league(scale_de=False):
+            qb = {**man("QB", "QB", 0, pass_yds=4600, pass_td=40, pass_int=8), "games": 17}
+            de_star = {**man("DEStar", "DE", 1,
+                             sacks2=46 if scale_de else 38, qbh=66 if scale_de else 55,
+                             ff=2, tackles=65 if scale_de else 54), "games": 17}
+            cb_star = {**man("CBStar", "CB", 2, def_int=8, tackles=75), "games": 17}
+            peers_de = [{**man(f"DE{i}", "DE", i % 4,
+                               sacks2=24 if scale_de else 20, qbh=36 if scale_de else 30,
+                               tackles=80 if scale_de else 67), "games": 17} for i in range(20)]
+            peers_cb = [{**man(f"CB{i}", "CB", i % 4, def_int=1, tackles=67), "games": 17} for i in range(20)]
+            return [qb, de_star, cb_star, *peers_de, *peers_cb]
+
+        self.assertEqual(self.vote(make_league(False))["dpoy"]["name"], "CBStar")
+        self.assertEqual(self.vote(make_league(True))["dpoy"]["name"], "CBStar")
+
+    def test_defensive_all_pro_uses_raw_defense_points(self):
+        # 2965 vs 2966 defense_points: rev 5's * 80 // 100 truncated both to 2372 (order-decided tie); rev 6 compares raw
+        # defense_points directly so the higher-scoring DE wins regardless of roster order
+        de1 = man("DE1", "DE", 0, sacks2=40, qbh=40, tackles=55)   # 2965
+        de2 = man("DE2", "DE", 1, sacks2=40, qbh=39, tackles=62)   # 2966
+        self.assertEqual((awards.defense_points(de1), awards.defense_points(de2)), (2965, 2966))
+        self.assertEqual(awards.defense_points(de1) * 80 // 100, awards.defense_points(de2) * 80 // 100)
+        ap = awards.all_pro([de1, de2], lambda t: self.RECORDS[t])
+        self.assertEqual([p["name"] for p in ap["DE"]], ["DE2", "DE1"])
 
     def test_all_pro_has_the_ap_shape(self):
         players, i = [], 0
@@ -384,6 +413,98 @@ class NativeVoteTests(unittest.TestCase):
         recs = self.run_vote(m, self.SPECS, self.RECORDS, mode=1)
         self.assertTrue(self.slot(m, 0x5800))                       # the season object still gets the vote
         self.assertFalse(any((w >> 16) & 127 == 104 for rec in recs for w in m.stream(rec)))
+
+    def test_peer_ratio_dpoy_native_matches_twin_and_is_scale_invariant(self):
+        # revision 6 native vs twin with a 20-man peer pool per group; fail-first against revision 5 page under +20% DE drift
+        def build_specs(scale_de=False):
+            specs = [
+                ("QBA", "QB", 0, 6, dict(games=17, pass_yds=4600, pass_td=40, pass_int=8), ()),
+                ("DEStar", "DE", 1, 5, dict(games=17, sacks2=46 if scale_de else 38,
+                                            qbh=66 if scale_de else 55, ff=2, tackles=65 if scale_de else 54), ()),
+                ("CBStar", "CB", 2, 5, dict(games=17, def_int=8, tackles=75), ()),
+                ("RDE", "DE", 3, 1, dict(games=17, sacks2=34 if scale_de else 28,
+                                         qbh=36 if scale_de else 30, tackles=50), ()),
+                ("RCB", "CB", 0, 1, dict(games=17, def_int=5, tackles=60), ()),
+            ]
+            for i in range(20):
+                specs.append((f"DE{i}", "DE", i % 4, 4, dict(
+                    games=17, sacks2=24 if scale_de else 20, qbh=36 if scale_de else 30,
+                    tackles=80 if scale_de else 67), ()))
+                specs.append((f"CB{i}", "CB", i % 4, 4, dict(games=17, def_int=1, tackles=67), ()))
+            return specs
+
+        for scale_de in (False, True):
+            specs = build_specs(scale_de)
+            m = self.machine()
+            recs = self.run_vote(m, specs, self.RECORDS)
+            want = awards.choose_awards(self.twin_players(recs, specs), lambda t: self.RECORDS.get(t, (0, 0, 0)),
+                                        clubs=list(range(32)))
+            for key, off in (("mvp", 0x5800), ("opoy", 0x5810), ("dpoy", 0x5818), ("oroy", 0x5820), ("droy", 0x5828)):
+                expected = want[key]
+                self.assertEqual(self.slot(m, off), expected["ptr"] if expected else 0, (scale_de, key))
+            self.assertEqual(self.slot(m, 0x5818), recs[2], scale_de)     # CBStar wins DPOY both before and after +20% DE drift
+
+        # failing first: the frozen revision 5 page flips DPOY from CBStar to DEStar under the same +20% DE drift
+        specs_drift = build_specs(True)
+        m5 = self.machine()
+        m5.uc.mem_write(awards.CODE_VA, awards.code_for(revision=5))
+        m5.uc.ctl_flush_tb()
+        recs5 = self.league(m5, specs_drift, self.RECORDS)
+        m5.put(LEAGUE_MODE, 2)
+        for off in range(0x5800, 0x5890, 4):
+            m5.put(AWARDS + off, 0)
+        m5.call(awards.labels(revision=5)["awards_vote"])
+        self.assertEqual(self.slot(m5, 0x5818), recs5[1])                 # rev 5 flipped to DEStar
+
+    def test_defensive_all_pro_native_avoids_rev5_truncation_tie(self):
+        # DE1 (2965) is listed before DE2 (2966): rev 5 truncates both to 2372 and hands +0x5858 (Best DL) to DE1;
+        # rev 6 compares raw defense_points directly so DE2 wins +0x5858 cleanly.
+        specs = [
+            ("DE1", "DE", 0, 5, dict(games=17, sacks2=40, qbh=40, tackles=55), ()),
+            ("DE2", "DE", 1, 5, dict(games=17, sacks2=40, qbh=39, tackles=62), ()),
+        ]
+        m = self.machine()
+        recs = self.run_vote(m, specs, self.RECORDS)
+        self.assertEqual(self.slot(m, 0x5858), recs[1])                   # slot_cat[5] = A_DE -> DE2 (2966)
+        # failing first: revision 5 page gives +0x5858 to DE1 (2965) because 2965*80//100 == 2966*80//100 == 2372
+        m5 = self.machine()
+        m5.uc.mem_write(awards.CODE_VA, awards.code_for(revision=5))
+        m5.uc.ctl_flush_tb()
+        recs5 = self.league(m5, specs, self.RECORDS)
+        m5.put(LEAGUE_MODE, 2)
+        for off in range(0x5800, 0x5890, 4):
+            m5.put(AWARDS + off, 0)
+        m5.call(awards.labels(revision=5)["awards_vote"])
+        self.assertEqual(self.slot(m5, 0x5858), recs5[0])
+
+    def test_vote_on_a_console_stack_at_0xd0_matches_harness_stack(self):
+        # Xbox stacks live at 0xD00xxxxx (negative as signed 32-bit); verify awards_vote produces identical slots and
+        # honors when invoked with ESP in 0xD000F000.
+        console_page = 0xD0000000
+        m1 = self.machine()
+        recs1 = self.run_vote(m1, self.SPECS, self.RECORDS)
+        slots1 = [self.slot(m1, off) for off in range(0x5800, 0x5880, 4)]
+        honors1 = [any((w >> 16) & 127 == 104 for w in m1.stream(r)) for r in recs1]
+
+        m2 = self.machine()
+        m2.uc.mem_map(console_page, 0x10000)
+        recs2 = self.league(m2, self.SPECS, self.RECORDS)
+        m2.put(LEAGUE_MODE, 2)
+        for off in range(0x5800, 0x5890, 4):
+            m2.put(AWARDS + off, 0)
+        m2.put(AWARDS + 0x5878, 0xDEAD)
+        m2.put(CLASS, 1)
+        saved_stack = m2.STACK
+        m2.STACK = console_page + 0xF000
+        try:
+            m2.call(self.at["awards_vote"])
+        finally:
+            m2.STACK = saved_stack
+        self.assertEqual(m2.get(CLASS), 1)
+        slots2 = [self.slot(m2, off) for off in range(0x5800, 0x5880, 4)]
+        honors2 = [any((w >> 16) & 127 == 104 for w in m2.stream(r)) for r in recs2]
+        self.assertEqual(slots2, slots1)
+        self.assertEqual(honors2, honors1)
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn required")
