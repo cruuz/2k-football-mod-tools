@@ -71,7 +71,7 @@ GUARDS = (
 BRIDGES = {
     **{name: name for name in ('ps_append', 'ps_fa_add', 'ps_clear', 'ps_rollover',
                                'ps_cut', 'ps_ir_append', 'ps_limit', 'ps_room',
-                               'ps_trade_room', 'ps_demote', 'ps_promote', 'size_adapter')},
+                               'ps_trade_room', 'trade_insert', 'ps_demote', 'ps_promote', 'size_adapter')},
     'reserve_count': 'count_adapter', 'ps_export': 'arena_export', 'ps_import': 'arena_import',
 }
 
@@ -187,6 +187,8 @@ def sites(va, capacity=False, my_career=False, legacy=False, pre_squads=False):
                   arena.CAPACITY_ARENA_SIZE if capacity else arena.ARENA_SIZE)
     result = []
     for old_name, new_name in BRIDGES.items():
+        if new_name not in labels:
+            continue
         address = ps.SYMBOLS[old_name]
         cave = next(s for s in ps.sites() if s.name == 'runtime' and s.va <= address < s.va + s.size)
         before = cave.patched[address - cave.va:address - cave.va + 5]
@@ -348,17 +350,20 @@ def read_settings(payload):
 
 
 def _rewrite_sites(payload, old_sites, new_sites):
-    """Every hook and bridge from its earlier form to the current one (same names, addresses and retail bytes); the
-    touched sections' digests are repinned."""
+    """Every hook and bridge from its earlier form to the current one (same names, addresses and retail bytes); a
+    bridge added by the current form is installed from its before bytes; the touched sections' digests are repinned."""
     from .nfl2k5_bump_strength import _section_for_offset
     old = {name: (address, before, after) for name, address, before, after in old_sites}
-    require(set(old) == {name for name, *_ in new_sites}, 'arena hook set differs between the two runtime forms')
+    require(set(old) <= {name for name, *_ in new_sites}, 'arena hook set differs between the two runtime forms')
     out, sections, touched = bytearray(payload), _sections(payload), set()
     for name, address, before, after in new_sites:
-        o_address, o_before, o_after = old[name]
-        require((o_address, o_before) == (address, before) and len(o_after) == len(after), 'arena hook moved')
         at = rdata.offset_of(payload, address)
-        require(bytes(out[at:at + len(after)]) == o_after, f'arena hook {name} is not the earlier runtime\'s')
+        if name in old:
+            o_address, o_before, o_after = old[name]
+            require((o_address, o_before) == (address, before) and len(o_after) == len(after), 'arena hook moved')
+            require(bytes(out[at:at + len(after)]) == o_after, f'arena hook {name} is not the earlier runtime\'s')
+        else:
+            require(bytes(out[at:at + len(before)]) == before, f'new arena hook {name} is not at its before bytes')
         out[at:at + len(after)] = after
         touched.add(_section_for_offset(sections, at).index)
     for section in sections:

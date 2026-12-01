@@ -240,6 +240,129 @@ class CapacityNative(unittest.TestCase):
         self.assertEqual(self.word(team + 4 * 52), last)
         self.assertEqual(self.call(self.symbols["integrity"]), 1)
 
+    def _offer(self, a, out_a, b, out_b):
+        buf = bytearray(60)
+        struct.pack_into("<I", buf, 8, a)
+        for i, p in enumerate(out_a):
+            struct.pack_into("<I", buf, 12 + 4 * i, p)
+        struct.pack_into("<I", buf, 32, b)
+        for i, p in enumerate(out_b):
+            struct.pack_into("<I", buf, 36 + 4 * i, p)
+        self.uc.mem_write(self.OUT, bytes(buf))
+        return self.OUT
+
+    def _reserves(self, team):
+        a, n = self.byte(team + 0x11C), self.count(team)
+        return [self.call(self.symbols["slot"], eax=team, edx=a + i) for i in range(n)]
+
+    def _actives(self, team):
+        return [self.word(team + 4 * i) for i in range(self.byte(team + 0x11C))]
+
+    def test_trade_insert_on_a_club_with_sixteen_reserves_keeps_every_player(self):
+        # pilot2 G3 root cause: 0x2BC74B/0x2BC79A call ps.SYMBOLS["trade_insert"] (0x295320). Without a bridge into the
+        # overflow-aware arena runtime it ran the 65-slot practice-squad insert, which returned 0 whenever active +
+        # reserves >= 65; retail 0x2BC670 had already removed the man from the seller and ignores the return, dropping him.
+        self.put(0xE576A4, 8)
+        seller, buyer = self.teams, self.teams + 500
+        self.fill_club(seller, reserves=16)
+        self.fill_club(buyer, reserves=16)
+        # Drop buyer to 52 active + 16 reserves (68 occupied, 3 in overflow rows) for a 1-for-pick trade.
+        dropped = self.word(buyer + 4 * 51)
+        self.assertEqual(self.call(0xC3EB0, ecx=buyer, edx=dropped), 1)
+        self.assertEqual((self.byte(buyer + 0x11C), self.count(buyer)), (52, 16))
+        buyer_reserves = self._reserves(buyer)
+        p_out = self.word(seller + 4 * 52)
+        offer = self._offer(seller, (p_out,), buyer, ())
+        self.assertEqual(self.call(ps.SYMBOLS["ps_trade_room"], ecx=offer), 1)
+        self.assertEqual(self.call(0xC3EB0, ecx=seller, edx=p_out), 1)
+        self.assertEqual(self.call(ps.SYMBOLS["trade_insert"], ecx=buyer, edx=p_out), 1)
+        self.assertEqual((self.byte(seller + 0x11C), self.count(seller)), (52, 16))
+        self.assertEqual((self.byte(buyer + 0x11C), self.count(buyer)), (53, 16))
+        self.assertIn(p_out, self._actives(buyer))
+        self.assertNotIn(p_out, self._actives(seller))
+        self.assertEqual(self._reserves(buyer), buyer_reserves)
+        self.assertEqual(self.call(self.symbols["integrity"]), 1)
+
+    def test_one_for_one_trade_between_two_full_53_plus_16_clubs_with_console_stack(self):
+        # b778-tr2 parity in the overflow-aware runtime: 53+16 vs 53+16 transiently holds 54+16=70 on club B before B's
+        # outgoing player is removed; 53+17 (70/70) has no 71st slot and must be refused; 52+17 (69/70) fits 1-for-0.
+        self.STACK = 0xD001F000
+        self.put(0xE576A4, 8)
+        club_a, club_b = self.teams + 500 * 2, self.teams + 500 * 3
+        self.fill_club(club_a, reserves=16)
+        self.fill_club(club_b, reserves=16)
+        res_a, res_b = self._reserves(club_a), self._reserves(club_b)
+        p_a, p_b = self.word(club_a + 4 * 52), self.word(club_b + 4 * 52)
+        offer = self._offer(club_a, (p_a,), club_b, (p_b,))
+        self.assertEqual(self.call(ps.SYMBOLS["ps_trade_room"], ecx=offer), 1)
+        self.assertEqual(self.call(0xC3EB0, ecx=club_a, edx=p_a), 1)
+        self.assertEqual(self.call(ps.SYMBOLS["trade_insert"], ecx=club_b, edx=p_a), 1)
+        self.assertEqual((self.byte(club_b + 0x11C), self.count(club_b)), (54, 16))
+        self.assertEqual(self.call(0xC3EB0, ecx=club_b, edx=p_b), 1)
+        self.assertEqual(self.call(ps.SYMBOLS["trade_insert"], ecx=club_a, edx=p_b), 1)
+        self.assertEqual((self.byte(club_a + 0x11C), self.count(club_a)), (53, 16))
+        self.assertEqual((self.byte(club_b + 0x11C), self.count(club_b)), (53, 16))
+        self.assertIn(p_a, self._actives(club_b))
+        self.assertIn(p_b, self._actives(club_a))
+        self.assertEqual(self._reserves(club_a), res_a)
+        self.assertEqual(self._reserves(club_b), res_b)
+        self.assertEqual(self.call(self.symbols["integrity"]), 1)
+        # 2-for-1 into a 53+16 club would finish at 54 active -> refused.
+        two_for_one = self._offer(club_a, (self.word(club_a + 4 * 50), self.word(club_a + 4 * 51)),
+                                  club_b, (self.word(club_b + 4 * 50),))
+        self.assertEqual(self.call(ps.SYMBOLS["ps_trade_room"], ecx=two_for_one), 0)
+        # 53+17 (70/70) cannot hold a transient 54th active -> 1-for-1 refused; 52+17 (69/70) accepts 1-for-0.
+        club_c = self.teams + 500 * 4
+        self.fill_club(club_c, reserves=17)
+        full_70 = self._offer(club_a, (self.word(club_a + 4 * 50),), club_c, (self.word(club_c + 4 * 50),))
+        self.assertEqual(self.call(ps.SYMBOLS["ps_trade_room"], ecx=full_70), 0)
+        self.assertEqual(self.call(0xC3EB0, ecx=club_c, edx=self.word(club_c + 4 * 52)), 1)
+        res_c = self._reserves(club_c)
+        p_in = self.word(club_a + 4 * 51)
+        fit_70 = self._offer(club_a, (p_in,), club_c, ())
+        self.assertEqual(self.call(ps.SYMBOLS["ps_trade_room"], ecx=fit_70), 1)
+        self.assertEqual(self.call(0xC3EB0, ecx=club_a, edx=p_in), 1)
+        self.assertEqual(self.call(ps.SYMBOLS["trade_insert"], ecx=club_c, edx=p_in), 1)
+        self.assertEqual((self.byte(club_c + 0x11C), self.count(club_c)), (53, 17))
+        self.assertIn(p_in, self._actives(club_c))
+        self.assertEqual(self._reserves(club_c), res_c)
+        self.assertEqual(self.call(self.symbols["integrity"]), 1)
+        # Offseason 65+0 club cannot take a transient 66th physical active -> 1-for-1 refused.
+        self.put(0xE576A4, 6)
+        club_d = self.teams + 500 * 5
+        while self.count(club_d) > 0:
+            self.call(0xC3EB0, ecx=club_d, edx=self.word(club_d))
+            self.assertEqual(self.call("ps_promote", ecx=club_d,
+                                       edx=self.call(self.symbols["slot"], eax=club_d, edx=self.byte(club_d + 0x11C))), 1)
+        while self.byte(club_d + 0x11C) < 65:
+            self.assertEqual(self.call(0xC3EE0, ecx=club_d, edx=self.take_fa()), 1)
+        self.assertEqual((self.byte(club_d + 0x11C), self.count(club_d)), (65, 0))
+        off_65 = self._offer(club_a, (self.word(club_a + 4 * 50),), club_d, (self.word(club_d + 4 * 64),))
+        self.assertEqual(self.call(ps.SYMBOLS["ps_trade_room"], ecx=off_65), 0)
+
+    def test_pre_squads_in_place_upgrade_installs_trade_insert_bridge(self):
+        from unittest import mock
+        from mod_editor.core import nfl2k5_roster_arena_code_b81 as frozen
+        retail = XBE.read_bytes()
+        with mock.patch.object(growth.assembly, "CAPACITY_CODE", frozen.PRE_SQUADS_CAPACITY_CODE), \
+                mock.patch.object(growth.assembly, "CAPACITY_RELOCATIONS", frozen.PRE_SQUADS_CAPACITY_RELOCATIONS), \
+                mock.patch.object(growth.assembly, "CAPACITY_LABELS", frozen.PRE_SQUADS_CAPACITY_LABELS), \
+                mock.patch.object(growth, "CAPACITY_OPTION_OFFSET", (len(frozen.PRE_SQUADS_CAPACITY_CODE) + 3) & ~3), \
+                mock.patch.object(growth, "BRIDGES", {k: v for k, v in growth.BRIDGES.items() if k != "trade_insert"}), \
+                mock.patch.object(growth, "options", lambda r=True, e=0, c=False: (0x100 if r else 0) | e | (0x200 if c else 0)):
+            old, _ = growth.apply(retail, reserves_16=False, created_teams_extra=0, capacity=True)
+        self.assertEqual(growth.status(old), "previous")
+        self.assertTrue(growth.read_settings(old)["pre_squads"])
+        ti_va = ps.SYMBOLS["trade_insert"]
+        self.assertNotEqual(XbeImage(old).read(ti_va, 1), b"\xe9")
+        upgraded, receipt = growth.apply(old, reserves_16=True, created_teams_extra=0, capacity=True)
+        self.assertTrue(receipt["upgraded"])
+        self.assertEqual(growth.status(upgraded), "applied")
+        self.assertEqual(ps.status(upgraded), "applied")
+        site = growth.allocation(upgraded)
+        want = b"\xe9" + struct.pack("<i", site["va"] + growth.assembly.CAPACITY_LABELS["trade_insert"] - ti_va - 5)
+        self.assertEqual(XbeImage(upgraded).read(ti_va, 5), want)
+
 
 if __name__ == "__main__":
     unittest.main()

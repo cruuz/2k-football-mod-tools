@@ -254,7 +254,7 @@ class CompositionTests(unittest.TestCase):
         self.assertFalse(growth.read_settings(xbe)['legacy_capacity'])
         site = growth.allocation(xbe)
         flags = growth.options(False, 0, True)
-        old = bytearray(xbe)
+        old = bytearray(growth.project(xbe))
         blob = growth.code_for(site['va'], flags, legacy=True)
         at = rdata.offset_of(xbe, site['va'])
         old[at:at + len(blob)] = blob
