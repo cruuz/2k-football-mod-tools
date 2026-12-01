@@ -92,8 +92,8 @@ class Document(unittest.TestCase):
             self.assertEqual(names[0]["derive"][0]["rows"], list(range(32)), "rows kept")
             self.assertEqual(names[0]["derive"][1]["by"], 1)
             self.assertNotIn("png", names[0])
-            self.assertEqual(names[0]["defects"], [DEN_DEFECT])
-            self.assertEqual(widths[0]["defects"], [DEN_DEFECT])
+            self.assertIn(DEN_DEFECT, names[0]["defects"])
+            self.assertIn(DEN_DEFECT, widths[0]["defects"])
         cols = [rows_for(s, 43)[0]["derive"][0]["cols"] for s in BRONCOS]
         self.assertTrue(all(c == cols[0] for c in cols), "one column map for the five strips")
 

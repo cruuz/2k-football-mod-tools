@@ -410,21 +410,22 @@
    "texture": "57"
   },
   {
-   "after_sha256": "e3c49fdb34acd44aaeaf9fcde0caf439f997a4f1eb3dbc2490bea9f20a6d483c",
+   "after_sha256": "5777c9372b42458c160324780ba48811a9a0830467b606353a19b02e021f23cb",
    "before_sha256": "6921f4167eba3d2135b3d6695c771a8d338198870c13a4cd2756c2ed1c3bbeeb",
    "chunk": 43,
    "defects": [
     "b81u-ARI-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 7616,
-   "note": "the road name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the road name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 469664,
    "png": "ARI_00A0_names.png",
-   "png_sha256": "ec0934c56daaf532f8b0d5779779ed22af757456fbd931da6695ca280a60c109",
+   "png_sha256": "e1c023ca9337dac48af99103accceb54e1d1b62c24ba5318a99e08d6feed63c9",
    "reference": [
     "ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
@@ -442,11 +443,12 @@
     "b81u-ARI-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the road name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the road name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 477280,
    "reference": [
     "ARZ/2026-09-20_SEA_alternate-desert/helmet_back_0302.jpg",
@@ -489,7 +491,7 @@
    ]
   },
   {
-   "after_sha256": "397a8790060fb0e625b0daad2c0f5673ff94d43eca1eb5919eab8d64509dad31",
+   "after_sha256": "3f2c57ef6c5732da28e2b275f9dcc7fd072f7e4ae3afbe71acd58547f816deca",
    "before_sha256": "84800d4c0fb585834035159a2b1c0fa71c3e4d3f12622b1409874561d2dcd706",
    "chunk": 43,
    "defects": [
@@ -497,14 +499,15 @@
     "b81u-ARI-black-alt-nameplate-colour",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 7472,
-   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 467440,
    "png": "ARI_00A0_names.png",
-   "png_sha256": "ec0934c56daaf532f8b0d5779779ed22af757456fbd931da6695ca280a60c109",
+   "png_sha256": "e1c023ca9337dac48af99103accceb54e1d1b62c24ba5318a99e08d6feed63c9",
    "reference": [
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
     "ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg",
@@ -523,11 +526,12 @@
     "b81u-ARI-black-alt-nameplate-colour",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 474912,
    "reference": [
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
@@ -910,21 +914,22 @@
    "texture": "an57"
   },
   {
-   "after_sha256": "352f9c7bfce425035dababe456b930b9b859fc5a9345540bb3491686d2e44b86",
+   "after_sha256": "dabf27be23104f5a99404f8b1cf488f4df6b53de5087bd61657f286bbf40c9ae",
    "before_sha256": "84800d4c0fb585834035159a2b1c0fa71c3e4d3f12622b1409874561d2dcd706",
    "chunk": 43,
    "defects": [
     "b81u-ARI-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 7472,
-   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 461856,
    "png": "ARI_00H0_names.png",
-   "png_sha256": "88eb3ccc330f4273f45f20cd532065bfd45f2ef5c91129aebe745c7e1f1bc6b7",
+   "png_sha256": "8af95febd15b64ce4b8239da3c0654059f4d840584c96f62e8aea01bdddddff3",
    "reference": [
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
     "ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg",
@@ -942,11 +947,12 @@
     "b81u-ARI-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 469328,
    "reference": [
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
@@ -989,7 +995,7 @@
    ]
   },
   {
-   "after_sha256": "397a8790060fb0e625b0daad2c0f5673ff94d43eca1eb5919eab8d64509dad31",
+   "after_sha256": "3f2c57ef6c5732da28e2b275f9dcc7fd072f7e4ae3afbe71acd58547f816deca",
    "before_sha256": "84800d4c0fb585834035159a2b1c0fa71c3e4d3f12622b1409874561d2dcd706",
    "chunk": 43,
    "defects": [
@@ -997,14 +1003,15 @@
     "b81u-ARI-black-alt-nameplate-colour",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 7472,
-   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 467440,
    "png": "ARI_00A0_names.png",
-   "png_sha256": "ec0934c56daaf532f8b0d5779779ed22af757456fbd931da6695ca280a60c109",
+   "png_sha256": "e1c023ca9337dac48af99103accceb54e1d1b62c24ba5318a99e08d6feed63c9",
    "reference": [
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
     "ARZ/2026-10-11_DET_alternate-black/jersey_back_0141.jpg",
@@ -1023,11 +1030,12 @@
     "b81u-ARI-black-alt-nameplate-colour",
     "b81u-R2-nameplate-weight-from-the-game",
     "b81n-nameplate-hard-edges",
-    "b81un1-ARI-nameplate-lighter-than-real"
+    "b81un1-ARI-nameplate-lighter-than-real",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125",
+   "note": "the home and black-alternate name letters in the club's cut-corner face at the real weight; red on this black alternate, as the real names (WILSON, McBRIDE), not white; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.18 (ALLGEIER 0.20, McBRIDE 0.18, WINGARD 0.17); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; UN1 (owner 11/29: \"Cardinals letters lighter than real\"): every vertical stroke one texel wider (stems 4, bars 3) and smoothed at level 28 (box 9): stem coverage 4.25 of the 24-row cap = 0.177, the real WINGARD plate 0.175 (stems 0.154-0.184); it was 3 texels, 0.125; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 474912,
    "reference": [
     "ARZ/2026-11-15_LAR_primary-home/jersey_back_0444.jpg",
@@ -1070,20 +1078,21 @@
    ]
   },
   {
-   "after_sha256": "4b897c151f99efe00ad943fb4af64f246b0cba771e5623306835daf40b719e87",
+   "after_sha256": "8d5ae91f18efdb3cd5ef0bc6048e23e2b523c0631f9a73a175e463d6ea340abb",
    "before_sha256": "880987630f62a2e5ab23e3ed9f5a95cc35ea1c3b60bad714465c564e58972c5b",
    "chunk": 43,
    "defects": [
     "b81u-ATL-1966-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 8736,
-   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 479712,
    "png": "ATL_01A9_names.png",
-   "png_sha256": "c41e417dac423b3f045c06bbd63050ec9e7d6376e298ce8f1339276d591584d6",
+   "png_sha256": "dbf9f1a5ffc148c8bb6f7d5643b793c7a8257fcbe58178fbe6bfa637bdb8b17a",
    "reference": [
     "ATL/2026-10-25_SF_throwback-1966/jersey_back_0712.jpg",
     "ATL/2026-10-25_SF_throwback-1966/jersey_back_0712.jpg"
@@ -1093,17 +1102,18 @@
    "texture": "names"
   },
   {
-   "after_sha256": "921ab48f9b2a291e2ad8cfc23fb1190c66dec2d0b442a9666a4cf73c5ee1fff3",
+   "after_sha256": "b585292ffc21187333bf1588ed1dc3d8be57666ad8a4ae73a4c92343389a5b0f",
    "before_sha256": "105da59158fe270e101fc0288ca1e0c9177c3bab1a5dff82fc1b94fd418b4e3c",
    "chunk": 44,
    "defects": [
     "b81u-ATL-1966-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 488448,
    "reference": [
     "ATL/2026-10-25_SF_throwback-1966/jersey_back_0712.jpg",
@@ -1121,7 +1131,7 @@
     14,
     13,
     13,
-    14,
+    16,
     14,
     6,
     13,
@@ -1145,20 +1155,21 @@
    ]
   },
   {
-   "after_sha256": "2b8c3673255d8390cb4ebade93abed3ae9691467db2e7af3e46c7226f3cb5f48",
+   "after_sha256": "3aeb3209f98ba23146ed58674acadedc54f5b185cde1a7c2fe97eeba0068e176",
    "before_sha256": "4489c36e2967e4d07484140e9f9c019b52cfa4defad8bd90eab82d280aa6a1cc",
    "chunk": 43,
    "defects": [
     "b81u-ATL-1966-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 8784,
-   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 451872,
    "png": "ATL_01A9_names.png",
-   "png_sha256": "c41e417dac423b3f045c06bbd63050ec9e7d6376e298ce8f1339276d591584d6",
+   "png_sha256": "dbf9f1a5ffc148c8bb6f7d5643b793c7a8257fcbe58178fbe6bfa637bdb8b17a",
    "reference": [
     "ATL/2026-10-25_SF_throwback-1966/jersey_back_0712.jpg",
     "ATL/2026-10-25_SF_throwback-1966/jersey_back_0712.jpg"
@@ -1168,17 +1179,18 @@
    "texture": "names"
   },
   {
-   "after_sha256": "921ab48f9b2a291e2ad8cfc23fb1190c66dec2d0b442a9666a4cf73c5ee1fff3",
+   "after_sha256": "b585292ffc21187333bf1588ed1dc3d8be57666ad8a4ae73a4c92343389a5b0f",
    "before_sha256": "105da59158fe270e101fc0288ca1e0c9177c3bab1a5dff82fc1b94fd418b4e3c",
    "chunk": 44,
    "defects": [
     "b81u-ATL-1966-nameplate-weight",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the 1966 throwback name letters at the real weight, white with a 1-texel red edge; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 4 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.19 (PENIX JR 0.16, LINDSTROM 0.22); A 1 texel wider, Q 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 460656,
    "reference": [
     "ATL/2026-10-25_SF_throwback-1966/jersey_back_0712.jpg",
@@ -1196,7 +1208,7 @@
     14,
     13,
     13,
-    14,
+    16,
     14,
     6,
     13,
@@ -59668,20 +59680,21 @@
    "texture": "an57"
   },
   {
-   "after_sha256": "9310ec0f38b9603930f6fe3ae6ff60164249da7c4cb1c1d92cbfcb8aef185488",
+   "after_sha256": "856c753b476b712f8ab7128396c7183a4fd8cd4b5e934874edc1998a79635eee",
    "before_sha256": "f5df0d4be6acec9e089a5efd81e9562ab11f32f01a4813d3c3e92c8bb7646487",
    "chunk": 43,
    "defects": [
     "b81u-NYG-vintage-nameplate-serif",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 6688,
-   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 473408,
    "png": "NYG_18A7_names.png",
-   "png_sha256": "5a8badf703068af8ba8713cc7f8d9b966ce39d4b5adbef3238db9ddba94a7745",
+   "png_sha256": "e555d92e4fda290d6a90736c46d5a7101c57659d123fead6fc8328ddedf0c243",
    "reference": [
     "NYG/2026-11-08_PHI_throwback-vintage-white/jersey_back_0342.jpg",
     "NYG/2026-11-08_PHI_throwback-vintage-white/jersey_back_0509.jpg",
@@ -59692,17 +59705,18 @@
    "texture": "names"
   },
   {
-   "after_sha256": "5f26dd83c23303969106ddcbf1deb46e9fcb47829c199eb3f3a8f8fb7fd721de",
+   "after_sha256": "6b379a4ff8cb2ffaea51819b476b83ab1220029fa317c0742dcbf84eb102b5e9",
    "before_sha256": "c022ffbfa08b94331c152ed274eb3955629b2fb6ca33733c5a6fb5369ff65dd8",
    "chunk": 44,
    "defects": [
     "b81u-NYG-vintage-nameplate-serif",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 480096,
    "reference": [
     "NYG/2026-11-08_PHI_throwback-vintage-white/jersey_back_0342.jpg",
@@ -59721,7 +59735,7 @@
     11,
     11,
     10,
-    11,
+    12,
     12,
     6,
     10,
@@ -76225,20 +76239,21 @@
    "texture": "an57"
   },
   {
-   "after_sha256": "9310ec0f38b9603930f6fe3ae6ff60164249da7c4cb1c1d92cbfcb8aef185488",
+   "after_sha256": "856c753b476b712f8ab7128396c7183a4fd8cd4b5e934874edc1998a79635eee",
    "before_sha256": "f5df0d4be6acec9e089a5efd81e9562ab11f32f01a4813d3c3e92c8bb7646487",
    "chunk": 43,
    "defects": [
     "b81u-NYG-vintage-nameplate-serif",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 6688,
-   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 473408,
    "png": "NYG_18A7_names.png",
-   "png_sha256": "5a8badf703068af8ba8713cc7f8d9b966ce39d4b5adbef3238db9ddba94a7745",
+   "png_sha256": "e555d92e4fda290d6a90736c46d5a7101c57659d123fead6fc8328ddedf0c243",
    "reference": [
     "NYG/2026-11-08_PHI_throwback-vintage-white/jersey_back_0342.jpg",
     "NYG/2026-11-08_PHI_throwback-vintage-white/jersey_back_0509.jpg",
@@ -76249,17 +76264,18 @@
    "texture": "names"
   },
   {
-   "after_sha256": "5f26dd83c23303969106ddcbf1deb46e9fcb47829c199eb3f3a8f8fb7fd721de",
+   "after_sha256": "6b379a4ff8cb2ffaea51819b476b83ab1220029fa317c0742dcbf84eb102b5e9",
    "before_sha256": "c022ffbfa08b94331c152ed274eb3955629b2fb6ca33733c5a6fb5369ff65dd8",
    "chunk": 44,
    "defects": [
     "b81u-NYG-vintage-nameplate-serif",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the Vintage White name letters as the real slab serif, royal blue, no outline; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.12 (LIKELY 0.14, RUNYAN 0.12, THOMAS 0.10); A 3 texels wider, R 1 texel wider so its counter stays open; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 7-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 480096,
    "reference": [
     "NYG/2026-11-08_PHI_throwback-vintage-white/jersey_back_0342.jpg",
@@ -76278,7 +76294,7 @@
     11,
     11,
     10,
-    11,
+    12,
     12,
     6,
     10,
@@ -98609,20 +98625,21 @@
    "texture": "an57"
   },
   {
-   "after_sha256": "8b28147183b4710d66eafb50e10203ff1bb03b1aca4acfc3a7a2e921e5903920",
+   "after_sha256": "aa50911a8eabb4ab5b019a9993fb3455aba957398ddfae2a6cf98208fbe1e325",
    "before_sha256": "3c55fb34319af4f75d684d68c9a6cb3c1365ef4aa8c7fd7dbc6e06765751060f",
    "chunk": 43,
    "defects": [
     "b81u-TB-road-nameplate-colour",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 6832,
-   "note": "the road name letters black as the real names (DANIELS, OTTON), not red, at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.16 (DANIELS 0.18, OTTON 0.15); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the road name letters black as the real names (DANIELS, OTTON), not red, at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.16 (DANIELS 0.18, OTTON 0.15); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 485504,
    "png": "TB_27A0_names.png",
-   "png_sha256": "c2facd55d6439c17b47faf18f6a1fa2e9604bcd94ee7ed3aefdad47e01046c57",
+   "png_sha256": "0b711b205cff5be9cb953d4fedeaf0f360261d47de302516c4368467acc968e2",
    "reference": [
     "TB/2026-10-04_GB_primary-away/helmet_back_0125.jpg",
     "TB/2026-10-04_GB_primary-away/helmet_back_1047.jpg"
@@ -98632,17 +98649,18 @@
    "texture": "names"
   },
   {
-   "after_sha256": "872387bd155cbafe2a658865a1ffd0913eba958642a56653dfbd057f407c5f42",
+   "after_sha256": "f8f31ace1988d95059a85986c9c6f9c69887fe2b909f9459a04aea8aff9d82fb",
    "before_sha256": "054c2d5f497d99102f7e2a46295f87fef4a65a81b2176c14bf90a7e33e9abf9a",
    "chunk": 44,
    "defects": [
     "b81u-TB-road-nameplate-colour",
     "b81u-R2-nameplate-weight-from-the-game",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "the road name letters black as the real names (DANIELS, OTTON), not red, at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.16 (DANIELS 0.18, OTTON 0.15); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "the road name letters black as the real names (DANIELS, OTTON), not red, at the real weight; R2 (11/20; the 2-texel strokes read as hairlines in the game): weight set from emulator close-ups: stems 3 texels, bars 3 rows; on the player the stem is about 0.17 of the cap (0.165 to 0.18 in three emulator close-ups at 3 texels); real stem/cap 0.16 (DANIELS 0.18, OTTON 0.15); b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 11-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 492336,
    "reference": [
     "TB/2026-10-04_GB_primary-away/helmet_back_0125.jpg",
@@ -98660,7 +98678,7 @@
     11,
     10,
     10,
-    11,
+    12,
     11,
     4,
     10,
@@ -117831,19 +117849,20 @@
    "texture": "an57"
   },
   {
-   "after_sha256": "68a63ef5bb7abc64960509282aa219cb47900351bae294158035595be61e7e1a",
+   "after_sha256": "6062a069099ec59c8b0ea351cac4afb875bd4085baefb1c058cce4d182347b0f",
    "before_sha256": "69effedc3ed1b6260fbfa83de9a236d7e886b53554e2c9f03491c72a7bdf70f9",
    "chunk": 43,
    "defects": [
     "b81un1-MIA-nameplate-closed-counters-no-outline",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 9792,
-   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, white; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, white; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 493344,
    "png": "MIA_14H0_names.png",
-   "png_sha256": "0ea821bfaf75bacd2655b15eab69367ae73ce16485bc9b8081096c38343f8f32",
+   "png_sha256": "323d2609029d68d62ece815aa74e487fa2c59158ab4eadcc78d66d269b976437",
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
     "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
@@ -117853,16 +117872,17 @@
    "texture": "names"
   },
   {
-   "after_sha256": "c200c0cf4d8fac35c5ff4cd3b97bbb02c6ab3bef155521de3e608982e1d60372",
+   "after_sha256": "7715cfdcfdf421cd92300e4b179ee5e0bb4624762f994ec032fa81ed7eb9d081",
    "before_sha256": "0091443c6b35b4ea174e18c534b9f6adef836c34dc19c8bb49fa8b5c1025891a",
    "chunk": 44,
    "defects": [
     "b81un1-MIA-nameplate-closed-counters-no-outline",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, white; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, white; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 503136,
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
@@ -117880,7 +117900,7 @@
     15,
     12,
     11,
-    14,
+    16,
     15,
     6,
     14,
@@ -117904,19 +117924,20 @@
    ]
   },
   {
-   "after_sha256": "da3cab4dd87715da0e9a269c16cd6d71710a0591a0631c31d26b1694b18bfd85",
+   "after_sha256": "0361070fac865a86d47e86c23bebc5c85fdda5db9ca066cd41c1024ea772e50e",
    "before_sha256": "5a71338443ae6d1f2cfc0119e6b5a21dd6e1c637a546dc3b079e295a8c9bb382",
    "chunk": 43,
    "defects": [
     "b81un1-MIA-nameplate-closed-counters-no-outline",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 9488,
-   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, aqua; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, aqua; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 499744,
    "png": "MIA_14A0_names.png",
-   "png_sha256": "b987e0312fa847135f637ad644cf029e0ca55eb246d6475d27167d53fbc8ac70",
+   "png_sha256": "5cd5717d3ba95745824c37a872d9e6b067f8ca1958c57077045da31b10f19113",
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
     "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
@@ -117926,16 +117947,17 @@
    "texture": "names"
   },
   {
-   "after_sha256": "f2c630becba5c182e2e8e40c6f05c29475609cc18cd93d02bcb8c1444131411f",
+   "after_sha256": "5553908cd0063d266b69a5b38c3eca9479dcb4d6fd6c307535034b5d083638ce",
    "before_sha256": "15c1d5712fc3cab9dcc6ab5f749dd17aee1e72330052222af83b82e2d66098a9",
    "chunk": 44,
    "defects": [
     "b81un1-MIA-nameplate-closed-counters-no-outline",
-    "b81n-nameplate-hard-edges"
+    "b81n-nameplate-hard-edges",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, aqua; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column",
+   "note": "UN1 (owner 11/29: the uniform gap list is in scope): the Dolphins name letters as the real 2026 ones (WILLIS, WASHINGTON, BIGGERS, COLEMAN): condensed capitals with open counters and a thin orange outline, aqua; the v0.9 letters were wide and heavy (stems 7 of 24), with B D O P Q R closed to slits and no outline. Drawn by the uniform-marks lane on 11/21 (stroke font: stems 3, bars 4, a 1-texel orange outline) and never folded in; b81-nameplates (owner 11/25: the Colts last name font \"pixelated and not good ... not accurate\"): the letters keep this design and get smooth coverage edges (smooth_letters: 8x8 subtexels, three 9-subtexel box passes, cut at 32/64); widths = ink plus one clear column; b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 509232,
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
@@ -117953,7 +117975,7 @@
     15,
     12,
     11,
-    14,
+    16,
     15,
     6,
     14,
@@ -125689,18 +125711,19 @@
    "texture": "hn57"
   },
   {
-   "after_sha256": "f666768e6c2b080ceee907d5298ecc723a660a7ee9fc8944e4b26d99eac33049",
+   "after_sha256": "5d03bf6184ced9d19d7f977ea599c49841df979a37990732ab72824aea539be6",
    "before_sha256": "767215c5290b893989759330e4058312d70518ecc77fc78258c4394f7cb569cb",
    "chunk": 43,
    "defects": [
-    "b81un1g-MIA-alt-nameplate-closed-counters"
+    "b81un1g-MIA-alt-nameplate-closed-counters",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 9792,
-   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 509184,
    "png": "MIA_14H10_names.png",
-   "png_sha256": "f99dda6edbb334bd4aa9fba8fad8dd46943c485156f4a5cd0a2189e61ac25198",
+   "png_sha256": "e493e766fbd84850691547c1afe195402544b56039cb45a1879dc0e9e2cccc3d",
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
     "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
@@ -125710,15 +125733,16 @@
    "texture": "names"
   },
   {
-   "after_sha256": "c200c0cf4d8fac35c5ff4cd3b97bbb02c6ab3bef155521de3e608982e1d60372",
+   "after_sha256": "7715cfdcfdf421cd92300e4b179ee5e0bb4624762f994ec032fa81ed7eb9d081",
    "before_sha256": "0091443c6b35b4ea174e18c534b9f6adef836c34dc19c8bb49fa8b5c1025891a",
    "chunk": 44,
    "defects": [
-    "b81un1g-MIA-alt-nameplate-closed-counters"
+    "b81un1g-MIA-alt-nameplate-closed-counters",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 518976,
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
@@ -125736,7 +125760,7 @@
     15,
     12,
     11,
-    14,
+    16,
     15,
     6,
     14,
@@ -125760,18 +125784,19 @@
    ]
   },
   {
-   "after_sha256": "f666768e6c2b080ceee907d5298ecc723a660a7ee9fc8944e4b26d99eac33049",
+   "after_sha256": "5d03bf6184ced9d19d7f977ea599c49841df979a37990732ab72824aea539be6",
    "before_sha256": "767215c5290b893989759330e4058312d70518ecc77fc78258c4394f7cb569cb",
    "chunk": 43,
    "defects": [
-    "b81un1g-MIA-alt-nameplate-closed-counters"
+    "b81un1g-MIA-alt-nameplate-closed-counters",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "names_png",
    "length": 9792,
-   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 509184,
    "png": "MIA_14H10_names.png",
-   "png_sha256": "f99dda6edbb334bd4aa9fba8fad8dd46943c485156f4a5cd0a2189e61ac25198",
+   "png_sha256": "e493e766fbd84850691547c1afe195402544b56039cb45a1879dc0e9e2cccc3d",
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
     "uniforms_2026/MIA/2026-10-25_NYJ_primary-home/jersey_back_0259.jpg"
@@ -125781,15 +125806,16 @@
    "texture": "names"
   },
   {
-   "after_sha256": "c200c0cf4d8fac35c5ff4cd3b97bbb02c6ab3bef155521de3e608982e1d60372",
+   "after_sha256": "7715cfdcfdf421cd92300e4b179ee5e0bb4624762f994ec032fa81ed7eb9d081",
    "before_sha256": "0091443c6b35b4ea174e18c534b9f6adef836c34dc19c8bb49fa8b5c1025891a",
    "chunk": 44,
    "defects": [
-    "b81un1g-MIA-alt-nameplate-closed-counters"
+    "b81un1g-MIA-alt-nameplate-closed-counters",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing)",
+   "note": "UN1: the Dolphins name letters of 14H0/14A0 (32b8742c2: condensed capitals with open counters, the uniform-marks drawing smoothed by the nameplate route) on this kit in its own orange #FC4C02, alpha kept; the v0.9 letters were wide and heavy (stems 7 of 24) with B D O P Q R closed to slits. Widths of the 14H0 strip (the same drawing); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 518976,
    "reference": [
     "uniforms_2026/MIA/2026-10-11_CIN_primary-away/helmet_back_0832.jpg",
@@ -125807,7 +125833,7 @@
     15,
     12,
     11,
-    14,
+    16,
     15,
     6,
     14,
@@ -126785,11 +126811,12 @@
    "texture": "55"
   },
   {
-   "after_sha256": "b45548bdfe764e041facf8ef6ad0b1854694854f5e97d14ee76de93019cc98a0",
+   "after_sha256": "5b7b38789c1b7b8df47d74d45b16a4bf1baf4d47258e5faba3bc8fbf55add468",
    "before_sha256": "bbb20ceaf614bb9b1691755b09295e0832f63edade522b5933066d185ddca544",
    "chunk": 43,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "derive": [
     {
@@ -127087,7 +127114,8 @@
       290,
       291,
       292,
-      293,
+      292,
+      292,
       293,
       294,
       295,
@@ -127113,7 +127141,6 @@
       315,
       316,
       317,
-      318,
       320,
       321,
       322,
@@ -127894,27 +127921,28 @@
    ],
    "kind": "names_derived",
    "length": 8912,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 485776,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
     "uniforms_2026/DEN/2026-10-11_LAC_primary-away/helmet_back_0304.jpg"
    ],
    "resource_size": 1524864,
-   "rgba_sha256": "a080c3ad0670973db6524b423b9a7bbe25fcc96dfe0f7b09dd3e1b8a48fb386d",
+   "rgba_sha256": "add3b3a2ed3354d236970b74d9b85d6eb89e9f08199e2a5770436a502cff77bb",
    "selector": "08H0",
    "texture": "names"
   },
   {
-   "after_sha256": "a0887ee3cf52f83cc82da17c75e471e06fb94b08cc75d6278cd916d9eb0af6b8",
+   "after_sha256": "853e084f29553e8f9c8041a4e83fb140989d58d2792343ba311b5ff50fa3f491",
    "before_sha256": "30bfdaac1692f8df8f98045b06012264f1d741b7a6316ca7d1a53ea87b8e3488",
    "chunk": 44,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 494688,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
@@ -127932,7 +127960,7 @@
     15,
     11,
     11,
-    14,
+    15,
     14,
     5,
     13,
@@ -127956,11 +127984,12 @@
    ]
   },
   {
-   "after_sha256": "693d0101463910ca88dd71c227d4a5120ba1890832c4bd223234caa5ba3ebe4b",
+   "after_sha256": "70338d08486eb7b4980b54353be0def080baaa6aadb5b0772bb2ff5d3d1ae74a",
    "before_sha256": "650488c35081a51ebcfbe08430f2432b441c4909cf56a8096dd5871537a2699b",
    "chunk": 43,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "derive": [
     {
@@ -128258,7 +128287,8 @@
       290,
       291,
       292,
-      293,
+      292,
+      292,
       293,
       294,
       295,
@@ -128284,7 +128314,6 @@
       315,
       316,
       317,
-      318,
       320,
       321,
       322,
@@ -129065,27 +129094,28 @@
    ],
    "kind": "names_derived",
    "length": 8688,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 505296,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
     "uniforms_2026/DEN/2026-10-11_LAC_primary-away/helmet_back_0304.jpg"
    ],
    "resource_size": 1546416,
-   "rgba_sha256": "a5c1d0a5c2f3aa4724e8453a5f90d156f394cd661c81a53a41334391a33a3065",
+   "rgba_sha256": "6667f7569b9d0c5a43a75d04f71dc1b98c6380baf022943160eb505f349e1fc6",
    "selector": "08A0",
    "texture": "names"
   },
   {
-   "after_sha256": "a0887ee3cf52f83cc82da17c75e471e06fb94b08cc75d6278cd916d9eb0af6b8",
+   "after_sha256": "853e084f29553e8f9c8041a4e83fb140989d58d2792343ba311b5ff50fa3f491",
    "before_sha256": "30bfdaac1692f8df8f98045b06012264f1d741b7a6316ca7d1a53ea87b8e3488",
    "chunk": 44,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 513984,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
@@ -129103,7 +129133,7 @@
     15,
     11,
     11,
-    14,
+    15,
     14,
     5,
     13,
@@ -129127,11 +129157,12 @@
    ]
   },
   {
-   "after_sha256": "782913d1dce7b10d84e785dfe39b0f7ee6a7e26a2dcadf853a71e022fa8125e5",
+   "after_sha256": "5154e3738bd86b5d4c938adec4a72b549b9080c68d10bde8c874d1a79b2e84d1",
    "before_sha256": "a2fbbe70cb28d805b3d0d843789376bd67ff78e6f077349f9d4702b71d5209f1",
    "chunk": 43,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "derive": [
     {
@@ -129429,7 +129460,8 @@
       290,
       291,
       292,
-      293,
+      292,
+      292,
       293,
       294,
       295,
@@ -129455,7 +129487,6 @@
       315,
       316,
       317,
-      318,
       320,
       321,
       322,
@@ -130236,27 +130267,28 @@
    ],
    "kind": "names_derived",
    "length": 8912,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 506496,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
     "uniforms_2026/DEN/2026-10-11_LAC_primary-away/helmet_back_0304.jpg"
    ],
    "resource_size": 1547184,
-   "rgba_sha256": "a5c1d0a5c2f3aa4724e8453a5f90d156f394cd661c81a53a41334391a33a3065",
+   "rgba_sha256": "6667f7569b9d0c5a43a75d04f71dc1b98c6380baf022943160eb505f349e1fc6",
    "selector": "08A5",
    "texture": "names"
   },
   {
-   "after_sha256": "a0887ee3cf52f83cc82da17c75e471e06fb94b08cc75d6278cd916d9eb0af6b8",
+   "after_sha256": "853e084f29553e8f9c8041a4e83fb140989d58d2792343ba311b5ff50fa3f491",
    "before_sha256": "30bfdaac1692f8df8f98045b06012264f1d741b7a6316ca7d1a53ea87b8e3488",
    "chunk": 44,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 515408,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
@@ -130274,7 +130306,7 @@
     15,
     11,
     11,
-    14,
+    15,
     14,
     5,
     13,
@@ -130298,11 +130330,12 @@
    ]
   },
   {
-   "after_sha256": "31fad18f8c8de4ed5987ea4b70c8f6fec9c484b75b0f89ebce227badac42dbae",
+   "after_sha256": "542610127559e463cd940852312e84ff8db20d869ac767580d79dbac0ce87861",
    "before_sha256": "aa74f09aafd42468a815703061fa8706c26cc2fd1b8ca13c9f3f6749101d8433",
    "chunk": 43,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "derive": [
     {
@@ -130600,7 +130633,8 @@
       290,
       291,
       292,
-      293,
+      292,
+      292,
       293,
       294,
       295,
@@ -130626,7 +130660,6 @@
       315,
       316,
       317,
-      318,
       320,
       321,
       322,
@@ -131407,27 +131440,28 @@
    ],
    "kind": "names_derived",
    "length": 8912,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 480848,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
     "uniforms_2026/DEN/2026-10-11_LAC_primary-away/helmet_back_0304.jpg"
    ],
    "resource_size": 1517952,
-   "rgba_sha256": "a080c3ad0670973db6524b423b9a7bbe25fcc96dfe0f7b09dd3e1b8a48fb386d",
+   "rgba_sha256": "add3b3a2ed3354d236970b74d9b85d6eb89e9f08199e2a5770436a502cff77bb",
    "selector": "08A6",
    "texture": "names"
   },
   {
-   "after_sha256": "a0887ee3cf52f83cc82da17c75e471e06fb94b08cc75d6278cd916d9eb0af6b8",
+   "after_sha256": "853e084f29553e8f9c8041a4e83fb140989d58d2792343ba311b5ff50fa3f491",
    "before_sha256": "30bfdaac1692f8df8f98045b06012264f1d741b7a6316ca7d1a53ea87b8e3488",
    "chunk": 44,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 489760,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
@@ -131445,7 +131479,7 @@
     15,
     11,
     11,
-    14,
+    15,
     14,
     5,
     13,
@@ -131469,11 +131503,12 @@
    ]
   },
   {
-   "after_sha256": "31fad18f8c8de4ed5987ea4b70c8f6fec9c484b75b0f89ebce227badac42dbae",
+   "after_sha256": "542610127559e463cd940852312e84ff8db20d869ac767580d79dbac0ce87861",
    "before_sha256": "aa74f09aafd42468a815703061fa8706c26cc2fd1b8ca13c9f3f6749101d8433",
    "chunk": 43,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "derive": [
     {
@@ -131771,7 +131806,8 @@
       290,
       291,
       292,
-      293,
+      292,
+      292,
       293,
       294,
       295,
@@ -131797,7 +131833,6 @@
       315,
       316,
       317,
-      318,
       320,
       321,
       322,
@@ -132578,27 +132613,28 @@
    ],
    "kind": "names_derived",
    "length": 8912,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 480848,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
     "uniforms_2026/DEN/2026-10-11_LAC_primary-away/helmet_back_0304.jpg"
    ],
    "resource_size": 1517952,
-   "rgba_sha256": "a080c3ad0670973db6524b423b9a7bbe25fcc96dfe0f7b09dd3e1b8a48fb386d",
+   "rgba_sha256": "add3b3a2ed3354d236970b74d9b85d6eb89e9f08199e2a5770436a502cff77bb",
    "selector": "08H6",
    "texture": "names"
   },
   {
-   "after_sha256": "a0887ee3cf52f83cc82da17c75e471e06fb94b08cc75d6278cd916d9eb0af6b8",
+   "after_sha256": "853e084f29553e8f9c8041a4e83fb140989d58d2792343ba311b5ff50fa3f491",
    "before_sha256": "30bfdaac1692f8df8f98045b06012264f1d741b7a6316ca7d1a53ea87b8e3488",
    "chunk": 44,
    "defects": [
-    "b81un1g2-DEN-names-weight"
+    "b81un1g2-DEN-names-weight",
+    "b81-gfix-G-reads-as-6"
    ],
    "kind": "name_widths",
    "length": 192,
-   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate)",
+   "note": "UN1 helper G2 (owner 11/29, the uniform gap list: the Broncos name letters lighter and narrower than this season's ALLEN and HARVEY II plates): the released letters one texel heavier across (widen_letters: every vertical stroke 3-4 -> 4-5 texels of the 24-row cap, about 0.2 of it), each counter's middle column repeated first so every counter keeps its width (remap); widths = the released widths + 1 + the repeated columns (the letter gap kept, so only about 6 percent more names take the long plate); b81 gfix: G glyph opened so it reads as G rather than 6 at game resolution",
    "offset": 489760,
    "reference": [
     "uniforms_2026/DEN/2026-09-27_LAR_alternate-navy/helmet_back_1523.jpg",
@@ -132616,7 +132652,7 @@
     15,
     11,
     11,
-    14,
+    15,
     14,
     5,
     13,

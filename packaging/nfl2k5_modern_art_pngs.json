@@ -79,7 +79,7 @@
     "data/nfl2k5_gillette_model/footprint.json": null,
     "data/nfl2k5_gillette_model/pins.json": null,
     "data/nfl2k5_glyph_fixes_2026.json": "a709d39b5fb5ab4a6f6793e6626d36771197c6a196c410b8057e58f899148387",
-    "data/nfl2k5_glyph_fixes_2026_b81u.json": "609fd0b59dabcdcb977da966410db900bb35b22a88c58aa1e8638ddcd0846a34",
+    "data/nfl2k5_glyph_fixes_2026_b81u.json": "869fa354d40aa535b7f16291ad84e33b9faff41fe5cc9dc70487e928c3b1b080",
     "data/nfl2k5_hair_styles/geometry.json": null,
     "data/nfl2k5_hair_styles/numbers.json": "610ebfab61c3992c21583f3803dfff9db4f5a7df23b2ca4db63eafc4e1230ede",
     "data/nfl2k5_hair_styles/pins.json": null,
@@ -582,8 +582,8 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_names.png": {
       "height": 32,
-      "sha256": "ec0934c56daaf532f8b0d5779779ed22af757456fbd931da6695ca280a60c109",
-      "size": 3242,
+      "sha256": "e1c023ca9337dac48af99103accceb54e1d1b62c24ba5318a99e08d6feed63c9",
+      "size": 3236,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_digit_arm_0.png": {
@@ -708,14 +708,14 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00H0_names.png": {
       "height": 32,
-      "sha256": "88eb3ccc330f4273f45f20cd532065bfd45f2ef5c91129aebe745c7e1f1bc6b7",
-      "size": 3237,
+      "sha256": "8af95febd15b64ce4b8239da3c0654059f4d840584c96f62e8aea01bdddddff3",
+      "size": 3230,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/ATL_01A9_names.png": {
       "height": 32,
-      "sha256": "c41e417dac423b3f045c06bbd63050ec9e7d6376e298ce8f1339276d591584d6",
-      "size": 2969,
+      "sha256": "dbf9f1a5ffc148c8bb6f7d5643b793c7a8257fcbe58178fbe6bfa637bdb8b17a",
+      "size": 3012,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/BAL_02H0_names.png": {
@@ -1194,8 +1194,8 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A0_names.png": {
       "height": 32,
-      "sha256": "b987e0312fa847135f637ad644cf029e0ca55eb246d6475d27167d53fbc8ac70",
-      "size": 3540,
+      "sha256": "5cd5717d3ba95745824c37a872d9e6b067f8ca1958c57077045da31b10f19113",
+      "size": 3635,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14A10_digit_arm_0.png": {
@@ -1380,14 +1380,14 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H0_names.png": {
       "height": 32,
-      "sha256": "0ea821bfaf75bacd2655b15eab69367ae73ce16485bc9b8081096c38343f8f32",
-      "size": 3513,
+      "sha256": "323d2609029d68d62ece815aa74e487fa2c59158ab4eadcc78d66d269b976437",
+      "size": 3614,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/MIA_14H10_names.png": {
       "height": 32,
-      "sha256": "f99dda6edbb334bd4aa9fba8fad8dd46943c485156f4a5cd0a2189e61ac25198",
-      "size": 2332,
+      "sha256": "e493e766fbd84850691547c1afe195402544b56039cb45a1879dc0e9e2cccc3d",
+      "size": 2377,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/NE_16A0_digit_jersey_0.png": {
@@ -1518,8 +1518,8 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/NYG_18A7_names.png": {
       "height": 32,
-      "sha256": "5a8badf703068af8ba8713cc7f8d9b966ce39d4b5adbef3238db9ddba94a7745",
-      "size": 2447,
+      "sha256": "e555d92e4fda290d6a90736c46d5a7101c57659d123fead6fc8328ddedf0c243",
+      "size": 2499,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/NYJ_19A0_digit_arm_2.png": {
@@ -2058,8 +2058,8 @@
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/TB_27A0_names.png": {
       "height": 32,
-      "sha256": "c2facd55d6439c17b47faf18f6a1fa2e9604bcd94ee7ed3aefdad47e01046c57",
-      "size": 2260,
+      "sha256": "0b711b205cff5be9cb953d4fedeaf0f360261d47de302516c4368467acc968e2",
+      "size": 2327,
       "width": 1024
     },
     "data/nfl2k5_glyph_fixes_2026_b81u/TEN_28A7_digit_arm_0.png": {
