@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(__file__).resolve().parent / "nfl2k5_history_pool"
 TARGET = ROOT / "mod_editor/core/nfl2k5_history_pool_code.py"
 RETAIL_XBE_ENV = "NFL2K5_RETAIL_XBE"      # the pinned USA default.xbe (checked against RETAIL_SHA256)
-SITES = (".site_a", ".site_b", ".site_c", ".site_d", ".site_e", ".site_f", ".site_g", ".site_h", ".site_i", ".site_j")
+SITES = (".site_a", ".site_b", ".site_c", ".site_d", ".site_e", ".site_f", ".site_g", ".site_h", ".site_i", ".site_j",
+         ".site_k")
 
 
 def _sections(elf: bytes) -> dict[str, tuple[int, bytes]]:

@@ -173,8 +173,7 @@ gc_chunk:
         call    fold
         dec     ebx
         jmp     1b
-2:      call    CAPACITY
-        mov     ecx, [ROSTER]
+2:      add     eax, CHUNK              /* eax = CAPACITY, ecx = [ROSTER] (both set at 1: on every path here) */
         mov     edx, [STAGE]
         sub     edx, 8
         cmp     dword ptr [esp], 0
@@ -185,18 +184,17 @@ gc_chunk:
         dec     edx
         jnz     4f                      /* a playoff word (stage 9) only; preseason words are dropped as in v0.9 */
         call    playoff_fold            /* round 4: free agents first, then the rest, only as far as the playoffs need */
-        nop
-        nop
         jmp     4f
 3:      cmp     [ecx+0x40], eax
         jl      4f                      /* the write has room: as before */
         test    edx, edx
-        jnz     4f                      /* round 5 (review F2): the regular season (stage 8) only. Never in the
-                                           preseason or the offseason, and never in stage 9: the rollover advances years
-                                           pro while the stage still reads 9, and a resort there would fold the free
-                                           agents' older rows into the season just played. A playoff word runs fa_fold
-                                           itself (playoff_fold); the honors (class 0, stage 9) have the reserve. */
-        call    fa_fold                 /* last resort: the free agents' last season into their career row */
+        jnz     4f                      /* stage 8 (regular season) only. Never in preseason, offseason, or stage 9:
+                                           the rollover advances years pro while stage still reads 9, and a resort
+                                           there would fold older rows into the season just played. */
+        call    fa_fold                 /* free agents first (returns eax 1 when the pool shrank) */
+        test    eax, eax
+        jnz     4f
+        call    playoff_staged          /* stage 8 fallback: fold older non-close/non-honor rows before dropping */
 4:      pop     dword ptr [CLASS]
         call    reserve_cap             /* room for this class: a playoff word must leave RESERVE words free */
         mov     ecx, [ROSTER]
@@ -496,13 +494,13 @@ fold:
         jmp     .Lf_have_value
 .Lf_sum:
 .ifdef CLUB_RULE
-        /* b81 round 5, the club variant (installed only with franchise history, nfl2k5_history): a TEAM word (field
-           87, club + 1) folding into a season that has one keeps that season's club, the newer one, instead of the
-           sum of club numbers. The season close (read_career) then reads a real club in a career row. Without a
-           receiving word the sum below is the source's own club. Every other field sums as before. */
-        jecxz   .Lf_add
+        /* b81 HP1b (installed only with franchise history, nfl2k5_history): a folded TEAM word (field 87) packs
+           0x8000 | (count << 8) | (club + 1) using Boyer-Moore majority vote (club_merge in site K, ties to newer
+           club), so read_career weights folded career rows by season count instead of counting each folded row as 1. */
         cmp     esi, FIELD_TEAM
-        je      .Lf_have_value
+        jne     .Lf_add
+        call    club_merge
+        jmp     .Lf_have_value
 .Lf_add:
 .endif
         add     ecx, edx
@@ -540,12 +538,17 @@ fold:
         mov     eax, ebp
         call    delete_at
         jmp     .Lf_drop_source
+.ifdef CLUB_RULE
+2:      mov     word ptr [ebp], cx
+        or      byte ptr [ebp+3], 0x40
+.else
 2:      mov     eax, [ebp]
         and     eax, 0xFFFF0000
         movzx   ecx, cx
         or      eax, ecx
         or      eax, FOLDED
         mov     [ebp], eax
+.endif
 .Lf_drop_source:
         mov     ecx, [esp+8]
         mov     eax, ebx
@@ -574,6 +577,10 @@ fold:
         pop     ebx
         pop     ebp
         ret     4
+.ifdef CLUB_RULE
+        /* pad to 391 B so CLUB_SITE_D stays >= earlier club revisions' length (never executed) */
+        .fill   12, 1, 0xCC
+.endif
 
 /* ---- site E: the rule-table load at 0x14F168 (7 bytes, retail or the honors owner's) returns here ------------ */
         .section .site_e, "ax"
@@ -771,9 +778,98 @@ playoff_fold:
         call    fa_fold
         jmp     playoff_staged
 
-/* round 5: one pad byte each keeps sites B and C as long as 3947e61b6's (the upgrade tables need every earlier
-   revision's site to fit inside this release's), after F1 and F2 made each one byte shorter. Never executed. */
-        .section .site_b, "ax"
-        int3
+/* ---- site K (b81 HP1b): 0x14EBC0..0x14EC5F (retail MAXAGE, 160 B): compact maxage + HP1b club_merge helpers ---- */
+        .section .site_k, "ax"
+/* maxage: -> eax = max(years_pro - slot) over every live word of [CLASS] (exact retail MAXAGE ABI and semantics). */
+        .globl maxage
+maxage:
+        pushad
+        xor     ebx, ebx                /* max = 0 */
+        mov     eax, [CLASS]
+        shr     eax, 1                  /* CF = class (0 or 1); ZF = 1 iff class <= 1 (unsigned) */
+        jnz     4f
+        rcr     al, 2                   /* al = (class << 6) = 0x00 or 0x40, other bits 0 */
+        xchg    eax, edx                /* dl = expected POST bit at bit 6 */
+        mov     eax, [ROSTER]
+        mov     ebp, [eax]              /* player count */
+        mov     edi, [eax+4]            /* player table */
+1:      dec     ebp
+        js      4f
+        mov     esi, [edi+0x2C]
+        test    esi, esi
+        jz      3f
+        mov     dh, [edi+0x25]
+        and     dh, 31                  /* years pro (0..31) */
+2:      lodsd
+        rol     eax, 9                  /* al = [FOLDED:7 | POST:6 | DELETED:5 | slot:4..0], ah.0 = END */
+        xor     al, dl                  /* bit 6 becomes 0 iff POST == [CLASS] */
+        test    al, 0x60                /* DELETED == 0 and class matches */
+        jnz     5f
+        and     al, 31                  /* slot (0..31) */
+        sub     al, dh                  /* slot - yp (-31..31) */
+        neg     al                      /* yp - slot (-31..31) */
+        cmp     al, bl
+        jle     5f
+        mov     bl, al
+5:      test    ah, 1                   /* END bit */
+        jz      2b
+3:      add     edi, 0x54
+        jmp     1b
+4:      mov     [esp+28], ebx           /* pushad's eax */
+        popad
+        ret
+
+/* club_merge (HP1b, Boyer-Moore bm-new, ties to newer club):
+   cx = dst (newer slot, 0 if none), dx = src (older slot) -> ecx = 0x8000 | (n << 8) | c, or 0.
+   Preserves ebx, esi, edi, ebp. */
+        .globl club_merge
+club_merge:
+        xchg    eax, edx
+        call    decode_club
+        xchg    eax, edx                /* dl = c_old (1..34 or 0), dh = n_old (1..127 or 0) */
+        xchg    eax, ecx
+        call    decode_club             /* al = c_new (1..34 or 0), ah = n_new (1..127 or 0) */
+        cmp     al, dl
+        jne     .Lcm_diff
+        add     ah, dh                  /* same club (or both invalid: 0 + 0 = 0) */
+        jns     .Lcm_pack               /* sum <= 127 */
+        mov     ah, 127
+        jmp     .Lcm_pack
+.Lcm_diff:
+        sub     ah, dh                  /* unsigned compare via CF/ZF */
+        ja      .Lcm_pack               /* n_new > n_old (also handles n_old == 0) */
+        jne     1f                      /* n_new < n_old (also handles n_new == 0) */
+        inc     ah                      /* tie (n_new == n_old >= 1): newer club with count 1 */
+        jmp     .Lcm_pack
+1:      neg     ah                      /* n_old - n_new */
+        mov     al, dl                  /* take c_old */
+.Lcm_pack:
+        test    ah, ah
+        jz      2f
+        or      ah, 0x80                /* bit 15: HP1b packed club+count tag */
+2:      movzx   ecx, ax
+        ret
+
+/* decode_club: ax = raw 16-bit FIELD_TEAM word -> al = club (1..34) or 0, ah = count (1..127) or 0.
+   HP1b packed word: bit 15 = 1, bits 8..14 = count (1..127), bits 0..7 = club (1..34).
+   Unfolded / round-5 folded word: bit 15 = 0, value 1..34 -> count 1.
+   Zero or legacy v0.9 sum (> 34 with bit 15 = 0) -> (0, 0). */
+decode_club:
+        test    ah, ah
+        jz      1f                      /* ah == 0: unfolded / round-5 (count = 1) */
+        jns     2f                      /* 0x01..0x7F: legacy sum (> 255), invalid */
+        and     ah, 0x7F                /* HP1b count (0..127) */
+        jnz     3f
+2:      xor     eax, eax
+        ret
+1:      inc     ah
+3:      dec     al
+        cmp     al, 33
+        ja      2b                      /* unsigned: club must be 1..34 */
+        inc     al
+        ret
+
+/* round 5: one pad byte keeps site C as long as 3947e61b6's (the upgrade tables need every earlier
+   revision's site to fit inside this release's). Never executed. */
         .section .site_c, "ax"
         int3

@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "4870c5541453fb9c4eb8c3ecd5cc4db9b06e3c01d26129d9e8f5e2ee67fc801a",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "23dfbd027b6afe32132482331a1da4099c4ce95ec256713ee236f6049f63361a",
+        "mod_editor/core/mod_build.py": "dbcb78ffe20d94e1a488a62eefe354a8fb08f61c078f6a063758bcb8ea0937ab",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "fd57273cf397d47ce5d23d2deaadc7dbf631992e38a70fd13be6dadff098942c",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -982,14 +982,15 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_history_screen.py": "27cb9c6e28a637bbc8c3f6aad51677a83f79974e5565ae1267633662d45b967f",  # b780-int: j4, now reserved by the first space pass (imported by throw_tuning)
         "mod_editor/core/nfl2k5_history_screen_code.py": "f0832a12bad7ced75dc5128a079949063dccb44b51665ad30637ecdfab8320d1",  # b780-int: its generated runtime
         "mod_editor/core/nfl2k5_history_screen_code_b780.py": "fb6dc3c7a66c1d7b60887780b3ffeeb8240086d4267af50446a6eb49fba4aa0f",
-        "mod_editor/core/nfl2k5_history.py": "31629561cefcd12f0badcc3c85201f110c7c8924c7d3267b500eb4ff0421534f",  # b780 j23
+        "mod_editor/core/nfl2k5_history.py": "8a9c346bf9a60f657f2b5dbff509ef152d58a9cb4fbe9cc624ffaf517d40e55a",  # b780 j23
         "mod_editor/core/nfl2k5_hof_rules.py": "6d9f044659f19a8c6af2502963a98322716713235fe3544ebe703a50b5921ce5",  # b780-int: j6's Hall of Fame rule, imported by the j23 history capture and footer format
         "mod_editor/core/nfl2k5_champions_history.py": "276ac2e36390dd3fb77af6a03481197308ba0a650d29af249d21faf4c47b4d53",  # b780-int: the champions history the j23 footer format and champions owner now import
-        "mod_editor/core/nfl2k5_history_code.py": "7677da0a95a58b89dd5e5b46c6bd74f8d69fd11b73678daa74c4d55d7464c0a5",  # b780 j23
+        "mod_editor/core/nfl2k5_history_code.py": "b05df84d0a40500861cb1c754a64af068cea70f1fd26e8a6c3202cd1edcce442",  # b780 j23
+        "mod_editor/core/nfl2k5_history_code_b780.py": "7677da0a95a58b89dd5e5b46c6bd74f8d69fd11b73678daa74c4d55d7464c0a5",  # b81 HP1b: frozen pre-HP1b revision
         "mod_editor/core/nfl2k5_contract_college_guard.py": "4bf8deeb95c3718380e8dc248ec2a2f0c81116f304d1a93723e277cc4bd32fe6",  # b778-cr1
         "mod_editor/core/nfl2k5_coach_career_fix.py": "7dea3f42075289b257c8b81e9591d35d6d19530d450ecb5469764925e6bd90ba",  # b780 c1 (wired at b780-int)
-        "mod_editor/core/nfl2k5_history_pool.py": "c273697ad83d0ff3b68e384a76d622f5850beb933f1318290f1d373c9e204459",  # b780 hist1
-        "mod_editor/core/nfl2k5_history_pool_code.py": "4095d51eaf652e61dde4c1f48671c5ceedb79d0812ec1b565aac8aba3a08643a",  # b780 hist1: its generated runtime
+        "mod_editor/core/nfl2k5_history_pool.py": "502404e91b391afe44a28ad851ec2d7c8671f3fafeb2a4219df6556115e81466",  # b780 hist1
+        "mod_editor/core/nfl2k5_history_pool_code.py": "75b2128ab74ee418e5d44a7735f68490f8bace5252c288cbc00ab7f8f2526934",  # b780 hist1: its generated runtime
         "mod_editor/core/nfl2k5_modern_numbers.py": "82db15e182e2032ddd3a9e74429c8c2e9847bf534487c379bfaf4b9050c0ca13",  # b81 modern numbers: mod_build loads it by name
         "mod_editor/core/nfl2k5_modern_numbers_code.py": "5fae3a1d924d665491d74711886ccca9d34866285d6aff3c1ae345e09fe4e2fe",  # b81 modern numbers: its generated page template
         "mod_editor/core/nfl2k5_load_user_team_guard.py": "70b3e0d9196a55d093870651173d83e305545f15118acd6224a9fb9f02ca7e86",  # b780 mc1

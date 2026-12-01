@@ -4224,18 +4224,30 @@ def _history_pool_upgrade(payload):
     revision (beta-80 / v0.9, or a b81 one) reads "previous" and is upgraded in place (the engine sites that changed,
     the same bytes a full build writes); a disc without the fix, or with this release's, is returned unchanged: a
     single-setting route never adds it. Returns (payload, receipt or None).
-    b81 round 5: the variant follows the executable: the club variant (a folded TEAM word keeps a real club) when it
-    carries franchise history (nfl2k5_history applied or previous), the default otherwise. An applied fix of the other
-    variant is switched in place (site D only), as a full build with the same settings would write it."""
+    b81 HP1b: the variant follows the executable: the club variant (folded TEAM words pack Boyer-Moore club + season
+    count) when it carries franchise history (nfl2k5_history applied or previous), the default otherwise. When
+    nfl2k5_history itself is at its earlier b780 revision ("previous"), it is upgraded in place alongside the pool so
+    writer and reader stay matched."""
     module = _core_module("nfl2k5_history_pool")
     state = None if module is None else module.status(payload)
     if state not in ("previous", "applied"):
         return payload, None
     history = _core_module("nfl2k5_history")
-    club = history is not None and history.status(payload) in ("applied", "previous")
-    if state == "applied" and (module.variant(payload) == "club") == club:
+    hist_state = None if history is None else history.status(payload)
+    club = hist_state in ("applied", "previous")
+    if state == "applied" and (module.variant(payload) == "club") == club and hist_state != "previous":
         return payload, None
-    return module.apply(payload, club=True) if club else module.apply(payload)
+    hist_receipt = None
+    if hist_state == "previous":
+        payload, hist_receipt = history.apply(payload)
+    if state == "previous" or (module.variant(payload) == "club") != club:
+        payload, pool_receipt = module.apply(payload, club=True) if club else module.apply(payload)
+    else:
+        pool_receipt = {"owner": module.OWNER, "status": "applied", "variant": module.variant(payload),
+                        "already_applied": True, "edits": [], "changed_bytes": 0}
+    if hist_receipt is not None:
+        pool_receipt = {**dict(pool_receipt), "history_upgraded": True}
+    return payload, pool_receipt
 
 
 def _rookie_faces_upgrade(payload):
