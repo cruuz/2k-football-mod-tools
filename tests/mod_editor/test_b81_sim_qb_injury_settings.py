@@ -7,6 +7,7 @@ from mod_editor.core import nfl2k5_lineup_roles as lineup, nfl2k5_modern_positio
 from mod_editor.core import nfl2k5_position_pools as pools, nfl2k5_senior_bowl as senior
 from mod_editor.core import nfl2k5_sim_qb_injuries as qb, nfl2k5_sim_qb_injuries_code as code
 from mod_editor.core import nfl2k5_sim_realism as simulator, nfl2k5_xbe_space as space
+from mod_editor.core import nfl2k5_sim_scoring as sim_scoring
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.nfl2k5_supersim_draft_fixture import retail_bytes
 
@@ -89,6 +90,12 @@ class NativeSettingsTests(unittest.TestCase):
                 continue
             with self.subTest(label=name):
                 bad=qb._transform(self.enabled,[(name,address,new,old)],restoring=False)
+                if name=='postgame defensive touchdown on an unclassed drive':
+                    # b81 scoring2: reverting this one site reproduces the shipped revision 2 scoring list exactly, so the
+                    # image still reads as that older install (recognised, not foreign) and the option restores it
+                    self.assertEqual(sim_scoring.installed(bad),('applied',{**sim_scoring.parameters(),'revision':2}))
+                    self.assertEqual(qb.status(bad),'applied')
+                    continue
                 self.assertEqual(qb.status(bad),'foreign')
                 with self.assertRaises(ValueError):
                     qb.apply(bad,'retail')

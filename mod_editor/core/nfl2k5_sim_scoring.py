@@ -1,5 +1,11 @@
 """Simulated-game scoring: field goals, fourth downs, red-zone completions, goal-line play calls, long breakaways and
-long runs (revision 2; in place, plus eight proven-unreferenced retail functions used as code windows).
+long runs (revision 3; in place, plus eight proven-unreferenced retail functions used as code windows).
+
+Revision 3 adds one byte: the postgame walker's defensive-touchdown credit (``0x1EC019``, ``jne`` -> ``ja``) counts a
+scoring return on a drive the game left unclassed (class 0) as it counts a class 1 drive, which is what the simulated
+scoring return's drive reads.  Revision 2 credits nothing there, so the strict totals read one touchdown short (47002
+2027 week 11 club 29, 47004 2032 week 14 club 30).  An image carrying the revision 2 list still reads as an applied
+older install (``installed`` answers ``revision`` 2).
 
 Part of the 128 MiB franchise simulator option ``sim_qb_injuries`` (Realistic and Custom install it, Retail restores
 the original bytes; see ``nfl2k5_sim_qb_injuries._edits``).  Every site is inside the native scheduled simulator (or a
@@ -91,7 +97,7 @@ from typing import Mapping
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = "nfl2k5_sim_scoring"
-REVISION = 2
+REVISION = 3
 REVISION_1_STOP_DEFAULT = 68.0     # what a revision 1 install wrote unless the recipe chose another stop
 
 ACCURACY_VA = 0x00109B5A
@@ -193,6 +199,20 @@ WALKER_STOPS = (("punts", 0x001EB87B, 0x001EB96D, 0x001EB960),
 
 def _walker_operand(jle_va: int, target: int) -> bytes:
     return struct.pack("<i", target - (jle_va + 6))
+
+
+# b81 scoring2 (defects A and B): the postgame walker that counts a defensive touchdown (0x1EBFE6..0x1EC024, the shared
+# per-record stat accumulator) credits a record's scoring bit (0x1EBFFB) only when its drive's class reads 1 or 6
+# (0x1EC00A: `cmp eax,6 / je credit`; 0x1EC011..0x1EC019: `call 0xBCCD0 / cmp eax,1 / jne skip`).  A drive the game never
+# classed (class 0) therefore credits nothing at all: the simulated scoring return runs on such a drive (its drive word at
+# 0xE57474 + 4*drive keeps class 0, where a retail scoring drive reads 1), so the returning player's defensive touchdown
+# was never credited and the strict totals read one touchdown short (47002 2027 week 11 club 29, 47004 2032 week 14
+# club 30).  ``jne`` -> ``ja``: a class 0 drive credits like a class 1 drive, classes 2 to 5 and 7 still skip, 6 still
+# credits.  Retail cannot reach the new case: no retail drive is class 0 AND holds a record with bit 28 set (checked over
+# the kept week-11 image and the 10-season panel's play logs), so every other credit is unchanged.
+UNCLASSED_TD_VA = 0x001EC019      # the `jne` of `cmp eax,1` (0x1EC016: 83 f8 01), operand 09 -> 0x1EC024
+RETAIL_UNCLASSED_TD = b"\x75"      # jne 0x1EC024: a class 0 drive skips the credit
+ENABLED_UNCLASSED_TD = b"\x77"     # ja  0x1EC024: only classes above 1 skip it
 PLAY_LOG_HEAD = 0x00A97210
 
 # Code windows: proven-unreferenced retail functions (tools/sim_scoring/dead_code.py), claimed in coord/PAGES_AND_SEEDS.
@@ -737,7 +757,7 @@ def run_bytes(labels=None) -> bytes:
     return bytes(code)
 
 
-def _revision_2(stop_beyond, stop_at, levers):
+def _revision_2(stop_beyond, stop_at, levers, *, unclassed_td=True):
     windows, labels = _program({**levers, "stop_at": stop_at})
     jump = b"\xe9" + _rel32(FOURTH_VA + 5, labels["go"]) + b"\xcc" * 3
     out = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes()),
@@ -752,6 +772,9 @@ def _revision_2(stop_beyond, stop_at, levers):
            ("simulated last-play stat credit", GUARD_VA, RETAIL_GUARD, b"\xe8" + _rel32(GUARD_VA + 5, labels["record_guard"])))
     out += tuple((f"postgame {kind} walker goes on past an empty drive", va + 2, _walker_operand(va, stop),
                   _walker_operand(va, step)) for kind, va, stop, step in WALKER_STOPS)
+    if unclassed_td:
+        out += (("postgame defensive touchdown on an unclassed drive", UNCLASSED_TD_VA, RETAIL_UNCLASSED_TD,
+                 ENABLED_UNCLASSED_TD),)
     return out + tuple((f"simulated scoring window {va:#x}", va, WINDOW_RETAIL[va], code)
                        for va, code in sorted(windows.items()))
 
@@ -765,20 +788,20 @@ def windows_are_retail(payload: bytes) -> bool:
 
 def edits(**parameters) -> tuple[tuple[str, int, bytes, bytes], ...]:
     """(name, address, original bytes, enabled bytes) for the simulator option's edit list.  ``revision`` 1 gives the
-    revision 1 sites (to recognise and restore an older install); levers other than the breakaway stop are for
-    calibration overlays only."""
+    revision 1 sites and 2 the revision 2 sites without the postgame unclassed-drive credit (to recognise and restore an
+    older install); levers other than the breakaway stop are for calibration overlays only."""
     revision = parameters.pop("revision", REVISION)
     stop_default = REVISION_1_STOP_DEFAULT if revision == 1 else BREAKAWAY_STOP_BEYOND
     stop = parameters.pop("breakaway_stop_beyond", stop_default)
     stop_at = parameters.pop("breakaway_stop_at", BREAKAWAY_STOP_AT if revision == 1 else REVISION_2_STOP_AT)
     accuracy = {k: parameters.pop(k) for k in ("gain", "tail_start", "tail_per_yard", "bases") if k in parameters}
     ramp = {k: parameters.pop(k) for k in ("low", "high") if k in parameters}
-    _require(revision in (1, 2), "unknown simulated scoring revision")
-    _require(revision == 2 or not parameters, "revision 1 has no other levers")
+    _require(revision in (1, 2, 3), "unknown simulated scoring revision")
+    _require(revision >= 2 or not parameters, "revision 1 has no other levers")
     _require(set(parameters) <= set(LEVERS) | {"go_groups"}, "unknown simulated scoring parameter")
-    if revision == 2:
+    if revision >= 2:
         _require(not accuracy and not ramp, "revision 2 keeps the revision 1 kicking curve and ramp")
-        return _revision_2(stop, stop_at, parameters)
+        return _revision_2(stop, stop_at, parameters, unclassed_td=revision >= 3)
     result = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes(**accuracy)),
               ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes(**ramp)))
     if stop is not None:
@@ -824,11 +847,12 @@ def installed(payload: bytes) -> tuple[str, dict[str, float] | None]:
         return "foreign", None
     if all(values[va] == enabled for _, va, _, enabled in edits(**kick)):
         return "applied", kick
-    older = edits(revision=1, **kick)
-    rest = [(va, retail) for _, va, retail, _ in current if va not in {e[1] for e in older}]
-    if all(image.read(va, len(enabled)) == enabled for _, va, _, enabled in older) and \
-            all(values[va] == retail for va, retail in rest):
-        return "applied", {**kick, "revision": 1}
+    for revision in (2, 1):     # an older install: revision 2 has every site but the postgame unclassed-drive credit
+        older = edits(revision=revision, **kick)
+        rest = [(va, retail) for _, va, retail, _ in current if va not in {e[1] for e in older}]
+        if all(image.read(va, len(enabled)) == enabled for _, va, _, enabled in older) and \
+                all(values[va] == retail for va, retail in rest):
+            return "applied", {**kick, "revision": revision}
     return "foreign", None
 
 
@@ -845,7 +869,7 @@ def read_settings(payload: bytes) -> Mapping[str, object]:
     out = {"status": state, "revision": revision, "gain_per_yard": GAIN_PER_YARD, "tail_start": TAIL_START,
            "tail_per_yard": TAIL_PER_YARD, "bases": list(BASES), "ramp_low": RAMP_LOW, "ramp_high": RAMP_HIGH,
            "breakaway_stop_beyond": kick["breakaway_stop_beyond"], "breakaway_stop_at": BREAKAWAY_STOP_AT}
-    if revision == 2:
+    if revision >= 2:
         out.update(ramp_low=RAMP2_LOW, ramp_high=RAMP2_HIGH, breakaway_stop_at=REVISION_2_STOP_AT)
         out.update(goal_line_one=GOAL_LINE_ONE, goal_line_five=GOAL_LINE_FIVE,
                    run_break_chance=RUN_BREAK_CHANCE, run_break_mean=RUN_BREAK_MEAN)

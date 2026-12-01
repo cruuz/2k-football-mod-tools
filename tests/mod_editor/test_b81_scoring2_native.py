@@ -553,6 +553,97 @@ class PostgameWalkers(unittest.TestCase):
         self.assertEqual(merged(4, 1, "revised"), merged(4, 1, "played"))
 
 
+class UnclassedDriveCredit(unittest.TestCase):
+    """Defects A and B (b81 scoring2): a defensive touchdown scored on a drive the game left unclassed (class 0 in the
+    drive word 0xE57474 + 4*drive) credits nothing, so the strict totals read one touchdown short.
+
+    Constructed state: 47002 2026 week 11 (club 18 21, club 1 28) kept just before the postgame merge.  Its merge credits
+    club 1's returner player 0x2010e88 one defensive touchdown from drive 6 (class 1, word 0x24402535).  Clearing that
+    drive's class bits reproduces the defect on the same state: with the shipped revision 2 bytes the credit vanishes
+    (the failing case), with the revision 3 gate it comes back on the same player, and with the class intact the
+    revision 3 gate changes no field of any player (no widening).
+    """
+
+    STATE = "merge-47002-2026-w11-club18.b81mem.gz"
+    XBE = "default-34458703f.xbe"
+    MATCH = 0x00134DD0
+    FIELD = 0x0014EE40
+    ROOTS = 0xB72918
+    LOG = 0x00E53800
+    DRIVE_WORD = 0x00E57474 + 4 * 6          # drive 6's word: class 1, code 1 (0x24402535)
+    UNCLASSED = bytes.fromhex("35254020")     # the same word with class 0
+    GATE_VA = 0x001EC019                      # `jne` of `cmp eax,1` in the walker's defensive-touchdown credit
+    RETAIL_GATE, ENABLED_GATE = b"\x75", b"\x77"
+
+    def machine(self):
+        import hashlib
+        import os
+        from pathlib import Path
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        from tools import franchise_invariants as fi
+        folder = Path(os.environ.get("NFL2K5_B81_SCORING2_STATES", "") or "/nonexistent")
+        pins = {self.STATE: "0a5d656e16afd000ab82504f0a49b993321d486fa517084cb30174652336c646",
+                self.XBE: "4563ae59351c5295d92f48dfd5d81d04ea3922d6c0a11862bc38cdd2d2da04b8"}
+        for name, digest in pins.items():
+            path = folder / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                self.skipTest(f"NFL2K5_B81_SCORING2_STATES: {name} is absent or differs")
+        m = Machine((folder / self.XBE).read_bytes(), trace_writes=False)
+        for lo, data in fi.load_memory(folder / self.STATE).regions:
+            if lo < 0x3000000:
+                m.uc.mem_write(lo, data)
+        return m
+
+    @staticmethod
+    def players(m, club):
+        return [p for p in (m.get(club + 4 * k) for k in range(m.uc.mem_read(club + 0x11C, 1)[0])) if p]
+
+    def gate(self):
+        """(retail, enabled) bytes of the module's postgame unclassed-drive edit; a list without it has no fix at all."""
+        for name, va, retail, enabled in scoring.edits():
+            if va == self.GATE_VA:
+                return retail, enabled
+        return self.RETAIL_GATE, self.RETAIL_GATE        # the shipped revision 2 list: no such site, so the old bytes stay
+
+    def merge(self, *, unclassed: bool, gate: bytes):
+        """(the credit each player of club 1 took in field 23, their other fields before and after)."""
+        m = self.machine()
+        club = m.get(m.get(self.ROOTS) + 0x1C) + 500           # club 1
+        folk = self.players(m, club)
+        if unclassed:
+            m.uc.mem_write(self.DRIVE_WORD, self.UNCLASSED)
+        self.assertEqual(bytes(m.uc.mem_read(self.GATE_VA, 1)), self.RETAIL_GATE)
+        m.uc.mem_write(self.GATE_VA, gate)
+        m.uc.ctl_flush_tb()
+        read = lambda fields: {(p, f): m.call(self.FIELD, ecx=p, edx=f, budget=5_000_000) & 0xFFFF   # noqa: E731
+                               for p in folk for f in fields}
+        before = read(range(64))
+        m.call(self.MATCH, eax=club, ecx=1, args=(0, 0), budget=2_000_000_000)
+        after = read(range(64))
+        return {p: after[(p, 23)] - before[(p, 23)] for p in folk}, before, after
+
+    def test_the_module_ships_the_unclassed_drive_credit(self):
+        retail, enabled = self.gate()
+        self.assertEqual((retail, enabled), (self.RETAIL_GATE, self.ENABLED_GATE))    # fails on the revision 2 list: no fix
+
+    def test_the_defect_state_credits_nothing_with_the_shipped_bytes(self):
+        credit, _, _ = self.merge(unclassed=True, gate=self.RETAIL_GATE)
+        self.assertEqual({p: v for p, v in credit.items() if v}, {})    # the failing case: a touchdown credited to nobody
+
+    def test_the_revision_3_gate_credits_the_returner(self):
+        intact, _, _ = self.merge(unclassed=False, gate=self.RETAIL_GATE)
+        self.assertEqual({p: v for p, v in intact.items() if v}, {0x2010E88: 1})
+        credit, _, _ = self.merge(unclassed=True, gate=self.gate()[1])
+        self.assertEqual({p: v for p, v in credit.items() if v}, {0x2010E88: 1})
+
+    def test_the_revision_3_gate_changes_no_other_field(self):
+        _, base_before, base_after = self.merge(unclassed=False, gate=self.RETAIL_GATE)
+        _, new_before, new_after = self.merge(unclassed=False, gate=self.gate()[1])
+        self.assertEqual(base_before, new_before)
+        self.assertEqual({k: v for k, v in base_after.items() if v != base_before[k]},
+                         {k: v for k, v in new_after.items() if v != new_before[k]})
+
+
 class DeadCodeProof(unittest.TestCase):
     def test_the_windows_are_unreferenced_retail_functions(self):
         from tests.nfl2k5_supersim_draft_fixture import retail_bytes
