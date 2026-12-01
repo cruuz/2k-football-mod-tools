@@ -799,13 +799,14 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_honors_code.py": "e4a4554f1ac6df9ae267f47ec5095f84cd80015fb68f640a78f76d27263f9202",
         "mod_editor/core/nfl2k5_honors_code_b779.py": "94dda893841e3d46989aa77ebc77b50cfa08206adb38c66f6176ef4b09d06c30",  # b81 sb-ir-honors: the earlier runtime
         "mod_editor/core/nfl2k5_champions.py": "f0291e02e9794d2421b588150e294a5898bc20d5e621eceeed0ed7eec3dcc682",
-        "mod_editor/core/nfl2k5_awards.py": "aa3e701f6d86ef7c9a2721bbf8b948589d35a80d9f8a5b1202681c89b2dff6b5",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
-        "mod_editor/core/nfl2k5_awards_code.py": "9bb2aeb38c5b5fe3803347416f17240cc1e0f5c7db469f4557eb731b7d96b830",  # b81 awards: its generated page
+        "mod_editor/core/nfl2k5_awards.py": "c20473e62963344ed2dd53073a26d727be77fa4d6fd6f6f2172aeddd77d4a7be",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
+        "mod_editor/core/nfl2k5_awards_code.py": "90fd52bc9af6788195f06de1f84f13d25eb125178ae6c9be0f244d8236ec5bca",  # b81 awards: its generated page
         "mod_editor/core/nfl2k5_awards_code_b81v1.py": "995c1395ca33aaa1185f5ee87cbdcf186c811ff1ec93e761303bca102167c81d",  # b81 def-credit: the frozen vote-only page (revision 1, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v2.py": "db26052d3cc450da96df379a0a48bfa4d40b29bfca78fb6e9a6613dd00eef575",  # b81 def-credit: the frozen first credit page (revision 2, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v3.py": "c89f0f8f7204fa7b84904c232545cc1e0fbdd5fdbbd40b74685a3dd439251f40",  # b81 def-credit: the frozen first per-role credit page (revision 3, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v4.py": "b40dedb5cbb1783397d2ee1b9d209098c15d62245de6d952e8d5a4f28116fc6b",  # b81 def-credit: the frozen game-position credit page (revision 4, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v5.py": "69f79bb71b7bfc2c46b4aaa44a9806b219c7c3885bf2152a04d4bc0df37e806f",  # b81 def-credit: the frozen cross-role INT bonus + rev 5 DPOY page (revision 5, "previous")
+        "mod_editor/core/nfl2k5_awards_code_b81v6.py": "8b99073eb8ed815f8108333de17af98d094a8c55cb8c3e10130839043bf21a2e",  # b81 def-credit: the frozen within-role top_bonus 25/25/18 + LB tackle power 2 page (revision 6, "previous")
         "mod_editor/core/nfl2k5_champions_code.py": "d0b7c4b07d849a24fda938e120cf7c6d4f15f0b589ac20183ecde61fb7fa463a",
         "mod_editor/core/nfl2k5_champions_code_b779.py": "c9a7e5bffface03b6ad23a030c652ef4398f8ac2ed26c249b8e815c2056c4407",  # b780 n6: frozen beta-79 runtime
         "mod_editor/core/nfl2k5_champions_code_b780.py": "c4f68380fa68902511e4502340d6b0e55228e04e6756dd3fde1eaef40db8ae7d",

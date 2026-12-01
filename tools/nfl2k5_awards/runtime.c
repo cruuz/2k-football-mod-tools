@@ -39,7 +39,7 @@
    who are credited with this game, by the real share of each role (nflverse 2021-2025 under the release roster's
    positions, five roles by the lineup slot: corner, safety, linebacker, end, tackle) and within a role by the game's own
    derived ratings (0x246A80 categories 9 coverage, 4 pass rush, 11 tackling) raised to a power per role and stat plus a
-   strictly within-role top-man bonus (revision 6: CB 25% INT, S 25% INT, LB 18% tackles; LB tackle power lowered 8 -> 2
+   strictly within-role top-man bonus (revision 6b: CB 20% INT, S 20% INT, LB 20% tackles; LB tackle power lowered 8 -> 2
    so widening generated LB rating spreads do not produce 200+ tackle outliers, and within-role INT bonuses keep CB/S
    interception shares invariant across franchise years). With the cornerback tackle owner installed (it adds a
    season-only corner bonus at 0x1334C3) corners take a smaller share of the drawn tackles so the season total stays
@@ -376,8 +376,13 @@ static const u16 share[4][R_N] = {
 static const u8 category[K_N] = {9, 4, 11};
 /* within a role, weight = rating^power[role][stat] (interceptions, sacks, tackles), then mixed with top_bonus[role][stat]
    (hundredths of that role's share given to the club's highest-rated man in that role). Revision 6 lowers LB tackle power
-   from 8 to 2 and adds an 18% within-role top-LB tackle bonus (plus 25% within-role CB and S INT bonuses): keeps top-LB
-   and top-DB shares on nflverse targets in 2026 without exploding when generated LB rating spreads widen in later years. */
+   from 8 to 2 so widening generated LB rating spreads do not produce 200+ tackle outliers. Revision 6b retunes the
+   within-role bonuses: LB tackle 18 -> 20 (the 2026 top-LB club share landed 0.382, under the 0.39 floor; 20 lands ~0.42
+   with the tackle leader mean ~146, far below the rev 5 207.8), and CB/S INT 25 -> 20. The INT bonus is the only defensive
+   back stat revision 6 changed (the tackle role share and CB/S power are identical to rev 5); interceptions feed the
+   weekly good-week rule (CB/S tackles + INT) and the top back is a seat starter, so a 25% bonus bent the DB seat-starter
+   progression drift (2027 +0.911 vs the 0.5 limit). 20% keeps the top CB/S INT share in the 0.55-0.66 band with a gentler
+   concentration. */
 static const u8 power[R_N][K_N] = {
     {2, 2, 2},      /* corner */
     {2, 2, 2},      /* safety */
@@ -386,9 +391,9 @@ static const u8 power[R_N][K_N] = {
     {2, 2, 1},      /* tackle */
 };
 static const u8 top_bonus[R_N][K_N] = {
-    {25, 0, 0},     /* corner: 25% of CB INT share to top coverage CB */
-    {25, 0, 0},     /* safety: 25% of S INT share to top coverage S */
-    {0, 0, 18},     /* linebacker: 18% of LB tackle share to top tackling LB */
+    {20, 0, 0},     /* corner: 20% of CB INT share to top coverage CB */
+    {20, 0, 0},     /* safety: 20% of S INT share to top coverage S */
+    {0, 0, 20},     /* linebacker: 20% of LB tackle share to top tackling LB */
     {0, 0, 0},      /* end */
     {0, 0, 0},      /* tackle */
 };

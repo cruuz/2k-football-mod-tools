@@ -54,6 +54,8 @@ REVISION_3_PAGE_SHA256 = "c3b7ee841ae31c2ef3608c5b08d7b2904f6f1d6965469404ac240f
 REVISION_4_PAGE_SHA256 = "a1d3eb910fd3b2e084f847411a1ac1914e536d766e169b3e292e053c38618395"
 # cross-role INT bonus + rev 5 DPOY weights (5b88e1915), carried by the preview panel (frozen)
 REVISION_5_PAGE_SHA256 = "93b49ba307617e700be9fe2d92138df1bcad40265c300fd72cead7ecd0bc51f8"
+# within-role top_bonus 25/25/18 + LB tackle power 2 + peer-ratio DPOY/DROY (a07b6f7c9), the rev 6 slot C pilot (frozen)
+REVISION_6_PAGE_SHA256 = "1993d9317d70fdc0a1071f0950f68ca4a98b2fa39e2c23aaa1e6a9f98fb1f918"
 ROLES = ("CB", "S", "LB", "DE", "DT")
 SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
 LOG = 0xE53800
@@ -107,13 +109,13 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=2)).hexdigest(), REVISION_2_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=2), awards.sites())
         self.assertNotEqual(awards.code_for(revision=2), awards.code_for())
-        self.assertEqual(awards.CURRENT_REVISION, 6)
+        self.assertEqual(awards.CURRENT_REVISION, 7)
 
     def test_revision_3_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=3)).hexdigest(), REVISION_3_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=3), awards.sites())
         self.assertNotEqual(awards.code_for(revision=3), awards.code_for())
-        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4, 5))
+        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4, 5, 6))
 
     def test_revision_4_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=4)).hexdigest(), REVISION_4_PAGE_SHA256)
@@ -124,6 +126,25 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=5)).hexdigest(), REVISION_5_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=5), awards.sites())
         self.assertNotEqual(awards.code_for(revision=5), awards.code_for())
+
+    def test_revision_6_is_frozen_and_its_sites_are_the_current_ones(self):
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=6)).hexdigest(), REVISION_6_PAGE_SHA256)
+        self.assertEqual(awards.sites(revision=6), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=6), awards.code_for())
+
+    def test_revision_6b_retunes_the_top_bonus_for_g7b_and_the_db_drift(self):
+        # failing first: on the rev 6 tree (a07b6f7c9) CREDIT_TOP_BONUS is CB/S 25, LB 18 and CURRENT_REVISION is 6,
+        # so every assertion below is red there. Rev 6b lands LB tackles 20 (the 2026 G7b floor) and CB/S INT 20 (the
+        # gentler top-back INT concentration that feeds the DB seat-starter good-week drift), as code revision 7.
+        self.assertEqual(awards.CURRENT_REVISION, 7)
+        self.assertEqual(awards.CREDIT_TOP_BONUS,
+                         {"CB": (20, 0, 0), "S": (20, 0, 0), "LB": (0, 0, 20), "DE": (0, 0, 0), "DT": (0, 0, 0)})
+        at_tb = runtime.LABELS["top_bonus"]
+        self.assertEqual(runtime.CODE[at_tb:at_tb + 15], bytes(v for r in ROLES for v in awards.CREDIT_TOP_BONUS[r]))
+        # the retune keeps the rev 6 LB tackle power 2 (no return to the rev 5 power 8 tackle-leader explosion)
+        self.assertEqual(awards.CREDIT_POWERS["LB"], (2, 8, 2))
+        # the INT role shares are unchanged (G2): the retune is strictly within-role
+        self.assertEqual(awards.CREDIT_SHARES["int"], (402, 382, 157, 39, 20))
 
     def test_the_dpoy_weights_peer_prior_and_top_bonus_are_the_native_tables(self):
         # revision 6: peer-ratio DPOY/DROY weights + peer_prior[5] + strictly within-role top_bonus[R_N][K_N]
@@ -150,7 +171,7 @@ class StaticTests(unittest.TestCase):
         at_tb = runtime.LABELS["top_bonus"]
         self.assertEqual(runtime.CODE[at_tb:at_tb + 15], bytes(v for r in ROLES for v in awards.CREDIT_TOP_BONUS[r]))
         self.assertEqual(awards.CREDIT_TOP_BONUS,
-                         {"CB": (25, 0, 0), "S": (25, 0, 0), "LB": (0, 0, 18), "DE": (0, 0, 0), "DT": (0, 0, 0)})
+                         {"CB": (20, 0, 0), "S": (20, 0, 0), "LB": (0, 0, 20), "DE": (0, 0, 0), "DT": (0, 0, 0)})
 
     def test_the_twin_powers_are_the_native_table(self):
         # revision 6: LB tackle power lowered 8 -> 2 with an 18% within-role top_bonus so widening generated LB rating
@@ -200,6 +221,8 @@ class InstallTests(unittest.TestCase):
                                          previous=awards.code_for())
         cls.rev5, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=5),
                                          previous=awards.code_for())
+        cls.rev6, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=6),
+                                         previous=awards.code_for())
 
     def test_honors_installs_both_sites_and_the_guards_hold(self):
         self.assertEqual((honors.status(self.patched), awards.status(self.patched)), ("applied", "applied"))
@@ -242,7 +265,7 @@ class InstallTests(unittest.TestCase):
         return problems
 
     def test_upgrades_give_a_fresh_page_and_touch_only_the_award_bytes(self):
-        for older in (self.older, self.rev2, self.rev3, self.rev4, self.rev5):
+        for older in (self.older, self.rev2, self.rev3, self.rev4, self.rev5, self.rev6):
             upgraded, _ = honors.apply(older)
             self.assertEqual(self._upgrade_problems(older, upgraded), [])
         # failing first: a deliberately wrong page, and a byte changed outside the reservations, are both caught
@@ -289,15 +312,24 @@ class InstallTests(unittest.TestCase):
                          "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)")
         self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
 
-    def test_reapplying_revision_6_is_a_noop(self):
+    def test_revision_6_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.rev6), honors.status(self.rev6)), ("previous", "previous"))
+        self.assertEqual(awards.previous_revision(self.rev6), 6)
+        self.assertTrue(awards.read_settings(self.rev6)["defensive_credit"])
+        upgraded, receipt = honors.apply(self.rev6)
+        self.assertEqual(receipt["awards"]["upgraded_from"],
+                         "revision 6 (credit, within-role top_bonus 25/25/18, LB tackle power 2, peer-ratio DPOY/DROY)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
+
+    def test_reapplying_revision_7_is_a_noop(self):
         from mod_editor.core import mod_build
-        # failing first: a revision-5 page must read as an EARLIER revision here. On a rev-5-as-current tree it is the
+        # failing first: a revision-6 page must read as an EARLIER revision here. On a rev-6-as-current tree it is the
         # current page (reads applied, previous_revision None), so this assertion fails there.
-        rev5, _ = space.install_code(self.patched, awards.OWNER, awards.code_for(revision=5),
+        rev6, _ = space.install_code(self.patched, awards.OWNER, awards.code_for(revision=6),
                                      previous=awards.code_for())
-        self.assertEqual(awards.previous_revision(rev5), 5)
+        self.assertEqual(awards.previous_revision(rev6), 6)
         images = [self.patched] + [honors.apply(older)[0] for older in
-                                   (self.older, self.rev2, self.rev3, self.rev4, self.rev5)]
+                                   (self.older, self.rev2, self.rev3, self.rev4, self.rev5, self.rev6)]
         for img in images:
             self.assertEqual(awards.status(img), "applied")
             again, receipt = awards.install(img)
@@ -308,8 +340,8 @@ class InstallTests(unittest.TestCase):
             patched, step = mod_build._season_awards_upgrade(img)
             self.assertEqual(patched, img)                           # the Studio in-place route writes nothing
             self.assertIsNone(step)
-        # the rev-5 page upgrades to the current page, and re-applying THAT is a no-op
-        up, _ = honors.apply(rev5)
+        # the rev-6 page upgrades to the current page, and re-applying THAT is a no-op
+        up, _ = honors.apply(rev6)
         self.assertEqual(up, self.patched)
         self.assertEqual(awards.install(up)[0], up)
 

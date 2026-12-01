@@ -50,8 +50,8 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
   defending club's fourteen defensive lineup slots (15-28) credited with the game, by the real share of each role
   (``CREDIT_SHARES``, nflverse 2021-2025 under the release roster's positions: corner, safety, linebacker, end, tackle)
   and within a role by the game's own derived ratings (0x246A80 coverage, pass rush, tackling) raised to a power per
-  role and stat (``CREDIT_POWERS``) mixed with a strictly within-role top-man bonus (``CREDIT_TOP_BONUS``: revision 6
-  gives 25% of CB INT to the top coverage CB, 25% of S INT to the top coverage S, and 18% of LB tackles to the top
+  role and stat (``CREDIT_POWERS``) mixed with a strictly within-role top-man bonus (``CREDIT_TOP_BONUS``: revision 6b
+  gives 20% of CB INT to the top coverage CB, 20% of S INT to the top coverage S, and 20% of LB tackles to the top
   tackling LB while lowering LB tackle power from 8 to 2 so widening generated LB rating spreads do not produce 200+
   tackle outliers and CB/S interception shares remain invariant across franchise years). A man named this way is marked
   present like the engine marks him. With the cornerback tackle owner installed (its season-only corner bonus at
@@ -63,8 +63,9 @@ What this owner does (one fixed page, ``nfl2k5_xbe_space.AWARDS_VA``, code only)
 Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Revision 1 (the vote and All-Pro only, frozen in
 ``nfl2k5_awards_code_b81v1``), revision 2 (the credit with one rating power per stat, ``nfl2k5_awards_code_b81v2``),
 revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``), revision 4 (game-position shares,
-``nfl2k5_awards_code_b81v4``) and revision 5 (cross-role INT bonus and rev 5 DPOY weights, ``nfl2k5_awards_code_b81v5``)
-read "previous" and are upgraded in place to revision 6.
+``nfl2k5_awards_code_b81v4``), revision 5 (cross-role INT bonus and rev 5 DPOY weights, ``nfl2k5_awards_code_b81v5``)
+and revision 6 (within-role top_bonus 25/25/18 and LB tackle power 2, ``nfl2k5_awards_code_b81v6``) read "previous"
+and are upgraded in place to revision 7 (rev 6b: within-role top_bonus 20/20/20).
 """
 from __future__ import annotations
 
@@ -78,6 +79,7 @@ from . import nfl2k5_awards_code_b81v2 as runtime_v2
 from . import nfl2k5_awards_code_b81v3 as runtime_v3
 from . import nfl2k5_awards_code_b81v4 as runtime_v4
 from . import nfl2k5_awards_code_b81v5 as runtime_v5
+from . import nfl2k5_awards_code_b81v6 as runtime_v6
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -106,17 +108,21 @@ SITE_TABLE = (
 )
 CREDIT_SITE = 0x001356F4
 REVISION_1_SITES = ("vote",)          # the frozen vote-only page (nfl2k5_awards_code_b81v1)
-CURRENT_REVISION = 6                  # peer-ratio DPOY/DROY + raw All-Pro + within-role top_bonus credit + LB tkl p=2
-PREVIOUS_REVISIONS = (1, 2, 3, 4, 5)  # frozen earlier pages, upgraded in place
-_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, 4: runtime_v4, 5: runtime_v5, CURRENT_REVISION: runtime}
+CURRENT_REVISION = 7                  # rev 6b: within-role top_bonus CB/S INT 20, LB tackles 20 (G7b + DB drift fix)
+PREVIOUS_REVISIONS = (1, 2, 3, 4, 5, 6)  # frozen earlier pages, upgraded in place
+_RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, 4: runtime_v4, 5: runtime_v5, 6: runtime_v6,
+             CURRENT_REVISION: runtime}
 _UPGRADED_FROM = {1: "revision 1 (vote only)", 2: "revision 2 (credit, one power per stat)",
                   3: "revision 3 (credit, first power per role)", 4: "revision 4 (credit, game-position shares)",
-                  5: "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)"}
+                  5: "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)",
+                  6: "revision 6 (credit, within-role top_bonus 25/25/18, LB tackle power 2, peer-ratio DPOY/DROY)"}
 # real role shares of the drawn credit, thousandths: corner, safety, linebacker, end, tackle (the runtime's share table)
 # (revision 6: exact release-roster INT reference because top_bonus is strictly within-role)
 CREDIT_SHARES = {"int": (402, 382, 157, 39, 20), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
 # within-role top-man share in hundredths (the runtime's top_bonus table): role -> (interceptions, sacks, tackles)
-CREDIT_TOP_BONUS = {"CB": (25, 0, 0), "S": (25, 0, 0), "LB": (0, 0, 18), "DE": (0, 0, 0), "DT": (0, 0, 0)}
+# revision 6b: CB/S INT 25 -> 20 (gentler top-back INT concentration, the DB seat-starter drift root lever) and LB
+# tackles 18 -> 20 (the 2026 top-LB club share 0.382 was under the 0.39 floor; 20 lands ~0.42, leader mean ~146).
+CREDIT_TOP_BONUS = {"CB": (20, 0, 0), "S": (20, 0, 0), "LB": (0, 0, 20), "DE": (0, 0, 0), "DT": (0, 0, 0)}
 CREDIT_SHARES_CB = (115, 260, 328, 139, 158)    # tackles beside the cornerback tackle owner's season-only corner bonus
 # within a role, weight = rating ** power (the runtime's power table): role -> (interceptions, sacks, tackles)
 CREDIT_POWERS = {"CB": (2, 2, 2), "S": (2, 2, 2), "LB": (2, 8, 2), "DE": (2, 1, 1), "DT": (2, 2, 1)}
@@ -166,9 +172,10 @@ def _runtime(revision: int):
 
 
 def code_for(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> bytes:
-    """The page: the current runtime (revision 6: peer-ratio DPOY/DROY, raw defensive All-Pro, within-role top-man
-    bonuses and LB tackle power 2) or a frozen earlier revision (1: vote only; 2: one power per stat; 3: first power
-    per role; 4: game-position shares; 5: cross-role INT bonus and rev 5 DPOY weights)."""
+    """The page: the current runtime (revision 7 / rev 6b: peer-ratio DPOY/DROY, raw defensive All-Pro, within-role
+    top-man bonuses 20/20/20 and LB tackle power 2) or a frozen earlier revision (1: vote only; 2: one power per stat;
+    3: first power per role; 4: game-position shares; 5: cross-role INT bonus and rev 5 DPOY weights; 6: within-role
+    top_bonus 25/25/18)."""
     module = _runtime(revision)
     result = bytearray(module.CODE)
     for offset, kind, symbol, value in module.RELOCATIONS:
