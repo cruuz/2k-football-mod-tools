@@ -508,19 +508,29 @@ PREVIOUS_B81_47B_D_TARGET = {
     "OL": ({28: -1, 30: -1.5, 31: -2}, {25: 0, 28: -0.5, 30: -1, 32: -1.5, 33: -2}),
     "DL": ({27: -1, 29: -1.5, 31: -2.5}, {25: 0.5, 26: 0, 29: -0.5, 31: -1.5, 33: -2}),
 }
-# b81 #47i: QB skill trimmed (+0.5 at 25-27, flat 28-29, -0.5 at 30, -1.0 at 33, -1.5 at 34, -2.5 at 36) so QB accuracy
-# stops surging +7 points over 10 seasons (L8 comp% 65.4-65.9%, L5 QB 34-36 -0.65, L1 QB1 33+ 51.6%); RB steepened from
-# age 26 through 31+ (with PERF_RULES RB vet high=1300) so 29-31 backs decline out of HB1 seats (L6, L7).
-D_TARGET = {
+# b81 #47i: QB skill trimmed (+0.5 at 25-27, flat 28-29, -0.5 at 30, -1.0 at 33, -1.5 at 34, -2.5 at 36) and RB steepened
+# from age 26 through 31+ (with PERF_RULES RB vet high=1300). Pinned as b81_47i so e11e739ea images upgrade in place.
+PREVIOUS_B81_47I_D_TARGET = {
     **PREVIOUS_B81_47B_D_TARGET,
     "QB": ({27: -1, 30: -2}, {25: 0.5, 28: 0, 30: -0.5, 33: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
     "RB": ({25: -1.0, 26: -1.5, 27: -2.0, 28: -3.0, 29: -4.0, 30: -5.0, 31: -6.0},
            {25: -0.5, 26: -0.5, 27: -1.0, 28: -1.5, 29: -2.5, 30: -3.5, 31: -4.5}),
 }
+# b81 #47j (pilot47i calibration): restore RB ages 25-27 back toward #47b while keeping the sharp age 29-31 cliff and
+# vet 1300/400 form rule (fixes L2 HB -3.4 -> +-2.0 without regressing L6/L7 Mixon), and restore QB prime ages 25-28
+# halfway (+0.75 at 25-28, flat 29-31, -0.5 at 32, -1.0 at 33, -1.5 at 34, -2.5 at 36) while keeping QB_CAP_STEP_YEARS
+# (13, 15) so 2029 comp% stays centered in 62.8-65.2% without inflating late seasons.
+D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.75, 29: 0, 32: -0.5, 33: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "RB": ({25: -0.5, 26: -1.0, 27: -1.5, 28: -2.5, 29: -3.5, 30: -4.5, 31: -5.5},
+           {27: -0.5, 28: -1.0, 29: -2.0, 30: -3.0, 31: -4.0}),
+}
 AGE_AT_YEAR = 21                  # the change applied at years pro y is the NFL change at age 21 + y
 PREVIOUS_B81_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET, **PREVIOUS_B81_D_TARGET}
 PREVIOUS_B81_47_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET}
-PREVIOUS_B81_TARGETS = {"b81_47b": PREVIOUS_B81_47B_D_TARGET, "b81_47": PREVIOUS_B81_47_D_TARGET, "b81_r2": PREVIOUS_B81_D_TARGET}
+PREVIOUS_B81_TARGETS = {"b81_47i": PREVIOUS_B81_47I_D_TARGET, "b81_47b": PREVIOUS_B81_47B_D_TARGET,
+                        "b81_47": PREVIOUS_B81_47_D_TARGET, "b81_r2": PREVIOUS_B81_D_TARGET}
 # Rating table 0x4F4CB4 (29 x 20 bytes): (rating byte, curve table VA or 0, family byte). Read only.
 RATING_ENTRIES = (
     (0x36, 0x4F31D0, 0), (0x37, 0x4F31D0, 0), (0x3C, 0x4F3548, 1), (0x3D, 0x4F3548, 1), (0x39, 0x4F38A8, 2),
@@ -915,15 +925,16 @@ RETIRE_P_VA, RETIRE_Y_VA = 0xACEDB0, 0xACEE24
 
 
 def _version(name: str) -> dict:
-    """Every constant one release of this owner writes: 'b81' (current), 'b81_47b' (cb688cea9 preview / #47b tables
-    before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables before #47b), 'b81_r2' (b81 league-aging before #47) or
-    'b780' (b780 .. v0.9)."""
+    """Every constant one release of this owner writes: 'b81' (current), 'b81_47i' (e11e739ea tables before #47j),
+    'b81_47b' (cb688cea9 preview / #47b tables before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables before #47b),
+    'b81_r2' (b81 league-aging before #47) or 'b780' (b780 .. v0.9)."""
     if name == "b81" or name in PREVIOUS_B81_TARGETS:
         is_cur = name == "b81"
+        has_47i_career = name in ("b81", "b81_47i")
         return {"shape": SHAPE, "target": D_TARGET if is_cur else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
                 "rb_shift": RB_PRODUCTION_SHIFT,
-                "perf_rules": PERF_RULES if is_cur else PREVIOUS_PERF_RULES,
-                "qb_cap_steps": QB_CAP_STEP_YEARS if is_cur else PREVIOUS_QB_CAP_STEP_YEARS,
+                "perf_rules": PERF_RULES if has_47i_career else PREVIOUS_PERF_RULES,
+                "qb_cap_steps": QB_CAP_STEP_YEARS if has_47i_career else PREVIOUS_QB_CAP_STEP_YEARS,
                 "base": NFL_RETIRE_BASE, "steps": RETIRE_OVERALL_STEP, "producing": RETIRE_PRODUCING_STEP,
                 "floor": RETIRE_FLOOR, "damping": False, "specialists": True, "chances": RETIRE_P}
     if name == "b780":

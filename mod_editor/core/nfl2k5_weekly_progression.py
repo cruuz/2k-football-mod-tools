@@ -91,11 +91,13 @@ PREVIOUS_STEP_CEILING = 100
 # #47e arm (league-aging r47/h47_model.py): men 90+ after season one 203.8 -> 193.5, young offensive linemen's season
 # gain +5.0 -> +3.6, linebackers +3.2 -> +2.9, defensive linemen +0.9 -> +0.7, every other class unchanged.
 CADENCE_MUL = 0x9F                    # imul eax, ebx, 0x9F (sign-extended: -97 = 159 mod 256)
-# b81 #47i: #47h's OL skip 64 + OL ceiling 88 (with OL young_max 2 vs DL young_max 3 and DL ceiling 95) cut OL pass
-# blocking -5.8 vs DL -3.1 and pushed sacks to 2.575. OL now keeps every good week up to 91 while DL keeps 3-in-4
-# cadence and stops at 90; QB stops at 90 to curb accuracy creep; WR good threshold moves 80 -> 92 (L5 WR 22-24).
-CADENCE_SKIP = {"DL": 64}             # skip when (h x 159) & 0xFF < 64: three good weeks in four step
-CLASS_CEILING = {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 90}   # weekly step ceiling (every other class 95)
+# b81 #47i/#47j: #47h's OL skip 64 + OL ceiling 88 (with OL young_max 2 vs DL young_max 3 and DL ceiling 95) cut OL pass
+# blocking -5.8 vs DL -3.1 and pushed sacks to 2.575. #47i lifted OL to skip 0 / ceiling 91 and capped DL at 90 (fixing
+# K1 to 2.415) while capping QB at 90 and moving WR good 80 -> 92. Pilot47i showed 2029 K1 dipping to 2.235 (floor 2.23)
+# and passing slightly over-cut (2029 comp% 62.77%, G1 6.83). #47j halves DL skip 64 -> 32 (7 good weeks in 8), raises
+# QB weekly ceiling 90 -> 93, and sets WR good to 86.
+CADENCE_SKIP = {"DL": 32}             # skip when (h x 159) & 0xFF < 32: seven good weeks in eight step
+CLASS_CEILING = {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 93}   # weekly step ceiling (every other class 95)
 QB_MIN_ATTEMPTS = 15
 SPEED, AGILITY, STAMINA = 0x36, 0x37, 0x39
 KIND_QB, KIND_SUM, KIND_PLAYED, KIND_NONE = 0, 1, 2, 3
@@ -122,15 +124,16 @@ RULES_47 = {
 # starters' good games (no credit, at the #47d thresholds: CB 11.1 %, S 22.0 %, LB 33.0 %, DL 38.0 % of their lines) and
 # old players' poor weeks (CB 46.9 %, S 56.6 %, LB 20.9 %, DL 50.8 %), closest integer with the credit. Final: good CB 8,
 # S 7, LB 6, DL 6; poor CB 2, S 3, LB 1, DL 1.
-RULES = {**RULES_47,                  # b81 #47c/#47h/#47i: (fields, kind, good, poor, young max years pro, old from, keys)
+RULES = {**RULES_47,                  # b81 #47c/#47h/#47i/#47j: (fields, kind, good, poor, young max years pro, old from, keys)
          "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
-         "WR": ((13,), KIND_SUM, 92, 15, 3, 10, (0x44, 0x3F, 0x47)),
+         "WR": ((13,), KIND_SUM, 86, 15, 3, 10, (0x44, 0x3F, 0x47)),
          "CB": ((18, 20), KIND_SUM, 8, 2, 3, 9, (0x3E, 0x43, 0x40)),
          "S": ((18, 20), KIND_SUM, 7, 3, 3, 10, (0x3E, 0x49, 0x40)),
          "LB": ((18, 19), KIND_SUM, 6, 1, 2, 10, (0x40, 0x49, 0x3E)),
          "OL": ((), KIND_PLAYED, 1, -1, 2, 12, (0x45, 0x46)),
          "DL": ((19, 18), KIND_SUM, 6, 1, 3, 11, (0x48, 0x40))}
 RULES_47H = {**RULES, "WR": ((13,), KIND_SUM, 80, 15, 3, 10, (0x44, 0x3F, 0x47))}   # #47h body (2b0759ebe)
+RULES_47I = {**RULES, "WR": ((13,), KIND_SUM, 92, 15, 3, 10, (0x44, 0x3F, 0x47))}   # #47i body (e11e739ea)
 ROW = 14
 # #47d's rules (the body of the #47d, #47e and #47f candidate discs and of cb688cea9), written out: the #47h layout reads
 # that body as legacy and upgrades it in place
@@ -306,7 +309,10 @@ PREVIOUS_BODIES = ((1, RULES_47, 100),                # b778 pg1 .. b81 integrat
                    (2, RULES_47, 100),                # b81 league-aging .. #47 (07be9fc13, RC1)
                    (2, RULES_47C, 95),                # #47c (841dddeb0 candidate discs; review 47d #8)
                    (2, RULES_47D, 95))                # #47d .. #47g (ebafb957c .. 902d4739c; cb688cea9)
-PREVIOUS_H47_BODIES = ((RULES_47H, {"OL": 64, "DL": 64}, {"OL": 88, "LB": 90, "S": 90}),)   # #47h (2b0759ebe)
+PREVIOUS_H47_BODIES = (
+    (RULES_47H, {"OL": 64, "DL": 64}, {"OL": 88, "LB": 90, "S": 90}),                    # #47h (2b0759ebe)
+    (RULES_47I, {"DL": 64}, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 90}),          # #47i (e11e739ea)
+)
 
 
 def _previous_body(payload, code_va):

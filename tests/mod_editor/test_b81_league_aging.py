@@ -258,10 +258,11 @@ class AgingTests(unittest.TestCase):
             early_new, early_old = sum(new[(cls_, "skill")][1:4]), sum(old[(cls_, "skill")][1:4])
             self.assertLess(early_new, 0.75 * early_old, cls_)
             self.assertLessEqual(sum(new[(cls_, "skill")][4:7]), 1.6, cls_)        # capped from 25: 0 or +0.5 a year
-        # quarterbacks grew +1.0/yr at 25-28 in #47b ('b81_47b'); #47i trims to +0.5 at 25-27 to stop accuracy inflation
+        # quarterbacks grew +1.0/yr at 25-28 in #47b ('b81_47b'); #47j trims to +0.75 at 25-28 (between #47i +0.5 and #47b +1.0)
         b47b = self.means("b81_47b")
         self.assertGreater(sum(b47b[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 1.5)
-        self.assertLessEqual(sum(new[("QB", "skill")][4:8]), 2.0)
+        self.assertLessEqual(sum(new[("QB", "skill")][4:8]), 3.8)
+        self.assertLess(sum(new[("QB", "skill")][4:8]), sum(b47b[("QB", "skill")][4:8]) - 0.8)
 
     def test_backs_keep_the_b780_years_pro_placement(self):
         # retune r1 (paired-r0) kept b780's years-pro placement through #47b ('b81_47b'); #47i steepens age 26-31+ RB
@@ -952,8 +953,8 @@ class Fix47iAgingBalanceTests(unittest.TestCase):
         self.assertEqual(pg.QB_CAP_STEP_YEARS, (13, 15))
         new_sk = self.mean_curve("b81", "QB", 1)
         old_sk = self.mean_curve("b81_47b", "QB", 1)
-        self.assertLessEqual(sum(new_sk[4:8]), 2.0)                  # ages 25-28: trimmed vs +4.4
-        self.assertGreater(sum(old_sk[4:8]) - sum(new_sk[4:8]), 2.0)
+        self.assertLessEqual(sum(new_sk[4:8]), 3.8)                  # ages 25-28: trimmed vs #47b (+4.4)
+        self.assertGreater(sum(old_sk[4:8]) - sum(new_sk[4:8]), 0.8)
         self.assertLessEqual(sum(new_sk[13:16]) / 3.0, -1.5)         # ages 34-36: real decline, no +1/+2 dd prop-up
 
     def test_rb_decline_and_veteran_form_threshold(self):
@@ -979,6 +980,53 @@ class Fix47iAgingBalanceTests(unittest.TestCase):
         self.assertEqual(ovrs, [75, 74])                             # reverted #47g2 -1 cut (was 74, 73)
         for k in range(2):
             self.assertEqual(by[4 * hb + k]["durability"], 95)       # keeps #47g Durability pair 95/71
+
+
+class Fix47jPilotCalibrationTests(unittest.TestCase):
+    """b81 #47j (pilot47i calibration): ease RB ages 25-27 decline back toward #47b while keeping the age 29-31 cliff
+    and vet 1300/400 form rule (fixes L2 HB -3.4 -> +-2.0 without regressing L6/L7 Mixon), restore prime QB ages 25-28
+    halfway while keeping QB_CAP_STEP_YEARS (13, 15) and age 34-36 decline (fixes 2029 comp% 62.77% and G1 6.83), and
+    keep b81_47i upgrading cleanly in place."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        cls.profiles = pg._profiles(cls.retail)
+
+    def mean_curve(self, version, cls_, group_idx):
+        v = pg._version(version)
+        curves, weights = pg.patched_tables(self.profiles, shape=v["shape"])
+        native = pg._native_means(curves, weights, self.profiles)
+        dd = pg.decline_tables(curves, weights, self.profiles, v["target"], v["age_at_year"])
+        ci = pg.CLASSES.index(cls_)
+        return [native[(ci, group_idx)][y] + dd[(cls_, pg.GROUPS[group_idx])][y] for y in range(pg.CURVE_LEN)]
+
+    def test_rb_25_27_gentler_while_29_31_cliff_kept(self):
+        self.assertGreaterEqual(pg.PERF_RULES["RB"][3][0], 1200)
+        new_ph = self.mean_curve("b81", "RB", 0)
+        new_sk = self.mean_curve("b81", "RB", 1)
+        old_47i_ph = self.mean_curve("b81_47i", "RB", 0)
+        old_47i_sk = self.mean_curve("b81_47i", "RB", 1)
+        # Ages 25-27 (yp 4..6): gentler than #47i on both physical and skill to cure L2 HB -3.4
+        self.assertGreater(sum(new_ph[4:7]) - sum(old_47i_ph[4:7]), 0.8)
+        self.assertGreater(sum(new_sk[4:7]) - sum(old_47i_sk[4:7]), 1.5)
+        # Ages 30-31 (yp 9..11, including Mixon 2026->2027): cliff remains steep
+        self.assertLessEqual(new_ph[11], -4.5)
+        self.assertLessEqual(new_sk[11], -3.0)
+
+    def test_qb_prime_restored_while_34_36_cliff_kept(self):
+        self.assertEqual(pg.QB_CAP_STEP_YEARS, (13, 15))
+        new_sk = self.mean_curve("b81", "QB", 1)
+        self.assertGreaterEqual(sum(new_sk[4:8]), 2.5)               # ages 25-28 restored halfway vs #47i (+1.5) and #47b (+4.4)
+        self.assertLessEqual(sum(new_sk[4:8]), 3.8)
+        self.assertLessEqual(sum(new_sk[13:16]) / 3.0, -1.5)         # ages 34-36 decline preserved
+
+    def test_b81_47i_tables_read_legacy_and_upgrade(self):
+        image = _write_version(self.retail, "b81_47i")
+        self.assertEqual(pg.status(image), "legacy")
+        upgraded, receipt = pg.apply(image)
+        self.assertTrue(receipt["upgraded_from_legacy"])
+        self.assertEqual(upgraded, pg.apply(self.retail)[0])
 
 
 if __name__ == "__main__":
