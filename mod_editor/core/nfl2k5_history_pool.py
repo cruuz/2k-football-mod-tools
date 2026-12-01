@@ -132,19 +132,19 @@ def _digest(sites) -> str:
     return h.hexdigest()
 
 
-PATCHED_SHA256 = "1f1094c3f162f2eb8b419ffa226cd916e149373762229c14b3deac0b56c5b4f2"   # the ten sites (label, VA, retail, patched); tests check it
+PATCHED_SHA256 = "14d7e57af64ed4aa2758ecc65f2c718c8028dbeea52016d91a1e2dd7334d92d6"   # the eleven sites (label, VA, retail, patched); tests check it
 
-# b81 round 5 (coordinator's ruling on the main club): the CLUB variant, installed only when the build carries franchise
-# history (nfl2k5_history, EXPERIMENTAL, off in every preset). It differs in site D only (391 bytes, within the fold's
-# 392): a TEAM word (field 87, club + 1) folding into a season that has one keeps that newer season's club instead of
-# the sum of club numbers, so the season close's main club reads a real club in a career row (measured on the stored
-# 68001/2032 pool against the league's yearly saves: 27 more men right, 0 newly wrong). The only reader of a folded club
-# word is franchise history's close (the TEAM column shows "--" for folded rows), so without franchise history the
-# default SITES above are all an executable carries. Sums already folded into a save stay sums: they cannot be
-# repaired. The variant swaps `mov dword [esp], 0` for `and dword [esp], 0` and drops the 3-byte nop to make room.
+# b81 HP1b: the CLUB variant, installed only when the build carries franchise history (nfl2k5_history, EXPERIMENTAL,
+# off in every preset). It differs in site D only (391 bytes, within the fold's 392): a folded TEAM word (field 87)
+# calls club_merge in site K (0x14EBC0, beside rewritten maxage) to pack 0x8000 | (count << 8) | (club + 1) using
+# Boyer-Moore majority vote (ties to newer club), so read_career weights folded career rows by season count instead
+# of counting each folded row as one season. Unfolded words (1..34, bit 15 = 0) and legacy round-5 folded words stay
+# readable at weight 1; legacy v0.9 sums (> 34, bit 15 = 0) are healed on merge. Without franchise history the default
+# SITES above are all an executable carries.
 CLUB_SITES = tuple(runtime.CLUB_SITE_D if row[0] == "site_d" else row for row in SITES)
-CLUB_PATCHED_SHA256 = "e622bd2b17732480aa6e8ac691f508a8379170731a02a2ab9ad6101e1dd42234"
+CLUB_PATCHED_SHA256 = "25b973fbe49cfefabcd31c4569de5549ba60caf0773ed9054aac035b7f46c6cf"
 FIELD_TEAM = 87
+CLUB_PACKED_FLAG = 0x8000
 
 # b81 history-pool: the beta-80 / v0.9 revision (b780 hist1 as shipped): (label, VA, patched bytes). Each lies at the
 # start of the same site of this release, which is at least as long, so its retail bytes are the first bytes of ours.
@@ -440,6 +440,101 @@ REVISION_57D432682_CLUB_PATCHED = (
 )
 
 
+# b81 preview (cb688cea9, round 6): default and club forms before the stage-8 overflow fix (playoff_staged fallback
+# after fa_fold in site B) and HP1b (site K maxage + club_merge). Both upgrade in place to this release.
+REVISION_CB688CEA9_PATCHED = (
+    ('site_a', 0x0014E8B0, bytes.fromhex(
+        "56578b0d1829b7008b414089fe2b7144c1fe0289c129f17e0b8d748ffc8d3c8ffdf3a5fc5f8b351829b7008b0e8b560485c97e0f397a2c760483422c0483c25449ebedff4640b8010000005ec3e8defeffff833d987fbd0000740e833da476e5"
+        "000975052d00020000c3e8c1feffff2d00120000506afde8b406000058c3"
+    )),
+    ('site_b', 0x0014E930, bytes.fromhex(
+        "60ff35987fbd00c705987fbd00000000006a01e888000000e87302000089c3e88cfeffff8b0d1829b7002d701700003941407e0e83fb037c0953e8710600004bebdde869feffff8b0d1829b7008b15a476e50083ea08833c240074162d000200"
+        "003941407c1a4a7517e80f0900009090eb0e3941407c0985d27505e8ab0800008f05987fbd00e842ffffff8b0d1829b70031d23941400f9cc28954241c61c3cc"
+    )),
+    ('site_c', 0x0014E9D0, bytes.fromhex(
+        "5553565781ec08020000a11829b7008b48408b704485c90f8ef500000081f9000001000f87e9000000898c240002000031d231db84db750989dfc1ef086689147cf7049e000000107401424339cb72e485d20f84ba00000089d5a11829b7008b"
+        "088b580485c97e608b432c29f07253c1e8023b842400020000734789c28b3c96f7c700000010741785ff780a423b94240002000072e7c7432c00000000eb2389c2c1ea080fb73c54c1e20839c2730df704960000001074014742ebefc1e70229"
+        "7b2c83c35449eb9c8b8c240002000031d289f731db8b0496a900000010750e890783c70431db85c0781443eb1185c0790d85db7409814ffc0000008031db4239ca72d2a11829b700296840b801000000eb0231c081c4080200005f5e5b5dc204"
+        "00528b1081ca00000010891085d279218b512c39d0761383e804f7000000001075f1810800000080eb07c7412c000000005ac3e8b8fcffff8b0d1829b7008b54242c83fafc740485d278193941407c17506a00e888feffff598b151829b70039"
+        "4a407c0931c0c3b801000000c3b802000000c38b5124c1ea0883e21f8b44242c85c0793583c00275168b4424043d00100000732f0fa344243073284a4aeb1c407509e819040000721aebf0e80706000085c0740f83ea03eb0229c28954241031"
+        "c040c3c7442410c0ffffff31c0c3cc"
+    )),
+    ('site_d', 0x0014EFE0, bytes.fromhex(
+        "5553565783ec14a11829b7008b4840894c2404c7042400000000a11829b7008b0c243b080f8d3a0100006bc954034804894c2408e84afbffff85c00f841b0100008b442408beff00000089f2e86ff8ffff85c00f840301000089c38b0b89cfc1"
+        "ef1783e71fc1e91083e17f89cee81e01000085c00f88cf0000000f1f0047578b4c240c89f2e8b6fdffff89c531c985c074030fbf080fbf1383fe5773155152e8e40000005a5985c0750839d17d1789d1eb1301d18d81008000003dffff00000f"
+        "8784000000894c241085ed754685c97468e86dfaffff85c0746f83f8020f845effffff8b4c240889d8e823faffff89fac1e20709f2c1e2100fb744241009c281ca000000408b4c2408e832010000e92effffff85c9750d8b4c240889e8e8eff9"
+        "ffffeb158b4500250000ffff0fb7c909c80d000000408945008b4c240889d8e8cdf9ffffe9f8feffff89d8beff00000089f2e849f7ffffe9f5feffffff0424e9b6feffff6a00e885f8ffffa11829b7008b484031c0394c24040f97c083c4145f"
+        "5e5b5dc20400"
+    )),
+    ('site_e', 0x0014F16F, bytes.fromhex(
+        "c3"
+    )),
+    ('site_f', 0x0014F249, bytes.fromhex(
+        "e8e2f6ffff85c00f85650000005f5e5d59c381ec0002000089e731c0b980000000f3ab8b351829b7008b4e388b5e3c8b7604bd5400000049781c8b048b29f072f631d2f7f585d275ee3d0010000073e70fab0424ebe16afee83afdffff81c400"
+        "020000c3e8a9ffffffe963f6ffff"
+    )),
+    ('site_g', 0x0014F239, bytes.fromhex(
+        "e8bff6ffff"
+    )),
+    ('site_h', 0x0014EDA8, bytes.fromhex(
+        "e831040000"
+    )),
+    ('site_i', 0x0014F170, bytes.fromhex(
+        "8b44241029f8782e837c242c007d278d56a083fa09761c837c242cfc741883fe57741083fe1f770eb80d731c000fa3f019c0c383c8ffc356538b5924c1eb0883e31f83eb02c1e3170fbaeb1e8b712c31c085f674168b0683c60450250000807f"
+        "39d858740685c079ec31c05b5ec3817c2408827c24007532a11829b7003b70047528608b2889f14d781fe8a8ffffff83c15485c074f1ff0d987fbd006afce8cdfdffffff05987fbd0061b801000000c3"
+    )),
+    ('site_j', 0x0014EFB0, bytes.fromhex(
+        "837c2434007425f64424083f752051526a00e809faffff5a59a11829b7008b40403b44243477078364243400f9c3f8c3"
+    )),
+)
+
+REVISION_CB688CEA9_CLUB_PATCHED = (
+    ('site_a', 0x0014E8B0, bytes.fromhex(
+        "56578b0d1829b7008b414089fe2b7144c1fe0289c129f17e0b8d748ffc8d3c8ffdf3a5fc5f8b351829b7008b0e8b560485c97e0f397a2c760483422c0483c25449ebedff4640b8010000005ec3e8defeffff833d987fbd0000740e833da476e5"
+        "000975052d00020000c3e8c1feffff2d00120000506afde8b406000058c3"
+    )),
+    ('site_b', 0x0014E930, bytes.fromhex(
+        "60ff35987fbd00c705987fbd00000000006a01e888000000e87302000089c3e88cfeffff8b0d1829b7002d701700003941407e0e83fb037c0953e8710600004bebdde869feffff8b0d1829b7008b15a476e50083ea08833c240074162d000200"
+        "003941407c1a4a7517e80f0900009090eb0e3941407c0985d27505e8ab0800008f05987fbd00e842ffffff8b0d1829b70031d23941400f9cc28954241c61c3cc"
+    )),
+    ('site_c', 0x0014E9D0, bytes.fromhex(
+        "5553565781ec08020000a11829b7008b48408b704485c90f8ef500000081f9000001000f87e9000000898c240002000031d231db84db750989dfc1ef086689147cf7049e000000107401424339cb72e485d20f84ba00000089d5a11829b7008b"
+        "088b580485c97e608b432c29f07253c1e8023b842400020000734789c28b3c96f7c700000010741785ff780a423b94240002000072e7c7432c00000000eb2389c2c1ea080fb73c54c1e20839c2730df704960000001074014742ebefc1e70229"
+        "7b2c83c35449eb9c8b8c240002000031d289f731db8b0496a900000010750e890783c70431db85c0781443eb1185c0790d85db7409814ffc0000008031db4239ca72d2a11829b700296840b801000000eb0231c081c4080200005f5e5b5dc204"
+        "00528b1081ca00000010891085d279218b512c39d0761383e804f7000000001075f1810800000080eb07c7412c000000005ac3e8b8fcffff8b0d1829b7008b54242c83fafc740485d278193941407c17506a00e888feffff598b151829b70039"
+        "4a407c0931c0c3b801000000c3b802000000c38b5124c1ea0883e21f8b44242c85c0793583c00275168b4424043d00100000732f0fa344243073284a4aeb1c407509e819040000721aebf0e80706000085c0740f83ea03eb0229c28954241031"
+        "c040c3c7442410c0ffffff31c0c3cc"
+    )),
+    ('site_d', 0x0014EFE0, bytes.fromhex(
+        "5553565783ec14a11829b7008b4840894c240483242400a11829b7008b0c243b080f8d3e0100006bc954034804894c2408e84dfbffff85c00f841f0100008b442408beff00000089f2e872f8ffff85c00f840701000089c38b0b89cfc1ef1783"
+        "e71fc1e91083e17f89cee82101000085c00f88d300000047578b4c240c89f2e8bcfdffff89c531c985c074030fbf080fbf1383fe5773155152e8ea0000005a5985c0750839d17d1e89d1eb1ae30583fe57741301d18d81008000003dffff0000"
+        "0f8784000000894c241085ed754685c97468e86cfaffff85c0746f83f8020f845affffff8b4c240889d8e822faffff89fac1e20709f2c1e2100fb744241009c281ca000000408b4c2408e831010000e92affffff85c9750d8b4c240889e8e8ee"
+        "f9ffffeb158b4500250000ffff0fb7c909c80d000000408945008b4c240889d8e8ccf9ffffe9f4feffff89d8beff00000089f2e848f7ffffe9f1feffffff0424e9b2feffff6a00e884f8ffffa11829b7008b484031c0394c24040f97c083c414"
+        "5f5e5b5dc20400"
+    )),
+    ('site_e', 0x0014F16F, bytes.fromhex(
+        "c3"
+    )),
+    ('site_f', 0x0014F249, bytes.fromhex(
+        "e8e2f6ffff85c00f85650000005f5e5d59c381ec0002000089e731c0b980000000f3ab8b351829b7008b4e388b5e3c8b7604bd5400000049781c8b048b29f072f631d2f7f585d275ee3d0010000073e70fab0424ebe16afee83afdffff81c400"
+        "020000c3e8a9ffffffe963f6ffff"
+    )),
+    ('site_g', 0x0014F239, bytes.fromhex(
+        "e8bff6ffff"
+    )),
+    ('site_h', 0x0014EDA8, bytes.fromhex(
+        "e831040000"
+    )),
+    ('site_i', 0x0014F170, bytes.fromhex(
+        "8b44241029f8782e837c242c007d278d56a083fa09761c837c242cfc741883fe57741083fe1f770eb80d731c000fa3f019c0c383c8ffc356538b5924c1eb0883e31f83eb02c1e3170fbaeb1e8b712c31c085f674168b0683c60450250000807f"
+        "39d858740685c079ec31c05b5ec3817c2408827c24007532a11829b7003b70047528608b2889f14d781fe8a8ffffff83c15485c074f1ff0d987fbd006afce8cdfdffffff05987fbd0061b801000000c3"
+    )),
+    ('site_j', 0x0014EFB0, bytes.fromhex(
+        "837c2434007425f64424083f752051526a00e809faffff5a59a11829b7008b40403b44243477078364243400f9c3f8c3"
+    )),
+)
+
+
 def _revision(name: str, patched, pin: str, sites=None):
     """(name, the revision's own sites (label, VA, retail, patched), what it holds over each of this release's spans
     (its bytes, then retail to our length; retail where it has no such site), the in-place upgrade (changed spans))."""
@@ -462,6 +557,8 @@ REVISION_26D92BDE0_SHA256 = "92f96e1b979b075ccb73f67f7951f08ee523987baaea5004394
 REVISION_F27DD95A6_SHA256 = "dea980b4159eefd0b5f7b7728dba0c2b7386b5c5838027d4f60f49d516597845"   # f27dd95a6's
 REVISION_3947E61B6_SHA256 = "9e8e9f792d6734174f875473f2eea789fb312462d28318f18dee7c37ac78ec5d"   # 3947e61b6's
 REVISION_57D432682_CLUB_SHA256 = "7bfcf9c320406f46eba347282984c4c2ba6df6189299276f6c5ea84d4eab65a2"   # its CLUB_PATCHED
+REVISION_CB688CEA9_SHA256 = "1f1094c3f162f2eb8b419ffa226cd916e149373762229c14b3deac0b56c5b4f2"   # cb688cea9's default
+REVISION_CB688CEA9_CLUB_SHA256 = "e622bd2b17732480aa6e8ac691f508a8379170731a02a2ab9ad6101e1dd42234"   # its CLUB_PATCHED
 if _digest(SITES) != PATCHED_SHA256 or _digest(CLUB_SITES) != CLUB_PATCHED_SHA256:
     raise ImportError("nfl2k5_history_pool: the generated sites do not match their pins")
 REVISIONS = (_revision("beta-80", PREVIOUS_PATCHED, PREVIOUS_SHA256),
@@ -470,6 +567,9 @@ REVISIONS = (_revision("beta-80", PREVIOUS_PATCHED, PREVIOUS_SHA256),
              _revision("b81 f27dd95a6", REVISION_F27DD95A6_PATCHED, REVISION_F27DD95A6_SHA256),
              _revision("b81 3947e61b6", REVISION_3947E61B6_PATCHED, REVISION_3947E61B6_SHA256),
              _revision("b81 57d432682 club", REVISION_57D432682_CLUB_PATCHED, REVISION_57D432682_CLUB_SHA256,
+                       sites=CLUB_SITES),
+             _revision("b81 cb688cea9", REVISION_CB688CEA9_PATCHED, REVISION_CB688CEA9_SHA256),
+             _revision("b81 cb688cea9 club", REVISION_CB688CEA9_CLUB_PATCHED, REVISION_CB688CEA9_CLUB_SHA256,
                        sites=CLUB_SITES))
 PREVIOUS_SITES, UPGRADE_SITES = REVISIONS[0][1], REVISIONS[0][3]        # the shipped (beta-80 / v0.9) revision
 REVISION_570CD7C16_SITES, UPGRADE_570CD7C16_SITES = REVISIONS[1][1], REVISIONS[1][3]
@@ -477,6 +577,8 @@ REVISION_26D92BDE0_SITES, UPGRADE_26D92BDE0_SITES = REVISIONS[2][1], REVISIONS[2
 REVISION_F27DD95A6_SITES, UPGRADE_F27DD95A6_SITES = REVISIONS[3][1], REVISIONS[3][3]
 REVISION_3947E61B6_SITES, UPGRADE_3947E61B6_SITES = REVISIONS[4][1], REVISIONS[4][3]
 REVISION_57D432682_CLUB_SITES, UPGRADE_57D432682_CLUB_SITES = REVISIONS[5][1], REVISIONS[5][3]
+REVISION_CB688CEA9_SITES, UPGRADE_CB688CEA9_SITES = REVISIONS[6][1], REVISIONS[6][3]
+REVISION_CB688CEA9_CLUB_SITES, UPGRADE_CB688CEA9_CLUB_SITES = REVISIONS[7][1], REVISIONS[7][3]
 
 
 def _reads(payload: bytes, spans) -> bool:
@@ -624,6 +726,8 @@ __all__ = ["OWNER", "BUILD_CAPTION", "HELP_TEXT", "SITES", "PREVIOUS_SITES", "UP
            "REVISION_570CD7C16_SITES", "UPGRADE_570CD7C16_SITES", "REVISION_26D92BDE0_SITES", "UPGRADE_26D92BDE0_SITES",
            "REVISION_F27DD95A6_SITES", "UPGRADE_F27DD95A6_SITES", "PLAYOFF_ROOM", "HONOR_FIELDS",
            "CHUNK_WORDS", "MIN_DEPTH", "FREE_AGENT_DEPTH", "PLAYOFF_RESERVE", "PLAYOFF_FOLD_DEPTH", "CLOSE_FIELDS", "DROP_VA", "status", "apply", "applied_sites", "compatible_edits", "installed_revision",
-           "verify", "variant", "CLUB_SITES", "CLUB_PATCHED_SHA256", "FIELD_TEAM", "REVISION_3947E61B6_SITES",
-           "UPGRADE_3947E61B6_SITES", "ROLLOVER_WIPE_CALL", "rollover_call_intact",
-           "REVISION_57D432682_CLUB_SITES", "UPGRADE_57D432682_CLUB_SITES"]
+           "verify", "variant", "CLUB_SITES", "CLUB_PATCHED_SHA256", "FIELD_TEAM", "CLUB_PACKED_FLAG",
+           "REVISION_3947E61B6_SITES", "UPGRADE_3947E61B6_SITES", "ROLLOVER_WIPE_CALL", "rollover_call_intact",
+           "REVISION_57D432682_CLUB_SITES", "UPGRADE_57D432682_CLUB_SITES",
+           "REVISION_CB688CEA9_SITES", "UPGRADE_CB688CEA9_SITES",
+           "REVISION_CB688CEA9_CLUB_SITES", "UPGRADE_CB688CEA9_CLUB_SITES"]

@@ -611,6 +611,7 @@ mod_editor/core/nfl2k5_franchise_footer.py
 mod_editor/core/nfl2k5_franchise_footer_code.py
 mod_editor/core/nfl2k5_history.py
 mod_editor/core/nfl2k5_history_code.py
+mod_editor/core/nfl2k5_history_code_b780.py
 mod_editor/core/nfl2k5_contract_college_guard.py
 mod_editor/core/nfl2k5_load_user_team_guard.py
 mod_editor/core/nfl2k5_save_list_type_guard.py

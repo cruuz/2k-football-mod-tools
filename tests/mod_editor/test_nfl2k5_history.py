@@ -28,6 +28,7 @@ from mod_editor.core import nfl2k5_franchise_extension as ext  # noqa: E402
 from mod_editor.core import nfl2k5_franchise_footer as footer  # noqa: E402
 from mod_editor.core import nfl2k5_history as history  # noqa: E402
 from mod_editor.core import nfl2k5_hof_rules as rules  # noqa: E402
+from mod_editor.core.nfl2k5_cave_oracle import XbeImage  # noqa: E402
 
 try:
     import unicorn as uc
@@ -70,6 +71,27 @@ HOF_FIELDS = ("group", "games", "mvp", "opoy", "dpoy", "oroy", "droy", "super_bo
               "rushing_title", "passing_touchdowns", "rushing_touchdowns", "rushing_yards", "receptions",
               "receiving_yards", "receiving_touchdowns", "sacks_half", "interceptions", "field_goals_made",
               "super_bowl_loss", "playoff_wins")                 # j6's HofCareer, 22 ints
+
+
+def history_b780(base: bytes, seeds=()) -> bytes:
+    """`base` (scale-out allocator and footer host) with franchise history at its b780 revision: the frozen template
+    (nfl2k5_history_code_b780) written the way apply() writes an install, so it reads "previous"."""
+    from mod_editor.core import nfl2k5_history_code_b780 as b780
+    from mod_editor.core import nfl2k5_xbe_space as space
+    from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+    payload, _ = space.extend_scaleout(base, history.REQUESTS)
+    code_va = history.allocations(payload)["code"]["va"]
+    config = {"body_fn": footer.body_function_va(payload), "chain_close": history.RETAIL_CLOSE,
+              "flags": history.ALL_PARTS, "hall_bar": history.HALL_RULE["bar"], "hall_wait": history.HALL_RULE["wait"],
+              "hall_window": history.HALL_RULE["window"], "hall_class": history.HALL_RULE["class_size"]}
+    payload, _ = space.install_code(payload, history.OWNER, history.code_for(code_va, config, seeds, template=b780))
+    buf, image = bytearray(payload), XbeImage(payload)
+    for _label, va, _b, after in history.sites(code_va, template=b780):
+        off = image.offset(va, len(after))
+        buf[off:off + len(after)] = after
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    return bytes(buf)
 
 
 def career_struct(career):
@@ -451,6 +473,46 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(c["slot"], hall["candidates"].index(c))
         self.assertEqual(self.writes, [])
 
+    def test_a_folded_career_row_counts_its_seasons_for_the_main_club(self):
+        # b81 HP1b. A retiree whose first five seasons were folded into one career row with club 7 (the pool packs
+        # 0x8000 | seasons << 8 | club + 1 into the folded TEAM word) and who then played two seasons and the current one
+        # with club 1: the main club is the club of the most seasons, 7 (5 > 3). cb688cea9's b780 revision counts a folded
+        # row as ONE season and names club 1 (3 > 1): the same stream on its frozen template shows the old error.
+        from unittest import mock
+        from mod_editor.core import nfl2k5_history_code_b780 as b780
+        p = self.roster[1][0]
+        words = [w & ~0x80000000 for w in self.players[p]["stream"]
+                 if (w >> 16) & 127 != 87 or (w >> 23) & 31 in (2, 3)]      # drop the TEAM words of slots 0 and 1
+        words.insert(0, 1 << 23 | 87 << 16 | 0x40000000 | 0x8000 | 5 << 8 | 8)   # folded, 5 seasons, club 7 (+ 1)
+        words[-1] |= 0x80000000
+        for template, want in ((b780, 1), (history.runtime, 7)):
+            with self.subTest(template=template.__name__):
+                case = CaptureTests("test_a_season_is_recorded_like_the_model")
+                case.setUp()
+                case.m.mem_write(case.get(p + 0x2C), struct.pack(f"<{len(words)}I", *words))
+                case.m.mem_write(HCODE, history.code_for(HCODE, case.hconfig, template=template))
+                with mock.patch.object(history, "runtime", template):
+                    case.run_season()
+                hall = ext.decode_hall(ext.read_body(case.body())["blocks"][5])
+                cand = [c for c in hall["candidates"] if c["person"]["last"] == "LASTABA"]
+                self.assertEqual([c["club"] for c in cand], [want])
+                self.assertEqual(len(cand), 1)
+
+    def test_an_unpacked_career_row_reads_as_before(self):
+        # every word an older save holds (one season per word: unfolded, round-5 folded, v0.9 sums) reads exactly as
+        # in the b780 revision: the main club of the stream setUp builds is the retiree's own club in both templates
+        from unittest import mock
+        from mod_editor.core import nfl2k5_history_code_b780 as b780
+        got = {}
+        for template in (b780, history.runtime):
+            case = CaptureTests("test_a_season_is_recorded_like_the_model")
+            case.setUp()
+            case.m.mem_write(HCODE, history.code_for(HCODE, case.hconfig, template=template))
+            with mock.patch.object(history, "runtime", template):
+                case.run_season()
+            got[template.__name__] = ext.read_body(case.body())["blocks"][5]
+        self.assertEqual(got["mod_editor.core.nfl2k5_history_code_b780"], got["mod_editor.core.nfl2k5_history_code"])
+
     def test_box_scores_follow_the_users_games(self):
         games = self.run_season()
         view = ext.read_body(self.body())
@@ -664,6 +726,33 @@ class StaticTests(unittest.TestCase):
         self.assertEqual([s["va"] for s in receipt["sites"]], ["0x1356c8", "0x1356ff", "0x248601"])
         self.assertEqual(history.apply(installed)[1]["status"], "already_applied")
         self.assertEqual(len(history.runtime.CODE) <= history.CODE_SIZE, True)
+
+
+    def test_the_b780_revision_reads_previous_and_upgrades_in_place_to_a_fresh_install(self):
+        # b81 HP1b: the frozen pre-HP1b template reads "previous" (its own sites and CONFIG), refuses to mix with the new
+        # one, and apply() upgrades it in place (same allocation, same seeds and rule) to exactly a fresh install
+        from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe
+        from mod_editor.core import nfl2k5_xbe_space as space, nfl2k5_honors as honors
+        payload, _ = space.apply(retail_xbe(), (), scaleout=True)
+        payload, _ = honors.apply(payload)
+        payload, _ = footer.apply(payload, static_body=True)
+        for seeds in ((), history.real_retiree_seeds()[:5]):
+            with self.subTest(seeds=len(seeds)):
+                fresh, _ = history.apply(payload, seeds=seeds)
+                old = history_b780(payload, seeds)
+                self.assertEqual(history.status(old), "previous")
+                self.assertEqual(history.status(fresh), "applied")
+                self.assertNotEqual(old, fresh)
+                self.assertEqual(len(history.installed_sites(old)), 3)
+                upgraded, receipt = history.apply(old)
+                self.assertEqual(upgraded, fresh)
+                self.assertEqual((receipt["status"], receipt["upgraded_from"], receipt["hall_seeds"]),
+                                 ("applied", "previous", len(seeds)))
+                self.assertEqual(history.apply(upgraded)[1]["status"], "already_applied")
+        # a flipped byte in the installed code is neither revision
+        mixed = bytearray(old)
+        mixed[XbeImage(old).offset(history.allocations(old)["code"]["va"], 4)] ^= 0xFF
+        self.assertEqual(history.status(bytes(mixed)), "foreign")
 
 
 if __name__ == "__main__":

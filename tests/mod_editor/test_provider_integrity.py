@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [637, 10, 8, 9, 8, 9]
+            [638, 10, 8, 9, 8, 9]
+            # b81 history (HP1b): 638 = 637 + 1 (the frozen pre-HP1b franchise history template
+            # mod_editor/core/nfl2k5_history_code_b780.py, read to upgrade b780/cb688cea9 installs in place).
             # b81 integration (#49 + strict totals merge, 11/29): 637 = 636 (#49) + 1 (strict totals' frozen
             # simulated-outcomes page revision 1, below; that lane counted 634 = 633 + 1).
             # b81 #49 ruling (pre-existing): 636 = 635 + the frozen revision 4 QB bank before the combined levers
