@@ -274,6 +274,221 @@ class FranchiseImageTests(unittest.TestCase):
         page = f.entries(IR_PAGE, 5)
         self.assertTrue(any(f.duration_class(p) < 2 for p, _c in page))
 
+    def _wstr(self, f, va):
+        raw = bytes(f.m.uc.mem_read(va, 128))
+        out = []
+        for i in range(0, len(raw), 2):
+            ch = struct.unpack_from("<H", raw, i)[0]
+            if ch == 0:
+                break
+            out.append(chr(ch))
+        return "".join(out)
+
+    def _row_text(self, f, entry_va):
+        buf = f.m.ARENA + 0x5000
+        f.m.uc.mem_write(buf, bytes(128))
+        f.m.call(0x21DC80, ecx=entry_va, edx=buf, budget=5_000_000)
+        return self._wstr(f, buf)
+
+    def _major_card_texts(self, f, entry_va):
+        f.m.call(0x21DD10, edi=entry_va, args=(0xE87734,), budget=5_000_000)
+        return self._wstr(f, 0xC13F40), self._wstr(f, 0xC13EC0), self._wstr(f, 0xC13FC0)
+
+    def _list_card_texts(self, f, list_va):
+        f.m.call(0x21DF40, edi=list_va, eax=5, args=(0xE8776C,), budget=5_000_000)
+        return self._wstr(f, 0xC14204), self._wstr(f, 0xC14284)
+
+    def test_sn2_halfback_roll_assigns_real_diagnosis_table_entries(self):
+        """SN2: every halfback hurt by the weekly roll gets a real diagnosis table entry matching his length
+        (2-3 weeks vs 4-5 weeks), never (0,0) / 'injury' / 'Illness', preserving upper bits of +0x28."""
+        f = _Franchise(self.patched, self.original, self.regions)
+        # Snapshot upper 6 bits (0xFC00) of +0x28 for all healthy HBs before the tick
+        upper_before = {}
+        for club in f.clubs():
+            for p in f.roster(club):
+                if f.u8(p + 0x35) == 7 and not (f.get(p + 0x20) & 0xBFC00000):
+                    upper_before[p] = f.get(p + 0x28) & 0xFC00
+        f.m.call(0x133C50, budget=50_000_000)
+        rolled = [p for p in upper_before
+                  if (f.get(p + 0x20) >> 31) and ((f.get(p + 0x24) >> 28) & 7) == 4]
+        self.assertTrue(rolled, "no halfback rolled on the kept image")
+        short_diags = {0x1D2, 0x252, 0x148, 0x0C2}
+        long_diags = {0x191, 0x193, 0x2E5, 0x2F5}
+        for p in rolled:
+            weeks = (f.get(p + 0x20) >> 22) & 0xFF
+            w28 = f.get(p + 0x28) & 0xFFFF
+            diag = w28 & 0x3FF
+            self.assertNotEqual(diag, 0, f"{p:#x}: diagnosis word is still (0,0)")
+            self.assertEqual(w28 & 0xFC00, upper_before[p], f"{p:#x}: upper +0x28 bits corrupted")
+            expected_set = long_diags if weeks >= 4 else short_diags
+            self.assertIn(diag, expected_set, f"{p:#x}: weeks={weeks} diag={diag:#x} not in expected bucket")
+            # Real game lookup & card rendering: never 'injury' / 'Illness'
+            entry_va = f.m.ARENA + 0x6000
+            f.m.uc.mem_write(entry_va, struct.pack("<III", p, 0, 0x42C80000))
+            diag_name, part_line, _dur = self._major_card_texts(f, entry_va)
+            self.assertNotEqual(diag_name.lower(), "injury")
+            self.assertNotIn("Illness", part_line)
+            self.assertEqual(f.m.call(0x13E190, ecx=p, budget=2_000_000), 4)
+            self.assertEqual(f.m.call(0x13E3A0, ecx=p, budget=2_000_000), 0)
+
+    def _ir_store_entries(self, f, store_va):
+        """Return [(club_idx, slot, player, base, flags, returns), ...] from the IR store."""
+        out = []
+        for c in range(32):
+            cb = store_va + 0x40 + c * 0xA4
+            n = f.u8(cb)
+            ret = f.u8(cb + 1)
+            for i in range(min(n, 20)):
+                eb = cb + 4 + i * 8
+                p = f.get(eb)
+                base = struct.unpack("<h", bytes(f.m.uc.mem_read(eb + 4, 2)))[0]
+                flags = f.u8(eb + 6)
+                out.append((c, i, p, base, flags, ret))
+        return out
+
+    def _played_games(self, f, club_idx):
+        if f.m.call(0xC4BB0, budget=500_000) < 8:
+            return 0
+        n = 0
+        grid = bytes(f.m.uc.mem_read(0xE57C40, 374 * 8))
+        for i in range(374):
+            off = i * 8
+            if grid[off] == 3 and (grid[off + 1] == club_idx or grid[off + 2] == club_idx):
+                n += 1
+        return n
+
+    def test_sn5_modern_ir_no_returns_left_is_season_ending_and_on_ir_page(self):
+        """SN5a: a modern-IR player with a short weeks-out count whose club has 0 returns left (returns >= 8) OR
+        whose IR entry has F_SEASON set stays out all season: duration class 3, on the IR page, off regular lists,
+        row 'season', cards 'Out for Season', Wingo var 50 == 1."""
+        from mod_editor.core import nfl2k5_injured_reserve as ir
+        store_va = ir.store_va(self.patched)
+        self.assertIsNotNone(store_va)
+        for mode in ("returns_exhausted", "f_season"):
+            with self.subTest(mode=mode):
+                f = _Franchise(self.patched, self.original, self.regions)
+                # Find a short-stint kind-12 placement in THIS_WINDOW whose player is in the IR store
+                placed = [p for k, p, _c in f.rows(f.get(THIS_WINDOW), f.get(CURSOR)) if k == 12]
+                by_p = {p: (c, i, base, flags, ret) for c, i, p, base, flags, ret in self._ir_store_entries(f, store_va)}
+                target = next((p for p in placed if p in by_p
+                               and ((f.get(p + 0x20) >> 22) & 0xFF) <= 6
+                               and ((f.get(p + 0x24) >> 28) & 7) == 4), None)
+                self.assertIsNotNone(target, "no short-stint Out IR placement found in THIS_WINDOW")
+                c, i, _base, _flags, _ret = by_p[target]
+                cb = store_va + 0x40 + c * 0xA4
+                eb = cb + 4 + i * 8
+                # Give him a clearly short 4-week injury so retail 0x21DA50 returns 0
+                w20 = (f.get(target + 0x20) & ~0x3FC00000) | 0x80000000 | (4 << 22)
+                f.m.uc.mem_write(target + 0x20, struct.pack("<I", w20))
+                if mode == "returns_exhausted":
+                    f.m.uc.mem_write(cb + 1, bytes([8]))    # club used all 8 returns
+                    f.m.uc.mem_write(eb + 6, bytes([0]))    # F_SEASON not even set yet
+                else:
+                    f.m.uc.mem_write(cb + 1, bytes([5]))    # returns < 8
+                    f.m.uc.mem_write(eb + 6, bytes([1]))    # F_SEASON set
+                # Duration class must be 3 (Out for Season)
+                self.assertEqual(f.duration_class(target), 3)
+                # Run injury segment begin: must land on IR page and NOT on AFC/NFC/NFL/Major lists
+                f.m.call(0x21E2E0, ecx=0, budget=200_000_000)
+                ir_players = [p for p, _club in f.entries(IR_PAGE, 5)]
+                self.assertIn(target, ir_players, f"{mode}: player missing from IR page")
+                listed = [p for p, _c in f.entries(MAJOR, 1) + f.entries(NFC, 5) + f.entries(AFC, 5) + f.entries(NFL, 5)]
+                self.assertNotIn(target, listed, f"{mode}: player still on regular injury lists")
+                # Rendered text on row, single/major card, list card, and Wingo var 50
+                entry_va = f.m.ARENA + 0x6000
+                f.m.uc.mem_write(entry_va, struct.pack("<III", target, 0, 0x42C80000))
+                self.assertEqual(self._row_text(f, entry_va), "season")
+                self.assertEqual(self._major_card_texts(f, entry_va)[2], "Out for Season")
+                self.assertEqual(self._list_card_texts(f, entry_va)[1], "Out for Season")
+                # Featured player on IR page (page 4 = IR_PAGE) -> Wingo var 50 (out for season) == 1
+                f.m.uc.mem_write(IR_PAGE, struct.pack("<III", target, 0, 0x42C80000))
+                f.m.put(0xC13DA4, 4)
+                f.m.put(0xC13DA8, 0)
+                self.assertEqual(f.m.call(0x21ED20, budget=2_000_000), 1)
+
+    def test_sn5_modern_ir_four_game_minimum_floors_displayed_weeks_and_class(self):
+        """SN5b: a player on modern IR with fewer than 4 weeks out must reflect the 4-game IR minimum
+        (4 - games_missed) in row text, cards ('Out 4 weeks', never 'Out 1 week' or 'Out 4 week'), Wingo var 49,
+        and duration class (including Week 16 + 4 >= 18 -> class 1); rollover CARRY (-100) and non-IR players stay raw."""
+        from mod_editor.core import nfl2k5_injured_reserve as ir
+        store_va = ir.store_va(self.patched)
+        self.assertIsNotNone(store_va)
+        f = _Franchise(self.patched, self.original, self.regions)
+        entries = self._ir_store_entries(f, store_va)
+        self.assertTrue(entries, "no players in IR store")
+        c, i, player, _base, _flags, _ret = entries[0]
+        cb = store_va + 0x40 + c * 0xA4
+        eb = cb + 4 + i * 8
+        now = self._played_games(f, c)
+        f.m.uc.mem_write(cb + 1, bytes([2]))  # returns < 8
+        f.m.uc.mem_write(eb + 6, bytes([0]))  # F_SEASON clear
+        entry_va = f.m.ARENA + 0x6000
+        f.m.uc.mem_write(entry_va, struct.pack("<III", player, 0, 0x42C80000))
+        f.m.uc.mem_write(NFC, struct.pack("<III", player, 0, 0x42C80000))
+        f.m.put(0xC13DA4, 3)  # NFC page
+        f.m.put(0xC13DA8, 0)
+
+        cases = [
+            # (raw_weeks, base, exp_row, exp_card, exp_voice)
+            (2, now, "4", "Out 4 weeks", 4),         # just placed with 2w -> 4-game min
+            (1, now, "4", "Out 4 weeks", 4),         # just placed with 1w -> plural 'Out 4 weeks', not 'Out 4 week'
+            (1, now - 1, "3", "Out 3 weeks", 3),     # 1 game served -> 3 games remaining
+            (5, now, "5", "Out 5 weeks", 5),         # >4w injury stays 5w
+            (2, -100, "2", "Out 2 weeks", 2),        # CARRY rollover -> eligible at once, stays raw 2w
+        ]
+        for raw_w, base, exp_row, exp_card, exp_voice in cases:
+            with self.subTest(raw_w=raw_w, base=base):
+                w20 = (f.get(player + 0x20) & ~0x3FC00000) | 0x80000000 | (raw_w << 22)
+                f.m.uc.mem_write(player + 0x20, struct.pack("<I", w20))
+                f.m.uc.mem_write(eb + 4, struct.pack("<h", base))
+                self.assertEqual(self._row_text(f, entry_va), exp_row)
+                self.assertEqual(self._major_card_texts(f, entry_va)[2], exp_card)
+                self.assertEqual(self._list_card_texts(f, entry_va)[1], exp_card)
+                self.assertEqual(f.m.call(0x21ECF0, budget=2_000_000), exp_voice)
+
+        # Non-IR player with 2 weeks out stays raw 'Out 2 weeks' / '2'
+        non_ir = next(p for club in f.clubs() for p in f.roster(club)
+                      if not (f.get(p + 0x20) & 0xBFC00000))
+        w20 = (f.get(non_ir + 0x20) & ~0x3FC00000) | 0x80000000 | (2 << 22)
+        f.m.uc.mem_write(non_ir + 0x20, struct.pack("<I", w20))
+        f.m.uc.mem_write(entry_va, struct.pack("<III", non_ir, 0, 0x42C80000))
+        f.m.uc.mem_write(NFC, struct.pack("<III", non_ir, 0, 0x42C80000))
+        self.assertEqual(self._row_text(f, entry_va), "2")
+        self.assertEqual(self._major_card_texts(f, entry_va)[2], "Out 2 weeks")
+        self.assertEqual(f.m.call(0x21ECF0, budget=2_000_000), 2)
+
+        # Week 15 of 18 (15 weeks played): raw 2w gives 15 + 2 = 17 < 18 (class 0 'Out 2 weeks'), while 4-game IR
+        # minimum gives 15 + 4 = 19 >= 18 => class 1 ("Out for Reg. Season")
+        from mod_editor.core import nfl2k5_season_length as season
+        repaired_xbe, _ = season.repair_injury_season_end(self.patched)
+        f15 = _Franchise(repaired_xbe, self.original, self.regions)
+        # Stub 0x15E8D0 (weeks played) to return 15
+        f15.m.uc.mem_protect(0x15E000, 0x1000, f15.m.u.UC_PROT_READ | f15.m.u.UC_PROT_WRITE | f15.m.u.UC_PROT_EXEC)
+        f15.m.uc.mem_write(0x15E8D0, b"\xb8\x0f\x00\x00\x00\xc3")
+        f15.m.uc.ctl_flush_tb()
+        w20 = (f15.get(player + 0x20) & ~0x3FC00000) | 0x80000000 | (2 << 22)
+        f15.m.uc.mem_write(player + 0x20, struct.pack("<I", w20))
+        f15.m.uc.mem_write(eb + 4, struct.pack("<h", now))
+        f15.m.uc.mem_write(cb + 1, bytes([2]))
+        f15.m.uc.mem_write(eb + 6, bytes([0]))
+        self.assertEqual(f15.duration_class(player), 1)
+        f15.m.uc.mem_write(entry_va, struct.pack("<III", player, 0, 0x42C80000))
+        self.assertEqual(self._major_card_texts(f15, entry_va)[2], "Out for Reg. Season")
+
+        # Console stack (0xD00xxxxx, negative signed 32-bit) test: duration_class must work identically
+        from unicorn.x86_const import UC_X86_REG_EAX
+        w20 = (f.get(player + 0x20) & ~0x3FC00000) | 0x80000000 | (2 << 22)
+        f.m.uc.mem_write(player + 0x20, struct.pack("<I", w20))
+        f.m.uc.mem_write(eb + 4, struct.pack("<h", now))
+        f.m.uc.mem_write(cb + 1, bytes([8]))  # returns exhausted
+        hi_stack = 0xD0080000
+        f.m.uc.mem_map(hi_stack, 0x4000)
+        sp = hi_stack + 0x3F00
+        f.m.uc.mem_write(sp, struct.pack("<II", f.m.STOP, player))
+        f.m.reg("ESP", sp)
+        f.m.uc.emu_start(0x21DA50, f.m.STOP, count=2_000_000)
+        self.assertEqual(f.m.uc.reg_read(UC_X86_REG_EAX), 3)
+
 
 @unittest.skipUnless(_have_unicorn(), "unicorn is not installed")
 class LoaderTests(unittest.TestCase):
@@ -326,7 +541,9 @@ class OwnerTests(unittest.TestCase):
                          (space.QB_ROOM_OWNER, space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER))
         va = space.SPORTSCENTER_NEWS_VA
         self.assertEqual([s[1] for s in sc.sites(va, 0)], [sc.RELOAD_VA])
-        self.assertEqual([s[1] for s in sc.sites(va, sc.MODE_IR)], [sc.RELOAD_VA, sc.IR_PAGE_VA, sc.IR_SKIP_VA, sc.CLUB_VA])
+        self.assertEqual([s[1] for s in sc.sites(va, sc.MODE_IR)],
+                         [sc.RELOAD_VA, sc.IR_PAGE_VA, sc.IR_SKIP_VA, sc.CLUB_VA,
+                          sc.DUR_WEEKS_VA, sc.ROW_WEEKS_VA, sc.MAJOR_WEEKS_VA, sc.CARD_WEEKS_VA, sc.VOICE_WEEKS_VA])
         for _label, _va, retail, after in sc.sites(va, sc.MODE_IR):
             self.assertEqual(len(retail), len(after))
         for mode in (0, sc.MODE_IR):
@@ -385,6 +602,32 @@ class OwnerTests(unittest.TestCase):
             self.assertEqual(sc.apply(out)[0], retail_mode)             # and back
         back, _ = sc.remove(out)
         self.assertEqual(sc.status(back), "retail")
+
+    def test_previous_scnews1_and_b81_news_upgrade_in_place_to_current(self):
+        """A beta-81 preview executable carrying SCNEWS1 and the b81_news RB cave reads 'previous' for both owners
+        and upgrades in place to the exact same bytes as a fresh install."""
+        from mod_editor.core import nfl2k5_rdata_sites as rdata
+        _path, xbe = _fixture("NFL2K5_B81_SC_XBE", CANDIDATE_SHA)
+        # Build a synthetic SCNEWS1 install on xbe and verify previous -> applied equals fresh sc.apply(xbe)
+        fresh_sc, _ = sc.apply(xbe)
+        with_alloc, _ = space.extend_scaleout(xbe, sc.REQUESTS)
+        code_va = sc.allocation(with_alloc)["va"]
+        v1_code, _ = space.install_code(with_alloc, sc.OWNER, sc._code_for_v1(code_va, sc.MODE_IR))
+        v1_xbe, _ = rdata.apply(v1_code, sc._sites_v1(code_va, sc.MODE_IR), sc.OWNER)
+        self.assertEqual(sc.status(v1_xbe), "previous")
+        self.assertEqual(sc.read_settings(v1_xbe)["status"], "previous")
+        upgraded_sc, receipt = sc.apply(v1_xbe)
+        self.assertEqual((sc.status(upgraded_sc), receipt["upgraded_from"]), ("applied", "previous"))
+        self.assertEqual(upgraded_sc, fresh_sc)
+        # Build a synthetic b81_news RB cave on xbe and verify previous('b81_news') -> applied equals fresh rb.apply(xbe)
+        fresh_rb, _ = rb.apply(xbe)
+        rb_va = rb.allocation(xbe)["va"]
+        prior_b780 = rb._previous_revisions(rb_va)[1][1]
+        b81_news_xbe, _ = space.install_code(xbe, rb.OWNER, rb._code_for_b81_news(rb_va), previous=prior_b780)
+        self.assertEqual((rb.status(b81_news_xbe), rb.previous_revision(b81_news_xbe)), ("previous", "b81_news"))
+        upgraded_rb, rb_receipt = rb.apply(b81_news_xbe)
+        self.assertEqual((rb.status(upgraded_rb), rb_receipt["previous_revision"]), ("applied", "b81_news"))
+        self.assertEqual(upgraded_rb, fresh_rb)
 
     def test_foreign_code_around_a_site_or_a_mixed_install_is_refused(self):
         _path, xbe = _fixture("NFL2K5_B81_SC_XBE", CANDIDATE_SHA)

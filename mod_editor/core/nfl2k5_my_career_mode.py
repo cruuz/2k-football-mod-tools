@@ -825,7 +825,8 @@ def check_context(payload, edits, *, installed=False, real=None):
     # sites lie in no MyCareer span.
     from . import nfl2k5_sportscenter_news as sportscenter_news
     if image.read(sportscenter_news.RELOAD_VA, len(sportscenter_news.RELOAD_RETAIL)) != sportscenter_news.RELOAD_RETAIL:
-        legacy.require(sportscenter_news.status(companions) == "applied", "foreign SportsCenter news companion")
+        legacy.require(sportscenter_news.status(companions) in ("applied", "previous"),
+                       "foreign SportsCenter news companion")
         news_page = sportscenter_news.allocation(companions)["va"]
         camera_edits.append(next(site for site in sportscenter_news.sites(news_page, 0)
                                  if site[1] == sportscenter_news.RELOAD_VA))

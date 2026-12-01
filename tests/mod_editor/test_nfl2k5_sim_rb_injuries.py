@@ -189,12 +189,20 @@ class RollTests(unittest.TestCase):
     def test_buckets_write_the_published_fields(self):
         for draw, weeks in ((0, 4), (1, 5), (810, 2), (811, 3), (6515, 3), (6516, 0), (60000, 0)):
             with self.subTest(draw=draw):
-                word20, word24 = self.roll(self.machine(draw))
+                m = self.machine(draw)
+                m.uc.mem_write(self.player + 0x28, struct.pack("<H", 0xAC00))   # upper 6 bits must survive
+                word20, word24 = self.roll(m)
+                word28 = struct.unpack("<H", bytes(m.uc.mem_read(self.player + 0x28, 2)))[0]
                 self.assertEqual((word20 >> 22) & 0xFF, weeks)
                 self.assertEqual((word20 >> 31) & 1, bool(weeks))
                 self.assertEqual((word24 >> 28) & 7, 4 if weeks else 0)
+                self.assertEqual(word28 & 0xFC00, 0xAC00)
                 if weeks:
                     self.assertEqual(word24 & 0x70000000, 0x40000000)
+                    expected_diags = inj.LONG_DIAGNOSES if weeks >= 4 else inj.SHORT_DIAGNOSES
+                    self.assertIn(word28 & 0x3FF, expected_diags)
+                else:
+                    self.assertEqual(word28 & 0x3FF, 0)
 
     def test_an_already_injured_halfback_is_skipped(self):
         m = self.machine(0)
