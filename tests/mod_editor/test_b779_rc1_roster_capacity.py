@@ -141,6 +141,9 @@ def _revision_three(current, retail):
     if getattr(economy, "REVISION", 4) >= 10:             # b81: from revision 10, first back to revision 8
         from tests.franchise_economy_revision8_sites import as_revision
         current = as_revision(current, retail, 8)
+        if getattr(economy, "REVISION", 4) >= 13:         # b81 economy2: and revision 13's promotion hook (0x322CD6) back
+            from tests.franchise_economy_revision12_squads import as_revision_12   # to retail with its squad windows: the
+            current = as_revision_12(current, retail)     # hook jumped into roster_q's tail, which the windows below replace
     image, source, out = XbeImage(current), XbeImage(retail), bytearray(current)
     cut = getattr(economy, "VETERAN_CUT_RELEASE", None)
     for site in economy.sites():
@@ -261,7 +264,7 @@ class DraftClassSupplyTests(unittest.TestCase):
 
     def test_revision_three_reads_legacy_and_upgrades_in_place(self):
         from mod_editor.core import nfl2k5_franchise_economy as economy
-        self.assertIn(economy.REVISION, (4, 5, 6, 7, 8, 9, 10, 11, 12))   # b780 b4-economy revision 5 / hunt1 revision 6 keep every revision-4 site; b81: 8 to 12 too
+        self.assertIn(economy.REVISION, (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14))   # b780 b4-economy revision 5 / hunt1 revision 6 keep every revision-4 site; b81: 8 to 12 too
         self.assertEqual(economy.status(self.previous), "legacy")
         upgraded, receipt = economy.apply(self.previous)
         self.assertEqual(upgraded, self.current)
@@ -280,7 +283,12 @@ class DraftClassSupplyTests(unittest.TestCase):
                                 | frozenset(getattr(economy, "PREVIOUS_REVISION_9", ()))
                                 # b81 #49: revision 12's new windows and calls (the native signing's and the wish
                                 # scan's health test), retail in every earlier revision
-                                | getattr(economy, "REVISION_12_NEW", frozenset())))
+                                | getattr(economy, "REVISION_12_NEW", frozenset())
+                                # b81 economy2: revision 13's new windows and hook (retail in the revision-3 image now)
+                                # and revision 14's new windows and site and the windows it rewrote
+                                | getattr(economy, "REVISION_13_NEW", frozenset())
+                                | getattr(economy, "REVISION_14_NEW", frozenset())
+                                | frozenset(getattr(economy, "PREVIOUS_REVISION_13", ()))))
 
     def test_a_small_pool_still_gets_a_full_draft_and_keeps_the_vacancies(self):
         # The retail roster has only 241 free agents, mostly young: retiring by age alone frees far fewer than

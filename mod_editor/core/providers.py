@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "d9d8984247582b4991957cacf803033cc21bf10230fc8fe6f13bba8b47fe7dda",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "17627d8c44f5b45f9f9079762d794f5ab078ee3654aadc16edefa00c95c3eb85",
+        "mod_editor/core/mod_build.py": "9a3844db03288e90ddd15078649da0e6143390a7a16c11d16a0b0a1eb4a7cf75",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -917,8 +917,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_preseason.py": "5e18c2bba83005798237cc3c85b0e10ee9f7dd8f4e179f52a430f46ed02c951b",
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
-        "mod_editor/core/nfl2k5_franchise_economy.py": "2b640cebdf079dcfc8653b47b1fae5f9a0b40b7ad748f6647ce2fbe75880706e",
-        "mod_editor/core/nfl2k5_franchise_economy_code.py": "712abaabc7bb5c31fdd79976c292695e186b8d48adef9aed57f585c34a76b5fa",
+        "mod_editor/core/nfl2k5_franchise_economy.py": "37614f5035307927ea2a37de24d1661a5c6912442a03c658d70fad4825e6ba89",
+        "mod_editor/core/nfl2k5_franchise_economy_code.py": "2554e1eee99a9408190106778bb8d02d17e3008312e743d11c436feaeaf123f2",
         "mod_editor/core/nfl2k5_progression.py": "eb645482e3aa6002354791d0651b6179575b3cebdd589c07e2fc63b8e22d7146",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
@@ -1000,7 +1000,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_edition_save_notes.py": "d321ef80273c081bdfc4871c11fa52d3733a604f3b7968149be9b4ab84268d05",  # beta 81 review M1
         "mod_editor/core/nfl2k5_sim_cb_tackles_b779.py": "09d6272b93b5e356cbc8b1147b6bac8c5184fcfbc37f4aee8729df723473eedd",  # b780-int: frozen beta-79 tail for the previous state
         "mod_editor/core/nfl2k5_sim_cb_tackles.py": "0b5655021e33a2c28bff7523399321f588aa4f925cf84823b9603c474c94f7a7",  # b778-cb1
-        "mod_editor/core/nfl2k5_sim_rb_injuries.py": "d1a9d9ad223bb1fe59f88182355172a940ccf89d98ad56913ef58a187b1a6155",  # b779-sim2
+        "mod_editor/core/nfl2k5_sim_rb_injuries.py": "6ad9fb9eb4dbf0cddcbb2c46ec567a845bbd1f1670020de4b4dd93fcce17000b",  # b779-sim2
         "mod_editor/core/nfl2k5_sim_rb_injuries_b779.py": "87b8403aaba06c2fe1879de873188e465383abc636f7cd9f69ed51f8a6100a00",  # b780 hunt1: frozen beta-79 roll for the previous state
         "mod_editor/core/nfl2k5_sim_qb_injuries.py": "4960ae020d677ea8968d9abb2cf9132559d16219648c6ae93f58285c01494dfa",
         "mod_editor/core/nfl2k5_sim_qb_injuries_code.py": "2c6397607463d932b41bcbb802f379f8e5e472d8e9c8b61c489d44ca2d882280",
@@ -1030,6 +1030,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sportscenter_news.py": "fa109d548b5c032dd7ce776dbebb4bf42025c2bd9d928d62f2177aa0ac1ada76",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "709940dd6ef1fad6bd1f6dc15657b29e41c176824434c3269c2263c949a79d33",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
+        "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
         "mod_editor/core/nfl2k5_sim_realism.py": "52a9f459ceffc5900e54e058465515b1be320437fe7e9447ce166f8d4b8c5e2f",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "7d5add5fa1420d721e3d0529a7f57cd467ce8dc5adbd6cec98835a3bd6d414b4",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)

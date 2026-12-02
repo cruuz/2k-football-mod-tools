@@ -198,6 +198,8 @@ class InPlaceRoutes(unittest.TestCase):
                     mod_build._rookie_faces_upgrade(expected)[0])[0])[0]
                 # b81 squads: the copy carries 16-man practice squads (roster capacity runtime and economy rev 13)
                 expected = mod_build._squads_upgrade(expected)[0]
+                # b81 economy2 (LA8): the copy carries the halfback carry rotation's current revision (8%)
+                expected = mod_build._sim_rb_injuries_upgrade(expected)[0]
                 # b81 ot-crash review D3: then the playoff overtime crash fix, as the code applies it
                 expected = mod_build._overtime_crash_fix_upgrade(expected)[0]
                 with self.subTest(mode=mode):

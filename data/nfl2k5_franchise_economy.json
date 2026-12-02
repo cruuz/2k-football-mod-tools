@@ -1993,8 +1993,8 @@
     "evidence": "DESIGN (b81 economy lane DESIGN.txt; coordinator rulings 2026-11-25); real yardsticks PROVED by economy/ec_real.py",
     "price": {
       "rule": "price = price_scale x market_curve[group](rank) x cap; rank = 1 + rostered men of the group rated above him + half of those level with him (0x246D80 unboosted, whole points); then the aging rule and the minimum",
-      "price_scale": 1.05,
-      "price_scale_note": "2026-11-25 (coordinator): 0.8 left a median 19.6% of the cap unspent in panel 74001-74004 and the 99th-percentile deal at 8.9% (gates E1, E3); 1.0 in panel 74001-74004 (retune) left 6.4% (band 1.5-5%) with the 99th percentile at 11.05%: 1.05",
+      "price_scale": 1.08,
+      "price_scale_note": "2026-11-25 (coordinator): 0.8 left a median 19.6% of the cap unspent in panel 74001-74004 and the 99th-percentile deal at 8.9% (gates E1, E3); 1.0 in panel 74001-74004 (retune) left 6.4% (band 1.5-5%) with the 99th percentile at 11.05%: 1.05. 2026-12-02 (economy2 last-mile tune): 1.05 with quadratic EC4 turning ages + LA8 HB depth left E1_room_all at 5.0112% (> 5.0%) as 2028-35 OL/DT veteran payroll fell 1.34% of cap; 1.08 brings E1_room_all cleanly to ~4.3% (every year 2027-35 < 4.7%) with A2 30+ payroll within +0.4 pts of control.",
       "groups": [
         "QB",
         "K",
@@ -2293,27 +2293,28 @@
     },
     "aging": {
       "decline_age": [
-        33,
-        35,
-        35,
         28,
-        28,
-        29,
-        29,
+        32,
+        32,
+        25,
+        25,
+        25,
+        25,
+        24,
         26,
-        29,
-        29,
-        28,
-        28,
-        31,
-        31,
-        31,
-        30,
-        29
+        25,
+        25,
+        25,
+        26,
+        26,
+        26,
+        25,
+        25
       ],
-      "per_year_256": 20,
+      "quad_num_256": 3,
+      "quad_shift": 2,
       "floor_256": 64,
-      "note": "the decline_after_years_pro rule restated by age (a first-year player is about 22); to be replaced by the league-aging lane's D_TARGET turning ages when relayed"
+      "note": "b81 economy2 (EC4, revision 14; coordinator ruling R7 11/25: one aging clock, turning ages to economy): decline_age is the league-aging lane's turning ages by position (league-aging/TURNING_AGES.txt: QB 29, K and P 33, WR 26, CB 26, FS and SS 26, HB 25, FB 27, TE 26, OLB and ILB 26, C, G and T 27, DT and DE 26) less one, so price falls from the turning age on (age - decline_age > 0) and a veteran is past it from that age (cuttable). Quadratic drop ceil(3 * over^2 / 4) / 256 down to floor_256/256 = 25%: linear 20/256 per year past the earlier turning ages slashed prime/30+ veterans by 19-22% (E1 cap room 21.36%, E3 p99 9.03%, A2 30+ payroll share -7.1 pts), whereas quadratic aging begins gently at the turning peak and accelerates through the mid-30s, restoring the revision-10 cap room, p99 and 30+ payroll share at price_scale 1.08."
     },
     "asks": {
       "decay_256_by_unsigned_weeks": [

@@ -622,7 +622,7 @@ class OwnerTests(unittest.TestCase):
         # Build a synthetic b81_news RB cave on xbe and verify previous('b81_news') -> applied equals fresh rb.apply(xbe)
         fresh_rb, _ = rb.apply(xbe)
         rb_va = rb.allocation(xbe)["va"]
-        prior_b780 = rb._previous_revisions(rb_va)[1][1]
+        prior_b780 = dict((n, b) for n, b, _ in rb._previous_revisions(rb_va))["b780"]
         b81_news_xbe, _ = space.install_code(xbe, rb.OWNER, rb._code_for_b81_news(rb_va), previous=prior_b780)
         self.assertEqual((rb.status(b81_news_xbe), rb.previous_revision(b81_news_xbe)), ("previous", "b81_news"))
         upgraded_rb, rb_receipt = rb.apply(b81_news_xbe)

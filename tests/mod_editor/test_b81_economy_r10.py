@@ -51,7 +51,7 @@ class OwnerTests(unittest.TestCase):
         # b81 #45: revision 11 keeps every revision-10 site (only its rank windows change); #49's revision 12 too (only the
         # week window changes)
         # b81 squads: revision 13 keeps every revision-10 site too (only the squad windows and the promotion change)
-        self.assertIn(economy.REVISION, (12, 13))
+        self.assertIn(economy.REVISION, (12, 13, 14))
         self.assertEqual((self.receipt["revision"], economy.status(self.current)), (economy.REVISION, "applied"))
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.OFFER_JITTER, 6), bytes.fromhex("31f690909090"))   # the offer's jitter is 0
@@ -67,7 +67,7 @@ class OwnerTests(unittest.TestCase):
 
     def test_the_tables_come_from_the_real_market(self):
         price = DATA["price"]
-        self.assertEqual(price["price_scale"], 1.05)                 # 11/25: 0.80 left ~20% of the cap unspent, 1.0 6.4%
+        self.assertEqual(price["price_scale"], 1.08)                 # 12/02: 1.05 left E1_room_all 5.0112% (>5.0%) with EC4+LA8; 1.08 clears to ~4.3%
         qb = price["market_curve_capshare"]["QB"]
         self.assertAlmostEqual(qb[0], 0.245)                          # OverTheCap: the best-paid QB, 24.5% of the cap
         for group, row in price["market_curve_capshare"].items():
@@ -107,9 +107,12 @@ class OwnerTests(unittest.TestCase):
         # b81 squads (revision 13): a revision-11 image also has revision 12's squad windows and revision 13's new sites
         # retail (tests/franchise_economy_revision12_squads.as_revision_12), and the upgrade rewrites those too
         base = self.current
+        if economy.REVISION >= 14:                         # b81 economy2: revision 14's windows and site back first
+            from tests.franchise_economy_revision13 import as_revision_13
+            base = as_revision_13(base, self.retail)
         if economy.REVISION >= 13:
             from tests.franchise_economy_revision12_squads import as_revision_12
-            base = as_revision_12(self.current, self.retail)
+            base = as_revision_12(base, self.retail)
         image, retail = XbeImage(base), XbeImage(self.retail)
         edits = {va: previous["WINDOWS"][va] for va in economy.PREVIOUS_REVISION_11}
         for site in economy.sites():
@@ -128,6 +131,9 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual((receipt.get("upgraded_from"), receipt["revision"]), ("legacy", economy.REVISION))
         squads = {s.va for s in economy.sites() if s.va in economy.REVISION_13_NEW or s.va in economy.PREVIOUS_REVISION_12
                   and XbeImage(legacy).read(s.va, len(s.patched)) != s.patched} if economy.REVISION >= 13 else set()
+        if economy.REVISION >= 14:                         # b81 economy2: and revision 14's
+            squads |= {s.va for s in economy.sites() if s.va in economy.REVISION_14_NEW or s.va in economy.PREVIOUS_REVISION_13
+                       and XbeImage(legacy).read(s.va, len(s.patched)) != s.patched}
         self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]), sorted(set(edits) | squads))
         # half of revision 12 (the calls without the window) is foreign and refused
         half = bytearray(legacy)
@@ -186,11 +192,11 @@ class NativeTests(unittest.TestCase):
         return self.p
 
     def test_the_best_quarterback_is_priced_at_the_top_of_the_market(self):
-        # 24.5% of the cap = 2450 x (75300 / 100) / 100 game $1000 (rank 1), then the price scale 1.05 (11/25; the byte
+        # 24.5% of the cap = 2450 x (75300 / 100) / 100 game $1000 (rank 1), then the price scale 1.08 (12/02; the byte
         # tables hold scale 1.0); a tie at the top shares ranks 1 and 2 (23.5%). Revision 8 priced the best QB at the
         # top-five average x a cube of his overall.
         best = max(self.price(q) for t in range(32) for q in self.roster(t) if self.m.uc.mem_read(q + 0x35, 1)[0] == 0)
-        self.assertIn(best, (2450 * 753 // 100 * 105 // 100, (2450 + 2350) // 2 * 753 // 100 * 105 // 100))
+        self.assertIn(best, (2450 * 753 // 100 * 108 // 100, (2450 + 2350) // 2 * 753 // 100 * 108 // 100))
 
     def test_a_league_wide_rating_shift_moves_no_price(self):
         # Every rostered receiver three points worse at everything: the ranks are the same men's ranks, so the
@@ -288,16 +294,19 @@ class NativeTests(unittest.TestCase):
         try:
             for q in men:                                           # nobody restructured, nobody worth restructuring
                 self.m.uc.mem_write(q + 0x24, bytes((1, self.m.uc.mem_read(q + 0x25, 1)[0], 2, 1)))
-            big = men[0]                                            # one large 4-year deal: a restructure saves a lot
+            # one large 4-year deal: a restructure saves a lot (b81 economy2: on the club's highest-priced man, so the deal
+            # is not "overpaid" against his aging-discounted price after EC4's earlier decline ages)
+            big = max(men, key=lambda q: self.m.call(0x2BD440, ecx=q, edx=0, args=(0, 1, 4), budget=200_000_000) & 0xFFFF)
             self.m.uc.mem_write(big + 10, struct.pack("<H", 3000))
             self.m.uc.mem_write(big + 0x24, bytes((4, self.m.uc.mem_read(big + 0x25, 1)[0], 2, 4)))
-            for q in men[1:3]:
+            others = [q for q in men if q != big]
+            for q in others[:2]:
                 self.m.uc.mem_write(q + 0x26, bytes((6 | 2 << 4,)))
             self.assertEqual(self.m.call(SYM["economy_restructured"], args=(team,)), 2)
             self.assertEqual(self.m.call(SYM["economy_restructure_best"], args=(team,), budget=200_000_000), 1)
             self.assertEqual(self.m.uc.mem_read(big + 0x26, 1)[0], 6 | 2 << 4)
             self.m.uc.mem_write(big + 0x24, bytes((4, self.m.uc.mem_read(big + 0x25, 1)[0], 2, 4)))   # a fresh deal again
-            self.m.uc.mem_write(men[3] + 0x26, bytes((6 | 2 << 4,)))                                     # three now
+            self.m.uc.mem_write(others[2] + 0x26, bytes((6 | 2 << 4,)))                                  # three now
             self.assertEqual(self.m.call(SYM["economy_restructured"], args=(team,)), 3)
             self.assertEqual(self.m.call(SYM["economy_restructure_best"], args=(team,), budget=200_000_000), 0)
             self.assertEqual(self.m.uc.mem_read(big + 0x26, 1)[0], 2)

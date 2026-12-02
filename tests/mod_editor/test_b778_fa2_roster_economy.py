@@ -38,7 +38,7 @@ class Revision3ImageTests(unittest.TestCase):
         cls.current, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_three_sites(self):
-        self.assertIn(economy.REVISION, (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13))   # b779 rc1 revision 4 / b780 revision 5 / hunt1 6 keep every revision-3 site; b81 to 13 (squads)
+        self.assertIn(economy.REVISION, (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14))   # b779 rc1 revision 4 / b780 revision 5 / hunt1 6 keep every revision-3 site; b81 to 14 (squads + economy2)
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.USER_FLOOR, 7), bytes.fromhex("80b91c01000032"))
         text = image.read(0xE891F0, 120).decode("utf-16-le").split("\0")[0]
@@ -439,8 +439,11 @@ def modern_depth(payload: bytes) -> bytes:
     from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
     image, out = XbeImage(payload), bytearray(payload)
-    for va, pos, value in ((pools.ROSTER_TARGETS_VA, 5, 2), (pools.ROSTER_TARGETS_VA, 6, 2),
-                           (pools.ROSTER_TARGETS_VA, 9, 3), (pools.ROSTER_MAXIMA_VA, 0, 3)):
+    cells = [(pools.ROSTER_TARGETS_VA, 5, 2), (pools.ROSTER_TARGETS_VA, 6, 2),
+             (pools.ROSTER_TARGETS_VA, 9, 3), (pools.ROSTER_MAXIMA_VA, 0, 3)]
+    if economy.REVISION >= 14:                         # b81 economy2 (LA8): HB minimum 3 (retail 2)
+        cells.append((pools.ROSTER_TARGETS_VA, 7, 3))
+    for va, pos, value in cells:
         at = image.offset(va + 4 * pos, 4)
         out[at:at + 4] = struct.pack("<I", value)
     for section in _sections(bytes(out)):

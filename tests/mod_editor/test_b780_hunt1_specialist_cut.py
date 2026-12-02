@@ -69,7 +69,7 @@ def with_revision_five_gate(payload: bytes) -> bytes:
 
 class SiteTests(unittest.TestCase):
     def test_the_release_guard_is_revision_six_and_reads_back(self):
-        self.assertIn(economy.REVISION, (6, 7, 8, 9, 10, 11, 12, 13))     # b780 econ3: revision 7 keeps the guard's call (its pick moved); b81: 8 to 13 too
+        self.assertIn(economy.REVISION, (6, 7, 8, 9, 10, 11, 12, 13, 14))     # b780 econ3: revision 7 keeps the guard's call (its pick moved); b81: 8 to 14 too
         site = next(s for s in economy.sites() if s.va == economy.VETERAN_CUT_RELEASE)
         self.assertEqual(site.patched[:1], b"\xe8")
         target = (economy.VETERAN_CUT_RELEASE + 5 + struct.unpack_from("<i", site.patched, 1)[0]) & 0xFFFFFFFF
@@ -137,6 +137,11 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(head[9], 0x55)                        # push ebp: the body
         gate = SYMBOLS["economy_fill_gate"]
         code = WINDOWS[economy.MONEY_WINDOW][gate - economy.MONEY_WINDOW:]
+        if "economy_fill_gate14" in SYMBOLS:          # b81 economy2 (revision 14): the gate jumps to its continuation
+            self.assertEqual((code[0], gate + 5 + struct.unpack_from("<i", code, 1)[0]), (0xE9, SYMBOLS["economy_fill_gate14"]))
+            gate = SYMBOLS["economy_fill_gate14"]
+            window = next(va for va in WINDOWS if va <= gate < va + len(WINDOWS[va]))
+            code = WINDOWS[window][gate - window:]
         calls = [gate + i + 5 + struct.unpack_from("<i", code, i + 1)[0] for i in range(len(code) - 5) if code[i] == 0xE8]
         self.assertIn(room + 9, calls)
         self.assertIn(room, calls)

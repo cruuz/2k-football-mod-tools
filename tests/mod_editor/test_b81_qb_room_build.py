@@ -567,10 +567,10 @@ class FloorRuleTests(unittest.TestCase):
         # b81 rookie-faces: rookie faces' current revision (a GEN1 disc is upgraded in place; others are unchanged)
         aimed = mod_build._history_pool_upgrade(mod_build._league_aging_upgrade(  # b81 league-aging (after faces)
             mod_build._rookie_faces_upgrade(aimed)[0])[0])[0]
+        aimed = mod_build._squads_upgrade(aimed)[0]               # b81 squads: 16-man practice squads + current economy
+        aimed = mod_build._sim_rb_injuries_upgrade(aimed)[0]      # b81 economy2 (LA8): 8% carry rotation
         aimed = mod_build._overtime_crash_fix_upgrade(aimed)[0]   # b81 ot-crash review D3: and the overtime crash fix
-        # b81 integration (practice squad merge): and upgrades the disc's revision 7 economy before the floor
-        from mod_editor.core import nfl2k5_franchise_economy as economy
-        prepared = ir.apply(economy.apply(aimed)[0], "modern", standard_guard=True)[0]
+        prepared = ir.apply(aimed, "modern", standard_guard=True)[0]
         # The trades review's F1: this disc carries 4b's needs once modern IR is in, so the Studio's set is 383.
         stages = self.FLOOR | self.P3 | self.E | (16 if room.trade_needs_met(prepared) else 0)
         self.assertEqual(stages, room.realistic_stages(prepared))
@@ -581,12 +581,10 @@ class FloorRuleTests(unittest.TestCase):
                 update = receipt["qb_room_source_update"]
                 self.assertEqual((update["level"], update["stages"]), ("realistic", stages))
                 self.assertEqual(update["result_sha256"], hashlib.sha256(expected).hexdigest())
-                # b81 integration (f46b51163): both discs carry modern IR's pre-numbers revision, which the floor updates
-                # in place after the economy (practice squad merge: revision 7 -> 8), so the notes say updated, not added
-                self.assertEqual(len(update["added"]), 2)
-                self.assertIn("updated the franchise economy", update["added"][0])
-                self.assertIn("updated modern injured reserve", update["added"][1])
-                self.assertIn(update["added"][1], receipt["user_notes"])
+                # b81 squads already upgraded the economy in _squads_upgrade; the floor updates modern IR in place
+                self.assertEqual(len(update["added"]), 1)
+                self.assertIn("updated modern injured reserve", update["added"][0])
+                self.assertIn(update["added"][0], receipt["user_notes"])
                 self.assertEqual(update["settings"]["stage_names"], room.stage_names(stages))
                 self.assertEqual(update["settings"]["stage_names"][-1:], ["floor"])
                 self.assertEqual(receipt["sim_qb_source_update"]["result_sha256"], hashlib.sha256(aimed).hexdigest())
@@ -660,11 +658,12 @@ class InPlacePreflightTests(unittest.TestCase):
         slice1 = mod_build._rookie_faces_upgrade(slice1)[0]   # b81 rookie-faces: the GEN1 disc's rookie faces upgraded
         slice1 = mod_build._league_aging_upgrade(slice1)[0]   # b81 league-aging: and its player development
         slice1 = mod_build._history_pool_upgrade(slice1)[0]   # b81 history-pool: and this release's history pool
+        slice1 = mod_build._squads_upgrade(slice1)[0]         # b81 squads: 16-man practice squads + current economy
+        slice1 = mod_build._sim_rb_injuries_upgrade(slice1)[0]  # b81 economy2 (LA8): 8% carry rotation
         slice1 = mod_build._overtime_crash_fix_upgrade(slice1)[0]   # b81 ot-crash review D3
-        # The helmet disc has the economy and the practice squad; the edit adds modern IR for the floor and (practice
-        # squad merge) upgrades the disc's revision 7 economy to the current one first.
-        from mod_editor.core import nfl2k5_franchise_economy as economy
-        prepared = ir.apply(economy.apply(slice1)[0], "modern", standard_guard=True)[0]
+        # The helmet disc has the economy (upgraded by _squads_upgrade above) and the practice squad; the edit adds
+        # modern IR for the floor.
+        prepared = ir.apply(slice1, "modern", standard_guard=True)[0]
         stages = room.realistic_stages(prepared)       # 383 where 4b's needs are installed (the trades review's F1)
         expected, _ = room.apply(prepared, "realistic", stages=stages)
         with tempfile.TemporaryDirectory() as directory:

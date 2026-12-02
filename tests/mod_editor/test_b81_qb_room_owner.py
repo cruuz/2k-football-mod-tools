@@ -565,21 +565,19 @@ class PreviousRevisionTests(unittest.TestCase):
     # differs from its 6e5e4c0db rebuild only in those two places and the section digests (each with them put back to
     # retail has the 6e5e4c0db hash). The 6e5e4c0db values were FLOOR 81440ffa, FLOOR_EMPTY cf7adbb1, STAGE_3A eb3bf6c3,
     # STAGE_3A_EMPTY ebfce896, D1D2 a561fae8, REVIEW_67 0da5ce3d, REVIEW_64 9095d4ab, HANDOVER_67 d1d0873e, HANDOVER_64 8e11abca.
-    # b81 integration (squads economy rev 13 + scoring2 rev 3 merge, 12/02): re-pinned; each rebuild is on a base built
-    # with qb.apply (scoring rev 3) and economy.apply (rev 13), so the room's pages and sites are unchanged. The prior
-    # values were D1D2 682fd429, REVIEW_67 23b3429c, REVIEW_64 ea7d6e2c, FLOOR fc5c4f3b, FLOOR_EMPTY 1b04e4eb,
-    # STAGE_3A 04f67e20, STAGE_3A_EMPTY 282fb2d5, HANDOVER_67 db608590, HANDOVER_64 84bb8b2c.
-    D1D2_SHA = "871d13495c2ea170dcfae129b7a555115e9ac0305269639e7280d1d4eff6fb03"
-    REVIEW_67_SHA = "c2b78d625d3c73dc4c7ffadbbbb35f7fd8e082c01591e55dd2db9abf8368aae5"
-    REVIEW_64_SHA = "bffd0149f3338708e1b41764d39cffca54d36ec9ca7f2578021ceebacbd9261a"
-    FLOOR_SHA = "6ca53ecef762f8f5814bbdd4ea5b2eb024f76aa212fb39b075685f2e0442858e"
-    FLOOR_EMPTY_SHA = "2213ec840538e11c1c72e2a4a6abafd828a70774b721014e7add643137d3cf0f"
-    STAGE_3A_SHA = "45f7724c084a21dc19017b89c0e4e9ac12290bae24f89d0170f5801021642c9e"
-    STAGE_3A_EMPTY_SHA = "7f85722435cb1e0a3b063094b17b2d3c0aac4a5f03411ee594d2e2e40af4a0d0"
+    # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02): re-pinned; each rebuild is on a
+    # base built with qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
+    D1D2_SHA = "bdc08eea34e8c5ed052962a6d0844d3b6e5e6fb931ea2a602bc02a849f31246d"
+    REVIEW_67_SHA = "b5cf384e843cde0b8783526ecfa01046ff46e252fda44110b9fa7c31a6ee6fed"
+    REVIEW_64_SHA = "c744a34047c366d54b060eea8d799559bccf80ed0e8fced5019b7ddcb7f3e83d"
+    FLOOR_SHA = "b030664fb4d89abaf43da6dccd74bc5f933c55ee67ca202732d97d709943e0ad"
+    FLOOR_EMPTY_SHA = "4616b15e42df6a1a6d22dde4682332662b16a13ab40b311064a555038daff365"
+    STAGE_3A_SHA = "b664bc86dfee97deada2b220bbb37ef359b96f947b231745746c36e9d196797f"
+    STAGE_3A_EMPTY_SHA = "bfa614af48ffa40d859ef95c35de977ea85a94ca5bd4d108ff37f68e68549524"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "cdd092a9c03cadca3d3523e607aff61258d70f879ba9ab8f52893d7bac172d64"
-    HANDOVER_64_SHA = "53c7a40d930e083dd742268d56c72dced5e81e8160b49cca8677e9f4116e5923"
+    HANDOVER_67_SHA = "dc1b5fc1d8d87d0c434f1e4ff28fc7b5e6c7ab2831be457d9ea14392368e935a"
+    HANDOVER_64_SHA = "4aaa3752d03f104641dd37c76e73bcd81d7b6e1eee0ae65207911e2741113aee"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

@@ -81,7 +81,13 @@ R10_WINDOWS = {"r10_5de10": (0x5de10, 84),
                # b81 squads (revision 13): three runs of unreferenced retail functions and one function (dead_code.py
                # WINDOWS) for the promotion, the squad storage test and block check, the overflow-row reader and the
                # block's seal, and the expiry's release
-               "sq_a": (0x3f59d0, 339), "sq_b": (0x2b7d90, 319), "sq_c": (0x179070, 313), "sq_d": (0x3b9840, 127)}
+               "sq_a": (0x3f59d0, 339), "sq_b": (0x2b7d90, 319), "sq_c": (0x179070, 313), "sq_d": (0x3b9840, 127),
+               # b81 economy2 (revision 14): six more unreferenced retail functions (dead_code.py WINDOWS) for the last fit
+               # man's scan (QB1), the make-room club (EC1), the fill gate's continuation (QB5), the full club in its week
+               # (EC1), the camp quarterback's room (QB5) and the make-room club's cut (EC1); the revision's smaller pieces sit in the spare bytes of the
+               # economy's own windows (money, roster_n, roster_c, roster_e, r12_best, r10_25cc20, r10_31b000)
+               "r14_a": (0x3dc980, 86), "r14_b": (0x3ca060, 85), "r14_c": (0x8dfe0, 80), "r14_d": (0xdea70, 79),
+               "r14_e": (0x156b30, 79), "r14_f": (0x28f2a0, 79)}
 # the input sections each window takes (value: economy_value's own bytes, placed before economy_floor's pin below)
 R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_87dc0': ['r10_rank'],
@@ -124,10 +130,10 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_6f420': ['r10_rbest', 'r10_release'],
                 'r10_15e9d0': ['r10_rcount', 'r10_rank_any'],   # b81 #45: rank_any after rcount (its spare bytes)
                 'r10_faa20': ['r10_camp_ahead'],
-                'r10_25cc20': ['r10_camp_keep'],
+                'r10_25cc20': ['r10_camp_keep', 'r14_cover'],   # b81 economy2: economy_cover14 in its spare bytes
                 'r10_28d4a0': ['r10_camp_one'],
                 'r10_329c50': ['r10_hash', 'r10_clubs'],   # b81 #46: n_teams (the league's clubs) after r10_hash
-                'r10_31b000': ['r10_hole_room'],
+                'r10_31b000': ['r10_hole_room', 'r14_skip'],   # b81 economy2: economy_cut_skip in its spare bytes
                 'r10_36f380': ['r10_camp_cut'],
                 'r10_250b70': ['r10_camp_ok', 'r10_camp_fits'],
                 'r10_1646e0': ['r10_camp_cover'],
@@ -136,9 +142,12 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'kp_spare': ['kp_fa'],
                 'kp_deal': ['kp_keep'],
                 'r12_picker': ['r12_picker_code'],
-                'r12_best': ['r12_best_code'],
+                'r12_best': ['r12_best_code', 'r14_last'],   # b81 economy2: economy_last in its spare bytes
                 'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_block'], 'sq_c': ['sq_slot', 'sq_crc'],
-                'sq_d': ['sq_release']}
+                'sq_d': ['sq_release'],
+                # b81 economy2 (revision 14)
+                'r14_a': ['r14_other'], 'r14_b': ['r14_room'], 'r14_c': ['r14_gate_code'], 'r14_d': ['r14_full'],
+                'r14_e': ['r14_camp_qb'], 'r14_f': ['r14_take']}
 WINDOWS = {"value": (0x2BD440, 1082), "contracts": (0x3228A0, 215),
            "rookie": (0x322980, 280), "picks": (0x2BAB20, 403),
            "money": (0x31E580, 198), "reconcile": (0x2BFBE0, 370),
@@ -177,7 +186,9 @@ NATIVE = {"n_rating": 0x246D80, "n_recount": 0xC3F00, "n_human": 0x13EC30, "n_te
           # b81 #49 (revision 12): the two calls of the native signing 0x322BB0's scans that economy_picker_* replace
           "n_fa_at": 0x242500, "n_offer_counted": 0x322BA0,
           # b81 #49 (revision 12, the re-check): the i-th free agent at a position, the call economy_best_at replaces
-          "n_fa_pos": 0x242520}
+          "n_fa_pos": 0x242520,
+          # b81 economy2 (MN2, revision 14): the jersey routine every join calls (ECX = player, EDX = club, [esp+4] = keep)
+          "n_jersey": 0x2BD260}
 # b81 (revision 8): the practice squad's fixed ABI entries (its pinned caves; the roster arena bridges them).
 from mod_editor.core.nfl2k5_practice_squad_runtime import SYMBOLS as _SQUAD  # noqa: E402
 NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"],
@@ -187,6 +198,8 @@ NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"
 # byte): they must not move (the team-building owner calls economy_cap; the practice-squad composition chains to
 # economy_fill_gate).
 STABLE = {"economy_floor": 0x2BD65C, "economy_penalty": 0x2BD68F, "economy_cap": 0x2BD6D7, "economy_fill_gate": 0x31E605,
+          # b81 economy2: the targets of the stage-9 and rollover calls keep their revision-10 addresses
+          "economy_stage9": 0x3A5FC7, "economy_rollover_reconcile": 0x3BA5F4,
           # b81 r10: the stage stubs keep their revision 3-9 addresses (the hook sites 0x248628 and 0x24809C keep their bytes)
           "economy_after": 0x323A1F, "economy_stage6": 0x323A2F}
 # Entry points that must sit at their window's first byte.
@@ -258,7 +271,12 @@ def r10_tables(data):
               ("u8", "years_cum", [min(v, 255) for row in years for v in row[:4]], "r10_tab_c")]
     header = "\n".join(f'const {typ} {name}[] SECTION(".{sec}") __attribute__((aligned(1))) = '
                        + "{" + ",".join(map(str, values)) + "};" for typ, name, values, sec in tables)
-    header += f"\n#define PRICE_KNOTS {len(ranks)}\n#define PRICE_SCALE_PCT {scale_pct}u\n"
+    aging = r["aging"]
+    quad_num, quad_shift, floor_256 = int(aging["quad_num_256"]), int(aging["quad_shift"]), int(aging["floor_256"])
+    assert 1 <= quad_num <= 16 and 0 <= quad_shift <= 4 and 1 <= floor_256 < 256
+    header += (f"\n#define PRICE_KNOTS {len(ranks)}\n#define PRICE_SCALE_PCT {scale_pct}u\n"
+               f"#define AGE_QUAD_NUM {quad_num}u\n#define AGE_QUAD_SHIFT {quad_shift}u\n"
+               f"#define AGE_FLOOR_256 {floor_256}u\n")
     return header
 
 
@@ -293,19 +311,27 @@ def generate():
             script = script.replace(f"*(.{name}_rodata)", f"*(.{name}_rodata) " + " ".join(f"*(.{x})" for x in sections))
         script = script.replace("*(.reconcile_rodata)", "*(.fill_room)")
         script = script.replace("*(.contracts_rodata)", "*(.offer_gate) *(.renew_gate)")
-        script = script.replace("*(.money_rodata)", "*(.fill_gate)")
+        script = script.replace("*(.money_rodata)", "*(.fill_gate) *(.r14_level)")   # b81 economy2: the gate is a jmp now
         # b779 vs1: the transaction-years display stub shares the picks window's spare bytes.
         script = script.replace("*(.picks_rodata)", "*(.txn_years) *(.picks_rodata)")
         # b780 b4-economy: the two stage stubs follow economy_week (which must start the window) in their own
         # input section, so gcc's function order inside .week cannot move them in front of it.
         script = script.replace("*(.week_rodata)", "*(.week_rodata) . = 0x1AF; *(.week_tail)")   # b81 r10: the stubs keep their addresses
         # b780 hunt1: economy_cover follows roster_h's read-only byte (economy_floor_protected stays at its address).
-        script = script.replace("*(.roster_h_rodata)", "*(.roster_h_rodata) *(.roster_h_tail)")
+        script = script.replace("*(.roster_h_rodata)", "*(.roster_h_rodata) *(.roster_h_tail) *(.roster_h_tail2)")
         # b780 econ3 (revision 7): economy_need follows economy_best_room, which keeps its address.
-        script = script.replace("*(.roster_c_rodata)", "*(.roster_c_rodata) *(.roster_c_tail)")
+        script = script.replace("*(.roster_c_rodata)", "*(.roster_c_rodata) *(.roster_c_tail) *(.r14_remove_code)")
+        # b81 economy2: economy_rollover_reconcile keeps its revision-10 address (0x3BA5F4: the rollover's call at 0x247BC6
+        # keeps its bytes) after upkeep's fastcall shortened economy_clubs by a byte
+        script = script.replace("*(.roster_d_rodata) *(.r10_rollover)", "*(.roster_d_rodata) . = 0x144; *(.r10_rollover)")
         # b81 squads (revision 13): the gate's round helper follows the expiry, the promotion stub the squad mix
         script = script.replace("*(.roster_s_rodata)", "*(.roster_s_rodata) *(.roster_s_tail)")
         script = script.replace("*(.roster_q_rodata)", "*(.roster_q_rodata) *(.roster_q_tail)")
+        # b81 economy2 (revision 14): the QB5 gate test in roster_n's spare bytes (economy_vet_pick shrank), the squad
+        # signing's join in roster_e's
+        # (before the tables, which keep their revision-7 address 0x3C0AD0: cut_rows' readers in other windows are unchanged)
+        script = script.replace("*(.roster_n) *(.roster_n_rodata)", "*(.roster_n) *(.r14_gate) . = 0x1B0; *(.roster_n_rodata)")
+        script = script.replace("*(.roster_e_rodata)", "*(.roster_e_rodata) *(.r14_join)")
         script += "\n/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }\n"
         # fastcall/stdcall decorations: @name@N / _name@N / plain cdecl names.
         script += "".join(f"{name} = {address:#x};\n" for name, address in NATIVE.items())

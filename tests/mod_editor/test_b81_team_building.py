@@ -289,7 +289,7 @@ class Owner(unittest.TestCase):
         """A revision-8 economy reads legacy and upgrades in place by its one new window; team building needs it."""
         from mod_editor.core import nfl2k5_franchise_economy as economy
         old = _fixture(STANDARD_XBE)
-        self.assertIn(economy.REVISION, (9, 10, 11, 12, 13))   # revisions 10, 11 (#45), 12 (#49) and 13 (squads) keep economy_room_for_signing
+        self.assertIn(economy.REVISION, (9, 10, 11, 12, 13, 14))   # revisions 10, 11 (#45), 12 (#49) and 13 (squads) keep economy_room_for_signing
         if economy.status(old) == "legacy":
             self.assertFalse(self.tb.needs_met(old))
             with self.assertRaises(self.tb.TeamBuildingError):
@@ -1106,6 +1106,7 @@ class HurtBestFreeAgent(_ImageBase):
                 m.put(a + 0x20, m.get(a + 0x20) | 0x80000000 | 4 << 22)
                 self.assertEqual(max((p for p in free if pos(p) == x), key=rating), a, "the hurt man still rates best")
                 rec["hurt"][x], rec["best"][x] = a, next(p for p in ranked[1:] if healthy(p))
+                rec.setdefault("ranked", {})[x] = [p for p in ranked if healthy(p)]
             cpu = [i for i in range(32) if i not in self.user]
             room = {i: m.call(0x2D82F0, ecx=self.teams[i], budget=50_000_000) for i in cpu}
             rec["clubs"] = clubs = [max(cpu, key=lambda i: room[i] if room[i] < 1 << 31 else -1), self.user[0]]
@@ -1113,7 +1114,20 @@ class HurtBestFreeAgent(_ImageBase):
                 for p in [p for p in roster(self.teams[c]) if pos(p) in (0, 1)]:
                     m.call(0xC3EB0, ecx=self.teams[c], edx=p, budget=5_000_000)
             day = []
-            wish = lambda uc, a, n, _: day.append((m.reg("EAX"), m.get(m.reg("ESP") + 4)))    # 0x324180(player, team)
+            # Record the best healthy free agent at each QB/K wish moment for the two clubs: retail 0x324390 draws
+            # clubs with replacement, so a club first drawn on day 2 sees whoever remains free at that moment.
+            rec["wish_best"] = []
+            cpu_team, person_team = (self.teams[c] for c in clubs)
+
+            def wish(uc, a, n, _):
+                p, team = m.reg("EAX"), m.get(m.reg("ESP") + 4)        # 0x324180(player, team)
+                day.append((p, team))
+                x = pos(p)
+                if team in (cpu_team, person_team) and x in (0, 1):
+                    free_now = set(self._free_agents())
+                    rec["wish_best"].append((len(rec["wishes"]), p, team, x,
+                                             next((q for q in rec["ranked"][x] if q in free_now), None)))
+
             hook = m.uc.hook_add(unicorn.UC_HOOK_CODE, wish, begin=0x324180, end=0x324180)
             menu = self.PROBE + 0xC00
             for _ in range(days):
@@ -1140,13 +1154,19 @@ class HurtBestFreeAgent(_ImageBase):
         hurt = set(rec["hurt"].values())
         self.assertEqual([w for day in rec["wishes"] for w in day if w[0] in hurt], [])
         pos = lambda p: self.m.uc.mem_read(p + 0x35, 1)[0]
-        first = rec["wishes"][0]
         for team, wanted in ((cpu, (1,)), (person, (0, 1))):
+            index = next((i for i, day in enumerate(rec["wishes"]) if any(t == team for _p, t in day)), None)
+            self.assertIsNotNone(index, (path, team, "no wishes at all"))
+            self.assertLessEqual(index, 1, (path, team, "first wish day", index + 1))
+            first = rec["wishes"][index]
             at = {x: [p for p, t in first if t == team and pos(p) == x] for x in (0, 1)}
             for x in wanted:
                 self.assertTrue(at[x], (path, team, NAMES[x]))
             for x in (0, 1):
-                self.assertEqual(set(at[x]) - {rec["best"][x]}, set(), (path, team, NAMES[x]))
+                moments = [(p, b) for (di, p, t, pp, b) in rec["wish_best"] if di == index and t == team and pp == x]
+                self.assertEqual([p for p, _b in moments], at[x], (path, team, NAMES[x]))
+                for p, b in moments:
+                    self.assertEqual(p, b, (path, team, NAMES[x], "day", index + 1))
         self.assertTrue(all(rec["healthy"].values()), rec)
         self.assertTrue(rec["signed"][rec["clubs"][1]], (path, "the person's club"))
         if cpu_signs:

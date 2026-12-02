@@ -17,7 +17,7 @@ class ConstantTests(unittest.TestCase):
         self.assertAlmostEqual(inj.LONG_THRESHOLD / 65536 * 17, 0.2101, places=3)
         self.assertAlmostEqual((inj.SHORT_END - inj.LONG_THRESHOLD) / 65536 * 17, 1.4804, places=3)
         self.assertEqual(inj.INJURY_MASK, 0xBFC00000)
-        self.assertEqual(inj.ROTATION_THRESHOLD, 1311)          # 2% of a lead back's selections go to HB2 (b779-int1, b780 hunt1)
+        self.assertEqual(inj.ROTATION_THRESHOLD, 5243)          # b81 economy2 (LA8): 8% of a lead back's selections go to HB2 (2% b779-int1 to cb688cea9)
         self.assertEqual((inj.LEAD_BACK_SLOT, inj.SECOND_BACK_SLOT), (0x0C, 0x14))
 
     def test_owner_and_allocation_request(self):
@@ -123,6 +123,27 @@ class PreviousRevisionTests(unittest.TestCase):
         self.assertEqual([e["label"] for e in receipt["edits"]], ["sim_carrier_guard"])  # the weekly hook is unchanged
         again, second = inj.apply(upgraded)
         self.assertEqual((again, second["status"]), (upgraded, "already_applied"))
+
+    def test_a_beta81_install_with_the_2_percent_rotation_reads_previous_and_upgrades(self):
+        """b81 economy2 (LA8): every beta 81 build up to cb688cea9 carries the guard with the 2% rotation (frozen
+        nfl2k5_sim_rb_injuries_b81); it reads "previous" (b81) and the in-place upgrade writes the 8% guard. Fails on
+        cb688cea9, where that guard is the current one and no b81 revision exists."""
+        import struct
+        from mod_editor.core import nfl2k5_sim_rb_injuries_b81 as b81
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        old, _ = b81.apply(retail_bytes())
+        va = inj.allocation(old)["va"]
+        self.assertEqual(b81.ROTATION_THRESHOLD, 1311)
+        self.assertIn(b"\x3d" + struct.pack("<I", 1311), XbeImage(old).read(va, inj.CODE_SIZE))
+        self.assertEqual((inj.status(old), inj.previous_revision(old)), ("previous", "b81"))
+        upgraded, receipt = inj.apply(old)
+        self.assertEqual((receipt["status"], receipt["upgraded_from"]), ("applied", "previous"))
+        self.assertEqual(inj.status(upgraded), "applied")
+        cave = XbeImage(upgraded).read(va, inj.CODE_SIZE)
+        self.assertEqual(cave, inj.code_for(va))
+        self.assertIn(b"\x3d" + struct.pack("<I", 5243), cave)
+        self.assertNotIn(b"\x3d" + struct.pack("<I", 1311), cave)
 
 
 class BuildPreflightTests(unittest.TestCase):
@@ -285,7 +306,7 @@ class CarrierGuardTests(unittest.TestCase):
         self.assertEqual(self.call(self.machine("hb2", injured=("hb2",))), "hb1")
 
     def test_only_the_lead_back_rotates_and_every_healthy_pick_draws_once(self):
-        for selected, draw, expected in (("hb1", 0, "hb2"), ("hb1", 1310, "hb2"), ("hb1", 1311, "hb1"),
+        for selected, draw, expected in (("hb1", 0, "hb2"), ("hb1", 5242, "hb2"), ("hb1", 5243, "hb1"),
                                          ("hb1", 65535, "hb1"), ("hb2", 0, "hb2"), ("hb2", 65535, "hb2")):
             with self.subTest(selected=selected, draw=draw):
                 m = self.machine(selected, draw=draw)
@@ -621,7 +642,10 @@ class FullbackRuleTests(unittest.TestCase):
         return m.call(self.code + inj.SUB_OFFSET, esi=self.team, budget=2000000)
 
     def test_a_fullback_keeps_one_carry_in_sixteen(self):
-        for draw, expected, asked in ((0, "fb", 1), (4095, "fb", 1), (4096, "hb1", 2), (65535, "hb1", 2)):
+        # (the stub answers every draw with `draw`: the re-drawn lead back's own rotation draw then reads the same value,
+        # so at 4096 he keeps the carry only while the rotation threshold is at or below it; b81 economy2: 8% = 5243)
+        lead_at_4096 = "hb1" if 4096 >= inj.ROTATION_THRESHOLD else "hb2"
+        for draw, expected, asked in ((0, "fb", 1), (4095, "fb", 1), (4096, lead_at_4096, 2), (65535, "hb1", 2)):
             with self.subTest(draw=draw):
                 m = self.machine(["fb", "hb1"], draw)
                 self.assertEqual(self.call(m), self.copies[expected])
@@ -684,9 +708,11 @@ class FullbackRuleTests(unittest.TestCase):
         self.assertEqual(sum(out.values()), 4000)
         self.assertLessEqual(out["fb"], 4000 * 0.10 / 16 * 1.8)   # 1/16 of 400 = 25 expected
         self.assertGreaterEqual(out["fb"], 4000 * 0.10 / 16 * 0.4)
+        rotation = inj.ROTATION_THRESHOLD / 65536              # b81 economy2: the lead back's rotation moves to HB2
+        expect = {"hb1": 0.46 / 0.90 * (1 - rotation), "hb2": (0.23 + 0.46 * rotation) / 0.90, "qb": 0.21 / 0.90}
         for role, share in mix:                                   # the others keep their relative shares
             if role != "fb":
-                self.assertAlmostEqual(out[role] / (4000 - out["fb"]), share / 0.90, delta=0.03, msg=role)
+                self.assertAlmostEqual(out[role] / (4000 - out["fb"]), expect[role], delta=0.03, msg=role)
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
@@ -756,7 +782,7 @@ class CarrierSiteChainTests(unittest.TestCase):
         cases = (  # (lottery answers, league draw, lead back, expected carrier)
             (["hb1"], 65535, "healthy", "hb1"),               # HB chosen, kept
             (["hb1"], 65535, "injured", "hb2"),               # injured HB: the next healthy back
-            (["hb1"], 0, "healthy", "hb2"),                   # HB chosen, the 2% rotation
+            (["hb1"], 0, "healthy", "hb2"),                   # HB chosen, the 8% rotation (2% before b81 economy2)
             (["fb"], 0, "healthy", "fb"),                     # fullback keeps this one (draw below 4096)
             (["fb", "hb1"], 65535, "healthy", "hb1"),         # fullback rule: drawn again, a halfback
             (["fb", "hb1"], 65535, "injured", "hb2"),         # drawn again, an injured halfback: the next healthy one

@@ -630,6 +630,7 @@ mod_editor/core/nfl2k5_profile_defaults.py
 mod_editor/core/nfl2k5_sim_rb_injuries.py
 mod_editor/core/nfl2k5_sim_rb_injuries_b779.py
 mod_editor/core/nfl2k5_sim_rb_injuries_b780.py
+mod_editor/core/nfl2k5_sim_rb_injuries_b81.py
 mod_editor/core/nfl2k5_sportscenter_news.py
 mod_editor/core/nfl2k5_sportscenter_lines.py
 mod_editor/core/nfl2k5_sim_qb_injuries.py

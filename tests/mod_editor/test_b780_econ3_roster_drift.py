@@ -71,7 +71,7 @@ class SiteTests(unittest.TestCase):
         cls.after, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_seven_applies(self):
-        self.assertIn(economy.REVISION, (7, 8, 9, 10, 11, 12, 13))     # b81: revisions 8 (practice squads), 10, 11, 12 (#49) and 13 (squads) keep every revision-7 site
+        self.assertIn(economy.REVISION, (7, 8, 9, 10, 11, 12, 13, 14))     # b81: revisions 8 (practice squads), 10, 11, 12 (#49) and 13 (squads) keep every revision-7 site
         self.assertEqual(self.receipt["revision"], economy.REVISION)
         self.assertEqual(economy.status(self.after), "applied")
         call = next(s.patched for s in economy.sites() if s.va == economy.DRAFT_NEED_MINIMUM)
@@ -175,13 +175,16 @@ class NativeTests(unittest.TestCase):
         m = self.machine()
         for pos in range(17):
             native = m.call(0x2BD410, ecx=pos)
-            self.assertEqual(m.call(SYMBOLS["economy_draft_min"], ecx=pos), native + (pos in (FS, SS, TE)), pos)
+            # b81 economy2 (LA8, revision 14): HB minimum 3 too
+            modern = (FS, SS, TE) + ((7,) if economy.REVISION >= 14 else ())
+            self.assertEqual(m.call(SYMBOLS["economy_draft_min"], ecx=pos), native + (pos in modern), pos)
 
     def test_the_fill_need_has_the_modern_cells(self):
         m = self.machine()
         team = self.cpu_club(m)
         buf = m.ARENA + 0x1F0000
-        for want, native_fn, step in ((0, 0x2BD880, {FS: 1, SS: 1, TE: 1}), (1, 0x2BD8C0, {QB: -1})):
+        low = {FS: 1, SS: 1, TE: 1, **({7: 1} if economy.REVISION >= 14 else {})}   # b81 economy2 (LA8): HB minimum 3
+        for want, native_fn, step in ((0, 0x2BD880, low), (1, 0x2BD8C0, {QB: -1})):
             m.call(native_fn, ecx=buf, edx=team)
             native = struct.unpack("<17i", bytes(m.uc.mem_read(buf, 68)))
             m.call(SYMBOLS["economy_need"], args=(buf, team, want))

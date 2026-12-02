@@ -182,6 +182,9 @@ def as_revision(current: bytes, retail: bytes, revision: int = 8) -> bytes:
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
     if revision not in (8, 9):
         raise ValueError("revision 8 or 9")
+    if getattr(economy, "REVISION", 0) >= 14:      # b81 economy2: revision 14's windows and site back to revision 13 first
+        from tests.franchise_economy_revision13 import as_revision_13
+        current = as_revision_13(current, retail)
     image, source, out = XbeImage(current), XbeImage(retail), bytearray(current)
     edits = dict(SITES)
     for site in economy.sites():

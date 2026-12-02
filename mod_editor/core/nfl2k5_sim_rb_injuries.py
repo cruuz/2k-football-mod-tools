@@ -93,7 +93,8 @@ was a halfback: Bijan Robinson, Saquon Barkley, Jahmyr Gibbs and five more) was 
 now jumps to a small stub at ``POST_OFFSET`` that, in a franchise (``0xC4B80`` returns 2, the merge's own test), calls
 ``0x247160`` with the player and his club: the game's own poster, which builds exactly the merge's row. The roll only
 picks a healthy back, so each row marks one onset, as the merge's healthy-to-injured test does. An install of the
-beta-80 / v0.9 cave (frozen ``nfl2k5_sim_rb_injuries_b780``) or the beta-79 one reads "previous" and is upgraded in place.
+beta-80 / v0.9 cave (frozen ``nfl2k5_sim_rb_injuries_b780``), the beta 81 one with the 2% rotation (frozen
+``nfl2k5_sim_rb_injuries_b81``, b81 economy2) or the beta-79 one reads "previous" and is upgraded in place.
 
 0 writable and 0 read-only bytes are requested. The allocator code request is 640 bytes: the weekly roll,
 the carry guard, the news-row stub and their shared constants. The cave is placed as the last late owner (see
@@ -173,7 +174,15 @@ HEALTHY_HB_MASK = INJURY_MASK
 # would need implausible backup boosts. Instead the carrier guard hands 6% of every healthy halfback selection
 # to the next healthy back. With the injuries above the measured season share lands near 0.48-0.49.
 # b779-int1 rebalance: 2% (1311/65536 = 0.02); with all sim owners together 6% left 8-10 backs over 1,000 yards.
-ROTATION_THRESHOLD = 1311
+# b81 economy2 (LA8; coord/LATER_TRIAGE.md: "CPU clubs carry 2.8 HBs vs 3.2 in 2026; lead back takes 63.4% of carries
+# (band 53-61)"): 8% (5243/65536). With beta 81's league aging the second back rates about 16 below the lead back (the
+# rating composite to the fourth power gives the lead back about 70% of the two backs' lottery draws), so the lead back
+# took 63-64% of the club's backfield carries in every ten-season panel (league-aging #47g: 62.9 pooled, 59.3-67.1 by
+# season; second back 26.9). A first-order replay of that panel's backfield lines (the economy2 lane's la8_shares.py) puts
+# 6 more points of rotation at a lead share of about 59.8 and a second share of about 29.2, both inside the bands
+# (53-61, 23-31); the halfback depth the economy now keeps (minimum 3, keep target 3) gives the third back more of the
+# carries an injury frees.
+ROTATION_THRESHOLD = 5243
 # b780 db2: a fullback (position byte 8) picked by the retail lottery keeps the carry when the 16-bit league draw is
 # below this (4096/65536 = 1 in 16); otherwise the lottery draws again (its candidates: sim team offense summary +8 QB1,
 # +0xC HB1, +0x10 FB1, +0x14 HB2, from 0x4F6A6C over the lineup table 0xA96828).
@@ -265,10 +274,11 @@ def _weekly(a, post_va, *, mix_diag=True):
     a.b("61")                                          # popad
     a.b("c3")                                          # ret
 
-def _carrier(a):
+def _carrier(a, *, rotation=None):
     """The scheduled-sim ball-carrier guard: replace an injured HB match copy with the next healthy one.
 
     b780 db2: a fullback pick keeps the carry 1 time in 16; otherwise the retail lottery draws again (see FULLBACK_*)."""
+    threshold = ROTATION_THRESHOLD if rotation is None else rotation
     a.b("60")                                          # pushad
     a.call(0x00103360)
     a.b("89c6")                                        # mov esi, eax
@@ -286,7 +296,7 @@ def _carrier(a):
     a.j32("0f85", "other_back")                        # injured: the other halfback of the lineup
     a.call(FN_RAND)                                    # healthy: the rotation draw (every healthy pick draws, as before)
     a.b("0fb7c0")                                      # movzx eax, ax
-    a.b("3d" + struct.pack("<I", ROTATION_THRESHOLD).hex())  # cmp eax, 1311
+    a.b("3d" + struct.pack("<I", threshold).hex())     # cmp eax, ROTATION_THRESHOLD
     a.j32("0f83", "done")
     a.b("8b442404")                                    # mov eax, [esp+4]      the team (saved ESI)
     a.b("3b70" + bytes([LEAD_BACK_SLOT]).hex())        # cmp esi, [eax+0xc]    only the lead back (HB1 slot) rotates
@@ -432,15 +442,37 @@ def allocation(payload):
     return rows[0]
 
 
+def _code_for_b81_sn2(code_va):
+    """Frozen b81 round-1 cave (sn25 diagnosis table + 2% rotation, before economy2 raised rotation to 8%)."""
+    from .nfl2k5_draft_ai import _Asm
+    a = _Asm(code_va)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=True)
+    body = a.assemble()
+    b = _Asm(code_va + SUB_OFFSET)
+    _carrier(b, rotation=1311)
+    guard = b.assemble()
+    c = _Asm(code_va + POST_OFFSET)
+    _news_row(c, code_va + a.labels["next_team"], code_va + DIAG_TABLE_OFFSET)
+    stub = c.assemble()
+    table = struct.pack("<8H", *DIAG_TABLE)
+    return (((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub)
+            .ljust(DIAG_TABLE_OFFSET, b"\xcc") + table).ljust(CODE_SIZE, b"\xcc")
+
+
 def _previous_revisions(code_va):
     """Earlier installs this release upgrades in place, newest first: (name, cave bytes, site list).
 
-    b81_news: beta-81 SportsCenter preview (posts kind-10 row, leaves diagnosis word at (0,0)).
+    b81_sn2: beta-81 round-1 integration (diagnosis table + 2% carry rotation, before economy2).
+    b81_news: beta-81 SportsCenter preview with 8% rotation (posts kind-10 row, leaves diagnosis word at (0,0)).
+    b81: beta 81 from the news row to cb688cea9 (2% carry rotation, leaves diagnosis word at (0,0)).
     b780: beta-80 / v0.9 and beta 81 before the news row (same hooks as now, its roll posts no row).
     b779: beta-79 / v0.8 (its roll also hit clubs a person controls; its guard at offset 256)."""
     from . import nfl2k5_sim_rb_injuries_b779 as b779
     from . import nfl2k5_sim_rb_injuries_b780 as b780
-    return (("b81_news", _code_for_b81_news(code_va), sites(code_va)),
+    from . import nfl2k5_sim_rb_injuries_b81 as b81
+    return (("b81_sn2", _code_for_b81_sn2(code_va), sites(code_va)),
+            ("b81_news", _code_for_b81_news(code_va), sites(code_va)),
+            ("b81", b81.code_for(code_va), b81.sites(code_va)),
             ("b780", b780.code_for(code_va), b780.sites(code_va)),
             ("b779", b779.code_for(code_va), b779.sites(code_va)))
 
@@ -483,7 +515,7 @@ def _recognize(payload):
 
 
 def previous_revision(payload):
-    """Which earlier install an executable that reads "previous" carries ("b780" or "b779"), else None."""
+    """Which earlier install an executable that reads "previous" carries ("b81", "b780" or "b779"), else None."""
     try:
         state, name = _match(payload)
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):

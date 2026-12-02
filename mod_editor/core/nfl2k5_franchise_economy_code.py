@@ -14,9 +14,9 @@ WINDOWS = {
             "04076bc00aeb340fb69071e108000fb674070101d239d172056bc60aeb1d0fb6040789d729cf29d9"
             "0fafce0fafc701c889d131d26bc00a29d9f7f15b5e5f5dc35589e55756be64000000538b4d080fb6"
             "793551e82714eaff500fb6877ee1080050e842ffffff5a31d25989c3a178c2e3008b4d08f7f65131"
-            "d20fafc3f7f631d26bc069f7f689c389c6e8a296efff0fb6975fe108005f29d0837d0c005a741d85"
-            "c07e19be4000000083f8097f096bc0ec8db0000100000faff3c1ee088d65f489f05b5e5f5dc36690"
-            "669066906690669066906690669066906690669055a1b876e500b90400000039c889e50f47c1b907"
+            "d20fafc3f7f631d26bc06cf7f689c389c6e8a296efff0fb6975fe108005f29d0837d0c005a742985"
+            "c07e250fafc0be40000000408d044089c2c1ea023dff0200007707be0001000029d60faff3c1ee08"
+            "8d65f489f05b5e5f5dc36690669066906690669055a1b876e500b90400000039c889e50f47c1b907"
             "0000008b55085d6bc02d39ca0f47d10fb7941224d82b008d441003c1e802c35589e5578b7d085653"
             "83ff06773389cb89d6b830ec1300ffd085c0742489f1b800ed1300ffd08d947b9c01000089c10fb7"
             "0201c8b9ffff000039c80f47c16689025b5e5f5dc204005589e5565383ec0c8b5d0883fb06760431"
@@ -29,7 +29,7 @@ WINDOWS = {
             "240100006a0089c1e8f2feffff8b4df089c3e851b2e5ff29c339de7f928a45ef8b7de8c1e0040a45"
             "ee884726b8010000008d65f45b5e5f5dc3900c0e0e0707080805080807070a0a0a0908007503ed03"
             "33047904bf04bf04bf04140501000002020101010001000201020202020000000001020304050607"
-            "08090b0b0c0d0e0f106690900012934700ff7f470000003f3333333f000000400ad7233c"
+            "08090b0b0c0d0e0f106690900012934700ff7f470000003f3333333f0ad7233c00000040"
         ).ljust(1082, b"\xcc")
     ),
     0x3228a0: (  # contracts: 211/215 bytes
@@ -67,27 +67,27 @@ WINDOWS = {
             "0203020202"
         ).ljust(403, b"\xcc")
     ),
-    0x31e580: (  # money: 198/198 bytes
+    0x31e580: (  # money: 197/198 bytes
         bytes.fromhex(
             "5589e5565389d383ec0881f9010000e07c1089d681f9ffffff1f7f1785c97918eb05b9010000e066"
             "c7032d008d7302f7d9eb05b9ffffff1f8d048d000000003de7030000770a8945f0ba5828ea00eb1f"
             "b9e803000031d2f7f1b90a0000008945f089d031d2f7f1ba4028ea008945f48d45f089f150b800a4"
-            "0400ffd08d65f889d85b5e5dc38b4c24048b54240c8b4424084883f801771080b91c010000407707"
-            "e894be0900eb05e884be090085c0740f8944240c81ec14010000e97745000031c0c210000f0b"
+            "0400ffd08d65f889d85b5e5dc3e9d6f9d6ff0f0b5589e55689ce5389d3ba0100000089d9e85f87f2"
+            "ff6a0050d91c240fb643355056e8e564f4ff83c41083f8020f94c08d65f85b0fb6c05e5dc3"
         ).ljust(198, b"\xcc")
     ),
-    0x2bfbe0: (  # reconcile: 364/370 bytes
+    0x2bfbe0: (  # reconcile: 361/370 bytes
         bytes.fromhex(
-            "5589e56a0051e804000000585ac9c35589e557565383ec1cc745e0500000008b750889f1e8f742e0"
-            "ff0fb6861c0100008945f06a00e842daffffba0100000089f189c731c0890424e8aadaffff2b8624"
-            "01000089c3e829c011008b55f039d0720e85db782c837d0c000f84f500000085db781ed9056cd82b"
-            "008d043fc1eb1f31ff897de831ff8945dc895dd8d95deceb5b89f1e8b8efe7ff85c07409833d3c01"
-            "e6000175ce56e895f7daff5985c00f85a2000000ebbd8b1486384a350f94c2400fb6d20155e48b55"
-            "f039d072e9f6d98b4de419c083c00239c8722beb02ddd8d945ec89fbff45e889dfd95dec8b55f039"
-            "55e8734a8b45e831d28955e48b1c8631c08a4b35ebb031c0f643240f740789d9e88b66e2ff807dd8"
-            "00740485c074c0837df03277078b4ddc39c872b331d289d9e86b70f8ffd945ecdff176a1eba685ff"
-            "74226a0089fa89f1e862d9ffff89fa89f1e826f7daff31c0ff4de089450c0f85befeffff8d65f45b"
-            "5e5f5dc3"
+            "5589e56a0051e804000000585ac9c35589e557565383ec18c745e8500000008b7d0c8b4d08e8f642"
+            "e0ff8b45080fb6801c0100008945ec6a00e83edaffff31c9ba01000000890c248b4d0889c6e8a5da"
+            "ffff8b4d082b812401000089c3e821c011008b55ec39d0720c85db782785ff0f84ec00000085db78"
+            "1bd90570d82b008d0436c1eb1f31ff8945e431f6895de0d95df0eb5b8b4d08e8b4efe7ff85c07409"
+            "833d3c01e6000175d0ff7508e88ff7daff5a85c00f859c000000ebbd8b45088b1cb889c10fb65335"
+            "8955dce80040e0ff8b55dc89c1f7da19c083c00239c87218eb02ddd8d945f089f347d95df089de8b"
+            "45ec39c772c6eb448b4d0889dae8734a060085c075def643240f740789d9e88d66e2ff807de00074"
+            "0485c074c7837dec3277078b55e439d072ba31d289d9e86d70f8ffd945f0dff176a8ebad85f67421"
+            "6a008b4d0889f2e863d9ffff8b4d0889f2e826f7daff31ffff4de80f85c1feffff8d65f45b5e5f5d"
+            "c3"
         ).ljust(370, b"\xcc")
     ),
     0x323870: (  # week: 466/496 bytes
@@ -96,17 +96,17 @@ WINDOWS = {
             "e531ffe8e263000039c773e589f9e8a513daff89c189c3e87cb3e1ff85c07409833d3c01e6000074"
             "260fb6831c0100008945f0e82042f2ff3945f073126a0056ff7508ff75ec53e86c36070083c41447"
             "ebb18b3d1829b70031c03b473873178b573c8b0c828a512580fadf770683c22088512540ebe431db"
-            "e86d63000039c3734289d9e83013daff89c631c00fb6961c01000039d0730a8b1486408062251feb"
-            "eb89f1e8f0b2e1ff85c07409833d3c01e60001750bff75ec56e8ff3607005e5843ebb58b4738833d"
-            "a476e5000819f64883e60b8945f083c635837df0ff0f84980000008b473c8b4df08b1c8889dae8ef"
-            "590c000f95c0f643240f7577807b253f7671807b3510776b84c07567ba0100000089d9e8d033f2ff"
-            "d90568d82b00d9c9dff1ddd8764d6a0131d289d96a016a00e8739af9ff8945e85053e8691fd4ff5a"
-            "5985c0742e0fb6901c01000039f2721089c18d56ff8945e4e8abbff9ff8b45e48b55e8ff75ec4252"
-            "0fb653355250e8a5f1ffffff4df0e95effffff8d65f45b5e5f5dc20800669089d931d2e8526b0900"
+            "e86d63000039c3734189d9e83013daff89c631c00fb6961c01000039d0730a8b1486408062251feb"
+            "eb89f1e8f0b2e1ff85c07409833d3c01e60001750a8b55ec89f1e8fe36070043ebb68b4738833da4"
+            "76e5000819f64883e60b8945f083c635837df0ff0f84980000008b473c8b4df08b1c8889dae8f059"
+            "0c000f95c0f643240f7577807b253f7671807b3510776b84c07567ba0100000089d9e8d133f2ffd9"
+            "0568d82b00d9c9dff1ddd8764d6a0131d289d96a016a00e8749af9ff8945e85053e86a1fd4ff5a59"
+            "85c0742e0fb6901c01000039f2721089c18d56ff8945e4e8acbff9ff8b45e48b55e8ff75ec42520f"
+            "b653355250e8a6f1ffffff4df0e95effffff8d65f45b5e5f5dc2080066909089d931d2e8526b0900"
             "e98311daff0f0b31c9ba01000000e83f6b0900e99745f2ff0f0b"
         ).ljust(496, b"\xcc")
     ),
-    0x396f50: (  # roster_a: 442/448 bytes
+    0x396f50: (  # roster_a: 438/448 bytes
         bytes.fromhex(
             "5589e55731ff568d45b05383ec4c8b5d08ff75145350e81aba030083c40c8b44bdb085c00f89c900"
             "00004089d98944bdb0e8aa7cdaff85c074166a00ba0100000089d9e83f67f2ff2b8324010000eb07"
@@ -114,12 +114,11 @@ WINDOWS = {
             "e8e3bbf8ffeb9f80bb1c0100003177756a00ba0100000089d9e8f166f2ff2b83240100006a008d70"
             "f6e86666f2ff833da476e500025a89f189c277078d0c850000000001d2894da839d689d0ff750c0f"
             "46c68955ac505753e88bbbf8ff85c00f8541ffffff8b4da889f08b55ac39f10f4ec139c27ccde92b"
-            "ffffff4783ff110f8521ffffff8d65f45b5e5f5dc35589e5575653833da476e500068b5d08760a8b"
-            "550c89d9e89f5bf4ff89d9bf0c000000e8237ff8ff8b550c89d9e8b9cef1ff6a0053e8608bf2ff6a"
-            "016a00d9e850d91c24ff750c53e8aefeffff6a016a01d9e850d91c24ff750c53e89bfeffff83c430"
-            "80bb1c0100003177416a00e89465f2ffba0100000089d989c631c089042401f683c609e8f765f2ff"
-            "2b832401000039c67c1853e83083cdff5985c0750a6a0153e8f28af2ff585a4f75858d65f45b5e5f"
-            "5dc3"
+            "ffffff4783ff110f8521ffffff8d65f45b5e5f5dc35589e55789d7565389cb50833da476e5000576"
+            "05e8e65becff89d9e82b7ff8ff89fa89d9e8c2cef1ffc745f00c0000006a0053e8628bf2ff6a016a"
+            "00d9e850d91c245753e8b2feffff6a016a01d9e850d91c245753e8a1feffff83c43080bb1c010000"
+            "3177436a00e89a65f2ffba0100000089d989c631c089042401f683c609e8fd65f2ff2b8324010000"
+            "39c67c1a53e83683cdff5985c0750a6a0153e8f88af2ff585aff4df075878d65f45b5e5f5dc3"
         ).ljust(448, b"\xcc")
     ),
     0x3b9f60: (  # roster_b: 398/400 bytes
@@ -136,7 +135,7 @@ WINDOWS = {
             "c9dff1ddd876158d55f089f9e8b787010039d8730739c60f43c689c38d65f489d85b5e5f5dc3"
         ).ljust(400, b"\xcc")
     ),
-    0x3d2890: (  # roster_c: 318/352 bytes
+    0x3d2890: (  # roster_c: 349/352 bytes
         bytes.fromhex(
             "5589e55731ff565331db83ec1c0fb641358955ec894df08945e46a00e8abadeeff8b4df05aba0100"
             "00008945e0e8be44e7ff31c9895de8894df0d95ddce8b073f5ff3945f00f83a00000008b4df0e86d"
@@ -145,7 +144,8 @@ WINDOWS = {
             "cfff83c41083fe318b55d8770fb93100000029f18b75e00fafce29c885d2740485c07f0489f8eb19"
             "3955e8720675f539c77df1837dec0074058b75ec891e8955e8ff45f089c7e952ffffff8d65f489f8"
             "5b5e5f5dc35589e5576b7d1011565331db8b4d0c89dae81513cfff837d100089d989c67407e856aa"
-            "eeffeb05e85faaeeff29c60fbe841fd00a3c0029c68b45088934984383fb1175c85b5e5f5dc3"
+            "eeffeb05e85faaeeff29c60fbe841fd00a3c0029c68b45088934984383fb1175c85b5e5f5dc3e8dd"
+            "14cfff85c075150fb68f1c01000049780b39348f75f8595f5ec20800c3"
         ).ljust(352, b"\xcc")
     ),
     0x3ba4b0: (  # roster_d: 345/352 bytes
@@ -155,19 +155,20 @@ WINDOWS = {
             "565389cb83ec088a41248955f08845ef83e0f088412489d1ffd76a008b4df0ba01000000e8ae31f0"
             "ff8b75f08b4df02b862401000089c68a45ef884324ffd766f74328001c740a8b4df0e8f1e4d5ff29"
             "c631d2f645ef0f6a0089d96a010f95c26a00e8d92ef0ff83c00939f00f9cc08d65f45b0fb6c05e5f"
-            "5dc35589e55789d7565356894df085d27509833da476e50007775931f6e8e8f6f6ff39c6734e89f1"
-            "e8aba6d0ff89c189c3e88246d8ff85c07409833d3c01e60001752e85ff7518ff75f053e88dcafdff"
-            "595beb1d53e84e4ecbff5a85c0741289d9e82299d0ff89d9e83b63000085c07fe346eba98d65f45b"
-            "5e5f5dc35589e550894dfce8a049f6ff8b4dfcc9e9d755f0ff"
+            "5dc35589e55789d7565353894df085d27509833da476e50007775831f6e8e8f6f6ff39c6734d89f1"
+            "e8aba6d0ff89c189c3e88246d8ff85c07409833d3c01e60001752d85ff75178b55f089d9e88ccafd"
+            "ffeb1d53e84f4ecbff5a85c0741289d9e82399d0ff89d9e83c63000085c07fe346ebaa8d65f45b5e"
+            "5f5dc3905589e550894dfce8a049f6ff8b4dfcc9e9d755f0ff"
         ).ljust(352, b"\xcc")
     ),
-    0x3975f0: (  # roster_e: 188/224 bytes
+    0x3975f0: (  # roster_e: 223/224 bytes
         bytes.fromhex(
             "89f189fae8fe2e020085c0740c538b5e2480e30fe9aeb8f8ffc30f0b5589e556538b751856ff7514"
             "ff75108b550c8b4d08e81aead4ff568b551089c38b4d08e8ece9d4ff8d65f801d85b5e5dc35589e5"
             "5789cf5689d6538b5d08e8e175daff85c0741b833d3c01e600017412895d0889f25b89f95eb8602b"
             "32005f5dffe080bf1c0100003277e5e834b8f8fff646240f74da5b5e5f5dc204008b442404560fb7"
-            "770a85f6750666c7470a010050e8ee58f2ff6689770a5ec204000f0b"
+            "770a85f6750666c7470a010050e8ee58f2ff6689770a5ec204000f0b5589e55689d689ca5389cb89"
+            "f16a01e8a05bf2ff8d65f889f289d95b5e5de911c8d2ff"
         ).ljust(224, b"\xcc")
     ),
     0x382200: (  # roster_f: 189/192 bytes
@@ -188,13 +189,13 @@ WINDOWS = {
             "89d0c39000000000000101010102020203030406"
         ).ljust(192, b"\xcc")
     ),
-    0x3a5f20: (  # roster_h: 178/192 bytes
+    0x3a5f20: (  # roster_h: 181/192 bytes
         bytes.fromhex(
             "5589e55653a11829b7008b583c8b70386a006a00ff75085653e8d25c03006a006a00505653e8d64b"
             "01008a158f5f3a0083c42884d274206a016a00505653e8bd4b010068c20000006ad8505653e89e5c"
             "030083c428eb0f6a006ad8505653e88d5c030083c4148d65f85b5e5dc20800025789cf565331db89"
-            "d9e8b2ecd1ff89c189c6e8898cd9ff85c07409833d3c01e60001750989fa89f1e8536cf3ff4383fb"
-            "2075d45b5e5fc3e8e41cd2ff89e9ebc00f0b"
+            "d9e8b2ecd1ff89c189c6e8898cd9ff85c07409833d3c01e60001750989fa89f1e89810ffff4383fb"
+            "2075d45b5e5fc3e8e41cd2ff89e9e9bdffffff0f0b"
         ).ljust(192, b"\xcc")
     ),
     0x3bab20: (  # roster_i: 184/192 bytes
@@ -218,7 +219,7 @@ WINDOWS = {
         bytes.fromhex(
             "5589e55731ff5631f65383ec0c8b4508c745f0000000000fb6801c0100008945ec8b45ec39c77367"
             "8b45088b1cb80fb6533583fa10773589c18955e8e82fa5cdff837d1000b901000000750a8b4d0c8b"
-            "55e80fb60c1139c17312807b2300791366f74328001c750beb02ddd8d945f089f3eb1431d289d9e8"
+            "55e80fb60c1139c173128b4d0889dae89218f3ff85c0740beb02ddd8d945f089f3eb1431d289d9e8"
             "c4d5e5ffd945f0dff1770485f675e347d95df089deeb9283c40c89f05b5e5f5dc3"
         ).ljust(160, b"\xcc")
     ),
@@ -241,16 +242,16 @@ WINDOWS = {
     0x3c0920: (  # roster_n: 534/537 bytes
         bytes.fromhex(
             "5589e5565389cbe8d435d0ff8bb3240100006a00e823cdefffba0100000089d98d344631c0890424"
-            "e88acdefff8d65f889c289f05b5e29d05dc35589e557565383ec24894df08955e881faffff000076"
-            "08e8aaffffff8945e8a168fb2b00056cfb2b008945d8e87f18fcff31d2837de8008945d48955ec0f"
-            "8e2801000031c08945e08945e48b45f00fb6801c0100003945e00f830d0100008b45f08b5de08b34"
-            "988a46240fb6563583e00f89d38945dc80fa10773885c07434837dd4000fb6ba140b3c0075158d42"
-            "f683f801770d31c083fa0a0f95c089c78d3cbf8b4df08955d0e8aa32d0ff8b55d039c7720b8b75ec"
-            "8b45e4e99f0000004a83fa0177308b45f00fb6881c01000031c039c873178b7df08b148739d67413"
-            "3a5a35750e807a23007808eb0939c17505ebc240ebdc89f1e82b59d2ff8a56260fb74e0a89c38a46"
-            "27c0ea0483e00f0fb6d250e8b055d2ff31d2ff75dc89f16a0189c76a008b45d8ffd089c231c066f7"
-            "4628001c0f94c00fb7d201fbc1e01009d031d2395de80f9fc2c1e21109d0837dec00740b8b5de439"
-            "d80f8356ffffffff45e08975ec8945e4e9e0feffff8b45ec8d65f45b5e5f5dc30000000000010100"
+            "e88acdefff8d65f889c289f05b5e29d05dc35589e557565383ec20894df08955ec81faffff000076"
+            "08e8aaffffff8945eca168fb2b0031ff056cfb2b008945d8e87d18fcff837dec008945d40f8ef100"
+            "000031c08945e48945e88b45f00fb6801c0100003945e40f83d60000008b45f08b75e48b1cb08a43"
+            "240fb6533583e00f8945e083fa10773285c0742e837dd4000fb6b2140b3c0075158d42f683f80177"
+            "0d31c083fa0a0f95c089c68d34b68b4df0e8b232d0ff39c672078b45e889fbeb758b4df089dae842"
+            "3df6ff85c075eb89d9e86259d2ff8a53260fb74b0a89c68a4327c0ea0483e00f0fb6d250e8e755d2"
+            "ff31d289d98945dc8b45d8ff75e06a016a00ffd08b4ddc89c231c066f74328001c0f94c00fb7d201"
+            "cec1e01009d031d23975ec0f9fc2c1e21109d085ff74078b75e839f07384ff45e489df8945e8e917"
+            "ffffff8d65f489f85b5e5f5dc355b80100000089e5538d5aff83fb01761c31c085d27516833da476"
+            "e50007770de8c6be010085c00f94c00fb6c05b5dc366906690669066906690900000000000010101"
             "000100000000000000ff00000000000000000000000000000000031e1e1e1e1e1e1e021e1e1e1e1e"
             "1e1e1e021e1e06060202030103030202030404040201010505020203000303020203030304030101"
             "1e1e1e1e1e021e1e1e1e1e1e1e1e"
@@ -286,7 +287,7 @@ WINDOWS = {
     ),
     0x343040: (  # roster_r: 154/159 bytes
         bytes.fromhex(
-            "5589e5575689ce53e893a3040085c0746289c289f18b3d1829b70089c3e87e0ed8ff85c0746a83c7"
+            "5589e5575689ce53e893a3040085c0746289c289f18b3d1829b70089c3e84a46050085c0746a83c7"
             "3889da89f9e84ef5efff89da89f1e86d9b090085c0743b6a00e8d6a5f7ff5ab90a00000031d283c0"
             "09c6432602f7f16689430a8a432483e0f083c8018843248a432783e0f083c801884327b801000000"
             "eb1889da89f9e83922f5ff85c0740989da89f1e8e00dd8ff31c08d65f45b5e5f5dc3"
@@ -343,7 +344,7 @@ WINDOWS = {
     ),
     0x8e150: (  # r10_8e150: 63/83 bytes
         bytes.fromhex(
-            "dab38d735a4d400f14191e23283c5a2123231c1c1d1d1a1d1d1c1c1f1f1f1e1d01020305080c1018"
+            "dab38d735a4d400f14191e23283c5a1c202019191919181a1919191a1a1a191901020305080c1018"
             "2030406080c00001020304050506070809090a0b0c0d0e"
         ).ljust(83, b"\xcc")
     ),
@@ -550,10 +551,10 @@ WINDOWS = {
             "0083c410c9c3"
         ).ljust(86, b"\xcc")
     ),
-    0x65940: (  # r10_65940: 57/86 bytes
+    0x65940: (  # r10_65940: 71/86 bytes
         bytes.fromhex(
-            "5531d289e553508b4d088955f88d55f88b5d0ce838cf360089c231c039da72148b45f885c0740d50"
-            "53ff7508e88429270083c40c8b5dfcc9c3"
+            "5531d289e55653508b5d088955f48b750c8d55f489d9e835cf360039f072078b45f485c0750f8d65"
+            "f889f289d95b5e5de92b992200505653e87829270083c40c8d65f85b5e5dc3"
         ).ljust(86, b"\xcc")
     ),
     0x6f420: (  # r10_6f420: 93/95 bytes
@@ -573,13 +574,14 @@ WINDOWS = {
     0xfaa20: (  # r10_faa20: 59/94 bytes
         bytes.fromhex(
             "5589e55031c08b4d0885c9742c80792300782631d2e846c314008b4d0c31d2d95dfce839c31400d8"
-            "0570d82b0031c0d945fcdff1ddd80f93c0c9c3"
+            "056cd82b0031c0d945fcdff1ddd80f93c0c9c3"
         ).ljust(94, b"\xcc")
     ),
-    0x25cc20: (  # r10_25cc20: 52/94 bytes
+    0x25cc20: (  # r10_25cc20: 92/94 bytes
         bytes.fromhex(
             "5589e55789d756500fb6811c010000894df48b7481fc5256e8e3dde9ff5a5985c08b4df40f45f78d"
-            "65f889f25e5f5de90828e1ff"
+            "65f889f25e5f5de90828e1ff5589e583ec088955f8894dfce8cb9eefff833da476e500068b4dfc8b"
+            "55f87606c9e996ff0700c9c3"
         ).ljust(94, b"\xcc")
     ),
     0x28d4a0: (  # r10_28d4a0: 79/94 bytes
@@ -594,10 +596,11 @@ WINDOWS = {
             "ff0000000f94c229d0c3833da076e500027407b8e04b0c00ffe0b820000000c3"
         ).ljust(94, b"\xcc")
     ),
-    0x31b000: (  # r10_31b000: 54/93 bytes
+    0x31b000: (  # r10_31b000: 92/93 bytes
         bytes.fromhex(
             "5589e55689ce53e82499daff89c30fb6861c010000be3100000029c685f67e0d6a00e83526faff5a"
-            "0fafc629c38d65f889d85b5e5dc3"
+            "0fafc629c38d65f889d85b5e5dc3807a2300790db80100000066f74228001c74125589e5e8049700"
+            "005d85c00f95c00fb6c0c3c3"
         ).ljust(93, b"\xcc")
     ),
     0x36f380: (  # r10_36f380: 89/93 bytes
@@ -672,9 +675,10 @@ WINDOWS = {
             "ffff7505e91ab8e7ff31c0c3ff"
         ).ljust(93, b"\xcc")
     ),
-    0x324730: (  # r12_best: 37/84 bytes
+    0x324730: (  # r12_best: 80/84 bytes
         bytes.fromhex(
-            "ff742404e8e7ddf1ff89c2e83a4c0c00740589d8c2040089dae82c4c0c00740289c3c20400"
+            "ff742404e8e7ddf1ff89c2e83a4c0c00740589d8c2040089dae82c4c0c00740289c3c204000fb642"
+            "3583f802760331c0c385c074125589e5e813820b005d85c00f94c00fb6c0c3e8fe4b0c0075e0ebe5"
         ).ljust(84, b"\xcc")
     ),
     0x3f59d0: (  # sq_a: 331/339 bytes
@@ -719,6 +723,44 @@ WINDOWS = {
             "5dc3"
         ).ljust(127, b"\xcc")
     ),
+    0x3dc980: (  # r14_a: 84/86 bytes
+        bytes.fromhex(
+            "5589d089e5575631f65389cb85d274040fb6723531c90fb6931c01000039d1732c8b148b39d07503"
+            "41ebeb0fb67a3539f775f585f6740d807a230078ebb801000000eb0be8b1c9000075ddebf031c05b"
+            "5e5f5dc3"
+        ).ljust(86, b"\xcc")
+    ),
+    0x3ca060: (  # r14_b: 84/85 bytes
+        bytes.fromhex(
+            "5589e55731ff565351833da476e50008753a31db89d9e8d5abcfff89da89c18945f0e8e949d1ff89"
+            "c639450c7f188b55088b4df0e87345f5ff85c074098d46018b7df089450c4383fb2075c85a89f85b"
+            "5e5f5dc3"
+        ).ljust(85, b"\xcc")
+    ),
+    0x8dfe0: (  # r14_c: 70/80 bytes
+        bytes.fromhex(
+            "8b4c24048b542408e8a82a33008b4c24048b54240c85c0741080b91c010000407707e8b2c43200eb"
+            "05e8a2c4320085c0740f8944240c81ec14010000e9954b290031c0c21000"
+        ).ljust(80, b"\xcc")
+    ),
+    0xdea70: (  # r14_d: 68/79 bytes
+        bytes.fromhex(
+            "5589e55689d650894df8e8b10106008b4df885c07409833d3c01e60001751c80b91c010000347613"
+            "0335b476e50083e60375085e5e5de9855efeff5ab8010000805e5dc3"
+        ).ljust(79, b"\xcc")
+    ),
+    0x156b30: (  # r14_e: 65/79 bytes
+        bytes.fromhex(
+            "a1a476e50083e80683f80177335589e55380b91c0100004089cb762131d2e82d5e280085c0751689"
+            "d9e8c2f50f0089c285c0740989d95b5de9ef88f1ff5b5dc3c3"
+        ).ljust(79, b"\xcc")
+    ),
+    0x28f2a0: (  # r14_f: 57/79 bytes
+        bytes.fromhex(
+            "5589e5535251e8b5ad13005a5985c0750431dbeb1d89c3ba3400000089c1e8dd06030080bb1c0100"
+            "003477e58b038048254089d88b5dfcc9c3"
+        ).ljust(79, b"\xcc")
+    ),
 }
 ROOKIE_TABLE_VA = 0x521598
 ROOKIE_TABLE = bytes.fromhex(
@@ -729,4 +771,4 @@ ROOKIE_TABLE = bytes.fromhex(
     "fc567100fd5671000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000000000000000000"
 )
-SYMBOLS = {'economy_prove_club': 416064, 'economy_restructure_best': 455712, 'economy_release': 455772, 'rank_twice': 556480, 'price_group': 582014, 'economy_usable_room': 805168, 'economy_reserve': 1149504, 'economy_restructured': 1436112, 'economy_rank_any': 1436159, 'economy_hole_p': 1549440, 'economy_promote_first': 1860384, 'economy_league_pct': 2449968, 'economy_draft_min': 2509504, 'economy_full': 2509529, 'economy_offer_both': 2509747, 'economy_camp': 2834240, 'economy_fill_budget': 2834398, 'economy_pick': 2861856, 'economy_txn_years': 2861978, 'economy_value': 2872384, 'economy_floor': 2872924, 'economy_penalty': 2872975, 'economy_cap': 2873047, 'economy_offer_room': 2873174, 'economy_reconcile': 2882528, 'economy_room_for_signing': 2982640, 'economy_hole_first': 2982645, 'economy_cover': 3001360, 'economy_weakest': 3065136, 'economy_money': 3270016, 'economy_fill_gate': 3270149, 'economy_clear_cap': 3272608, 'economy_years_entry': 3286672, 'economy_years': 3286681, 'economy_contract': 3287200, 'economy_offer_gate': 3287383, 'economy_rookie': 3287424, 'economy_week': 3291248, 'economy_after': 3291679, 'economy_stage6': 3291695, 'economy_best_at': 3295024, 'economy_resign_stage': 3440448, 'economy_class_free': 3678720, 'economy_class_position': 3678801, 'economy_class_slot': 3678877, 'economy_renew_gate': 3765744, 'economy_expire': 3765821, 'economy_fa_retire': 3765897, 'economy_class_topup': 3825440, 'economy_floor_protected': 3825551, 'economy_cover_all': 3825552, 'economy_stage9': 3825607, 'economy_restructure': 3907424, 'economy_ask': 3907725, 'economy_fill_room': 3908784, 'economy_renew_room': 3908855, 'economy_clubs': 3908986, 'economy_rollover_reconcile': 3909108, 'economy_vet_short': 3934496, 'economy_vet_pick': 3934554, 'economy_best_room': 4008080, 'economy_need': 4008325, 'economy_camp_limit': 4045923, 'economy_vet_release': 4045943, 'economy_points': 4067376, 'economy_smart_cut': 4071888, 'economy_picker_list': 4100928, 'economy_picker_offer': 4100948, 'economy_unfit': 4100986, 'economy_offer_fit': 4101003, 'economy_stand_in': 4101020, 'economy_squad_expire': 4102800, 'economy_squad_gate': 4103376, 'economy_promote': 4151764, 'economy_preseason_gate': 4317856}
+SYMBOLS = {'economy_prove_club': 416064, 'economy_restructure_best': 455712, 'economy_release': 455772, 'rank_twice': 556480, 'economy_fill_gate14': 581600, 'price_group': 582014, 'economy_usable_room': 805168, 'economy_room_full': 911984, 'economy_reserve': 1149504, 'economy_camp_qb': 1403696, 'economy_restructured': 1436112, 'economy_rank_any': 1436159, 'economy_hole_p': 1549440, 'economy_promote_first': 1860384, 'economy_league_pct': 2449968, 'economy_cover14': 2477140, 'economy_draft_min': 2509504, 'economy_full': 2509529, 'economy_offer_both': 2509747, 'economy_room_take': 2683552, 'economy_camp': 2834240, 'economy_fill_budget': 2834398, 'economy_pick': 2861856, 'economy_txn_years': 2861978, 'economy_value': 2872384, 'economy_floor': 2872924, 'economy_penalty': 2872975, 'economy_cap': 2873047, 'economy_offer_room': 2873174, 'economy_reconcile': 2882528, 'economy_room_for_signing': 2982640, 'economy_hole_first': 2982645, 'economy_cover': 3001360, 'economy_weakest': 3065136, 'economy_cut_skip': 3256374, 'economy_money': 3270016, 'economy_fill_gate': 3270149, 'economy_room_level': 3270156, 'economy_clear_cap': 3272608, 'economy_years_entry': 3286672, 'economy_years': 3286681, 'economy_contract': 3287200, 'economy_offer_gate': 3287383, 'economy_rookie': 3287424, 'economy_week': 3291248, 'economy_after': 3291679, 'economy_stage6': 3291695, 'economy_best_at': 3295024, 'economy_last': 3295061, 'economy_resign_stage': 3440448, 'economy_class_free': 3678720, 'economy_class_position': 3678801, 'economy_class_slot': 3678877, 'economy_renew_gate': 3765744, 'economy_expire': 3765821, 'economy_fa_retire': 3765897, 'economy_join': 3765932, 'economy_class_topup': 3825440, 'economy_floor_protected': 3825551, 'economy_cover_all': 3825552, 'economy_stage9': 3825607, 'economy_restructure': 3907424, 'economy_ask': 3907725, 'economy_fill_room': 3908784, 'economy_renew_room': 3908855, 'economy_clubs': 3908986, 'economy_rollover_reconcile': 3909108, 'economy_vet_short': 3934496, 'economy_vet_pick': 3934554, 'economy_gate_any': 3934869, 'economy_make_room': 3973216, 'economy_best_room': 4008080, 'economy_need': 4008325, 'economy_remove_guard': 4008398, 'economy_camp_limit': 4045923, 'economy_vet_release': 4045943, 'economy_other': 4049280, 'economy_points': 4067376, 'economy_smart_cut': 4071888, 'economy_picker_list': 4100928, 'economy_picker_offer': 4100948, 'economy_unfit': 4100986, 'economy_offer_fit': 4101003, 'economy_stand_in': 4101020, 'economy_squad_expire': 4102800, 'economy_squad_gate': 4103376, 'economy_promote': 4151764, 'economy_preseason_gate': 4317856}
