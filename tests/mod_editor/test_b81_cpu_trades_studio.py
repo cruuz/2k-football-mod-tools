@@ -428,7 +428,12 @@ class MemoryAndPackagingTests(unittest.TestCase):
         allow = (ROOT / "packaging/release-allowlist.txt").read_text(encoding="utf-8").split()
         from mod_editor.core import providers
         pinned = (ROOT / "mod_editor/core/providers.py").read_text(encoding="utf-8")
-        for module in ("mod_editor/core/nfl2k5_cpu_trades.py", "mod_editor/core/nfl2k5_cpu_trades_code.py"):
+        for module in (
+            "mod_editor/core/nfl2k5_cpu_trades.py",
+            "mod_editor/core/nfl2k5_cpu_trades_code.py",
+            "mod_editor/core/nfl2k5_cpu_trades_code_b81_36.py",
+            "mod_editor/core/nfl2k5_cpu_trades_code_b81_46b.py",
+        ):
             with self.subTest(module=module):
                 self.assertIn(module, allow)
                 digest = hashlib.sha256((ROOT / module).read_bytes()).hexdigest()

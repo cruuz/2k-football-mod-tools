@@ -2,9 +2,11 @@
 no game input.
 
 entry.S and trades.c (with tools/common/team_need.h) are linked into one relocatable .text at page offset 0 (at most
-CODE_LIMIT bytes). The pages also hold the settings record (+0x1C00), the counters (+0x1C20), the ring cursor (+0x1CE0),
-the records of ours during a pending scan (+0x1CE4, six words), the clubs in our records this call (+0x1CFC) and the
-event ring (+0x1D00, 48 x 16 bytes), all zero in the template; trades.c reaches them as externs that become relocations of family "page".
+CODE_LIMIT bytes). The pages also hold the settings record (+0x1CD0), the counters (+0x1CF0, 44 words), the ring cursor
+(+0x1DA0), the ring rows this call wrote (+0x1DA4), the records of ours during a pending scan (+0x1DA8, six words), the
+clubs in our records this call (+0x1DC0), the phase record (+0x1DC4, 48 bytes; b81 trades-ledger) and the event ring
+(+0x1E00, 32 x 16 bytes), all zero in the template except the settings; trades.c reaches them as externs that become relocations of family "page". Before the
+trades-ledger revision the code ended at 0x1C00 and the ring held 48 events (the frozen nfl2k5_cpu_trades_code_b81_46b).
 `--check` reproduces the checked-in module mod_editor/core/nfl2k5_cpu_trades_code.py.
 """
 from __future__ import annotations
@@ -21,12 +23,17 @@ from elftools.elf.elffile import ELFFile
 HERE = Path(__file__).resolve().parent
 TARGET = HERE.parents[1] / "mod_editor/core/nfl2k5_cpu_trades_code.py"
 DIVIDER = "# Generated from tools/cpu_trades by build.py.\n"
-GCC_FLAGS = ("-m32 -march=i386 -Os -fomit-frame-pointer -fno-builtin -fno-stack-protector -ffreestanding -fno-pic "
-             "-fno-pie -fno-asynchronous-unwind-tables -fno-tree-loop-distribute-patterns -Wall -Wextra -Werror").split()
+# trades-ledger, code room: -Oz (GCC's smallest code; the same C, the image tests run on the built bytes), -malign-data=abi
+# (the byte tables packed at their own alignment, not 32) and -mpreferred-stack-boundary=2 (the native callers keep 4-byte
+# stack alignment anyway; -march=i386 emits no SSE, and the layout test checks the built bytes for any SSE or
+# stack-realigning instruction).
+GCC_FLAGS = ("-m32 -march=i386 -Oz -malign-data=abi -mpreferred-stack-boundary=2 -fomit-frame-pointer -fno-builtin "
+             "-fno-stack-protector -ffreestanding -fno-pic -fno-pie -fno-asynchronous-unwind-tables "
+             "-fno-tree-loop-distribute-patterns -Wall -Wextra -Werror").split()
 PAGE_SIZE = 0x2000
-CODE_LIMIT = 0x1C00
-PAGE = {"ct_settings": 0x1C00, "ct_counters": 0x1C20, "ct_ring_cursor": 0x1CE0, "ct_current": 0x1CE4,
-        "ct_round_mask": 0x1CFC, "ct_ring": 0x1D00}
+CODE_LIMIT = 0x1CD0
+PAGE = {"ct_settings": 0x1CD0, "ct_counters": 0x1CF0, "ct_ring_cursor": 0x1DA0, "ct_call_events": 0x1DA4,
+        "ct_current": 0x1DA8, "ct_round_mask": 0x1DC0, "ct_phase": 0x1DC4, "ct_ring": 0x1E00}
 EXPORTED = ("trade_entry", "trade_call", "story_entry", "story_is_ours")
 
 

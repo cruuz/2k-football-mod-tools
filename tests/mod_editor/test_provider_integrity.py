@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [638, 10, 8, 9, 8, 9]
+            [640, 10, 8, 9, 8, 9]
+            # b81 trades-ledger (12/01): 640 = 638 + the two frozen CPU trades page templates the integrated Studio
+            # wrote before the phase record, nfl2k5_cpu_trades_code_b81_36 and _b81_46b (they read "previous").
             # b81 history (HP1b): 638 = 637 + 1 (the frozen pre-HP1b franchise history template
             # mod_editor/core/nfl2k5_history_code_b780.py, read to upgrade b780/cb688cea9 installs in place).
             # b81 integration (#49 + strict totals merge, 11/29): 637 = 636 (#49) + 1 (strict totals' frozen

@@ -8,7 +8,7 @@
    displacement changes. trade_entry passes the menu to the cdecl trade_call, which posts, calls 0x2BC900 and clears up.
 
    story_entry, site 0x2BB296: the trade story writer 0x2BB200's `cmp eax, 0x3e8` (3de8030000, then `jle 0x2BB354`,
-   which skips the inbox story when the assets' mean value is 1000 or less), replaced by a 5-byte call. EBP holds the
+   which skips the trade news story, 63/26, not an e-mail, when the assets' mean value is 1000 or less), replaced by a 5-byte call. EBP holds the
    record there. For a record of ours (story_is_ours) the flags read "greater", so the story is posted (S7); for any
    other record the native compare is made. EAX, ECX and EDX are kept; EAX is the value the native code compares. */
 .intel_syntax noprefix
