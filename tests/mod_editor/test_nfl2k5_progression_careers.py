@@ -220,6 +220,48 @@ class RoutineTests(unittest.TestCase):
                 if before[i][0x35] not in (0, 7):          # QB uses ANY/A rule; RB veteran form raised to 1300/400 (#47i)
                     self.assertEqual(a, b, f"seed {seed} player {i} position {before[i][0x35]}")
 
+    def test_running_back_veteran_form_rule_native(self):
+        """Review finding 5 (#47k): native emulation of 0x2BE0F0 for veteran RBs (years pro >= 3).
+        Retail gave a veteran RB a +1 form boost above 700 rushing yards (so an 850-yd 30-year-old got +1/+2 skills);
+        applied raises the veteran RB rule to (1300, 400): 200 yds -> level 0 (-1), 400/850/1300 -> level 1 (neutral),
+        1400 -> level 2 (+1)."""
+        rng = random.Random(4711)
+        cases = (
+            (200, 0, -2, -1),     # below low (400): level 0 (skill mini[1] -2, speed mini[2] -1)
+            (400, 1, 0, 0),       # at low boundary: neutral level 1
+            (850, 1, 0, 0),       # 850 yds: neutral on applied (retail boosted to level 2!)
+            (1300, 1, 0, 0),      # at high boundary: still neutral (strict > high)
+            (1400, 2, 1, 0),      # above high (1300): level 2 (skill mini[1] +1, speed mini[2] 0)
+        )
+        recs = []
+        for _ in cases:
+            rec = bytearray(synthetic_player(rng, p.POS["RB"], self.profiles))
+            w1c = struct.unpack_from("<I", rec, 0x1C)[0] & 0x3FFFFFFF
+            struct.pack_into("<I", rec, 0x1C, w1c | (1 << 30))              # start at neutral form level 1
+            w24 = struct.unpack_from("<I", rec, 0x24)[0] & ~(0x1F << 8)
+            struct.pack_into("<I", rec, 0x24, w24 | (8 << 8))               # veteran (years pro 8)
+            for off in (0x36, 0x37, 0x41, 0x47):                            # speed, agility, break_tackle, hold_ball
+                rec[off] = 70
+            recs.append(bytes(rec))
+        emu = Emu(self.applied)
+        vas = emu.league([recs])[0]
+        for va, (yds, _, _, _) in zip(vas, cases):
+            emu.stats[(va, 2)] = yds
+        emu.call(0x002BE0F0, ecx=1)
+        for va, rec, (yds, want_lvl, want_sk, want_ph) in zip(vas, recs, cases):
+            after = emu.record(va)
+            lvl = struct.unpack_from("<I", after, 0x1C)[0] >> 30
+            self.assertEqual(lvl, want_lvl, f"RB vet {yds} yds level")
+            self.assertEqual(after[0x41] - rec[0x41], want_sk, f"RB vet {yds} yds break_tackle")
+            self.assertEqual(after[0x36] - rec[0x36], want_ph, f"RB vet {yds} yds speed")
+        # Contrast against retail: 850 yds gets level 2 on retail (> 700), proving the native rule actually moved
+        remu = Emu(self.retail)
+        rvas = remu.league([recs])[0]
+        for va, (yds, _, _, _) in zip(rvas, cases):
+            remu.stats[(va, 2)] = yds
+        remu.call(0x002BE0F0, ecx=1)
+        self.assertEqual(struct.unpack_from("<I", remu.record(rvas[2]), 0x1C)[0] >> 30, 2)
+
     def test_quarterback_rule(self):
         rng, teams = self.league(11, teams=34)
         emu = Emu(self.applied)

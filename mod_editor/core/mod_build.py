@@ -4270,6 +4270,10 @@ def _league_aging_upgrade(payload):
         payload, step = weekly.apply(payload)
         receipt["weekly_progression"] = {k: step.get(k) for k in ("status", "upgraded_from_legacy", "changed_bytes",
                                                                    "young_step")}
+    depth_locks = _core_module("nfl2k5_depth_locks")
+    if depth_locks is not None and depth_locks.status(payload) == "legacy":
+        payload, step = depth_locks.apply(payload)
+        receipt["depth_locks"] = {k: step.get(k) for k in ("status", "revision", "upgraded_from", "changed_bytes")}
     if star_body is not None:
         payload, step = star.refresh(payload, star_body)
         if step is not None:
@@ -4288,6 +4292,7 @@ def _apply_league_aging_in_place(target, receipt, progress):
             or ("progression" in upgrade and _core_module("nfl2k5_progression").status(patched) != "applied")
             or ("weekly_progression" in upgrade
                 and _core_module("nfl2k5_weekly_progression").status(patched) != "applied")
+            or ("depth_locks" in upgrade and _core_module("nfl2k5_depth_locks").status(patched) != "applied")
             or ("star_career" in upgrade and _core_module("nfl2k5_star_career").status(patched) != "applied")):
         raise RuntimeError("The player development update did not read back as applied.")
     receipt["steps"].append({"step": "league_aging", **upgrade})
