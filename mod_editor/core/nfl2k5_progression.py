@@ -531,23 +531,31 @@ PREVIOUS_B81_47K_D_TARGET = {
     "RB": ({25: -0.75, 26: -1.5, 27: -1.75, 28: -2.75, 29: -3.75, 30: -4.75, 31: -5.75},
            {25: 0.0, 26: -0.5, 27: -1.0, 28: -1.5, 29: -2.5, 30: -3.5, 31: -4.5}),
 }
-# b81 #47k2 (8x10 pre-screen retune on top of #47k): keep RB yp=4/5 decline for ypg@25 <= 0 and steepen
-# age 30-31+ for L7 Mixon while easing age 27-29 back to #47j for 2034-2035 L2 HB stability; keep TE skill
-# decline gentle at age 31+ (avoids 2034-2035 L2 TE drop and protects L8 comp%); trim QB age 28-30 bulge
-# while holding 31-33 steady so 2032-2035 L8 comp% stays healthy.
-D_TARGET = {
+# b81 #47k2 (c37860714): pinned as b81_47k2 so c37860714 images upgrade in place.
+PREVIOUS_B81_47K2_D_TARGET = {
     **PREVIOUS_B81_47B_D_TARGET,
     "QB": ({27: -1, 30: -2}, {25: 0.5, 28: 0, 31: 0, 33: -0.5, 34: -1.5, 36: -2.5, 37: -3.5}),
     "TE": ({28: -1, 30: -1.5, 32: -2.5}, {25: 0.5, 27: 0, 29: -0.5, 31: -1.0, 32: -1.5, 34: -2.0}),
     "RB": ({25: -1.0, 26: -1.5, 27: -1.5, 28: -2.5, 29: -3.5, 30: -5.0, 31: -6.0},
            {25: -0.5, 26: -0.5, 27: -0.5, 28: -1.0, 29: -2.0, 30: -3.5, 31: -4.5}),
 }
+# b81 #47k3 (final #47k retune on top of c37860714): remove QB yp=11/12 (+1 dd) bumps that drove 2029-2030
+# L2 QB +2.2/+2.6 (8x10) while keeping 2033-2035 steady; shift -1 RB skill from yp=9 to yp=6 (age 26->27)
+# so L6 passes 5/5 (ypg@25 <= 0) while keeping L2 HB 9/9 inside +-2.0.
+D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.5, 28: 0, 31: -0.5, 32: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "TE": ({28: -1, 30: -1.5, 32: -2.5}, {25: 0.5, 27: 0, 29: -0.5, 31: -1.0, 32: -1.5, 34: -2.0}),
+    "RB": ({25: -1.0, 26: -1.5, 27: -1.5, 28: -2.5, 29: -3.5, 30: -5.0, 31: -6.0},
+           {25: -0.5, 26: -1.0, 27: -0.5, 28: -1.0, 29: -2.0, 30: -3.5, 31: -4.5}),
+}
 AGE_AT_YEAR = 21                  # the change applied at years pro y is the NFL change at age 21 + y
 PREVIOUS_B81_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET, **PREVIOUS_B81_D_TARGET}
 PREVIOUS_B81_47_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET}
-PREVIOUS_B81_TARGETS = {"b81_47k": PREVIOUS_B81_47K_D_TARGET, "b81_47j": PREVIOUS_B81_47J_D_TARGET,
-                        "b81_47i": PREVIOUS_B81_47I_D_TARGET, "b81_47b": PREVIOUS_B81_47B_D_TARGET,
-                        "b81_47": PREVIOUS_B81_47_D_TARGET, "b81_r2": PREVIOUS_B81_D_TARGET}
+PREVIOUS_B81_TARGETS = {"b81_47k2": PREVIOUS_B81_47K2_D_TARGET, "b81_47k": PREVIOUS_B81_47K_D_TARGET,
+                        "b81_47j": PREVIOUS_B81_47J_D_TARGET, "b81_47i": PREVIOUS_B81_47I_D_TARGET,
+                        "b81_47b": PREVIOUS_B81_47B_D_TARGET, "b81_47": PREVIOUS_B81_47_D_TARGET,
+                        "b81_r2": PREVIOUS_B81_D_TARGET}
 # Rating table 0x4F4CB4 (29 x 20 bytes): (rating byte, curve table VA or 0, family byte). Read only.
 RATING_ENTRIES = (
     (0x36, 0x4F31D0, 0), (0x37, 0x4F31D0, 0), (0x3C, 0x4F3548, 1), (0x3D, 0x4F3548, 1), (0x39, 0x4F38A8, 2),
@@ -942,13 +950,13 @@ RETIRE_P_VA, RETIRE_Y_VA = 0xACEDB0, 0xACEE24
 
 
 def _version(name: str) -> dict:
-    """Every constant one release of this owner writes: 'b81' (current), 'b81_47k' (a7b6cf51c tables before #47k2),
-    'b81_47j' (76732e422 tables before #47k), 'b81_47i' (e11e739ea tables before #47j), 'b81_47b' (cb688cea9 preview /
-    #47b tables before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables before #47b), 'b81_r2' (b81 league-aging before
-    #47) or 'b780' (b780 .. v0.9)."""
+    """Every constant one release of this owner writes: 'b81' (current), 'b81_47k2' (c37860714 tables before #47k3),
+    'b81_47k' (a7b6cf51c tables before #47k2), 'b81_47j' (76732e422 tables before #47k), 'b81_47i' (e11e739ea tables
+    before #47j), 'b81_47b' (cb688cea9 preview / #47b tables before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables
+    before #47b), 'b81_r2' (b81 league-aging before #47) or 'b780' (b780 .. v0.9)."""
     if name == "b81" or name in PREVIOUS_B81_TARGETS:
         is_cur = name == "b81"
-        has_47i_career = name in ("b81", "b81_47k", "b81_47j", "b81_47i")
+        has_47i_career = name in ("b81", "b81_47k2", "b81_47k", "b81_47j", "b81_47i")
         return {"shape": SHAPE, "target": D_TARGET if is_cur else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
                 "rb_shift": RB_PRODUCTION_SHIFT,
                 "perf_rules": PERF_RULES if has_47i_career else PREVIOUS_PERF_RULES,

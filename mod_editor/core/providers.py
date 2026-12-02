@@ -923,7 +923,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
         "mod_editor/core/nfl2k5_franchise_economy.py": "2c281d2b33de53138133491890995724f33e103aca5f7e6f48059c24103d405b",
         "mod_editor/core/nfl2k5_franchise_economy_code.py": "60fe0a699fcb4f06d2ce35d8b82bfab7cf9821562d0341e58a46463e0694da23",
-        "mod_editor/core/nfl2k5_progression.py": "426a98bfc946b284a8dd0154c028ea29168f0627bdef99fe2ee58e7903f53a91",
+        "mod_editor/core/nfl2k5_progression.py": "bf97fb06ec657ea275c97b3a51ed3108b972026823737d111950cb2e3f5363a6",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
         "mod_editor/core/nfl2k5_qb_spy_runtime_code.py": "759ee92ee3bac1d79d80ac6d6ae539ea6f0e3cef658dc945548a8c7db35c468f",

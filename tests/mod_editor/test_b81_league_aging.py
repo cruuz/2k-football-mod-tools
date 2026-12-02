@@ -1055,12 +1055,13 @@ class Fix47kAgingCalibrationTests(unittest.TestCase):
         qb_sk = self.mean_curve("b81", "QB", 1)
         te_sk = self.mean_curve("b81", "TE", 1)
         self.assertLessEqual(qb_sk[7], 0.2)           # yp=7 (age 28): no +1 dd prop-up driving 2027-2029 bulge
+        self.assertLessEqual(qb_sk[11], -0.8)         # yp=11 (age 32): no +1 dd prop-up driving 2029-2030 bulge
         self.assertLessEqual(sum(qb_sk[13:16]) / 3.0, -1.5)
         self.assertLess(te_sk[10], -0.8)              # yp=10 (age 31): gentle TE skill trim for 2031-2032 L2
 
     def test_b81_47j_and_47k_tables_read_legacy_and_upgrade(self):
         target = pg.apply(self.retail)[0]
-        for ver in ("b81_47j", "b81_47k"):
+        for ver in ("b81_47j", "b81_47k", "b81_47k2"):
             with self.subTest(version=ver):
                 image = _write_version(self.retail, ver)
                 self.assertEqual(pg.status(image), "legacy")
