@@ -1315,7 +1315,7 @@ SECTION(".r10_value") unsigned share_e4(unsigned g, unsigned rank2) {
 /* His price in game $1000 before the minimum: the curve x the cap, then a quadratic aging discount past his
  * position's decline age (ceil(AGE_QUAD_NUM * over^2 / 2^AGE_QUAD_SHIFT) out of 256, never below AGE_FLOOR_256 / 256)
  * when `aging`. Starts gently at the turning age and accelerates through the mid-30s, matching revision 10's cap
- * utilization and 30+ payroll share with the earlier EC4 turning ages at PRICE_SCALE_PCT 105. */
+ * utilization and 30+ payroll share with the earlier EC4 turning ages at PRICE_SCALE_PCT 108. */
 SECTION(".r10_value") unsigned price_of(u8 *p, unsigned aging) {
     unsigned pos = p[0x35], v = share_e4(price_group[pos], economy_rank_any(p)) * (CAP / 100) / 100 * PRICE_SCALE_PCT / 100;
     int over = age_of(p) - decline_age[pos];

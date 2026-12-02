@@ -67,7 +67,7 @@ class OwnerTests(unittest.TestCase):
 
     def test_the_tables_come_from_the_real_market(self):
         price = DATA["price"]
-        self.assertEqual(price["price_scale"], 1.05)                 # 11/25: 0.80 left ~20% of the cap unspent, 1.0 6.4%
+        self.assertEqual(price["price_scale"], 1.08)                 # 12/02: 1.05 left E1_room_all 5.0112% (>5.0%) with EC4+LA8; 1.08 clears to ~4.3%
         qb = price["market_curve_capshare"]["QB"]
         self.assertAlmostEqual(qb[0], 0.245)                          # OverTheCap: the best-paid QB, 24.5% of the cap
         for group, row in price["market_curve_capshare"].items():
@@ -192,11 +192,11 @@ class NativeTests(unittest.TestCase):
         return self.p
 
     def test_the_best_quarterback_is_priced_at_the_top_of_the_market(self):
-        # 24.5% of the cap = 2450 x (75300 / 100) / 100 game $1000 (rank 1), then the price scale 1.05 (11/25; the byte
+        # 24.5% of the cap = 2450 x (75300 / 100) / 100 game $1000 (rank 1), then the price scale 1.08 (12/02; the byte
         # tables hold scale 1.0); a tie at the top shares ranks 1 and 2 (23.5%). Revision 8 priced the best QB at the
         # top-five average x a cube of his overall.
         best = max(self.price(q) for t in range(32) for q in self.roster(t) if self.m.uc.mem_read(q + 0x35, 1)[0] == 0)
-        self.assertIn(best, (2450 * 753 // 100 * 105 // 100, (2450 + 2350) // 2 * 753 // 100 * 105 // 100))
+        self.assertIn(best, (2450 * 753 // 100 * 108 // 100, (2450 + 2350) // 2 * 753 // 100 * 108 // 100))
 
     def test_a_league_wide_rating_shift_moves_no_price(self):
         # Every rostered receiver three points worse at everything: the ranks are the same men's ranks, so the

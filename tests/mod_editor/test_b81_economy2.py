@@ -535,6 +535,32 @@ class EC4(unittest.TestCase):
         self.assertLess(wr_42, wr_35)
         self.assertAlmostEqual(wr_42 / wr_base, 0.25, places=2)
 
+    @unittest.skipUnless(HAVE_UC, "Unicorn is not installed")
+    def test_price_scale_108_applied_in_native_price_of(self):
+        """b81 economy2 last-mile tune (A1-E1): 8f1c49b1c at price_scale 1.05 left E1_room_all at 5.0112% (> 5.0%)
+        because EC4's 5-year earlier OL/DT decline_age plus LA8's +0.37 HBs/club lowered 2028-35 payroll by 1.34% of cap.
+        Raising price_scale to 1.08 brings E1_room_all cleanly to ~4.3% (every year 2027-35 < 4.7%). Fails on 8f1c49b1c."""
+        from tools.franchise_economy.probe import start
+        data = json.loads((_REPO_ROOT / "data/nfl2k5_franchise_economy.json").read_text())
+        self.assertEqual(data["revision_10"]["price"]["price_scale"], 1.08)
+        patched, _ = economy.apply(retail_bytes())
+        m = start(retail_roster(), patched)
+        m.put(CAP, economy.GAME_CAP)
+        m.put(0xE576B8, 0)
+        m.put(0xE576A4, 2)
+        p = m.ARENA + 0x190000
+        season = m.get(0x247AC7) + 1
+        b = bytearray(84)
+        b[8] = 4
+        b[0x24:0x28] = bytes((2, 6, 2, 2))
+        b[0x35] = QB
+        b[0x38:] = bytes([99] * (84 - 0x38))
+        struct.pack_into("<I", b, 24, ((season - 26) % 100) << 21)
+        m.uc.mem_write(p, bytes(b))
+        top_qb = m.call(0x2BD440, ecx=p, edx=0, args=(0, 1, 0), budget=50_000_000) & 0xFFFF
+        # Rank-1 QB curve = 24.5% of GAME_CAP (75300): 2450 * (75300 // 100) // 100 * 108 // 100 = 19923
+        self.assertEqual(top_qb, 2450 * (economy.GAME_CAP // 100) // 100 * 108 // 100)
+
 
 class BuildRouteRbRollTests(unittest.TestCase):
     """b81 economy2 fix round (F2): the real in-place routes (edit-sim-qb and edit-gadget; update-v09 already upgrades
