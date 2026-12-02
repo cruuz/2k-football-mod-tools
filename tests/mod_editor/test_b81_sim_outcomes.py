@@ -8,6 +8,7 @@ failing that, ``B81_HISTORY_POOL_FULL_XBE`` (the same file in the b81 environmen
 """
 from __future__ import annotations
 
+import math
 import os
 import struct
 import unittest
@@ -240,10 +241,22 @@ def chart_reference(margin, period, fraction):
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
+def stopped_gain(draw, line):
+    """Revision 4's model of a stopped goal-line run: the low byte of the keep draw's hash picks a gain from the row of
+    ``miss_thresholds`` for the snap distance, lowered a yard at a time until it is short of the line."""
+    bucket = next(i for i, bound in enumerate(so.GOAL_LINE_BOUNDS) if line <= bound)
+    row = so.miss_thresholds()[8 * bucket:8 * bucket + 8]
+    g = so.GOAL_LINE_MISS_FIRST + next(i for i, t in enumerate(row) if (draw & 0xFF) <= t)
+    while not line > g:
+        g -= 1
+    return float(g)
+
+
 class GoalLine(unittest.TestCase):
     """Touchdown mix part 1: a run snapped inside the 5 whose gain the commit would credit as reaching the goal line
-    (rounded half up, after the home/form factor) scores with the keep chance for its distance; otherwise the ball stops
-    at the 1. Passes, gains credited short of the line, longer runs and kicks are untouched; a two-point run is filtered
+    (rounded half up, after the home/form factor) scores with the keep chance for its distance; otherwise (revision 4)
+    it gains a non-scoring result drawn from the NFL's non-scoring runs at that distance (revisions 1-3 put the ball at
+    the 1). Passes, gains credited short of the line, longer runs and kicks are untouched; a two-point run is filtered
     too."""
     RUN, = so.GOAL_LINE_RUN_RETURNS
     PASS = 0x0010921F                     # another 0x106480 call (a completion): never filtered
@@ -267,13 +280,22 @@ class GoalLine(unittest.TestCase):
         state = PAGE_VA + so.STATE_OFF
         return m.get_u32(state + so.S_GOAL_SEEN), m.get_u32(state + so.S_GOAL_STOPPED)
 
+    def assertStopped(self, got, line):
+        """A stopped run: a whole number of yards, short of the line, among the NFL's non-scoring gains there."""
+        bucket = next(i for i, bound in enumerate(so.GOAL_LINE_BOUNDS) if line <= bound)
+        top = math.ceil(line) - 1                                  # the largest whole gain short of the line
+        allowed = {min(so.GOAL_LINE_MISS_FIRST + i, top) for i, n in enumerate(so.GOAL_LINE_MISS[bucket]) if n}
+        self.assertEqual(got, float(int(got)), got)
+        self.assertLess(got, line)
+        self.assertIn(int(got), allowed, (got, line))
+
     def test_always_and_never(self):
         m = _Machine(so.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0, goal_line=(0, 0, 0, 0)))
         _fixture(m)
-        for line, stopped in ((1.0, 0.0), (2.0, 1.0), (3.0, 2.0), (4.0, 3.0), (5.0, 4.0)):
+        for line in (1.0, 2.0, 3.0, 4.0, 5.0):
             with self.subTest(line=line):
-                self.assertAlmostEqual(self.commit(m, line, line=line), stopped, places=5)
-                self.assertAlmostEqual(self.commit(m, line + 7.0, line=line), stopped, places=5)
+                self.assertStopped(self.commit(m, line, line=line), line)
+                self.assertStopped(self.commit(m, line + 7.0, line=line), line)
                 self.assertEqual(self.commit(m, line, line=line, ret=self.OLD_SCRAMBLE), line)   # not a run call
         self.assertEqual(self.counters(m), (10, 10))
         m = _Machine(so.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0, goal_line=(1, 1, 1, 1)))
@@ -291,27 +313,30 @@ class GoalLine(unittest.TestCase):
         self.assertEqual(self.commit(m, 6.0, line=6.0), 6.0)                       # snapped at the 6
         self.assertEqual(self.commit(m, 9.0, line=5.0, kind=1), 9.0)               # a kickoff
         self.assertEqual(self.counters(m), (0, 0))
-        self.assertEqual(self.commit(m, 2.0, line=2.0, kind=4), 1.0)               # a two-point run from the 2
+        self.assertStopped(self.commit(m, 2.0, line=2.0, kind=4), 2.0)             # a two-point run from the 2
         self.assertEqual(self.counters(m), (1, 1))
 
     def test_the_decision_is_on_the_gain_the_commit_credits(self):
         """Review S1 (the reviewer's Unicorn cases): the commit rounds half up before its line test, and the factor runs
         first. A raw gain just short of the line that rounds onto it is a touchdown candidate and draws; a factor never
-        carries a short gain across the line (it stops at the last yard short), at the goal line or farther out."""
+        carries a short gain across the line (revision 4: the unscaled gain stands; revisions 1-3: the last yard short),
+        at the goal line or farther out."""
         never = (0, 0, 0, 0)
         m = _Machine(so.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0, goal_line=never))
         _fixture(m)
-        self.assertAlmostEqual(self.commit(m, 2.7, line=3.0), 2.0, places=5)   # snapped at the 3, 2.7 credits 3: drawn
-        self.assertAlmostEqual(self.commit(m, 0.6, line=1.0), 0.0, places=5)   # snapped at the 1, 0.6 credits 1: drawn
+        self.assertStopped(self.commit(m, 2.7, line=3.0), 3.0)                 # snapped at the 3, 2.7 credits 3: drawn
+        self.assertStopped(self.commit(m, 0.6, line=1.0), 1.0)                 # snapped at the 1, 0.6 credits 1: drawn
         self.assertAlmostEqual(self.commit(m, 2.4, line=3.0), 2.4, places=5)   # credits 2: short, no draw
         self.assertEqual(self.counters(m), (2, 2))
-        self.assertAlmostEqual(self.commit(m, 3.0, line=3.0), 2.0, places=5)   # the control: drawn, stopped at the 1
+        self.assertStopped(self.commit(m, 3.0, line=3.0), 3.0)                 # the control: drawn, stopped
         self.assertEqual(self.counters(m), (3, 3))
         # The reviewer used factors 1.3 and 1.2 (form at its clamp); the installer's home edge stops below 0.2, so the
-        # same cases run at home factor 1.15 (form off). 2.4 would become 2.76, credited 3: kept at the last yard short.
+        # same cases run at home factor 1.15 (form off). 2.4 would become 2.76, credited 3: revision 4 keeps the unscaled
+        # 2.4 (revisions 1-3: the last yard short, 2.0, which put the ball at the 1).
         m = _Machine(so.code_for(PAGE_VA, home_edge=0.15, form_sigma=0.0, goal_line=never))
         _fixture(m)
-        self.assertAlmostEqual(self.commit(m, 2.4, line=3.0), 2.0, places=5)
+        self.assertAlmostEqual(self.commit(m, 2.4, line=3.0), 2.4, places=5)
+        self.assertAlmostEqual(self.commit(m, 18.5, line=20.0), 18.5, places=5)  # from the 20: not moved to the 1 either
         self.assertEqual(self.counters(m), (0, 0))
         # at the 10: 9.0 would become 10.35, credited 10; kept at 9.0 (a factor never makes a touchdown anywhere)
         self.assertAlmostEqual(self.commit(m, 9.0, line=10.0), 9.0, places=5)
@@ -331,7 +356,7 @@ class GoalLine(unittest.TestCase):
         m.f(STACK - 4, 2.0)
         m.run(so.COMMIT_SITE, [COMMIT_RESUME])
         self.assertEqual((m.get_f(STACK - 4), self.counters(m)), (2.0, (0, 0)))
-        self.assertAlmostEqual(self.commit(m, 2.0, line=2.0), 1.0, places=5)   # the page's entry: drawn, stopped
+        self.assertStopped(self.commit(m, 2.0, line=2.0), 2.0)                 # the page's entry: drawn, stopped
 
     def test_draws_follow_the_model_and_the_keep_chances(self):
         keep = (0.69, 0.59, 0.54, 0.55)
@@ -344,11 +369,41 @@ class GoalLine(unittest.TestCase):
             for line, bucket in ((1.0, 0), (2.0, 1), (3.0, 2), (5.0, 3)) * 25:
                 seen = self.counters(m)[0]
                 got = self.commit(m, line, line=line)
-                draw = mix32(((seed ^ so.GOAL_TAG) + seen * so.GOLDEN) & 0xFFFFFFFF) & 0xFFFF
-                self.assertEqual(got == line, draw < round(keep[bucket] * 65536), (fixture, line, seen))
+                draw = mix32(((seed ^ so.GOAL_TAG) + seen * so.GOLDEN) & 0xFFFFFFFF)
+                kept = (draw >> 16) < round(keep[bucket] * 65536)        # revision 4: the high 16 bits (1-3: the low)
+                self.assertEqual(got == line, kept, (fixture, line, seen))
+                if not kept:
+                    self.assertEqual(got, stopped_gain(draw, line), (fixture, line, seen))
                 stops[bucket] += got != line
         for bucket, q in enumerate(keep):
             self.assertAlmostEqual(stops[bucket] / 1000, 1 - q, delta=0.05, msg=bucket)
+
+    def test_stopped_runs_follow_the_nfl_non_scoring_runs(self):
+        """Revision 4 (scoring2, failing first on revision 3, which put every stopped run at the 1): over 4,000 stopped
+        runs per distance the gains follow GOAL_LINE_MISS (NFL 2025 non-scoring runs), and none scores."""
+        import collections
+        m = _Machine(so.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0, goal_line=(0, 0, 0, 0)))
+        for bucket, line in enumerate((1.0, 2.0, 3.0, 5.0)):
+            got = collections.Counter()
+            for fixture in range(40):
+                _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture + 77), w1=mix32(fixture + 1077))
+                for _ in range(100):
+                    g = self.commit(m, line, line=line)
+                    self.assertLess(g, line)
+                    got[int(g)] += 1
+            row = so.GOAL_LINE_MISS[bucket]
+            for i, count in enumerate(row):
+                with self.subTest(line=line, gain=so.GOAL_LINE_MISS_FIRST + i):
+                    self.assertAlmostEqual(got[so.GOAL_LINE_MISS_FIRST + i] / 4000, count / sum(row), delta=0.03)
+            self.assertLess(got[int(line) - 1] / 4000, 0.75, "not a jump to the 1")
+
+    def test_the_nfl_table_reads_back(self):
+        """GOAL_LINE_MISS against the nflverse 2025 regular-season play by play (counts by gain, losses of 3 or more
+        as -3): from the 1: 117 non-scoring runs; the 2: 74; the 3: 90; the 4-5: 183."""
+        self.assertEqual([sum(row) for row in so.GOAL_LINE_MISS], [117, 74, 90, 183])
+        t = so.miss_thresholds()
+        self.assertEqual((len(t), [t[8 * k + 7] for k in range(4)]), (32, [255] * 4))
+        self.assertEqual(so.code_for(PAGE_VA)[so.labels()["gl_miss"]:so.labels()["gl_miss"] + 32], t)
 
     def test_keep_chances_read_back(self):
         page = so.code_for(PAGE_VA, home_edge=0.05, form_sigma=0.1, goal_line=(0.6, 0.5, 0.45, 0.4))
@@ -359,15 +414,160 @@ class GoalLine(unittest.TestCase):
                 so.code_for(PAGE_VA, goal_line=bad)
 
 
+def third_down_gain(draw, to_go):
+    """Revision 4's model of a denied third down: the low byte of the draw picks a column of ``third_down_thresholds``
+    for the distance band, the gain is the band's grid value there, lowered a yard at a time until short of the line."""
+    band = next((i for i, bound in enumerate(so.THIRD_DOWN_BOUNDS) if to_go <= bound), 4)
+    row = so.third_down_thresholds()[8 * band:8 * band + 8]
+    first, step = so.THIRD_DOWN_GRID[band]
+    g = first + step * next(i for i, t in enumerate(row) if (draw & 0xFF) <= t)
+    while not g < to_go:
+        g -= 1
+    return float(g)
+
+
+@unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the outcomes page")
+class ThirdDown(unittest.TestCase):
+    """Revision 4 (scoring2, coordinator ruling Mon 11/30 11:00): a third down's run or completion that the commit would
+    credit as reaching the line to gain (its rounded gain at least the distance), short of the goal line, keeps its gain
+    with THIRD_DOWN_KEEP for the distance band; otherwise it gains a failed third down's gain for that distance (the NFL
+    2025 table), short of the line to gain. Other downs, short gains, losses, touchdowns and returns are untouched."""
+    RUN, = so.GOAL_LINE_RUN_RETURNS
+    PASS = 0x001094E9                     # the completion's call of 0x106480 (0x1094E4)
+
+    def commit(self, m, gain, *, to_go, down=2, line=60.0, ret=None, kind=0):
+        m.u32(so.SIM_KIND, kind)
+        m.u32(so.SIM_OFFENSE, so.HOME_SIDE)
+        m.u32(so.SIM_DOWN, down)
+        m.f(so.SIM_TO_GO, to_go)
+        m.f(so.SIM_LINE_TO_GOAL, line)
+        m.reg("ESP", STACK - 8)
+        m.u32(STACK - 8, self.PASS if ret is None else ret)
+        m.f(STACK - 4, gain)
+        m.reg("EBX", 0x1234)
+        landed = m.run(PAGE_VA + so.labels()["commit"], [COMMIT_RESUME, RETURN])
+        self.assertEqual(landed, COMMIT_RESUME)
+        self.assertEqual((m.reg("ESP"), m.reg("EBX")), (STACK - 8, 0x1234))
+        self.assertEqual(m.reg("FPSW") >> 11 & 7, 0, "the x87 stack is left as found")
+        return m.get_f(STACK - 4)
+
+    def counters(self, m):
+        state = PAGE_VA + so.STATE_OFF
+        return m.get_u32(state + so.S_TD_SEEN), m.get_u32(state + so.S_TD_DENIED)
+
+    def page(self, keep=None):
+        from unittest import mock
+        with mock.patch.object(so, "THIRD_DOWN_KEEP", so.THIRD_DOWN_KEEP if keep is None else keep):
+            return so.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0)
+
+    NEVER = (1 / 65536,) * 5                # the smallest keep chance: only the draw 0 keeps
+
+    def test_only_third_down_conversions_short_of_the_goal_line_are_drawn(self):
+        m = _Machine(self.page(self.NEVER))
+        _fixture(m)
+        self.assertEqual(self.commit(m, 12.0, to_go=10.0, down=1), 12.0)               # second down
+        self.assertEqual(self.commit(m, 12.0, to_go=10.0, down=3), 12.0)               # fourth down
+        self.assertEqual(self.commit(m, 9.0, to_go=10.0), 9.0)                         # short of the line to gain
+        self.assertAlmostEqual(self.commit(m, 9.4, to_go=10.0), 9.4, places=5)         # credits 9 (the commit's rounding)
+        self.assertEqual(self.commit(m, -3.0, to_go=2.0), -3.0)                        # a loss
+        self.assertEqual(self.commit(m, 25.0, to_go=10.0, line=25.0), 25.0)            # a touchdown
+        self.assertEqual(self.commit(m, 30.0, to_go=10.0, ret=so.RETURN_COMMIT_RETURN), 30.0)   # a return
+        self.assertEqual(self.counters(m), (0, 0))
+        for ret in (self.PASS, self.RUN):
+            got = self.commit(m, 9.6, to_go=10.0, ret=ret)                               # credits 10: converts
+            self.assertLess(got, 10.0)
+            self.assertEqual(got, float(int(got)))
+        self.assertEqual(self.counters(m), (2, 2))
+
+    def test_revision_3_keeps_every_conversion(self):
+        """Failing first: revision 3's page (the same state) never draws."""
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
+        m = _Machine(r3.code_for(PAGE_VA, home_edge=0.0, form_sigma=0.0))
+        _fixture(m)
+        m.u32(so.SIM_DOWN, 2)
+        m.f(so.SIM_TO_GO, 10.0)
+        m.f(so.SIM_LINE_TO_GOAL, 60.0)
+        m.u32(so.SIM_KIND, 0)
+        m.u32(so.SIM_OFFENSE, so.HOME_SIDE)
+        m.reg("ESP", STACK - 8)
+        m.u32(STACK - 8, self.PASS)
+        m.f(STACK - 4, 14.0)
+        self.assertEqual(m.run(PAGE_VA + r3.labels()["commit"], [COMMIT_RESUME, RETURN]), COMMIT_RESUME)
+        self.assertEqual(m.get_f(STACK - 4), 14.0)
+        m = _Machine(self.page(self.NEVER))
+        _fixture(m)
+        self.assertLess(self.commit(m, 14.0, to_go=10.0), 10.0)
+
+    def test_draws_follow_the_model_and_the_keep_chances(self):
+        m = _Machine(self.page())
+        units = so.third_down_keep_units()
+        kept = [0] * 5
+        seen = [0] * 5
+        for fixture in range(40):
+            _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture + 5), w1=mix32(fixture + 2005))
+            self.commit(m, 1.0, to_go=10.0, down=0)               # an ordinary play: the new fixture's seed is current
+            seed = m.get_u32(PAGE_VA + so.STATE_OFF + so.S_SEED)
+            self.assertEqual(self.counters(m)[0], 0, "the third-down stream starts again with each fixture")
+            for band, to_go in ((0, 1.0), (1, 3.0), (2, 5.0), (3, 8.0), (4, 13.0)) * 30:
+                n = self.counters(m)[0]
+                gain = to_go + 4.0
+                got = self.commit(m, gain, to_go=to_go)
+                draw = mix32(((seed ^ so.TD_TAG) + n * so.GOLDEN) & 0xFFFFFFFF)
+                keep = (draw >> 16) <= units[band]
+                self.assertEqual(got == gain, keep, (fixture, to_go, n))
+                if not keep:
+                    self.assertEqual(got, third_down_gain(draw, to_go), (fixture, to_go, n))
+                kept[band] += keep
+                seen[band] += 1
+        for band, q in enumerate(so.THIRD_DOWN_KEEP):
+            self.assertAlmostEqual(kept[band] / seen[band], q, delta=0.04, msg=band)
+
+    def test_denied_gains_follow_the_nfl_failed_third_downs(self):
+        import collections
+        m = _Machine(self.page(self.NEVER))
+        for band, to_go in enumerate((1.0, 3.0, 6.0, 9.0, 15.0)):
+            got = collections.Counter()
+            for fixture in range(40):
+                _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture + 91), w1=mix32(fixture + 1091))
+                for _ in range(100):
+                    g = self.commit(m, to_go + 2.0, to_go=to_go)
+                    if g != to_go + 2.0:
+                        self.assertLess(g, to_go)
+                        got[int(g)] += 1
+            first, step = so.THIRD_DOWN_GRID[band]
+            row = so.THIRD_DOWN_MISS[band]
+            total = sum(got.values())
+            self.assertGreater(total, 3990)
+            for i, count in enumerate(row):
+                with self.subTest(to_go=to_go, gain=first + step * i):
+                    self.assertAlmostEqual(got[first + step * i] / total, count / sum(row), delta=0.03)
+
+    def test_the_tables_read_back(self):
+        """THIRD_DOWN_MISS against nflverse 2025 (regular season, third-down completions and runs that failed, no penalty,
+        sack, turnover or touchdown): 180, 212, 250, 320 and 743 plays by band, counted twice (a gain between two grid
+        points counts once at each)."""
+        self.assertEqual([sum(row) for row in so.THIRD_DOWN_MISS], [360, 424, 500, 640, 1486])
+        page = so.code_for(PAGE_VA)
+        lab = so.labels()
+        self.assertEqual(page[lab["td_miss"]:lab["td_miss"] + 40], so.third_down_thresholds())
+        self.assertEqual(page[lab["td_grid"]:lab["td_grid"] + 10], so.third_down_grid())
+        self.assertEqual(struct.unpack_from("<5H", page, lab["td_keep"]), so.third_down_keep_units())
+        self.assertEqual(struct.unpack_from("<4f", page, lab["td_bounds"]), so.THIRD_DOWN_BOUNDS)
+        self.assertEqual(so.third_down_keep_units()[0], 65535)            # a keep chance of 1: every draw keeps
+
+
 class RevisionPins(unittest.TestCase):
     """An installed page and its sites are recognised by rebuilding their bytes. These pins make any change to the page's
     code or constants (here or in a module it reads) a deliberate new revision: freeze this one first so discs built with
     it read "previous" and are upgraded in place, then re-pin (coordinator, 2026-11-25, after the fb-targets review S1)."""
-    # Revision 3 (b81 sim kickoff: the kick rules and the dynamic kickoff in the simulator). Revision 1 (0a81b94d4) and
-    # revision 2 (cb688cea9, b81 strict totals) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 with their own pins.
-    PAGE = {(0.045, 0.08): "4ee99b5a56f5ae5d3cb0ee4c4cb691655c52657504dd42993e56eb8e3fe7f800",
-            (0.07, 0.12): "4f5500290ff153d02cf371d7539483651aacfbd59f9126e05b62b90d535ce11a"}
-    SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
+    # Revision 4 (b81 scoring2: stopped goal-line runs keep a non-scoring result from their snap spot; the factor never
+    # piles gains up at the 1; the red-zone completion block and the catch extension at 0xE00, data and state moved up
+    # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
+    # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site; since the
+    # third-down block (packed page) its jumps into the page land on the new offsets, so the site bytes are re-pinned.
+    PAGE = {(0.045, 0.08): "24aaf273a40532d84f4136a8b191bdad54ebf94b34963e03ef220b752fffc948",
+            (0.07, 0.12): "ef673d0b26d6d02862c9dd95b76b4bea949104971caf346add3a491e8ba2c69c"}
+    SITES = "2e4e08c4b60f68971467686a081b1ee72001d6df5a1b77f26f2bbd08c39897a2"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
              "onside_recovery_drive", "punt_fair_catch_end_zone", "return_held_in_end_zone",
@@ -449,13 +649,46 @@ class FrozenRevision2(unittest.TestCase):
 
     def test_revision_3_keeps_revision_2s_sites_and_adds_six(self):
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3     # frozen since revision 4 (scoring2)
         old = {va: (label, retail, after) for label, va, retail, after in r2.sites(PAGE_VA)}
-        new = {va: (label, retail, after) for label, va, retail, after in so.sites(PAGE_VA)}
+        new = {va: (label, retail, after) for label, va, retail, after in r3.sites(PAGE_VA)}
         self.assertEqual({va: new[va] for va in old}, old, "revision 2's sites, byte for byte")
         self.assertEqual(sorted(set(new) - set(old)),
                          sorted((so.KICKOFF_ENTRY_SITE, so.KICKOFF_DISTANCE_SITE, so.POST_KICK_SITE,
                                  so.KICKOFF_TOUCHBACK_CALL, so.ONSIDE_ENTRY_SITE, so.PAT_DISTANCE_SITE)))
-        self.assertEqual(so.code_for(PAGE_VA)[so.DATA_OFF:so.DATA_OFF + 8], b"SIMOUT3\0")
+        self.assertEqual(r3.code_for(PAGE_VA)[r3.DATA_OFF:r3.DATA_OFF + 8], b"SIMOUT3\0")
+
+
+class FrozenRevision3(unittest.TestCase):
+    """Revision 3's page and sites, byte for byte as bd3e4c28d wrote them (the pins revision 3 itself carried)."""
+    PAGE = {(0.045, 0.08): "4ee99b5a56f5ae5d3cb0ee4c4cb691655c52657504dd42993e56eb8e3fe7f800",
+            (0.07, 0.12): "4f5500290ff153d02cf371d7539483651aacfbd59f9126e05b62b90d535ce11a"}
+    SITES = "5d3eea3c3c8f366a2bea4ba979594eb8058ad0ecf92ff3126d0d9597dcead4ee"
+
+    def test_pins(self):
+        import hashlib
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
+        for (home_edge, form_sigma), digest in self.PAGE.items():
+            page = r3.code_for(PAGE_VA, home_edge=home_edge, form_sigma=form_sigma)
+            self.assertEqual(hashlib.sha256(page[:r3.STATE_OFF]).hexdigest(), digest, (home_edge, form_sigma))
+        joined = b"".join(name.encode() + va.to_bytes(4, "little") + retail + after
+                          for name, va, retail, after in r3.sites(PAGE_VA))
+        self.assertEqual(hashlib.sha256(joined).hexdigest(), self.SITES)
+
+    def test_the_frozen_file_is_the_sim_kickoff_revision(self):
+        """Below its two header lines the frozen module is bd3e4c28d's nfl2k5_sim_outcomes.py (git blob fbd5cbcc)."""
+        import hashlib
+        body = (ROOT / "mod_editor/core/nfl2k5_sim_outcomes_b81_r3.py").read_bytes().split(b"\n", 2)[2]
+        blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()
+        self.assertEqual(blob, "fbd5cbccf855b81aa6d6e34e090b743e2bbcd617")
+
+    def test_revision_4_keeps_revision_3s_sites_and_adds_none(self):
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
+        old = [(label, va, retail, len(after)) for label, va, retail, after in r3.sites(PAGE_VA)]
+        cur = [(label, va, retail, len(after)) for label, va, retail, after in so.sites(PAGE_VA)]
+        self.assertEqual(cur, old, "revision 4 keeps revision 3's 19 sites (same labels, VAs, retail bytes and lengths; jumps re-pointed into the packed page)")
+        self.assertEqual((r3.code_for(PAGE_VA)[r3.DATA_OFF:r3.DATA_OFF + 8], so.code_for(PAGE_VA)[so.DATA_OFF:so.DATA_OFF + 8]),
+                         (b"SIMOUT3\0", b"SIMOUT4\0"))
 
 
 class TwoPointChart(unittest.TestCase):
@@ -1023,6 +1256,9 @@ class BlockedPunt(unittest.TestCase):
 # kick; club 3's last touchdown run is missing from its stats in the panel (rush TDs 21 played, 20 credited). And
 # 76003 2026 week 2 on 47b before club 22's punt that comes down 6.7 yards deep in club 26's end zone (review F3).
 STATES = Path(os.environ.get("NFL2K5_B81_STRICT_STATES", "") or "/nonexistent")
+# b81 scoring2: the kept-state tests of revisions 2-3 run revision 3's frozen page (its state block at 0xE80; revision 4
+# moved data and state up 0x80 for the red-zone block)
+R3_STATE_OFF = 0xE80
 STATE_FILES = {"default-7f13bf3f5.xbe": "a34e418368001aed0499b61a60152bfd61a4f3aaf6a0c6ef2499429ff651260a",
                "default-841dddeb0.xbe": "a6ad0589351269010f8adba3319c97ac4230f1b9ca4e2f1f622a0bf090413dda",
                "onsidedrive-76003-2026-w11.b81mem.gz": "3f0bd7dfd4cc30df605e979799e8515ed9b1ba45546656232cb90717ea0c89f7",
@@ -1048,8 +1284,9 @@ class KeptStates(unittest.TestCase):
                 raise unittest.SkipTest(f"NFL2K5_B81_STRICT_STATES: {name} is absent or differs")
 
     def _machine(self, image, revision, threshold=None, xbe="default-7f13bf3f5.xbe", without=(), rules="off"):
-        """revision 1: the image's own page; 2 or 3: this module's page and sites (2 kept for the strict-totals tests,
-        which run with the kick rules' gate off: revision 3 then is revision 2); "r2": the frozen revision 2. rules (the
+        """revision 1: the image's own page; 2 or 3: revision 3's page and sites (frozen in _b81_r3 since revision 4; 2
+        kept for the strict-totals tests, which run with the kick rules' gate off: revision 3 then is revision 2); 4: this
+        module's page (scoring2: the goal-line runs); "r2": the frozen revision 2. rules (the
         kept executables carry the kick rules and the dynamic kickoff): "off" puts the retail byte back at the kick rules'
         touchback site (revision 3's gate), "advanced" at the dynamic kickoff's launch site only, "dynamic" neither."""
         import unicorn
@@ -1062,13 +1299,20 @@ class KeptStates(unittest.TestCase):
         module = so
         if revision == "r2":
             from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as module
-        if revision in (2, 3, "r2"):
+        elif revision in (2, 3):
+            from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as module
+        if revision in (2, 3, 4, "r2"):
             page = bytearray(module.code_for(PAGE_VA))
             if threshold is not None:
-                page[so.DATA_OFF + so.D_BLOCK_TD:so.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
-            m.uc.mem_write(PAGE_VA, bytes(page[:so.STATE_OFF]))
+                page[module.DATA_OFF + so.D_BLOCK_TD:module.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
+            m.uc.mem_write(PAGE_VA, bytes(page[:module.STATE_OFF]))
+            prev_after = {}
+            if revision == 4:
+                from mod_editor.core import nfl2k5_sim_outcomes_b81_r1 as r1
+                prev_after = {va: a for _l, va, _r, a in r1.sites(PAGE_VA)}
             for label, va, retail, after in module.sites(PAGE_VA):
-                self.assertIn(bytes(m.uc.mem_read(va, len(retail))), (retail, after), label)
+                allowed = (retail, after, prev_after[va]) if va in prev_after else (retail, after)
+                self.assertIn(bytes(m.uc.mem_read(va, len(retail))), allowed, label)
                 m.uc.mem_write(va, retail if label in without else after)
         if rules == "off":
             m.uc.mem_write(so.KR_TOUCHBACK_SITE, b"\xd8")
@@ -1136,15 +1380,25 @@ class KeptStates(unittest.TestCase):
         from mod_editor.core import mod_build
         from mod_editor.core import nfl2k5_sim_realism as realism
         built = (STATES / "default-7f13bf3f5.xbe").read_bytes()
+        # b81 scoring2: this build's season realism carries the red-zone pass scale 0.64 ("b81fb", legacy); the in-place
+        # routes update realism first (edit-sim-qb and update-v09 do), then the outcomes route runs on the result
+        self.assertEqual((realism.status(built), realism.revision(built), so.status(built)), ("legacy", "b81fb", "previous"))
+        built, _ = realism.apply(built)
         self.assertEqual((realism.status(built), so.status(built)), ("applied", "previous"))
         up, receipt = mod_build._sim_outcomes_with_realism(built)
         self.assertEqual((so.status(up), so.read_settings(up)["revision"], receipt["upgraded_from"]),
-                         ("applied", 3, "revision 1"))
+                         ("applied", 4, "revision 1"))
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
         two, _ = r2.apply(built)
         self.assertEqual((so.status(two), so.read_settings(two)["revision"]), ("previous", 2))
         up2, receipt2 = mod_build._sim_outcomes_with_realism(two)
         self.assertEqual((so.status(up2), receipt2["upgraded_from"], up2 == up), ("applied", "revision 2", True))
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3                 # revision 4 (scoring2)
+        three, _ = r3.apply(built)
+        self.assertEqual((r3.status(three), so.status(three), so.read_settings(three)["revision"]), ("applied", "previous", 3))
+        up3, receipt3 = mod_build._sim_outcomes_with_realism(three)
+        self.assertEqual((so.status(up3), receipt3["upgraded_from"], up3 == up), ("applied", "revision 3", True))
+        self.assertEqual(so.status(so.remove(three)[0]), "retail")
         back, _ = so.remove(two)
         self.assertEqual(so.status(back), "retail")
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
@@ -1165,7 +1419,7 @@ class KeptStates(unittest.TestCase):
         scrimmage = [(c, round(v, 2)) for c, k, v in m.snaps if k == 0]
         self.assertEqual(scrimmage[0], (11, 57.67))
         self.assertTrue(all(0 < v < 100 for _c, _k, v in m.snaps), m.snaps)
-        self.assertGreaterEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_TRY_KICKOFFS), 1)
+        self.assertGreaterEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_TRY_KICKOFFS), 1)
 
     def test_an_onside_recovery_leaves_every_record_inside_its_drive(self):
         """Week 6's onside kick after the try is recovered by the kicking club (club 11) in both revisions. Revision 1:
@@ -1252,7 +1506,7 @@ class KeptStates(unittest.TestCase):
         m = self._machine("onsidedrive-76003-2026-w11.b81mem.gz", 2, **args)
         self._to_game_end(m)
         self.assertEqual(self._records_outside_their_drive(m), [])
-        self.assertGreaterEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 1)
+        self.assertGreaterEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_ONSIDE_KEPT), 1)
         for team, side in ((7, 0), (25, 1)):
             credited, runs, punted, punts, _t = self._merge_against_the_log(m, team, side)
             self.assertEqual((credited, punted), (runs, punts), team)
@@ -1312,7 +1566,7 @@ class KeptStates(unittest.TestCase):
         receiving = m.get(so.SIM_DEFENSE)
         returns = bytes(m.uc.mem_read(m.get(receiving + 0x314) + 0x83, 1))[0]
         self.assertEqual(self._next_snap_after(m, None)[1:], (0, 80.0))
-        self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+        self.assertEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
         # re-check R1: booked as the native touchback: no team punt return, the punt record flagged as a touchback with
         # no returner and no return yards, its net distance to the 20, and the punter's touchback in the merge
         self.assertEqual(bytes(m.uc.mem_read(m.get(receiving + 0x314) + 0x83, 1))[0], returns)
@@ -1335,7 +1589,7 @@ class KeptStates(unittest.TestCase):
         self.assertEqual(self._next_snap_after(m, "fair")[1:], (0, 106.7))
         m = self._machine("endzone-punt-76003-2026-w2-6649.b81mem.gz", 2)
         self.assertEqual(self._next_snap_after(m, "fair")[1:], (0, 80.0))
-        self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_PUNT_TOUCHBACKS), 1)
+        self.assertEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_PUNT_TOUCHBACKS), 1)
 
     def test_kickoff_and_free_kick_returns_held_in_the_end_zone_are_touchbacks(self):
         """Week 2's block state, the next kick put down at the receiving 2 and its return held at the 3 behind the goal
@@ -1348,7 +1602,20 @@ class KeptStates(unittest.TestCase):
             with self.subTest(what=what):
                 m = self._machine("block-76003-2026-w2.b81mem.gz", 2, threshold)
                 self.assertEqual(self._next_snap_after(m, "kick")[1:], (0, 80.0))
-                self.assertEqual(m.get(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+                self.assertEqual(m.get(PAGE_VA + R3_STATE_OFF + so.S_RETURN_TOUCHBACKS), 1)
+
+    def test_revision_4_keeps_the_accounting_exact_where_the_goal_line_changes_the_game(self):
+        """Revision 4 (scoring2): the same kept game played to the end with revision 4's goal-line runs (another flow
+        from the first stopped run on): every record lies inside its drive, and the native merge credits every run,
+        punt and rushing touchdown of the play log to both clubs (the strict-totals accounting the coordinator asked
+        to keep exact)."""
+        m = self._machine("kickoff-47002-2027-w9.b81mem.gz", 4)
+        self._to_game_end(m)
+        self.assertEqual(self._records_outside_their_drive(m), [])
+        for team, side in ((3, 0), (30, 1)):
+            credited, runs, punted, punts, _tds = self._merge_against_the_log(m, team, side)
+            with self.subTest(team=team):
+                self.assertEqual((credited, punted), (runs, punts))
 
     def test_the_panel_row_whose_touchdown_was_lost(self):
         """47b, root 47002, 2027 week 9 (the group-2 row "club 3 rush TD 21 vs 20"): club 30 returns club 3's kickoff
@@ -1388,7 +1655,7 @@ class KeptStates(unittest.TestCase):
                 team_line = [bytes(m.uc.mem_read(m.get(blocking + 0x314) + off, 1))[0] for off in (0x83, 0x1AC, 0x85)]
                 self._steps(m, 1)
                 self.assertEqual(self._score(m, punting), other)
-                st = PAGE_VA + so.STATE_OFF
+                st = PAGE_VA + R3_STATE_OFF
                 if outcome == "safety":
                     self.assertEqual(self._score(m, blocking), before + 2)
                     self.assertEqual(m.get(st + so.S_BLOCK_SAFETIES), 1)
@@ -1427,7 +1694,7 @@ class KickRulesInTheSimulator(KeptStates):
     96% of kickoffs to about the own 23. Revision 3 follows the kick rules (Advanced: the dynamic kickoff's gate off) and,
     with the dynamic kickoff, the 2025 outcome model; with the kick rules' gate off it is revision 2."""
 
-    KR = PAGE_VA + so.STATE_OFF
+    KR = PAGE_VA + R3_STATE_OFF
 
     def _kickoff_trials(self, m, n):
         """Force n kickoffs (state 7 from the retail spot, line 70) and step to the next snap: [(class, first snap
@@ -1765,7 +2032,27 @@ class BuiltExecutable(unittest.TestCase):
                 fresh, _ = so.apply(self.base, **levers)
                 self.assertEqual(up, fresh, "the upgrade is the fresh install")
                 self.assertEqual((receipt["from"], receipt["upgraded_from"]), ("previous", "revision 1"))
-                self.assertEqual(so.read_settings(up)["revision"], 3)
+                self.assertEqual(so.read_settings(up)["revision"], 4)
+                back, _ = so.remove(old)
+                self.assertEqual(back, so.remove(fresh)[0])
+                self.assertEqual(so.status(back), "retail")
+
+    def test_revision_3_reads_previous_and_upgrades_in_place(self):
+        """Revision 4 (scoring2): a page and sites revision 3 wrote read "previous"; apply() rewrites the page and re-points
+        revision 3's jumps into it (the packed page moved their targets) to what a fresh install writes, levers kept;
+        Retail from revision 3 restores all."""
+        from mod_editor.core import nfl2k5_sim_outcomes_b81_r3 as r3
+        for levers in ({}, {"home_edge": 0.03, "form_sigma": 0.1}):
+            with self.subTest(levers=levers):
+                old, _ = r3.apply(self.base, **levers)
+                self.assertEqual((r3.status(old), so.status(old), so.read_settings(old)["revision"]),
+                                 ("applied", "previous", 3))
+                up, receipt = so.apply(old, **levers)
+                fresh, _ = so.apply(self.base, **levers)
+                self.assertEqual(up, fresh, "the upgrade is the fresh install")
+                self.assertEqual((receipt["from"], receipt["upgraded_from"], so.read_settings(up)["revision"]),
+                                 ("previous", "revision 3", 4))
+                self.assertEqual(r3.status(up), "foreign", "revision 3 does not read revision 4 as its own")
                 back, _ = so.remove(old)
                 self.assertEqual(back, so.remove(fresh)[0])
                 self.assertEqual(so.status(back), "retail")

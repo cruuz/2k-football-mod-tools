@@ -663,6 +663,7 @@ mod_editor/core/nfl2k5_cpu_long_fg.py
 mod_editor/core/nfl2k5_sim_outcomes.py
 mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py
 mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py
+mod_editor/core/nfl2k5_sim_outcomes_b81_r3.py
 mod_editor/core/nfl2k5_sim_realism.py
 mod_editor/core/nfl2k5_sim_realism_b779.py
 mod_editor/core/nfl2k5_coach_carousel.py
