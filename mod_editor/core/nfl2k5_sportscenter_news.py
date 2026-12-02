@@ -1,4 +1,4 @@
-"""SportsCenter news with modern injured reserve, and the news windows across a save and load (b81 sportscenter).
+"""SportsCenter news with modern injured reserve, and the news windows across a save and load (b81 sportscenter / sn5).
 
 How SportsCenter finds its stories (static reading of the USA executable): the weekly show never reads a player's
 injury fields. It reads the franchise news ledger, a 600-row ring
@@ -13,7 +13,7 @@ Wingo's lines are event 181 of the wrapup director (dir_wrapup.iff); every recor
 says the player is done for the season (lines.bin 3215-3231), because retail injured reserve was season-ending.
 
 What breaks with modern injured reserve (nfl2k5_injured_reserve: up to 20 a club, a 4-game minimum, returns), and the
-fix (R2, installed only when modern injured reserve is on, the owner's mode bit 0):
+fix (R2 + SN5, installed only when modern injured reserve is on, the owner's mode bit 0):
   R2a The IR page took every placement of the week, so a 4-week stint was called "done for the year". At 0x21E37D the
       kind-12 loop's score call (0x21DAF0) goes through a cave that keeps the game's score only when the game's own
       duration class 0x21DA50 is 2 or more (out for the playoffs, the season, or career); otherwise it returns the
@@ -24,6 +24,17 @@ fix (R2, installed only when modern injured reserve is on, the owner's mode bit 
   R2c The IR owner takes a player off his club, so the club walk found nobody and left the last club walked in the
       entry (the wrong club and conference). At 0x21E47C, when the walk runs out, the cave puts back the row's own
       club (dword 2 of the kind-10 row, which 0x247160 always fills).
+  SN5 Modern-IR store awareness (review N2, SCNEWS2): an internal helper reads the IR owner's private store (pinned to
+      store magic "62IR" and version 1 at ``nfl2k5_injured_reserve.store_va``):
+      * if a player is on modern IR and either ``entry.flags & F_SEASON`` or ``club.returns >= 8``, he stays out for
+        the season: ``0x21DA5C`` (inside ``0x21DA50``) forces his duration class to season-ending (3 in regular season,
+        2 in playoffs; 4 kept if career-ending), so R2a puts him on the IR page, R2b keeps him off the regular lists,
+        the cards and rows show "Out for Season" / "season", and Wingo's duration variables match;
+      * if a player is on modern IR with fewer than ``4 - games_missed`` weeks left (4-game IR minimum, ``base``
+        compared against the club's played cells in the schedule grid ``0xE57C40`` when ``stage >= 8``), his effective
+        weeks out is floored to ``4 - games_missed`` at ``0x21DA5C`` (duration class), ``0x21DC9C`` (list row "%d"),
+        ``0x21DE04`` (Major / single card "Out %d week%s"), ``0x21E0E4`` (featured list card "Out %d week%s"), and
+        ``0x21ED04`` (Wingo variable 49 "for N weeks").
 And, always (R3): the franchise loader restores the ledger cursor only (0x2D0EE3, inside the front-office reader
 0x2D0CE0), never the two window starts it saved (F+0x3324, F+0x3328, written by 0x2D0938). After a cold load both are
 0, so the windows ran from slot 0; loading a second franchise kept the first one's. At 0x2D0EE3 the cave restores the
@@ -31,9 +42,10 @@ cursor as before and both window starts when each is a ring slot (below 600); an
 
 One fixed page at 0x1533000 (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA, with its own step-over like the modern numbers and
 awards pages), placed like the quarterback pages: at its absolute address, never advancing the pool cursor, so the owner
-can be added in place after every other owner and an owner a disc lacks can still be added after it. No new save field: the ledger, its cursor and both window
-starts are already in every franchise save. States: retail, applied (either mode), foreign; ``apply`` switches the mode
-in place when modern injured reserve was added or removed since (the same bytes a fresh install of that mode writes).
+can be added in place after every other owner and an owner a disc lacks can still be added after it. No new save field:
+the ledger, its cursor and both window starts are already in every franchise save. States: retail, previous (SCNEWS1),
+applied (either mode), foreign; ``apply`` upgrades SCNEWS1 or switches the mode in place (the same bytes a fresh install
+of that mode writes).
 """
 from __future__ import annotations
 
@@ -44,20 +56,41 @@ from typing import Mapping
 OWNER = "nfl2k5_sportscenter_news"
 BUILD_KEY = "sportscenter_news"
 BUILD_CAPTION = "SportsCenter news"
-HELP_TEXT = ("SportsCenter's injury report knows modern injured reserve: only season-ending moves go on its Injured "
-             "Reserve page, every other injured man is listed with his weeks out under his own club, and the week's "
-             "news survives saving and loading the franchise.")
+HELP_TEXT = ("SportsCenter's injury report knows modern injured reserve: only season-ending moves (including clubs with "
+             "no returns left) go on its Injured Reserve page, every other injured man is listed under his own club "
+             "with at least the 4-game IR minimum, and the week's news survives saving and loading the franchise.")
 CODE_SIZE = 0x1000                                   # one fixed page (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA)
 REQUESTS = ((OWNER, "code", CODE_SIZE, CODE_SIZE),)  # = nfl2k5_xbe_space.SPORTSCENTER_NEWS_REQUEST
-MARKER = b"SCNEWS1\0"
-MODE_IR = 1                                          # bit 0: R2 (modern injured reserve) installed
+MARKER = b"SCNEWS2\0"
+PREVIOUS_MARKER = b"SCNEWS1\0"                       # b81 sportscenter preview (before SN5 IR-store awareness)
+MODE_IR = 1                                          # bit 0: R2 + SN5 (modern injured reserve) installed
 
-# The page: marker + mode at 0, then the caves.
+# Pinned layout of nfl2k5_injured_reserve's struct store (tools/injured_reserve/runtime.c).
+IR_STORE_MAGIC = 0x52493236                          # "62IR"
+IR_STORE_VERSION = 1
+IR_CLUBS = 32
+IR_CAP = 20
+IR_CLUBS_OFFSET = 0x40
+IR_CLUB_STRIDE = 0xA4                                # 4-byte header (n, returns, pad[2]) + 20 * 8-byte entries
+IR_ENTRY_STRIDE = 8                                  # {u32 p, i16 base, u8 flags, u8 how}
+IR_MIN_GAMES = 4
+IR_RETURNS_LIMIT = 8
+IR_F_SEASON = 1
+
+# The page: marker + mode + pinned IR store header at 0..0x18, then the caves.
 OFF_MODE = 8
+OFF_STORE_VA = 0x0C
+OFF_STORE_MAGIC = 0x10
+OFF_STORE_VERSION = 0x14
 OFF_RELOAD = 0x20
 OFF_IR_PAGE = 0x80
 OFF_IR_SKIP = 0xC0
 OFF_CLUB = 0x100
+OFF_IR_INFO = 0x140
+OFF_DUR_WEEKS = 0x240
+OFF_ROW_WEEKS = 0x280
+OFF_CARD_WEEKS = 0x2C0
+OFF_VOICE_WEEKS = 0x300
 
 # --- the game's own code and data the caves use ---------------------------------------------------------------------
 LEDGER_CURSOR, THIS_WINDOW, LAST_WINDOW = 0xE3F06C, 0xE3F064, 0xE3F068
@@ -69,6 +102,12 @@ EXCLUDED_SCORE = 0x004FA0B8    # -FLT_MAX, what 0x21DAF0 itself returns for an e
 SEASON_ENDING_CLASS = 2
 IR_PAGE_LIST, LIST_ENTRY, LIST_ENTRIES = 0x00C13C90, 12, 5
 FN_TEAM_COUNT = 0x000C6430
+FN_STAGE_GET = 0x000C4BB0      # mov eax, [0xE576A4]; ret
+GRID_VA = 0x00E57C40           # schedule grid: 374 cells x 8 bytes (cell[0] == 3 played, cell[1]/cell[2] clubs)
+GRID_CELLS = 374
+GRID_PLAYED = 3
+WEEKS_SINGULAR_VA = 0x00E87664  # ""
+WEEKS_PLURAL_VA = 0x00E87668    # "s"
 
 # --- the sites (va, retail bytes) ------------------------------------------------------------------------------------
 RELOAD_VA = 0x002D0EE3          # mov eax, [ebp+0x332C]; mov [0xE3F06C], eax
@@ -81,8 +120,18 @@ IR_SKIP_RETAIL = bytes.fromhex("e80f8d0200")
 CLUB_VA = 0x0021E47C            # call 0xC6430; cmp esi, eax  (the end of the club walk; then jl 0x21E450)
 CLUB_RETAIL = bytes.fromhex("e8af7feaff3bf0")
 CLUB_JL = (0x0021E483, bytes.fromhex("7ccb"))  # jl 0x21E450, kept
+DUR_WEEKS_VA = 0x0021DA5C       # mov esi, [ebx+0x20]; shr esi, 0x16; and esi, 0xff (inside 0x21DA50)
+DUR_WEEKS_RETAIL = bytes.fromhex("8b7320c1ee1681e6ff000000")
+ROW_WEEKS_VA = 0x0021DC9C       # mov ecx, [eax+0x20]; shr ecx, 0x16; and ecx, 0xff (inside 0x21DC80)
+ROW_WEEKS_RETAIL = bytes.fromhex("8b4820c1e91681e1ff000000")
+MAJOR_WEEKS_VA = 0x0021DE04     # mov ecx, [eax+0x20]; and ecx, 0x3fc00000 (inside 0x21DD10; jumps to 0x21DE31)
+MAJOR_WEEKS_RETAIL = bytes.fromhex("8b482081e10000c03f")
+CARD_WEEKS_VA = 0x0021E0E4      # mov ecx, [eax+0x20]; and ecx, 0x3fc00000 (inside 0x21E0A0; jumps to 0x21E111)
+CARD_WEEKS_RETAIL = bytes.fromhex("8b482081e10000c03f")
+VOICE_WEEKS_VA = 0x0021ED04     # mov eax, [eax+0x20]; shr eax, 0x16; and eax, 0xff (inside 0x21ECF0)
+VOICE_WEEKS_RETAIL = bytes.fromhex("8b4020c1e81625ff000000")
 
-#: (va, size, sha256) of the retail code the caves rely on (outside the four sites); a different executable is refused
+#: (va, size, sha256) of the retail code the caves rely on (outside our sites); a different executable is refused
 GUARDS = (
     (0x2D0EC0, 0x7F, "2d9c80cacee10c109b93cd98e1da45c15b09abf2ccf90603fb432ddda2d08e43"),   # loader: rows, cursor, rows
     (0x2D0938, 0x23, "07df9e9b9f02ac6d2ab12ea8a4480512d37544df122b14a97d0a2a17953bce3d"),   # saver: windows + cursor
@@ -95,6 +144,10 @@ GUARDS = (
     # preseason offset 0x21DA75 are judged at retail's 22 and -5 (the season owner's repair_injury_season_end writes
     # 23 and -4 for the 2026 calendar)
     (0x15EE40, 0xBD, "0fb9a09ac2ec0ed0d0042735d87c26908c90602fe81fc3e7b6f419fe2e5351d6"),   # list init / insert
+    (0x21DC80, 0x71, "8ed58d33cbf864067000969c189c7e8765e553d52f3c93b581aec0bc840604d4"),   # row duration formatter
+    (0x21DD10, 0x140, "d0dc1a91e212aff7bdcc930dc66b5fae3560f789b073ef62377b0ef96d001c75"),  # Major / single card
+    (0x21E0A0, 0x90, "3f4ead1a1b344783bf0f3d5a366871d19b4e0e1e05fc69bb8ef37ac5dbca0039"),   # featured list card
+    (0x21ECF0, 0x29, "70ac29986edcf16e41f7dadeec28a6d951d7a4be0e8169f14725901f9b5208d5"),   # Wingo var 49 (weeks out)
 )
 #: nfl2k5_season_length.repair_injury_season_end's bytes in the duration class: (va, 2026 value, retail value): the
 #: return boundary (22 -> 23 with 18 weeks) and the preseason offset (-5 -> -4 with 4 preseason weeks)
@@ -188,17 +241,198 @@ def _club(a):
     a.b("c3")                                        # ret
 
 
-def code_for(code_va: int, mode: int) -> bytes:
-    """The owned page (CODE_SIZE bytes, int3-padded) for this mode (bit 0: modern injured reserve)."""
+def _ir_info(a, store_va: int):
+    """SN5 helper. Input: eax = player. Output: eax = effective weeks out (max of raw weeks and remaining 4-game IR
+    minimum), edx = 1 iff player is on modern IR with F_SEASON or club returns >= 8 (else 0). Preserves ebx, ecx, esi,
+    edi, ebp. Falls back to (raw_weeks, 0) if the store magic/version does not match or player is not on IR."""
+    a.b("5351565755")                                # push ebx; push ecx; push esi; push edi; push ebp
+    a.b("89c5")                                      # mov ebp, eax               ebp = player
+    a.b("31d2")                                      # xor edx, edx               is_season_out = 0
+    a.b("85ed")                                      # test ebp, ebp
+    a.j32("0f84", "ret_zero")
+    a.b("8b5d20")                                    # mov ebx, [ebp+0x20]
+    a.b("c1eb16")                                    # shr ebx, 22
+    a.b("81e3ff000000")                              # and ebx, 0xff              ebx = raw_weeks
+    a.b("be" + _p32(store_va))                       # mov esi, store_va
+    a.b("85f6")                                      # test esi, esi
+    a.j32("0f84", "done")
+    a.b("813e" + _p32(IR_STORE_MAGIC))               # cmp dword [esi], "62IR"
+    a.j32("0f85", "done")
+    a.b("837e04" + bytes([IR_STORE_VERSION]).hex())  # cmp dword [esi+4], 1
+    a.j32("0f85", "done")
+    a.b("83c6" + bytes([IR_CLUBS_OFFSET]).hex())     # add esi, 0x40              &S->c[0]
+    a.b("31c9")                                      # xor ecx, ecx               c = 0
+    a.label("club_loop")
+    a.b("0fb606")                                    # movzx eax, byte [esi]      k->n
+    a.b("83f8" + bytes([IR_CAP]).hex())              # cmp eax, 20
+    a.j8("76", "n_ok")
+    a.b("b8" + _p32(IR_CAP))                         # mov eax, 20
+    a.label("n_ok")
+    a.b("85c0")                                      # test eax, eax
+    a.j8("74", "next_club")
+    a.b("8d7e04")                                    # lea edi, [esi+4]           &k->e[0]
+    a.label("entry_loop")
+    a.b("392f")                                      # cmp [edi], ebp             e->p == player?
+    a.j8("74", "found")
+    a.b("83c7" + bytes([IR_ENTRY_STRIDE]).hex())     # add edi, 8
+    a.b("48")                                        # dec eax
+    a.j8("75", "entry_loop")
+    a.label("next_club")
+    a.b("81c6" + _p32(IR_CLUB_STRIDE))               # add esi, 0xA4
+    a.b("41")                                        # inc ecx
+    a.b("83f9" + bytes([IR_CLUBS]).hex())            # cmp ecx, 32
+    a.j8("72", "club_loop")
+    a.j32("e9", "done")
+    a.label("found")
+    a.b("f64706" + bytes([IR_F_SEASON]).hex())       # test byte [edi+6], F_SEASON
+    a.j8("75", "season_out")
+    a.b("807e01" + bytes([IR_RETURNS_LIMIT]).hex())  # cmp byte [esi+1], 8        k->returns >= 8?
+    a.j8("72", "check_min")
+    a.label("season_out")
+    a.b("ba01000000")                                # mov edx, 1                 is_season_out = 1
+    a.label("check_min")
+    a.b("5152")                                      # push ecx; push edx
+    a.call(FN_STAGE_GET)                             # eax = stage
+    a.b("5a59")                                      # pop edx; pop ecx
+    a.b("31f6")                                      # xor esi, esi               played = 0
+    a.b("83f808")                                    # cmp eax, 8
+    a.j8("72", "have_played")                        # stage < 8 (preseason): played = 0
+    a.b("b8" + _p32(GRID_VA))                        # mov eax, GRID_VA
+    a.b("bd" + _p32(GRID_CELLS))                     # mov ebp, 374
+    a.label("grid_loop")
+    a.b("8038" + bytes([GRID_PLAYED]).hex())         # cmp byte [eax], PLAYED (3)
+    a.j8("75", "grid_next")
+    a.b("384801")                                    # cmp [eax+1], cl
+    a.j8("74", "grid_hit")
+    a.b("384802")                                    # cmp [eax+2], cl
+    a.j8("75", "grid_next")
+    a.label("grid_hit")
+    a.b("46")                                        # inc esi
+    a.label("grid_next")
+    a.b("83c008")                                    # add eax, 8
+    a.b("4d")                                        # dec ebp
+    a.j8("75", "grid_loop")
+    a.label("have_played")
+    a.b("0fbf4704")                                  # movsx eax, word [edi+4]    e->base (CARRY = -100)
+    a.b("29c6")                                      # sub esi, eax               games_missed = played - base
+    a.j8("79", "gm_nonneg")
+    a.b("31f6")                                      # xor esi, esi               clamp < 0 to 0
+    a.label("gm_nonneg")
+    a.b("b8" + _p32(IR_MIN_GAMES))                   # mov eax, 4
+    a.b("29f0")                                      # sub eax, esi               min_rem = 4 - games_missed
+    a.j8("7e", "done")                               # <= 0: keep raw_weeks
+    a.b("39d8")                                      # cmp eax, ebx
+    a.j8("76", "done")                               # min_rem <= raw_weeks: keep raw_weeks
+    a.b("89c3")                                      # mov ebx, eax               eff_weeks = min_rem
+    a.label("done")
+    a.b("89d8")                                      # mov eax, ebx
+    a.b("5d5f5e595bc3")                              # pop ebp; pop edi; pop esi; pop ecx; pop ebx; ret
+    a.label("ret_zero")
+    a.b("31c0")                                      # xor eax, eax
+    a.b("5d5f5e595bc3")                              # pop ebp; pop edi; pop esi; pop ecx; pop ebx; ret
+
+
+def _dur_weeks(a, ir_info_va: int):
+    """SN5: called from 0x21DA5C inside 0x21DA50 (eax = stage preserved, ebx = player). Returns esi = 0xFF if
+    season-ending on modern IR (so 0x21DA97 routes to 0x21DACE -> class 3/2 after career check), else eff_weeks."""
+    a.b("5052")                                      # push eax; push edx
+    a.b("89d8")                                      # mov eax, ebx
+    a.call(ir_info_va)                               # eax = eff_weeks, edx = is_season_out
+    a.b("85d2")                                      # test edx, edx
+    a.j8("74", "not_season")
+    a.b("b8ff000000")                                # mov eax, 0xFF
+    a.label("not_season")
+    a.b("89c6")                                      # mov esi, eax
+    a.b("5a58c3")                                    # pop edx; pop eax; ret
+
+
+def _row_weeks(a, ir_info_va: int):
+    """SN5: called from 0x21DC9C inside 0x21DC80 (eax = player -> ecx = eff_weeks)."""
+    a.b("52")                                        # push edx
+    a.call(ir_info_va)
+    a.b("89c1")                                      # mov ecx, eax
+    a.b("5ac3")                                      # pop edx; ret
+
+
+def _card_weeks(a, ir_info_va: int):
+    """SN5: called from 0x21DE04 (0x21DD10) and 0x21E0E4 (0x21E0A0). Input: eax = player. Outputs: edx = eff_weeks,
+    caller's [esp+8] ([esp+0xC] here) = singular '' or plural 's' string VA."""
+    a.call(ir_info_va)                               # eax = eff_weeks
+    a.b("89c2")                                      # mov edx, eax
+    a.b("83f801")                                    # cmp eax, 1
+    a.j8("74", "singular")
+    a.b("c744240c" + _p32(WEEKS_PLURAL_VA))          # mov dword [esp+0xC], WEEKS_PLURAL_VA
+    a.b("c3")
+    a.label("singular")
+    a.b("c744240c" + _p32(WEEKS_SINGULAR_VA))        # mov dword [esp+0xC], WEEKS_SINGULAR_VA
+    a.b("c3")
+
+
+def _voice_weeks(a, ir_info_va: int):
+    """SN5: called from 0x21ED04 inside 0x21ECF0 (eax = player -> eax = eff_weeks)."""
+    a.b("52")                                        # push edx
+    a.call(ir_info_va)
+    a.b("5ac3")                                      # pop edx; ret
+
+
+def _code_for_v1(code_va: int, mode: int) -> bytes:
+    """Frozen SCNEWS1 page (b81 sportscenter preview, before SN5)."""
     from .nfl2k5_draft_ai import _Asm
     _require(type(code_va) is int and code_va % CODE_SIZE == 0, "the SportsCenter news page must be page-aligned")
     _require(mode in (0, MODE_IR), "unknown SportsCenter news mode")
     page = bytearray(b"\xcc" * CODE_SIZE)
-    page[0:8] = MARKER
+    page[0:8] = PREVIOUS_MARKER
     page[OFF_MODE:OFF_MODE + 4] = struct.pack("<I", mode)
     pieces = [(OFF_RELOAD, _reload, OFF_IR_PAGE)]
     if mode & MODE_IR:
         pieces += [(OFF_IR_PAGE, _ir_page, OFF_IR_SKIP), (OFF_IR_SKIP, _ir_skip, OFF_CLUB), (OFF_CLUB, _club, 0x140)]
+    for offset, build, limit in pieces:
+        a = _Asm(code_va + offset)
+        build(a)
+        blob = a.assemble()
+        _require(offset + len(blob) <= limit, f"SportsCenter news v1 cave at +{offset:#x} outgrew its slot")
+        page[offset:offset + len(blob)] = blob
+    return bytes(page)
+
+
+def _sites_v1(code_va: int, mode: int) -> list[tuple[str, int, bytes, bytes]]:
+    out = [("news_windows_on_load", RELOAD_VA, RELOAD_RETAIL,
+            b"\xe9" + struct.pack("<i", code_va + OFF_RELOAD - RELOAD_VA - 5) + b"\x90" * 6)]
+    if mode & MODE_IR:
+        call = lambda va, offset: b"\xe8" + struct.pack("<i", code_va + offset - va - 5)
+        out += [("ir_page_season_ending", IR_PAGE_VA, IR_PAGE_RETAIL, call(IR_PAGE_VA, OFF_IR_PAGE)),
+                ("injury_list_ir_skip", IR_SKIP_VA, IR_SKIP_RETAIL, call(IR_SKIP_VA, OFF_IR_SKIP)),
+                ("injury_list_row_club", CLUB_VA, CLUB_RETAIL, call(CLUB_VA, OFF_CLUB) + b"\x90\x90")]
+    return out
+
+
+def code_for(code_va: int, mode: int, store_va: int = 0) -> bytes:
+    """The owned page (CODE_SIZE bytes, int3-padded) for this mode (bit 0: modern injured reserve) and IR store VA."""
+    from .nfl2k5_draft_ai import _Asm
+    _require(type(code_va) is int and code_va % CODE_SIZE == 0, "the SportsCenter news page must be page-aligned")
+    _require(mode in (0, MODE_IR), "unknown SportsCenter news mode")
+    _require(type(store_va) is int and 0 <= store_va <= 0xFFFFFFFF, "invalid IR store address")
+    if not (mode & MODE_IR):
+        store_va = 0
+    page = bytearray(b"\xcc" * CODE_SIZE)
+    page[0:8] = MARKER
+    page[OFF_MODE:OFF_MODE + 4] = struct.pack("<I", mode)
+    page[OFF_STORE_VA:OFF_STORE_VA + 4] = struct.pack("<I", store_va)
+    page[OFF_STORE_MAGIC:OFF_STORE_MAGIC + 4] = struct.pack("<I", IR_STORE_MAGIC if (mode & MODE_IR) else 0)
+    page[OFF_STORE_VERSION:OFF_STORE_VERSION + 4] = struct.pack("<I", IR_STORE_VERSION if (mode & MODE_IR) else 0)
+    pieces = [(OFF_RELOAD, _reload, OFF_IR_PAGE)]
+    if mode & MODE_IR:
+        ir_info_va = code_va + OFF_IR_INFO
+        pieces += [
+            (OFF_IR_PAGE, _ir_page, OFF_IR_SKIP),
+            (OFF_IR_SKIP, _ir_skip, OFF_CLUB),
+            (OFF_CLUB, _club, OFF_IR_INFO),
+            (OFF_IR_INFO, lambda a: _ir_info(a, store_va), OFF_DUR_WEEKS),
+            (OFF_DUR_WEEKS, lambda a: _dur_weeks(a, ir_info_va), OFF_ROW_WEEKS),
+            (OFF_ROW_WEEKS, lambda a: _row_weeks(a, ir_info_va), OFF_CARD_WEEKS),
+            (OFF_CARD_WEEKS, lambda a: _card_weeks(a, ir_info_va), OFF_VOICE_WEEKS),
+            (OFF_VOICE_WEEKS, lambda a: _voice_weeks(a, ir_info_va), 0x340),
+        ]
     for offset, build, limit in pieces:
         a = _Asm(code_va + offset)
         build(a)
@@ -214,14 +448,33 @@ def sites(code_va: int, mode: int) -> list[tuple[str, int, bytes, bytes]]:
             b"\xe9" + struct.pack("<i", code_va + OFF_RELOAD - RELOAD_VA - 5) + b"\x90" * 6)]
     if mode & MODE_IR:
         call = lambda va, offset: b"\xe8" + struct.pack("<i", code_va + offset - va - 5)
-        out += [("ir_page_season_ending", IR_PAGE_VA, IR_PAGE_RETAIL, call(IR_PAGE_VA, OFF_IR_PAGE)),
-                ("injury_list_ir_skip", IR_SKIP_VA, IR_SKIP_RETAIL, call(IR_SKIP_VA, OFF_IR_SKIP)),
-                ("injury_list_row_club", CLUB_VA, CLUB_RETAIL, call(CLUB_VA, OFF_CLUB) + b"\x90\x90")]
+        out += [
+            ("ir_page_season_ending", IR_PAGE_VA, IR_PAGE_RETAIL, call(IR_PAGE_VA, OFF_IR_PAGE)),
+            ("injury_list_ir_skip", IR_SKIP_VA, IR_SKIP_RETAIL, call(IR_SKIP_VA, OFF_IR_SKIP)),
+            ("injury_list_row_club", CLUB_VA, CLUB_RETAIL, call(CLUB_VA, OFF_CLUB) + b"\x90\x90"),
+            ("duration_class_ir_store", DUR_WEEKS_VA, DUR_WEEKS_RETAIL, call(DUR_WEEKS_VA, OFF_DUR_WEEKS) + b"\x90" * 7),
+            ("row_weeks_ir_min", ROW_WEEKS_VA, ROW_WEEKS_RETAIL, call(ROW_WEEKS_VA, OFF_ROW_WEEKS) + b"\x90" * 7),
+            ("major_card_weeks_ir_min", MAJOR_WEEKS_VA, MAJOR_WEEKS_RETAIL,
+             call(MAJOR_WEEKS_VA, OFF_CARD_WEEKS) + b"\xeb\x26\x90\x90"),
+            ("list_card_weeks_ir_min", CARD_WEEKS_VA, CARD_WEEKS_RETAIL,
+             call(CARD_WEEKS_VA, OFF_CARD_WEEKS) + b"\xeb\x26\x90\x90"),
+            ("voice_weeks_ir_min", VOICE_WEEKS_VA, VOICE_WEEKS_RETAIL,
+             call(VOICE_WEEKS_VA, OFF_VOICE_WEEKS) + b"\x90" * 6),
+        ]
     return out
 
 
-ALL_SITES = ((RELOAD_VA, RELOAD_RETAIL), (IR_PAGE_VA, IR_PAGE_RETAIL), (IR_SKIP_VA, IR_SKIP_RETAIL),
-             (CLUB_VA, CLUB_RETAIL))
+ALL_SITES = (
+    (RELOAD_VA, RELOAD_RETAIL),
+    (IR_PAGE_VA, IR_PAGE_RETAIL),
+    (IR_SKIP_VA, IR_SKIP_RETAIL),
+    (CLUB_VA, CLUB_RETAIL),
+    (DUR_WEEKS_VA, DUR_WEEKS_RETAIL),
+    (ROW_WEEKS_VA, ROW_WEEKS_RETAIL),
+    (MAJOR_WEEKS_VA, MAJOR_WEEKS_RETAIL),
+    (CARD_WEEKS_VA, CARD_WEEKS_RETAIL),
+    (VOICE_WEEKS_VA, VOICE_WEEKS_RETAIL),
+)
 
 
 # ------------------------------------------------------------------------------------------------ owner state
@@ -238,6 +491,13 @@ def modern_injured_reserve(payload: bytes) -> bool:
         return injured_reserve.status(payload) in ("applied", "previous")
     except _FAILURES:
         return False
+
+
+def _ir_store_va(payload: bytes) -> int:
+    from . import nfl2k5_injured_reserve as injured_reserve
+    va = injured_reserve.store_va(payload)
+    _require(va is not None and va != 0, "modern injured reserve store allocation is missing")
+    return va
 
 
 def allocation(payload: bytes) -> dict | None:
@@ -266,10 +526,13 @@ def _guards(payload: bytes) -> None:
         _require(_sha(bytes(blob)) == digest, f"foreign SportsCenter news prerequisite at {va:#x}")
 
 
-def _site_states(payload: bytes, code_va: int | None) -> dict[int, str]:
+def _site_states(payload: bytes, code_va: int | None, site_list=None) -> dict[int, str]:
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
-    applied = {va: after for _l, va, _b, after in sites(code_va, MODE_IR)} if code_va is not None else {}
+    if site_list is None:
+        applied = {va: after for _l, va, _b, after in sites(code_va, MODE_IR)} if code_va is not None else {}
+    else:
+        applied = {va: after for _l, va, _b, after in site_list}
     out = {}
     for va, retail in ALL_SITES:
         raw = image.read(va, len(retail))
@@ -278,28 +541,47 @@ def _site_states(payload: bytes, code_va: int | None) -> dict[int, str]:
 
 
 def _state(payload: bytes) -> tuple[str, int | None, dict | None]:
-    """(state, mode, allocation)."""
+    """(state, mode, allocation): state is retail / previous / applied / foreign."""
     from .nfl2k5_cave_oracle import XbeImage
     space = _space()
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     _guards(payload)
     found = allocation(payload)
-    states = _site_states(payload, found["va"] if found else None)
     if found is None or XbeImage(payload).read(found["va"], CODE_SIZE) == b"\xcc" * CODE_SIZE:
+        states = _site_states(payload, found["va"] if found else None)
         _require(set(states.values()) == {"retail"}, "SportsCenter news sites changed without the owner's code")
         return "retail", None, found
-    page = XbeImage(payload).read(found["va"], CODE_SIZE)
+    code_va = found["va"]
+    page = XbeImage(payload).read(code_va, CODE_SIZE)
+    if page[:8] == PREVIOUS_MARKER:
+        mode = struct.unpack_from("<I", page, OFF_MODE)[0]
+        _require(mode in (0, MODE_IR) and page == _code_for_v1(code_va, mode), "foreign SportsCenter news v1 code")
+        v1_sites = _sites_v1(code_va, mode)
+        states = _site_states(payload, code_va, v1_sites)
+        want = {va for _l, va, _b, _a in v1_sites}
+        for va, state in states.items():
+            _require(state == ("applied" if va in want else "retail"), "mixed SportsCenter news v1 sites")
+        return "previous", mode, found
     _require(page[:8] == MARKER, "foreign SportsCenter news page")
     mode = struct.unpack_from("<I", page, OFF_MODE)[0]
-    _require(mode in (0, MODE_IR) and page == code_for(found["va"], mode), "foreign SportsCenter news code")
-    want = {va for _l, va, _b, _a in sites(found["va"], mode)}
+    embedded_store = struct.unpack_from("<I", page, OFF_STORE_VA)[0]
+    _require(mode in (0, MODE_IR), "foreign SportsCenter news mode")
+    if mode & MODE_IR:
+        _require(embedded_store != 0, "SportsCenter news IR mode missing store address")
+        if modern_injured_reserve(payload):
+            _require(embedded_store == _ir_store_va(payload), "SportsCenter news IR store address mismatch")
+    else:
+        _require(embedded_store == 0, "unexpected IR store address in mode 0")
+    _require(page == code_for(code_va, mode, store_va=embedded_store), "foreign SportsCenter news code")
+    states = _site_states(payload, code_va)
+    want = {va for _l, va, _b, _a in sites(code_va, mode)}
     for va, state in states.items():
         _require(state == ("applied" if va in want else "retail"), "mixed SportsCenter news sites")
     return "applied", mode, found
 
 
 def status(payload: bytes) -> str:
-    """retail / applied / foreign for default.xbe."""
+    """retail / previous / applied / foreign for default.xbe."""
     try:
         return _state(payload)[0]
     except _FAILURES:
@@ -307,13 +589,17 @@ def status(payload: bytes) -> str:
 
 
 def read_settings(payload: bytes) -> dict:
+    from .nfl2k5_cave_oracle import XbeImage
     try:
         state, mode, found = _state(payload)
     except _FAILURES:
         return {"status": "foreign"}
     out = {"status": state}
-    if state == "applied":
+    if state in ("applied", "previous"):
         out.update(mode=mode, modern_injured_reserve=bool(mode & MODE_IR), code_va=hex(found["va"]))
+        if state == "applied" and (mode & MODE_IR):
+            store_va = struct.unpack_from("<I", XbeImage(payload).read(found["va"] + OFF_STORE_VA, 4), 0)[0]
+            out["ir_store_va"] = hex(store_va)
     return out
 
 
@@ -328,23 +614,24 @@ def reservations(payload: bytes) -> list[dict]:
 
 
 def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
-    """Install the owner (a fixed page, any install order) in the mode the executable calls for: R3 always, R2 when
-    modern injured reserve is on. An install of the other mode is switched in place. Idempotent."""
+    """Install the owner (a fixed page, any install order) in the mode the executable calls for: R3 always, R2 + SN5
+    when modern injured reserve is on. A previous SCNEWS1 install or the other mode is upgraded/switched in place."""
     from . import nfl2k5_rdata_sites as rdata
     from .nfl2k5_cave_oracle import XbeImage
     space = _space()
     state, mode, found = _state(payload)
     want = wanted_mode(payload)
+    want_store = _ir_store_va(payload) if (want & MODE_IR) else 0
     common = {"owner": OWNER, "mode": want, "modern_injured_reserve": bool(want & MODE_IR),
               "experimental": True, "runtime_witnessed": False}
     if state == "applied" and mode == want:
         return payload, {**common, "status": "applied", "already_applied": True, "changed_bytes": 0, "edits": []}
     before = payload
-    if state == "applied":
-        # switch the mode in place: back to the retail sites and fill, then the wanted mode on the same page
+    if state in ("applied", "previous"):
         code_va = found["va"]
-        back = [(label, va, after, retail) for label, va, retail, after in sites(code_va, mode)]
-        payload, _ = rdata.apply(payload, back, OWNER + " mode switch")
+        old_sites = _sites_v1(code_va, mode) if state == "previous" else sites(code_va, mode)
+        back = [(label, va, after, retail) for label, va, retail, after in old_sites]
+        payload, _ = rdata.apply(payload, back, OWNER + (" upgrade" if state == "previous" else " mode switch"))
         payload, _ = space.install_code(payload, OWNER, b"\xcc" * CODE_SIZE,
                                         previous=XbeImage(payload).read(code_va, CODE_SIZE))
     if found is None:
@@ -355,12 +642,14 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
         found = allocation(payload)
     _require(found is not None, "reserve the SportsCenter news allocation first")
     code_va = found["va"]
-    with_code, code_receipt = space.install_code(payload, OWNER, code_for(code_va, want))
+    with_code, code_receipt = space.install_code(payload, OWNER, code_for(code_va, want, store_va=want_store))
     result, site_receipt = rdata.apply(with_code, sites(code_va, want), OWNER)
     _require(status(result) == "applied" and _state(result)[1] == want, "SportsCenter news postcondition failed")
     return result, {**common, **site_receipt, "status": "applied", "already_applied": False,
+                    "upgraded_from": "previous" if state == "previous" else None,
                     "switched_from_mode": mode if state == "applied" else None,
                     "code_install": code_receipt, "code_va": hex(code_va),
+                    "ir_store_va": hex(want_store) if want_store else None,
                     "changed_bytes": space.count_differing_bytes(before, result) + abs(len(result) - len(before)),
                     "before_sha256": _sha(before), "after_sha256": _sha(result)}
 
@@ -375,7 +664,8 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
         return payload, {"owner": OWNER, "status": "retail", "already_retail": True, "changed_bytes": 0}
     before = payload
     code_va = found["va"]
-    back = [(label, va, after, retail) for label, va, retail, after in sites(code_va, mode)]
+    cur_sites = _sites_v1(code_va, mode) if state == "previous" else sites(code_va, mode)
+    back = [(label, va, after, retail) for label, va, retail, after in cur_sites]
     payload, _ = rdata.apply(payload, back, OWNER + " removal")
     payload, _ = space.install_code(payload, OWNER, b"\xcc" * CODE_SIZE,
                                     previous=XbeImage(payload).read(code_va, CODE_SIZE))
@@ -384,6 +674,7 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
                      "changed_bytes": space.count_differing_bytes(before, payload)}
 
 
-__all__ = ["OWNER", "BUILD_KEY", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "REQUESTS", "MARKER", "MODE_IR", "GUARDS",
-           "SportsCenterNewsError", "code_for", "sites", "allocation", "status", "read_settings", "wanted_mode",
-           "modern_injured_reserve", "reservations", "apply", "remove"]
+__all__ = ["OWNER", "BUILD_KEY", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "REQUESTS", "MARKER", "PREVIOUS_MARKER",
+           "MODE_IR", "IR_STORE_MAGIC", "IR_STORE_VERSION", "GUARDS", "SportsCenterNewsError", "code_for", "sites",
+           "allocation", "status", "read_settings", "wanted_mode", "modern_injured_reserve", "reservations", "apply",
+           "remove"]

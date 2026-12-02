@@ -107,10 +107,26 @@ import struct
 OWNER = "nfl2k5_sim_rb_injuries"
 CODE_SIZE = 640
 SUB_OFFSET = 208                  # b780 db2: the guard (416 bytes with the fullback rule) starts here; beta-79 used 256
-POST_OFFSET = 432                 # b81 sportscenter: the news-row stub, after the guard (roll 0..200, guard 208..423)
+POST_OFFSET = 432                 # b81 sportscenter: diagnosis + news-row stub, after the guard (roll 0..202, guard 208..423)
+DIAG_TABLE_OFFSET = 512           # b81 sn2: 8 x u16 diagnosis table (4 short 2-3w + 4 long 4-5w)
 FN_LEAGUE_TYPE = 0x000C4B80       # [0xE576A0]: 2 = franchise (the merge 0x1335A2 asks the same before it posts)
 FN_POST_INJURY = 0x00247160       # ecx = player, edx = club: posts the kind-10 news row (0x2BFDF0), as the merge does
-UPGRADES_PREVIOUS = True          # status() may read "previous" (the beta-79 install); apply() upgrades it in place
+UPGRADES_PREVIOUS = True          # status() may read "previous" (b81_news, b780, b779); apply() upgrades it in place
+# b81 sn2: realistic HB diagnosis-table entries (bits 0..4 body part, bits 5..9 diagnosis type; all wk_flag=1,
+# status 4 across weeks 1..5, non-career-ending, with recorded SportsCenter diagnosis narration lines).
+SHORT_DIAGNOSES = (
+    0x1D2,                        # (18, 14) hyperextended knee  (Knee,  retail 1-3w)
+    0x252,                        # (18, 18) twisted knee        (Knee,  retail 2-6w)
+    0x148,                        # ( 8, 10) back spasms         (Back,  retail 1-3w)
+    0x0C2,                        # ( 2,  6) concussion          (Head,  retail 1-16w)
+)
+LONG_DIAGNOSES = (
+    0x191,                        # (17, 12) pulled hamstring    (Thigh, retail 4-8w)
+    0x193,                        # (19, 12) pulled calf muscle  (Leg,   retail 4-8w)
+    0x2E5,                        # ( 5, 23) broken ribs         (Rib,   retail 2-6w)
+    0x2F5,                        # (21, 23) broken foot         (Foot,  retail 4-6w)
+)
+DIAG_TABLE = SHORT_DIAGNOSES + LONG_DIAGNOSES
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Simulated RB short injuries"
 HELP_TEXT = ("EXPERIMENTAL. Simulated franchise games give running backs the short injuries the NFL sees: about 1.5 "
@@ -177,8 +193,9 @@ def require(ok, message):
         raise SimRbInjuriesError(message)
 
 
-def _weekly(a, post_va):
-    """The once-a-week roll. Entry replays the three pops the hook displaced; a roll injury goes on to the news stub."""
+def _weekly(a, post_va, *, mix_diag=True):
+    """The once-a-week roll. Entry replays the three pops the hook displaced; a roll injury goes on to the diagnosis +
+    news stub."""
     a.b("5f")                                          # pop edi
     a.b("5e")                                          # pop esi
     a.b("5b")                                          # pop ebx
@@ -214,6 +231,8 @@ def _weekly(a, post_va):
     a.j32("e9", "player_loop")
     a.label("healthy")
     a.call(FN_RAND)
+    if mix_diag:
+        a.b("31c2")                                    # xor edx, eax  (b81 sn2: mix RNG low/high bits for diagnosis)
     a.b("0fb7c0")                                      # movzx eax, ax
     a.b("3d" + struct.pack("<I", LONG_THRESHOLD).hex())  # cmp eax, LONG_THRESHOLD
     a.j32("0f82", "long_injury")
@@ -324,11 +343,8 @@ def _carrier(a):
     a.b("c3")                                          # ret
 
 
-def _news_row(a, next_team_va):
-    """b81 sportscenter: post the rolled back's kind-10 news row through the game's own poster, as the merge does.
-
-    Entry: esi = the player just written, edi = his club, ebx/ebp = the roll's club index and count (kept: 0x247160 and
-    0x2BFDF0 touch only eax, ecx and edx). In a franchise only (0xC4B80 == 2), the merge's own condition."""
+def _news_row_b81_news(a, next_team_va):
+    """b81 sportscenter (prior revision without diagnosis): post the rolled back's kind-10 news row."""
     a.call(FN_LEAGUE_TYPE)
     a.b("83f802")                                      # cmp eax, 2
     a.j8("75", "back")
@@ -339,10 +355,51 @@ def _news_row(a, next_team_va):
     a.jmp_abs(next_team_va)
 
 
+def _news_row(a, next_team_va, table_va):
+    """b81 sn2 + sportscenter: assign a realistic HB diagnosis entry by injury length (2-3w vs 4-5w) into bits 0..9 of
+    [esi+0x28] (preserving bits 10..15), then post the kind-10 news row through the game's own poster in franchise mode.
+
+    Entry: esi = player, edi = club, eax = weeks << 22, edx = mixed RNG draw from FN_RAND, ebx/ebp = club index/count."""
+    a.b("d1ea")                                        # shr edx, 1       drop bit 0 (used for 2 vs 3 / 4 vs 5)
+    a.b("83e203")                                      # and edx, 3       0..3
+    a.b("3d" + struct.pack("<I", 4 << 22).hex())       # cmp eax, 4 << 22
+    a.j8("72", "short_diag")                           # jb short_diag    2-3 weeks -> SHORT_DIAGNOSES[0..3]
+    a.b("83c204")                                      # add edx, 4       4-5 weeks -> LONG_DIAGNOSES[0..3]
+    a.label("short_diag")
+    a.b("0fb70455" + struct.pack("<I", table_va).hex())  # movzx eax, word [edx*2 + table_va]
+    a.b("0fb74e28")                                    # movzx ecx, word [esi+0x28]
+    a.b("81e100fc0000")                                # and ecx, 0xfc00
+    a.b("09c1")                                        # or ecx, eax
+    a.b("66894e28")                                    # mov word [esi+0x28], cx
+    a.call(FN_LEAGUE_TYPE)
+    a.b("83f802")                                      # cmp eax, 2
+    a.j8("75", "back")
+    a.b("8bce")                                        # mov ecx, esi   the player
+    a.b("8bd7")                                        # mov edx, edi   his club
+    a.call(FN_POST_INJURY)
+    a.label("back")
+    a.jmp_abs(next_team_va)
+
+
+def _code_for_b81_news(code_va):
+    """Frozen b81 sportscenter cave (posts kind-10 row, leaves diagnosis word at (0,0))."""
+    from .nfl2k5_draft_ai import _Asm
+    a = _Asm(code_va)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=False)
+    body = a.assemble()
+    b = _Asm(code_va + SUB_OFFSET)
+    _carrier(b)
+    guard = b.assemble()
+    c = _Asm(code_va + POST_OFFSET)
+    _news_row_b81_news(c, code_va + a.labels["next_team"])
+    stub = c.assemble()
+    return ((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub).ljust(CODE_SIZE, b"\xcc")
+
+
 def code_for(code_va):
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
-    _weekly(a, code_va + POST_OFFSET)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=True)
     body = a.assemble()
     require(len(body) <= SUB_OFFSET, f"weekly RB injury cave is {len(body)} bytes, guard offset {SUB_OFFSET}")
     b = _Asm(code_va + SUB_OFFSET)
@@ -351,10 +408,14 @@ def code_for(code_va):
     require(len(guard) <= POST_OFFSET - SUB_OFFSET,
             f"carrier guard is {len(guard)} bytes, limit {POST_OFFSET - SUB_OFFSET}")
     c = _Asm(code_va + POST_OFFSET)
-    _news_row(c, code_va + a.labels["next_team"])
+    _news_row(c, code_va + a.labels["next_team"], code_va + DIAG_TABLE_OFFSET)
     stub = c.assemble()
-    require(len(stub) <= CODE_SIZE - POST_OFFSET, f"news-row stub is {len(stub)} bytes")
-    return ((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub).ljust(CODE_SIZE, b"\xcc")
+    require(len(stub) <= DIAG_TABLE_OFFSET - POST_OFFSET,
+            f"news-row stub is {len(stub)} bytes, limit {DIAG_TABLE_OFFSET - POST_OFFSET}")
+    table = struct.pack("<8H", *DIAG_TABLE)
+    require(DIAG_TABLE_OFFSET + len(table) <= CODE_SIZE, "diagnosis table exceeds cave size")
+    return (((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub)
+            .ljust(DIAG_TABLE_OFFSET, b"\xcc") + table).ljust(CODE_SIZE, b"\xcc")
 
 def sites(code_va):
     return [("weekly_injury_tick", WEEKLY_SITE, WEEKLY_BEFORE,
@@ -374,11 +435,14 @@ def allocation(payload):
 def _previous_revisions(code_va):
     """Earlier installs this release upgrades in place, newest first: (name, cave bytes, site list).
 
+    b81_news: beta-81 SportsCenter preview (posts kind-10 row, leaves diagnosis word at (0,0)).
     b780: beta-80 / v0.9 and beta 81 before the news row (same hooks as now, its roll posts no row).
     b779: beta-79 / v0.8 (its roll also hit clubs a person controls; its guard at offset 256)."""
     from . import nfl2k5_sim_rb_injuries_b779 as b779
     from . import nfl2k5_sim_rb_injuries_b780 as b780
-    return (("b780", b780.code_for(code_va), b780.sites(code_va)), ("b779", b779.code_for(code_va), b779.sites(code_va)))
+    return (("b81_news", _code_for_b81_news(code_va), sites(code_va)),
+            ("b780", b780.code_for(code_va), b780.sites(code_va)),
+            ("b779", b779.code_for(code_va), b779.sites(code_va)))
 
 
 def _match(payload):
@@ -518,4 +582,5 @@ def apply(payload):
 __all__ = ["OWNER", "REQUESTS", "CODE_SIZE", "SUB_OFFSET", "WEEKLY_SITE", "WEEKLY_BEFORE",
            "CARRIER_SITE", "CARRIER_BEFORE", "BUILD_CAPTION", "HELP_TEXT", "code_for", "sites", "allocation",
            "status", "apply", "SimRbInjuriesError", "FULLBACK_POSITION", "FULLBACK_KEEP_THRESHOLD", "FULLBACK_REDRAWS",
-           "UPGRADES_PREVIOUS", "POST_OFFSET", "FN_POST_INJURY", "previous_revision"]
+           "UPGRADES_PREVIOUS", "POST_OFFSET", "DIAG_TABLE_OFFSET", "SHORT_DIAGNOSES", "LONG_DIAGNOSES", "DIAG_TABLE",
+           "FN_POST_INJURY", "previous_revision"]
