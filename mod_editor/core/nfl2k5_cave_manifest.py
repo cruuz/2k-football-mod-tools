@@ -177,6 +177,14 @@ class Recorder:
             from . import nfl2k5_sim_outcomes as outcomes
             for name, va, retail, _ in outcomes.sites(outcomes.PLACEHOLDER_VA):
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
+        if owner == "nfl2k5_sim_outcomes_r3":  # b81 R3-1..R3-3: 5 pinned live sites + late pool helper + 16-byte RW state
+            from . import nfl2k5_sim_outcomes_r3 as outcomes_r3
+            for name, va, retail, _ in outcomes_r3.sites(0):
+                self.reserve(va, len(retail), owner, "full owner site: " + name)
+            from . import nfl2k5_xbe_space as space
+            for reservation in space.reservations(after):
+                if reservation["owner"] == owner:
+                    self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
         if owner == "nfl2k5_qb_room":  # b81 qb34: whole weekly-advance calls, every stage's site
             from . import nfl2k5_qb_room_code as room_runtime
             for va, before, _label, _stage in room_runtime.HOOKS:
@@ -627,6 +635,8 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     modules[cpu_kick_range.__name__] = cpu_kick_range
     from . import nfl2k5_cpu_long_fg as cpu_long_fg  # b81 sim kickoff (SC3b): the last pool owner of the same build
     modules[cpu_long_fg.__name__] = cpu_long_fg
+    from . import nfl2k5_sim_outcomes_r3 as sim_outcomes_r3  # b81 R3-1..R3-3: late-pool helper riding with sim_outcomes
+    modules[sim_outcomes_r3.__name__] = sim_outcomes_r3
     # b81 integration: CPU team building's windows and branches are written by the probe (team_building.apply over the
     # draft AI and the economy); its writes must be recorded under its owner (the f46b51163 regeneration stopped at
     # "unattributed final XBE changes" at its windows 0x11C150, 0x137D50, 0x1B8DA0, ...)

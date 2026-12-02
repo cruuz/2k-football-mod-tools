@@ -395,8 +395,8 @@ class CurrentV09Update(unittest.TestCase):
         self.assertEqual({key: state for key, state in changed.items() if state not in ("applied", "current")}, {})
         written = ("save_list_type_guard", "modern_injured_reserve", "backfield_cards", "gadget_play", "team_building",
                    "franchise_economy", "sim_qb_injuries", "sim_realism", "qb_room", "cpu_trades", "history_pool",
-                   "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "progression",
-                   "cpu_kick_range", "cpu_long_fg")   # b81 sim kickoff (SC3 + SC3b)
+                   "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "sim_outcomes_r3",
+                   "progression", "cpu_kick_range", "cpu_long_fg")   # b81 sim kickoff (SC3 + SC3b + R3-1..R3-3)
         self.assertEqual({key: self.after.get(key) for key in written if self.after.get(key) != "applied"}, {})
 
     def test_the_played_kickoff_gets_this_releases_cpu_settings(self):

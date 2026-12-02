@@ -135,7 +135,7 @@ class LayoutAndSafety(unittest.TestCase):
         # Union / allocator registration checks.
         self.assertEqual(lf.REQUESTS, (space.CPU_LONG_FG_REQUEST,))
         self.assertIn(lf.OWNER, space.LATE_OWNERS)
-        self.assertEqual(space.dormant_union()[-1], space.CPU_LONG_FG_REQUEST)
+        self.assertEqual(space.dormant_union()[-2:], (space.CPU_LONG_FG_REQUEST, space.SIM_OUTCOMES_R3_REQUEST))
 
     def test_foreign_or_tampered_site_and_helper_refused(self):
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage

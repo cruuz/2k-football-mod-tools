@@ -41,12 +41,13 @@ class AllocatorPlacementTests(unittest.TestCase):
         # (#33, #35, #38): then the outcomes', classic crowd's and award vote's fixed pages (fixed pages never advance
         # the cursor, so their place among the late owners moves nobody)
         # b81 #45: and team building's pace page (seven fixed pages at 0x1535000) after the outcomes page
-        # b81 sim-kickoff (SC3 + SC3b): CPU kicker range and CPU long field goals appended before classic crowd/awards
-        self.assertEqual(space.LATE_OWNERS[-10:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
+        # b81 sim-kickoff (SC3 + SC3b + R3-1..R3-3): CPU kicker range, CPU long field goals, and sim_outcomes_r3
+        # appended before classic crowd/awards
+        self.assertEqual(space.LATE_OWNERS[-11:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
                                                    space.CPU_TRADES_OWNER, space.SIM_OUTCOMES_OWNER,
                                                    space.TEAM_BUILDING_PACE_OWNER, space.CPU_KICK_RANGE_OWNER,
-                                                   space.CPU_LONG_FG_OWNER, space.CLASSIC_CROWD_OWNER,
-                                                   space.AWARDS_OWNER))
+                                                   space.CPU_LONG_FG_OWNER, space.SIM_OUTCOMES_R3_OWNER,
+                                                   space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER))
         self.assertIn(ROOM, space.dormant_union())
 
     def test_the_room_alone_and_in_the_dormant_union_sits_at_its_fixed_pages(self):

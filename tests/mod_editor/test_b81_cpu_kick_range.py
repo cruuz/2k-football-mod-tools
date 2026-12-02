@@ -115,7 +115,8 @@ class Helper(unittest.TestCase):
         self.assertEqual(ck.REQUESTS, (space.CPU_KICK_RANGE_REQUEST,))
         self.assertIn(ck.OWNER, space.LATE_OWNERS)
         self.assertIn(space.CPU_KICK_RANGE_REQUEST, space.dormant_union())
-        self.assertEqual(space.dormant_union()[-2:], (space.CPU_KICK_RANGE_REQUEST, space.CPU_LONG_FG_REQUEST))
+        self.assertEqual(space.dormant_union()[-3:],
+                         (space.CPU_KICK_RANGE_REQUEST, space.CPU_LONG_FG_REQUEST, space.SIM_OUTCOMES_R3_REQUEST))
 
     def test_a_retail_or_foreign_site_is_refused(self):
         im = _images()

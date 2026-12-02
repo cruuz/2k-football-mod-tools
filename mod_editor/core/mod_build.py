@@ -2111,6 +2111,7 @@ _LATE_OWNER_OPTIONS = (
     ("nfl2k5_sim_rb_injuries", "Simulated RB short injuries", lambda p: p.sim_rb_injuries),  # b779-sim2
     ("nfl2k5_sim_realism", "Simulated season realism", lambda p: p.sim_realism),  # b779-sim2 r4
     ("nfl2k5_sim_outcomes", "Simulated season realism", lambda p: p.sim_realism),  # b81 game outcomes (fixed page)
+    ("nfl2k5_sim_outcomes_r3", "Simulated season realism", lambda p: p.sim_realism),  # b81 R3-1..R3-3 late-pool helper
     ("nfl2k5_sim_qb_injuries", "Simulated injuries (all positions)", lambda p: p.sim_qb_injuries in ("realistic", "custom")),
     ("nfl2k5_qb_room", "Quarterback room rules", lambda p: _qb_room_level(p) == "realistic"),  # b81 qb34
     ("nfl2k5_cpu_trades", "Computer trades at every position",
@@ -3043,6 +3044,35 @@ def _apply_sim_outcomes_in_place(target, receipt, progress):
     receipt["result"]["sim_outcomes"] = "applied"
 
 
+def _sim_outcomes_r3_with_outcomes(payload):
+    """b81 sim kickoff R3-1..R3-3: late-pool helper riding with nfl2k5_sim_outcomes, installed last after SC3b so
+    LATE_OWNERS order matches every build and in-place route. Returns (payload, receipt or None when sim_outcomes is
+    not applied)."""
+    module = _core_module("nfl2k5_sim_outcomes")
+    if module is None or module.status(payload) != "applied":
+        return payload, None
+    from . import nfl2k5_sim_outcomes_r3 as r3           # (static import: module is in the provider closure)
+    if r3.status(payload) == "foreign":
+        raise ValueError("The simulated game outcomes R3 helper on this disc is not recognized by this Studio."
+                         + _REBUILD_HINT)
+    return r3.apply(payload)
+
+
+def _apply_sim_outcomes_r3_in_place(target, receipt, progress):
+    patched, r3_receipt = _sim_outcomes_r3_with_outcomes(_xbe_bytes(target))
+    if r3_receipt is None:
+        return
+    progress("Simulated games: try-play, touchback net and onside R3 fixes", 0, 0)
+    if not r3_receipt.get("already_applied"):
+        _write_xbe_bytes(target, patched)
+        from . import nfl2k5_sim_outcomes_r3 as r3
+        if _xbe_bytes(target) != patched or r3.status(patched) != "applied":
+            raise RuntimeError("Simulated game outcomes R3: the output does not read back as applied")
+    receipt["steps"].append({"step": "sim_outcomes_r3",
+                             **{k: v for k, v in r3_receipt.items() if k != "reservations"}})
+    receipt["result"]["sim_outcomes_r3"] = "applied"
+
+
 def _verify_sim_qb_injuries(plan, module, payload):
     settings = module.read_settings(payload)
     expected_status = "retail" if plan.sim_qb_injuries == "retail" else "applied"
@@ -3481,6 +3511,9 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     final, long_fg_receipt = _cpu_long_fg_with_kicking(final)
     if long_fg_receipt is not None:
         receipt["cpu_long_fg_source_update"] = {"result_sha256": sha256(final).hexdigest(), **long_fg_receipt}
+    final, r3_receipt = _sim_outcomes_r3_with_outcomes(final)   # b81 R3-1..R3-3: last pool owner after SC3b
+    if r3_receipt is not None:
+        receipt["sim_outcomes_r3_source_update"] = {"result_sha256": sha256(final).hexdigest(), **r3_receipt}
     final, kickoff_retune = _dynamic_kickoff_cpu_current(final)   # b81 sim kickoff: the played kickoff's CPU settings
     if kickoff_retune is not None:
         receipt["dynamic_kickoff_cpu_source_update"] = {"result_sha256": sha256(final).hexdigest(), **kickoff_retune}
@@ -3497,6 +3530,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     _apply_cpu_trades(plan, target, receipt, progress, prepared=cpu_prepared)  # b81 trades-all (R6)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): after the last allocator owner
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): right after SC3
+    _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: right after SC3b
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the played kickoff's CPU settings
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: the main roster's 16-reserve layout
@@ -4899,9 +4933,12 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): pool owner
     if range_upgrade is not None:
         receipt["v09_update"].append("cpu_kick_range")
-    expected, long_fg_upgrade = _cpu_long_fg_with_kicking(expected)  # b81 sim kickoff (SC3b): the last pool owner
+    expected, long_fg_upgrade = _cpu_long_fg_with_kicking(expected)  # b81 sim kickoff (SC3b): pool owner
     if long_fg_upgrade is not None:
         receipt["v09_update"].append("cpu_long_fg")
+    expected, r3_upgrade = _sim_outcomes_r3_with_outcomes(expected)  # b81 R3-1..R3-3: the last pool owner
+    if r3_upgrade is not None:
+        receipt["v09_update"].append("sim_outcomes_r3")
     expected, kickoff_retune = _dynamic_kickoff_cpu_current(expected)  # b81 sim kickoff: the played kickoff's CPU settings
     if kickoff_retune is not None:
         receipt["v09_update"].append("dynamic_kickoff_cpu")
@@ -4943,6 +4980,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
+    _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the expected chain's order
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_squads_in_place(target, receipt, progress)  # b81 squads (the expected chain's order)
@@ -5694,6 +5732,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         out["sim_realism_revision"] = sim_realism.revision(_xbe_bytes(source))
     outcomes = _core_module("nfl2k5_sim_outcomes")  # b81 game outcomes
     out["sim_outcomes"] = outcomes.status(_xbe_bytes(source)) if outcomes is not None else "unavailable"
+    from . import nfl2k5_sim_outcomes_r3 as outcomes_r3  # b81 R3-1..R3-3 late-pool helper
+    out["sim_outcomes_r3"] = outcomes_r3.status(_xbe_bytes(source))
     qb_injuries = _core_module("nfl2k5_sim_qb_injuries")
     qb_settings = qb_injuries.read_settings(_xbe_bytes(source)) if qb_injuries is not None else {"status": "unavailable"}
     out["sim_qb_injuries"] = qb_settings["status"]
@@ -11334,7 +11374,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
-    _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the last pool owner
+    _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner
+    _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the last pool owner
 
     if tt.is_disc_image(target):
         compacted = _compact_build_disc(target, _retail_source or source, receipt, progress)
