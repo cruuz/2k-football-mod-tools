@@ -513,11 +513,16 @@ def apply_body(body, plan):
     rr._require(set(assigned) <= ({g[0] for g in guards} | {r["index"] for r in rows}),
                 "Membership contains an unguarded player")
     rr._require(len(plan["free_agents"]) <= doc.free_agent_capacity, "Free-agent list is full")
+    by_team_names = {t["team"] for t in teams}
+    assigned_set = set(assigned)
+    injured_club = {r["index"] for r in rows
+                    if r.get("status") in INJURED_STATUSES and r.get("team") in by_team_names
+                    and r["index"] not in assigned_set}
     contracts = plan.get("contract_initializations", [])
     rr._require(len({r["index"] for r in contracts}) == len(contracts), "Duplicate contract initializer")
     for row in contracts:
         fields = row["fields"]
-        rr._require(row["index"] in owned and set(fields) == CONTRACT_FIELDS,
+        rr._require(row["index"] in (owned | injured_club) and set(fields) == CONTRACT_FIELDS,
                     "Contract initializer must describe an owned player and all five fields")
         rr._require(row.get("source", "").startswith("https://") and row.get("rule"),
                     "Modeled contract needs its source and rule")
@@ -543,6 +548,10 @@ def apply_body(body, plan):
             p.record.values.update(names)
             for k, v in row["fields"].items():
                 p.record.set(k, v)
+            # RO2: if the row carries a numeric commentary call-out (9000..9099), sync it to the
+            # written jersey (fields iterate in key order, so jersey was set while pbp_id was still 0).
+            if rr.PBP_NUMBER_BASE <= p.record.values["pbp_id"] < rr.PBP_NUMBER_BASE + 100:
+                p.record.set("pbp_id", rr.number_commentary_id(p.record.values["jersey"]))
             p.record.set("player_type", rr.FLAG_NFL_PLAYER)
             # b778-ap1: the row's identity/ratings arrive without an appearance; use the measured headshot
             # table (skin/face/BMI body/checked dreads).  A row with its own nonzero skin/face/dreads wins.

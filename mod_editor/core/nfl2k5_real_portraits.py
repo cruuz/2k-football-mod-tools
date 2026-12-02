@@ -18,8 +18,8 @@ What this module ships
   renders; the original files are never stored (``portraits.json`` keeps each source URL, size and sha256).
 * The portraits ride the rookie-faces record: ``Portrai2.iff`` / ``portrai2.cdf`` already hold every retail slot plus
   the rookie bank, and ``nfl2k5_rookie_faces.apply_to_image(extra_faces=...)`` adds more.  This module's faces take the
-  ids ``ID_BASE`` .. ``ID_BASE + count - 1`` (30000..31199 reserved), a five-digit run far above every retail,
-  coach, alien (1947) and rookie-bank id (1000..21695) and below the 65535 limit of the record's u16.
+  ids ``ID_BASE`` .. ``ID_BASE + count - 1`` (30000..31999 reserved), a five-digit run far above every retail,
+  coach, alien (1947) and rookie-bank id (1000..21695) and well below 32768 and the 65535 limit of the record's u16.
 * After the last roster writer, :func:`apply_assignments` writes each player's id into the main roster (record
   +0x06, two bytes, nothing else), matching him by first name, surname and birth month/day (not by slot, so a
   capacity growth that moves records cannot misdirect a face) and only when his record still holds the no-photo
@@ -57,7 +57,7 @@ DATA_DIR = ROOT / "data" / "nfl2k5_real_portraits"
 MANIFEST = DATA_DIR / "portraits.json"
 SCHEMA = "nfl2k5.real_portraits.v1"
 ID_BASE = 30000
-ID_LIMIT = 31200                     # reserved window 30000..31199 (b780 rst2: 30000..30999 was full at 30994)
+ID_LIMIT = 32000                     # reserved window 30000..31999 (b81 RO3: 30000..31199 filled at 31199; u16 + UTF-16LE "%04d" 16-byte stack buffer safe through 31999)
 NO_PHOTO_REFRESH = 7100              # the dated refresh's created players
 NO_PHOTO_FLOOR = 21696               # every free-agent selector (21696..23086 on v0.7)
 PHOTO_FIELD = 0x06                   # record +0x06, u16

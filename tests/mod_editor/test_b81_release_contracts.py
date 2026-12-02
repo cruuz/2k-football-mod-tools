@@ -178,6 +178,38 @@ class StripTests(unittest.TestCase):
                 after[release_contracts.RECEIPT], layer=dict(after[release_contracts.RECEIPT]["layer"],
                                                                replaced_corrections=[]))}))
 
+    def test_refit_updates_initializer_for_new_injured_joiner_instead_of_appending_edits(self):
+        import copy
+        from unittest.mock import patch
+        p_init = {"contract_value": 23, "contract_type": 2, "contract_bonus": 0,
+                  "contract_length": 1, "contract_remaining": 1}
+        p = player(5)
+        p.record.values.update(p_init)
+        p.record.get = p.record.values.get
+        p.index, p.first, p.last, p.display = 3195, "Christian", "Kirk", "Christian Kirk"
+        doc = {
+            "edits": [],
+            "roster_refresh": {
+                "players": [{"index": 3195, "gsis_id": "00-0034775", "first": "Christian", "last": "Kirk",
+                             "team": "SF", "status": "RES", "new": True, "fields": {}}],
+                "teams": [{"index": 0, "team": "SF", "active": [], "reserves": [], "specialists": {}}],
+                "contract_initializations": [{"index": 3195, "fields": copy.deepcopy(p_init),
+                                              "source": "https://example.org/min", "rule": "placeholder"}],
+            },
+        }
+        otc_row = row(team="SF", apy=3.0, value=3.0,
+                      season_history=[season(2026, 3.0, base=2.5, cash=3.0)])
+        otc_row.update(player="Christian Kirk", gsis_id="00-0034775", player_page="https://overthecap.com/player/christian-kirk/6932")
+        with patch.object(release_contracts, "club_players", return_value={3195: ("SF", p)}):
+            new_doc, res = release_contracts.refit(doc, b"", [otc_row], DATA, as_of="2026-11-30")
+        self.assertEqual(new_doc["edits"], [])
+        self.assertEqual(len(res["changes"]), 1)
+        self.assertEqual(res["changes"][0]["mechanism"], "initializer")
+        self.assertEqual(new_doc["roster_refresh"]["contract_initializations"][0]["fields"],
+                         res["changes"][0]["fields"])
+        self.assertEqual(len(res["layer"]["replaced_initializers"]), 1)
+        self.assertEqual(res["layer"]["appended_edits"], 0)
+
 
 SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "missing")
 # the OverTheCap snapshot the release import recorded (historical_contracts_active.json, with its parquet beside it)
@@ -185,8 +217,8 @@ CONTRACTS = Path(os.environ.get("NFL2K5_B81_CONTRACTS", "") or "missing")
 RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "") or "missing")
 
 
-ELEVEN_25 = {128: "b5998c412308966f668c0d5f3007e8bbe57c225214a3913d9cf32c196b7fce53",   # the roster lane's 11/25
-             64: "285b80bb63fbe795c52b3d0dc58b1c5a2dfd7e1dfcbf399318de46b20d3a7deb"}   # documents (roster-1125)
+ELEVEN_25 = {128: "0d9eef743abea8af9beee6524ae95e7220a078d67091316ca7d10779894c5673",   # b81-roster-portraits pre-contracts
+             64: "011960e50cc2fba976f769f71a2ef1251f65137e3f5f94c6142558e2eec80dcf"}   # 11/25 documents (RO7+RO2+RO8)
 
 
 @unittest.skipUnless((SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")

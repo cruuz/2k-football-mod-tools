@@ -1803,7 +1803,8 @@ class PortraitPreviewPanelTests(unittest.TestCase):
             panel.portrait_pack0 = RETAIL_PACK0
             self.assertTrue(panel.load_save(SOFTDRINK_ROSTER_SAVE))
             document = panel.document
-            real = next(p for p in document.players if 30000 <= p.record.values["photo_id"] < 31200
+            from mod_editor.core import nfl2k5_real_portraits as rp
+            real = next(p for p in document.players if rp.ID_BASE <= p.record.values["photo_id"] < rp.ID_LIMIT
                         and document.club_of(p) is not None)
             panel.select_player(real)
             panel._show_player(real)

@@ -76,15 +76,16 @@ class StockAgesTests(unittest.TestCase):
 
 
 STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "missing")
-# b81 roster-1125 (Noah: "kirk cousins not on vikings, trade deadline roster not updated?"; the 2026 deadline was 11/10):
-# the release sources load the 11/25 refresh, 128 MB and the 64 MB retail-capacity fit of it; b81 #48 (11/27): both
-# with the contracts re-fitted from OverTheCap (tools/franchise_economy/release_contracts.py,
-# test_b81_release_contracts); #48 review (11/27): in-season movers charged the deal's full-season 2026 figure,
-# Quenton Nelson's reviewed correction kept (ruling (a)).
+# b81 roster-1125 + roster-portraits (RO7, RO2, RO8, RO3): the release sources load the 11/25 refresh, 128 MB and the
+# 64 MB retail-capacity fit of it, rebuilt with: RO7 (8 injured club joiners initialized and kept on IR instead of freed),
+# RO2 (numeric 90xx pbp_id synced to jersey on pass 1 so replay is byte-identical), RO8 (all 180 remaining long-tail free
+# agents hand-checked, 38 confirmed retired/coaching dropped -> 170 surviving), RO3 (142 real portraits in 31200..31341),
+# and #48 OverTheCap contract re-fit (in-season movers charged full 2026 figure, Quenton Nelson kept as named exception).
+# Staged in b81/roster-portraits/release/ for the integrator to copy into v10-sources-{128,64} at merge.
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261125.json",
-                         "2f819b55a1b67cdbf7b1624dc2ccc6f3dce749b410bce4467e2b7ca39d2655e1"),
+                         "c6b94cec862288da3ce37e79eaf395ae7361bb75c10857cf1a3cd49d6c2926ca"),
                    64: ("roster-edits-b81-refresh-20261125-retail-capacity-64mb.json",
-                        "2cf04aa8b53cedffc8c84ff50607f077e09bf60c020dac127245597610ec653e")}
+                        "d9fd2a2bd0ff23f0dc23ecee0b93b05cbdda9d0b4dc05f6408bf0d9ba4464843")}
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")
@@ -129,12 +130,33 @@ class ReleaseSourcesRosterTests(unittest.TestCase):
                                              "Blake Bortles", "Tim Tebow", "Allen Hurns", "PJ Walker", "Hakeem Butler"})
                     self.assertTrue(all(r["index"] in plan["free_agents"] for r in plan["players"]
                                         if r.get("source_name") in named))
-                    # coordinator ruling 11/25 (option A, tightened after review): real unsigned veterans with NFL snaps in
-                    # 2023 or later who are not publicly retired; fewer than 600 qualify, so fewer ship
+                    # coordinator ruling 11/25 (option A, tightened after review + RO8 hand-check of all 180 remaining men):
+                    # 38 confirmed retirees / coaches dropped -> 170 surviving real unsigned veterans with NFL snaps >= 2023
                     tail = [r for r in plan["players"] if (r.get("evidence") or {}).get("kind") == "long_tail_unsigned_veteran"]
-                    self.assertEqual(len(tail), 208)
+                    self.assertEqual(len(tail), 170)
                     self.assertTrue(all(r["status"] == "UFA" and r["index"] in plan["free_agents"] for r in tail))
                     self.assertTrue(all(r["evidence"]["last_nfl_snaps_season"] >= 2023 for r in tail))
+                    all_gsis = {r.get("gsis_id") for r in plan["players"]}
+                    for dropped in ("00-0032165", "00-0032144", "00-0026625", "00-0031288",
+                                    "00-0034785", "00-0031260", "00-0032197", "00-0033052"):
+                        self.assertNotIn(dropped, all_gsis)
+                    # RO7: all 8 injured joiners carry contract initializers so the writer keeps them on club IR
+                    init_indices = {c["index"] for c in plan["contract_initializations"]}
+                    ro7_expected = {
+                        "00-0034613": "CIN",  # Tanner Hudson
+                        "00-0036356": "CAR",  # Isaiah Simmons
+                        "00-0040212": "LAC",  # Branson Taylor
+                        "00-0041415": "LAR",  # Dean Connors
+                        "00-0038440": "CHI",  # Zavier Scott
+                        "00-0037297": "DET",  # Cade Mays
+                        "00-0034775": "SF",   # Christian Kirk
+                        "00-0033955": "WAS",  # Jeremy McNichols
+                    }
+                    by_gsis_row = {r["gsis_id"]: r for r in plan["players"] if r.get("gsis_id")}
+                    for gid, club in ro7_expected.items():
+                        self.assertIn(gid, by_gsis_row, gid)
+                        self.assertEqual((by_gsis_row[gid]["team"], by_gsis_row[gid]["status"]), (club, "RES"), gid)
+                        self.assertIn(by_gsis_row[gid]["index"], init_indices, gid)
                     # review S4: no row's evidence names the owner (the added rows point to neutral top-level notes; the
                     # 10/22 depth row for Colin Kaepernick was neutralized too)
                     self.assertNotIn("Noah", json.dumps([r.get("evidence") for r in plan["players"]]))
@@ -197,8 +219,19 @@ class ReleaseRosterCapacityTests(unittest.TestCase):
         document = json.loads(next(path.glob("*_" + name)).read_text(encoding="utf-8"))
         records = document["free_agent_capacity"]["records"]
         grown, _ = arena.migrate(users_dump_base(document), reserves_16=False, capacity_records=records)
-        out, _ = refresh.apply_body(grown, document["roster_refresh"])
-        summary = rr.RosterDocument(out, scheme="one_pool", reference_year=2026).summary()
+        out, receipt = refresh.apply_body(grown, document["roster_refresh"])
+        # RO7: every club IR player (including all 8 injured joiners) rejoins his club on IR (0 freed)
+        self.assertEqual(receipt["injured_reserve"]["to_free_agents"], 0)
+        self.assertEqual(receipt["injured_reserve"]["rejoined"], 162)
+        # RO2: replay is byte-for-byte idempotent (0 pbp_id or field drift on pass 2)
+        self.assertEqual(refresh.apply_body(out, document["roster_refresh"])[0], out)
+        # RO3: all 170 long-tail free agents and every listed real portrait resolve cleanly
+        from mod_editor.core import nfl2k5_real_portraits as rp
+        doc_view = rr.RosterDocument(out, scheme="one_pool", reference_year=2026)
+        pplan = rp.plan_assignments(doc_view)
+        self.assertEqual(pplan["missing"], [])
+        self.assertEqual(pplan["ambiguous"], [])
+        summary = doc_view.summary()
         free_for_a_class = summary["draft_slots"] + summary["draft_capacity"]
         self.assertEqual(summary["draft_slots"], 380)
         self.assertGreaterEqual(free_for_a_class, CLASS_SIZE)
