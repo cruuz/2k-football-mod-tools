@@ -270,11 +270,8 @@ V3_PATCHED_RANK_STAGE = bytes.fromhex(
     "0fab5758ff475cc6041ffe8b449d0031f28b4f4cd3e26631502843eba94683fe0872a131c089475c89476061c3"
 )
 
-# Revision 4 (b777 dl4): on the weekly side chain of paired positions the
-# unlocked rank starter is seated like a side lock at retail's row 2 (never
-# side row 0/1 while 3+ players share the position), and close_holes writes
-# seats into the field directly.
-PATCHED_COMPACT = bytes.fromhex(
+# Revision 4..6 (b777 dl4 .. b780 sub1): preserved so revision-4/-5/-6 discs read legacy and upgrade in place.
+V6_PATCHED_COMPACT = bytes.fromhex(
     "31d2eb036a015a6083ec6c89cd83642468008b84248c0000006a025a3d57442400741a4a3d7644240074123d64442400"
     "75188b94248800000083e20142895424688b742470f7d22056528b942480000000895424440fb6851c01000083f8410f"
     "87810100008944245431ff6a0a8f44244c6a018f44245031c0894424608944246431db3b5c24547371c6041cff8b749d"
@@ -289,9 +286,32 @@ PATCHED_COMPACT = bytes.fromhex(
     "291c7502f9c3f8c3"
 )
 
-PATCHED_RANK_STAGE = bytes.fromhex(
+V6_PATCHED_RANK_STAGE = bytes.fromhex(
     "89f9e8ad59f8ffe984000000608d7c24248b47642b476089476431c089475c89475831f631db3b5f5473558d56403814"
     "1f754a8b575c39d6760e837f64007408ff4f64ff475cebebe85d5bf8ff7306c6041f48eb2883fa077602b2070fab5758"
+    "ff475cc6041ffe8b449d008b4f4c66d34828806028f808502866d3402843eba64683fe09729e31c089475c89476061c3"
+)
+
+# Revision 7 (b81 #47k): CPU weekly sort discounts veteran halfbacks (pos 7, years pro >= 8) by
+# 0.08 * min(years_pro - 7, 3) via hb_sort_rate in the compactor's reclaimed tail (retail .rdata 0.08f).
+PATCHED_COMPACT = bytes.fromhex(
+    "31d2eb036a015a6083ec6c89cd83642468008b84248c0000006a025a3d57442400741a4a3d7644240074123d64442400"
+    "75188b94248800000083e20142895424688b742470f7d22056528b942480000000895424440fb6851c0100003c410f87"
+    "5e0100008944245431ff6a0a8f44244c6a018f44245031c0894424608944246431db3b5c2454736ec6041cff8b749d00"
+    "89f8384635755c8b4c244c0fb74628d3e824078b542450845652740b0c4088041cff442460eb38837c244400742e83f9"
+    "0d751fba98ec01000fa3fa731f8b4628c1e80a240774073c03731148eb0eb042ebcc8b4424643c077602b00788041cff"
+    "44246443eb8ce861a5070031db3b5c245473408b44246038041c75348b44245c3c077204b007eb0a0fa3442458730340"
+    "ebee8d50018954245c8b749d008b4c244c66d34e28806628f808462866d3462843ebbaff442460837c24600872ad837c"
+    "244c0d740e8044244c03fe442450e913ffffff4783ff110f82fdfeffff837c244400754e89ee8dbd9501000031db89d8"
+    "2401b9fe00000080fb0275044980c302e88bf2ffff88041f4380fb0376e08b5c24544b781d8b749d008a4652a8047402"
+    "881fa8087403885f01a81074e5885f04ebe08b44246885c074078b74247008465283c46c61c380fa02731783fe087412"
+    "807f4c0d750c8b449d00f640291c7502f9c3f8c3516a015ae8f3330000598079350775198a4125241f2c077e103c0376"
+    "02b003d8253cb65000fec875f6c3"
+)
+
+PATCHED_RANK_STAGE = bytes.fromhex(
+    "89f9e8ad59f8ffe984000000608d7c24248b47642b476089476431c089475c89475831f631db3b5f5473558d56403814"
+    "1f754a8b575c39d6760e837f64007408ff4f64ff475cebebe8395bf8ff7306c6041f48eb2883fa077602b2070fab5758"
     "ff475cc6041ffe8b449d008b4f4c66d34828806028f808502866d3402843eba64683fe09729e31c089475c89476061c3"
 )
 
@@ -327,15 +347,24 @@ RETAIL_SORT = bytes.fromhex(
     "dfe0f6c4417518558bd68bcfe8ce5fe0ff8b4c2418518bd38bcfe8c05fe0ff0fb6971c010000453bea7ca48b6c24188b"
     "74241c0fb6871c0100004583c604483be8896c24188974241c0f8c70ffffff"
 )
-# Revision 3 (b777 dl3): the same exchange sort plus the release rule.
-PATCHED_SORT = bytes.fromhex(
+# Revision 3..6 (b777 dl3 .. b780 sub1): exchange sort plus release rule (preserved for legacy upgrade).
+V6_PATCHED_SORT = bytes.fromhex(
     "6a13596a00e2fc31db389f1c01000076438b4424488b34878b2c9f8a46353a4535752e89f1e87a000000d91c2489e9e8"
     "70000000d81c24dfe09e761589f95389f2e8f95fe0ffff74244889eae8ee5fe0ff43ebb58b44244839d874508b34870f"
     "b646353c1077308d6c840489f1e832000000f6465201750d837d00007503d95500ddd8eb12d805480f4f00d85d00dfe0"
     "9e7704806652fcff4424488b5c2448e965ffffff6a015ae9a38ff8ff83c44c"
 )
+# Revision 7 (b81 #47k): sort_rate jumps to hb_sort_rate in the compactor's tail (veteran HB discount).
+PATCHED_SORT = bytes.fromhex(
+    "6a13596a00e2fc31db389f1c01000076438b4424488b34878b2c9f8a46353a4535752e89f1e87a000000d91c2489e9e8"
+    "70000000d81c24dfe09e761589f95389f2e8f95fe0ffff74244889eae8ee5fe0ff43ebb58b44244839d8744d8b34870f"
+    "b646353c1077308d6c840489f1e832000000f6465201750d837d00007503d95500ddd8eb12d805480f4f00d85d00dfe0"
+    "9e7704806652fcff4424488b5c2448e965ffffffe9aa5bf8ff83c44c"
+)
 MARGIN_VA = 0x4F0F48  # retail .rdata float constant 0.03f, the release margin
 MARGIN = 0.03
+HB_AGE_STEP_VA = 0x50B63C  # retail .rdata float constant 0.08f, veteran HB sort discount per year past yp 7
+HB_AGE_STEP = 0.08
 HUMAN_VA = 0x2BDD2B  # the weekly auto-depth's user-club skip, inside the pinned sort frame
 RETAIL_HUMAN = bytes.fromhex("0f84a3020000")
 PATCHED_HUMAN = bytes.fromhex(
@@ -428,7 +457,7 @@ class Site:
     after: bytes
 
 
-REVISION = 6
+REVISION = 7
 
 
 def sites(layout: str = "retail", revision: int = REVISION) -> tuple[Site, ...]:
@@ -443,10 +472,13 @@ def sites(layout: str = "retail", revision: int = REVISION) -> tuple[Site, ...]:
     bytes and points the weekly loop head's user-club test at it; before it
     the call is retail and those bytes are the swap block's 0x90 padding.
     Revision 6 (b780 sub1) rewrites only the KR arm: re-selecting the current
-    KR1 no longer copies him into KR2."""
+    KR1 no longer copies him into KR2.
+    Revision 7 (b81 #47k) adds hb_sort_rate in the compactor's reclaimed tail
+    so the CPU weekly sort discounts veteran halfbacks (years pro >= 8) by
+    0.08 * min(years_pro - 7, 3)."""
     if layout not in ("retail", "special"):
         raise DepthLockError("unknown depth-chart layout")
-    if revision not in (1, 2, 3, 4, 5, 6):
+    if revision not in (1, 2, 3, 4, 5, 6, 7):
         raise DepthLockError("unknown depth-lock revision")
     v1 = revision == 1
     swap_before = bytearray(RETAIL_SWAP)
@@ -455,17 +487,18 @@ def sites(layout: str = "retail", revision: int = REVISION) -> tuple[Site, ...]:
     values = (
         ("compactor", COMPACT_VA, RETAIL_COMPACT, V1_PATCHED_COMPACT if v1 else
          V2_PATCHED_COMPACT if revision == 2 else V3_PATCHED_COMPACT if revision == 3
-         else PATCHED_COMPACT),
+         else V6_PATCHED_COMPACT if revision < 7 else PATCHED_COMPACT),
         ("weekly_rank_stage", RANK_STAGE_VA, RETAIL_RANK_STAGE,
          V1_PATCHED_RANK_STAGE if v1 else V3_PATCHED_RANK_STAGE if revision < 4
-         else PATCHED_RANK_STAGE),
+         else V6_PATCHED_RANK_STAGE if revision < 7 else PATCHED_RANK_STAGE),
         ("screen_swap", SWAP_VA, bytes(swap_before), bytes(swap_after)),
         ("screen_kr", KR_SET_VA, RETAIL_KR_SET, PATCHED_KR_SET if revision >= 6 else V5_PATCHED_KR_SET),
         ("screen_pr", PR_SET_VA, RETAIL_PR_SET, PATCHED_PR_SET),
         ("membership_remove", REMOVE_VA, RETAIL_REMOVE, PATCHED_REMOVE),
         ("ratings_panel_guard", PANEL_VA, RETAIL_PANEL, RETAIL_PANEL if v1 else PATCHED_PANEL),
         ("user_club_compact", HUMAN_VA, RETAIL_HUMAN, RETAIL_HUMAN if v1 else PATCHED_HUMAN),
-        ("weekly_sort_release", SORT_VA, RETAIL_SORT, PATCHED_SORT if revision >= 3 else RETAIL_SORT),
+        ("weekly_sort_release", SORT_VA, RETAIL_SORT,
+         PATCHED_SORT if revision >= 7 else V6_PATCHED_SORT if revision >= 3 else RETAIL_SORT),
         ("weekly_all_star_skip", ALL_STAR_VA, RETAIL_ALL_STAR,
          PATCHED_ALL_STAR if revision >= 5 else RETAIL_ALL_STAR),
     )
@@ -488,8 +521,9 @@ def _context(payload: bytes) -> tuple[XbeImage, str]:
     if frame[at:at + len(PATCHED_HUMAN)] == PATCHED_HUMAN:
         frame[at:at + len(RETAIL_HUMAN)] = RETAIL_HUMAN  # revision 2 owns this one branch
     at = SORT_VA - 0x2BDCF0
-    if frame[at:at + len(PATCHED_SORT)] == PATCHED_SORT:
-        frame[at:at + len(RETAIL_SORT)] = RETAIL_SORT  # revision 3 owns the sort body
+    padded_sort = PATCHED_SORT + b"\x90" * (len(RETAIL_SORT) - len(PATCHED_SORT))
+    if bytes(frame[at:at + len(RETAIL_SORT)]) in (padded_sort, V6_PATCHED_SORT):
+        frame[at:at + len(RETAIL_SORT)] = RETAIL_SORT  # revision 3..7 owns the sort body
     at = ALL_STAR_VA - 0x2BDCF0
     if frame[at:at + len(PATCHED_ALL_STAR)] in (PATCHED_ALL_STAR, returners.all_star_call_bytes()):
         # revision 5 points the loop head's user-club call at its skip, or the returner fix (b780 st1, applied
@@ -500,6 +534,11 @@ def _context(payload: bytes) -> tuple[XbeImage, str]:
     msec = image.section(MARGIN_VA, 4)
     if msec is None or msec.name != ".rdata":
         raise DepthLockError("expected the retail .rdata margin constant")
+    if image.read(HB_AGE_STEP_VA, 4) != struct.pack("<f", HB_AGE_STEP):
+        raise DepthLockError("unknown veteran halfback sort step constant")
+    hsec = image.section(HB_AGE_STEP_VA, 4)
+    if hsec is None or hsec.name != ".rdata":
+        raise DepthLockError("expected the retail .rdata veteran halfback sort step constant")
     if hashlib.sha256(bytes(frame)).hexdigest() != SORT_PREFIX_SHA256:
         raise DepthLockError("unknown native weekly pointer-sort frame")
     if hashlib.sha256(image.read(0x242BB0, 0x4A)).hexdigest() != FALLBACK_SHA256:
@@ -529,13 +568,13 @@ def read_any(payload: bytes) -> dict[str, object]:
         state = next(iter(unique)) if len(unique) == 1 else "foreign"
         legacy = None
         if state == "foreign":
-            for old in (5, 4, 3, 2, 1):
+            for old in (6, 5, 4, 3, 2, 1):
                 if all(image.read(site.va, len(site.after)) == site.after
                        or _returner_all_star(site, image.read(site.va, len(site.after)))
                        for site in sites(layout, old)):
-                    # A complete revision-4 (beta-77 .. beta-79 / SOFTDRINK v0.6 .. v0.8 discs),
-                    # revision-3/-2 (b777 release candidates) or revision-1
-                    # (b775/b776 discs) install: upgrade in place.
+                    # A complete revision-6 (cb688cea9 / b81), revision-4/-5 (v0.6..v0.9),
+                    # revision-3/-2 (b777 release candidates) or revision-1 (b775/b776)
+                    # install: upgrade in place.
                     state, legacy = "legacy", old
                     break
         return {"status": state, "sites": states, "stride": modern.SLOTS_PER_UNIT,

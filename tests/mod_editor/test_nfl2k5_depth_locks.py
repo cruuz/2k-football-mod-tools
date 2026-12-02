@@ -930,27 +930,29 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(upgraded, self.patched)
         self.assertEqual(receipt["upgraded_from"], 3)
         self.assertEqual({e["label"] for e in receipt["edits"]},
-                         {"compactor", "weekly_rank_stage", "screen_swap", "screen_kr"})   # b780 st1: see revision 1
+                         {"compactor", "weekly_rank_stage", "weekly_sort_release", "screen_swap", "screen_kr"})   # b81 #47k: rev 7 updates weekly_sort_release too
         self.assertTrue(locks.apply(upgraded)[1]["already_applied"])
 
     def test_revision4_install_upgrades_in_place(self):
-        # b780 hunt6: the beta-77 .. beta-79 / SOFTDRINK v0.6 .. v0.8 install gains only the all-star skip
+        # b780 hunt6 + sub1 + b81 #47k (rev 7): revision-4 install upgrades swap, KR, compactor, rank stage and sort
         v4 = V4_PATCHED_XBE()
         self.assertEqual((locks.read_any(v4)["status"], locks.read_any(v4)["revision"]), ("legacy", 4))
         upgraded, receipt = locks.apply(v4)
         self.assertEqual(upgraded, self.patched)
         self.assertEqual(receipt["upgraded_from"], 4)
-        # b780 sub1 (revision 6): every older install also gains the KR arm that keeps KR2 on a re-select
-        self.assertEqual({e["label"] for e in receipt["edits"]}, {"screen_swap", "screen_kr"})   # b780 st1: see revision 1
+        self.assertEqual({e["label"] for e in receipt["edits"]},
+                         {"compactor", "weekly_rank_stage", "weekly_sort_release", "screen_swap", "screen_kr"})
         self.assertTrue(locks.apply(upgraded)[1]["already_applied"])
 
     def test_revision5_install_upgrades_in_place(self):
-        # b780 sub1: the b780 hunt6 install (revision 5) gains only the revision-6 KR arm
+        # b780 sub1 + b81 #47k (rev 7): revision-5 install upgrades KR, compactor, rank stage and sort
         data = bytearray(self.patched)
         image = XbeImage(bytes(data))
-        site = next(s for s in locks.sites("retail", 5) if s.label == "screen_kr")
-        off = image.offset(site.va, len(site.before))
-        data[off:off + len(site.after)] = site.after
+        for site in locks.sites("retail", 5):
+            if site.label == "weekly_all_star_skip":
+                continue
+            off = image.offset(site.va, len(site.before))
+            data[off:off + len(site.after)] = site.after
         for s in strength._sections(bytes(data)):
             data[s.header_offset + 36:s.header_offset + 56] = strength.section_digest(bytes(data), s)
         v5 = bytes(data)
@@ -958,7 +960,8 @@ class ExecutionTests(unittest.TestCase):
         upgraded, receipt = locks.apply(v5)
         self.assertEqual(upgraded, self.patched)
         self.assertEqual(receipt["upgraded_from"], 5)
-        self.assertEqual({e["label"] for e in receipt["edits"]}, {"screen_kr"})
+        self.assertEqual({e["label"] for e in receipt["edits"]},
+                         {"compactor", "weekly_rank_stage", "weekly_sort_release", "screen_kr"})
         self.assertTrue(locks.apply(upgraded)[1]["already_applied"])
 
     # b777 dl3 (Noah 10/20: a better free-agent signing must start on a CPU club).
@@ -1210,6 +1213,91 @@ class ExecutionTests(unittest.TestCase):
             cpu.run(0x2BDCF0, budget=2000000)
             self.assertNotEqual(cpu.returner_identities()[0], 0)
             self.assertEqual(cpu.returner_identities()[1:], (64, 1))
+
+    def test_47k_veteran_hb_sort_penalty_rev6_upgrade_and_0xd0_stack(self):
+        """b81 #47k (Revision 7): CPU weekly sort discounts veteran halfbacks (pos 7, years pro >= 8) by
+        0.08 * min(years_pro - 7, 3) using retail .rdata 0.08f at 0x50B63C, releasing locks and yielding HB1
+        seats to younger backs while elite 95+ veterans still start. Verifies Rev 6 -> Rev 7 upgrade and
+        execution on a real-console 0xD008000 stack."""
+        self.assertEqual(locks.REVISION, 7)
+        self.assertEqual(locks.HB_AGE_STEP_VA, 0x50B63C)
+        self.assertAlmostEqual(locks.HB_AGE_STEP, 0.08, places=6)
+
+        def hb_rec(score, years_pro, *, pos=7, rank=0, side=0, bits=0):
+            raw = bytearray(record(position=pos, rank=rank, side=side, bits=bits, score=score))
+            raw[0x25] = (raw[0x25] & ~0x1F) | (years_pro & 0x1F)
+            return bytes(raw)
+
+        # Case 1 (Mixon L7): locked 31yo yp=11 79 OVR HB yields HB1 and loses rank lock to yp=1 67 OVR HB
+        cpu = CPU(self.patched)
+        cpu.seed([hb_rec(0.79, 11, rank=0, bits=1), hb_rec(0.67, 1, rank=1)])
+        self.assertEqual(cpu.run(0x2BDCF0), STACK + 4)
+        self.assertEqual(fields(cpu.player(0)), (1, 0, 0))   # veteran demoted to HB2, rank lock released
+        self.assertEqual(fields(cpu.player(1))[0], 0)        # younger back takes HB1
+
+        # Case 2 (Elite Henry/Barkley): yp=11 96 OVR HB (0.96 - 0.24 = 0.72) still beats 67 OVR HB
+        cpu = CPU(self.patched)
+        cpu.seed([hb_rec(0.96, 11, rank=0), hb_rec(0.67, 1, rank=1)])
+        self.assertEqual(cpu.run(0x2BDCF0), STACK + 4)
+        self.assertEqual(fields(cpu.player(0))[0], 0)
+        self.assertEqual(fields(cpu.player(1))[0], 1)
+
+        # Case 3 (exact step ladder yp 7/8/9/10 and cap at 3 steps, plus non-HB and user-club immunity)
+        # yp=7 gets 0 penalty (0.75 > 0.72), yp=8 gets -0.08 (0.79 -> 0.71 < 0.72),
+        # yp=9 gets -0.16 (0.87 -> 0.71 < 0.72), yp=10 gets -0.24 (0.95 -> 0.71 < 0.72, 0.97 -> 0.73 > 0.72)
+        for yp, vet_score, want_vet_rank in (
+            (7, 0.75, 0), (8, 0.79, 1), (8, 0.81, 0),
+            (9, 0.87, 1), (9, 0.89, 0), (10, 0.95, 1), (10, 0.97, 0), (14, 0.97, 0),
+        ):
+            with self.subTest(yp=yp, vet_score=vet_score):
+                cpu = CPU(self.patched)
+                cpu.seed([hb_rec(vet_score, yp, rank=0), hb_rec(0.72, 2, rank=1)])
+                cpu.run(0x2BDCF0)
+                self.assertEqual(fields(cpu.player(0))[0], want_vet_rank)
+
+        # Non-HB (WR pos 3) at yp=11 with 0.79 still beats 0.67
+        cpu = CPU(self.patched)
+        cpu.seed([hb_rec(0.79, 11, pos=3, rank=0), hb_rec(0.67, 1, pos=3, rank=1)])
+        cpu.run(0x2BDCF0)
+        self.assertEqual(fields(cpu.player(0))[0], 0)
+
+        # User club skips CPU sort: veteran keeps rank 0
+        cpu = CPU(self.patched)
+        cpu.human = True
+        cpu.seed([hb_rec(0.79, 11, rank=0, bits=1), hb_rec(0.67, 1, rank=1)])
+        cpu.run(0x2BDCF0)
+        self.assertEqual(fields(cpu.player(0))[0], 0)
+
+        # Console 0xD008000 stack (negative signed 32-bit ESP): runs identically
+        from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX, UC_X86_REG_ESI, UC_X86_REG_EDI, UC_X86_REG_EIP
+        cpu = CPU(self.patched)
+        d0_stack = 0xD008000
+        cpu.uc.mem_map(d0_stack & ~0xFFFF, 0x10000)
+        cpu.seed([hb_rec(0.79, 11, rank=0, bits=1), hb_rec(0.67, 1, rank=1)])
+        cpu.uc.mem_write(d0_stack, struct.pack("<I", STOP))
+        for reg, val in ((UC_X86_REG_ESP, d0_stack), (UC_X86_REG_ECX, TEAM),
+                         (UC_X86_REG_EAX, 0), (UC_X86_REG_EDX, 0), (UC_X86_REG_ESI, 0), (UC_X86_REG_EDI, 0)):
+            cpu.uc.reg_write(reg, val)
+        cpu.uc.emu_start(0x2BDCF0, STOP, count=400000)
+        self.assertEqual(cpu.uc.reg_read(UC_X86_REG_EIP), STOP)
+        self.assertEqual(cpu.uc.reg_read(UC_X86_REG_ESP), d0_stack + 4)
+        self.assertEqual(fields(cpu.player(0)), (1, 0, 0))
+        self.assertEqual(fields(cpu.player(1))[0], 0)
+
+        # Revision-6 install reads legacy and upgrades cleanly in place to Revision 7
+        v6 = bytearray(self.patched)
+        img = XbeImage(bytes(v6))
+        for site in locks.sites("retail", 6):
+            if site.label == "weekly_all_star_skip":
+                continue
+            off = img.offset(site.va, len(site.after))
+            v6[off:off + len(site.after)] = site.after
+        for s in strength._sections(bytes(v6)):
+            v6[s.header_offset + 36:s.header_offset + 56] = strength.section_digest(bytes(v6), s)
+        self.assertEqual(locks.status(bytes(v6)), "legacy")
+        upgraded, receipt = locks.apply(bytes(v6))
+        self.assertEqual(receipt["upgraded_from"], 6)
+        self.assertEqual(upgraded, self.patched)
 
 
 if __name__ == "__main__":

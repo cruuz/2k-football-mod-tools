@@ -292,7 +292,8 @@ def _owned_state(payload: bytes):
     found = allocations(payload)
     champions_state = champions.owned_state(payload)[0]
     awards_state = awards.status(payload)       # b81: "retail" on an older install (upgraded by apply), else "applied"
-    _require(awards_state in ("retail", "applied"), "foreign awards owner")
+    # b81 def-credit: "previous" = the vote-only award page (revision 1); apply upgrades it in place
+    _require(awards_state in ("retail", "previous", "applied"), "foreign awards owner")
     if not found:
         retail_sites = sites(0x14DA000)  # the retail bytes do not depend on the pages
         _require(rdata.status(payload, retail_sites) == "retail", "honors sites changed without an allocation")
@@ -326,7 +327,8 @@ def _owned_state(payload: bytes):
     _require(champions_state == code_state or (code_state, champions_state) == ("previous", "applied"),
              "honors and champions installations differ")
     # b81 awards: an install without the award vote (beta 79 to beta 81 before that lane) reads "previous"; apply adds it
-    state = "previous" if code_state == "previous" or awards_state == "retail" else "applied"
+    # (b81 def-credit: so does the vote-only award page, which apply upgrades to the vote and the defensive credit)
+    state = "previous" if code_state == "previous" or awards_state in ("retail", "previous") else "applied"
     return state, found
 
 

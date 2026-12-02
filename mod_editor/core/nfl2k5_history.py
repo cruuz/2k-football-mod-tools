@@ -1,7 +1,7 @@
 """Franchise history capture (b780 J3, job j23-footer). EXPERIMENTAL.
 
-Noah's players asked for it in #2k5-ideas (SWeaR 10/03, 10/10, 11/01; LePromisedPrince 9/06; adon 10/06; CER 10/07): a
-team history, records, the Hall of Fame, past box scores. The game throws a finished game's box score away and keeps no
+Players asked for it in the community's ideas channel (autumn 2026): a team history, records, the Hall of Fame, past
+box scores. The game throws a finished game's box score away and keeps no
 season results or records, so this owner copies them, at the two moments the game still has them, into the blocks of
 the franchise extension footer (``nfl2k5_franchise_extension``; the footer host ``nfl2k5_franchise_footer`` saves and
 loads them with the franchise and gives this owner the body).
@@ -200,6 +200,14 @@ def _guard_digest(image: XbeImage, va: int, size: int) -> str:
     content = bytearray(image.read(va, size))
     for _label, address, before, *_rest in SITE_TABLE:
         if va <= address and address + len(before) <= va + size:
+            content[address - va:address - va + len(before)] = before
+    # b81 def-credit: the award owner's defensive credit calls its page from 0x1356F4, inside the "simulated commit tail"
+    # pin; while that owner reads exactly applied its call is masked back to retail (the call still enters 0x135310)
+    from . import nfl2k5_awards as awards
+    if not va <= awards.CREDIT_SITE < va + size:
+        return hashlib.sha256(content).hexdigest()
+    for address, before, after in awards.credit_site_edit(image.data):
+        if va <= address and address + len(before) <= va + size and content[address - va:address - va + len(after)] == after:
             content[address - va:address - va + len(before)] = before
     return hashlib.sha256(content).hexdigest()
 

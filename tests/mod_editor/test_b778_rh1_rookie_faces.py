@@ -1335,7 +1335,7 @@ class RareFaces(unittest.TestCase):
         self.assertEqual(sum(x != y for x, y in zip(rf.CODE_C_FACES, rf.CODE_C_GEN1)), 1)
         # b81 league-aging: + the grade roll in the qsetup / qrand slots (0xA2..0xCB) and the loop's call to qrand (0x2B);
         # b81 #47: + the capped loop's count (push 3, 0x59) and its table base (cofs - 1, 0x5E): Durability's own draw
-        slots = {0x2B, 0x59, 0x5E, *range(0xA2, 0xCC)}
+        slots = {0x2B, 0x59, 0x5E, *range(0xA2, 0xCE)}   # b81 #47g: + the cofs order (0xCC, 0xCD)
         self.assertEqual(sum(x != y for i, (x, y) in enumerate(zip(rf.CODE_C, rf.CODE_C_GEN1)) if i not in slots), 1)
         self.assertEqual(rf.CODE_C[len(rf.CODE_C_GEN1):], rf.CODE_C_FACES[len(rf.CODE_C_GEN1):], "pick is unchanged")
         self.assertEqual(sum(x != y for x, y in zip(rf.CODE_A, rf.CODE_A_GEN1)), 3)       # NICK0 twice, NICKMASK
@@ -1522,8 +1522,10 @@ class NativeRf3Ratings(unittest.TestCase):
                 lo_, hi_ = (40, 80) if (0x36 + i) % 2 else (20, 60)
                 self.assertTrue(lo_ <= r[0x36 + i] <= hi_, (i, r[0x36 + i]))
             self.assertTrue(30 <= r[0x50] <= 95, r[0x50])          # consistency between its templates
-            self.assertTrue(50 <= r[0x51] <= 100, r[0x51])         # a template above 100 counts as 100
-            self.assertTrue(70 <= r[0x4E] <= 100, r[0x4E])
+            self.assertTrue(50 <= r[0x51] <= 100, r[0x51])         # a template above 100 counts as 100 (capped loop)
+            # b81 #47g: composure follows the grade through the rating loop's getter/setter; the stand-in setters here
+            # do not clamp (the game's clamp to 0..100; real templates are 0..99), so the toy 120 template shows
+            self.assertTrue(70 <= r[0x4E] <= 120, r[0x4E])
         mean = sum(r[0x37] for r, _f in res) / len(res)
         self.assertLess(abs(mean - 60), 1.5, "a prospect is uniform between the templates")  # E[r] = 0.75 E[g] + 0.25 E[u] = 1/2
         cons = [r[0x50] for r, _f in res]

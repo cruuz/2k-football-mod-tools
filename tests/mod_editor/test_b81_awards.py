@@ -7,8 +7,8 @@ with the honors owner (which now installs ``nfl2k5_awards``) and run the real co
   two seasons the owner reported (a 15-interception linebacker and a 15-interception corner named MVP over a 40-touchdown
   quarterback): failing first on c4406481b, where the champions owner's "otherworldly" rule gives both the MVP;
 * the All-Pro team: 24 men in the AP shape, nine through the retail best-at-position slots, fifteen written here;
-* beta 81 ships no defensive credit (design R1 found inert in simulated games; see nfl2k5_awards): the club merge
-  FUN_00134DD0 stays retail.
+* the club merge FUN_00134DD0 stays retail (design R1's site 0x134DF1 found inert in simulated games); the defensive
+  credit of job b81-defcredit runs before the merge, at 0x1356F4 (tests/mod_editor/test_b81_defcredit.py).
 
 Boundaries: team records come from substituted record routines (as in the champions tests); the overall (0x246D80)
 is supplied per player. The full simulated seasons are the lane's
@@ -65,14 +65,13 @@ class StaticTests(unittest.TestCase):
         for offset, kind, symbol, _value in runtime.RELOCATIONS:
             self.assertIn(kind, (1, 2))
             self.assertEqual(symbol, "code")
-        for entry in ("awards_vote_entry", "awards_vote"):
-            self.assertIn(entry, runtime.LABELS)
-        self.assertFalse([name for name in runtime.LABELS if "credit" in name])   # no R1 code ships
+        for entry in ("awards_vote_entry", "awards_vote", "awards_credit_entry", "awards_credit"):
+            self.assertIn(entry, runtime.LABELS)            # b81 def-credit: the credit shares the page
 
     def test_sites_are_jumps_into_the_entries_over_the_retail_bytes(self):
         at = awards.labels()
         rows = {label: (va, before, after) for label, va, before, after in awards.sites()}
-        self.assertEqual(list(rows), ["vote"])          # beta 81: the vote only
+        self.assertEqual(list(rows), ["vote", "credit"])   # b81 def-credit: the credit's call (test_b81_defcredit)
         self.assertEqual(rows["vote"][:2], (0x116E5A, bytes.fromhex("5e5d83c41c")))
         for label, entry in (("vote", "awards_vote_entry"),):
             va, before, after = rows[label]
@@ -115,6 +114,7 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(table("opoy_ref", 17), tuple(awards.OPOY_REF.get(i, 0) for i in range(17)))
         self.assertEqual(table("oroy_ref", 17), tuple(awards.OROY_REF.get(i, 0) for i in range(17)))
         self.assertEqual(table("role_weight", 17), tuple(awards.ROLE_WEIGHT.get(i, 0) for i in range(17)))
+        self.assertEqual(table("peer_prior", 5), tuple(awards.PEER_PRIOR[g] for g in awards.PEER_GROUPS))
         self.assertEqual(table("ap_size", 15), tuple(n for _c, n in awards.ALL_PRO))
         self.assertEqual(awards.ALL_PRO_SIZE, 24)
 
@@ -193,6 +193,49 @@ class TwinTests(unittest.TestCase):
         lb = man("LB", "ILB", 0, tackles=150, sacks2=12, def_int=3, ff=2, qbh=14)
         de = man("DE", "DE", 1, tackles=60, sacks2=36, ff=3, qbh=40)
         self.assertIs(self.vote([lb, de])["dpoy"], de)
+
+    def test_revision_8_rebalances_dpoy_for_standout_dt_and_db_without_losing_monster_de(self):
+        # fail-first on rev 7 (4a28a2640: DE 175 / DT 130 / LB 80 / CB 88 / S 92): strong DE (19 sk, 45 qbh, 1 ff, 80 tkl,
+        # dp=3100 -> 2945) beats standout DT (14 sk, 30 qbh, 2 ff, 93 tkl, dp=2399 -> 2845), CB (7 INT, 2 ff, 80 tkl,
+        # dp=1760 -> 2741) and SS (7 INT, 5 ff, 110 tkl, dp=2030 -> 2829). Rev 8 (DE 172 / DT 140 / LB 80 / CB 96 / S 96)
+        # lets those DT/CB/SS seasons win DPOY while a monster 23-sack DE (dp=3500 -> 3268) still wins.
+        de_good = man("DEGood", "DE", 0, sacks2=38, qbh=45, ff=1, tackles=80)
+        de_monster = man("DEMonster", "DE", 0, sacks2=46, qbh=45, ff=2, tackles=60)
+        dt_star = man("DTStar", "DT", 1, sacks2=28, qbh=30, ff=2, tackles=93)
+        cb_star = man("CBStar", "CB", 2, def_int=7, ff=2, tackles=80)
+        ss_star = man("SSStar", "SS", 3, def_int=7, ff=5, tackles=110)
+        self.assertIs(self.vote([de_good, dt_star])["dpoy"], dt_star)
+        self.assertIs(self.vote([de_good, cb_star])["dpoy"], cb_star)
+        self.assertIs(self.vote([de_good, ss_star])["dpoy"], ss_star)
+        self.assertIs(self.vote([de_monster, dt_star, cb_star, ss_star])["dpoy"], de_monster)
+
+    def test_peer_ratio_is_invariant_to_uniform_position_scale_drift(self):
+        # revision 6: scaling every DE's stats up by 20% scales both the star DE and his DE peers together, leaving DPOY
+        # on the standout CB; fixed multipliers (rev 5) flip to the DE
+        def make_league(scale_de=False):
+            qb = {**man("QB", "QB", 0, pass_yds=4600, pass_td=40, pass_int=8), "games": 17}
+            de_star = {**man("DEStar", "DE", 1,
+                             sacks2=46 if scale_de else 38, qbh=66 if scale_de else 55,
+                             ff=2, tackles=65 if scale_de else 54), "games": 17}
+            cb_star = {**man("CBStar", "CB", 2, def_int=8, tackles=75), "games": 17}
+            peers_de = [{**man(f"DE{i}", "DE", i % 4,
+                               sacks2=24 if scale_de else 20, qbh=36 if scale_de else 30,
+                               tackles=80 if scale_de else 67), "games": 17} for i in range(20)]
+            peers_cb = [{**man(f"CB{i}", "CB", i % 4, def_int=1, tackles=67), "games": 17} for i in range(20)]
+            return [qb, de_star, cb_star, *peers_de, *peers_cb]
+
+        self.assertEqual(self.vote(make_league(False))["dpoy"]["name"], "CBStar")
+        self.assertEqual(self.vote(make_league(True))["dpoy"]["name"], "CBStar")
+
+    def test_defensive_all_pro_uses_raw_defense_points(self):
+        # 2965 vs 2966 defense_points: rev 5's * 80 // 100 truncated both to 2372 (order-decided tie); rev 6 compares raw
+        # defense_points directly so the higher-scoring DE wins regardless of roster order
+        de1 = man("DE1", "DE", 0, sacks2=40, qbh=40, tackles=55)   # 2965
+        de2 = man("DE2", "DE", 1, sacks2=40, qbh=39, tackles=62)   # 2966
+        self.assertEqual((awards.defense_points(de1), awards.defense_points(de2)), (2965, 2966))
+        self.assertEqual(awards.defense_points(de1) * 80 // 100, awards.defense_points(de2) * 80 // 100)
+        ap = awards.all_pro([de1, de2], lambda t: self.RECORDS[t])
+        self.assertEqual([p["name"] for p in ap["DE"]], ["DE2", "DE1"])
 
     def test_all_pro_has_the_ap_shape(self):
         players, i = [], 0
@@ -386,6 +429,125 @@ class NativeVoteTests(unittest.TestCase):
         self.assertTrue(self.slot(m, 0x5800))                       # the season object still gets the vote
         self.assertFalse(any((w >> 16) & 127 == 104 for rec in recs for w in m.stream(rec)))
 
+    def test_peer_ratio_dpoy_native_matches_twin_and_is_scale_invariant(self):
+        # revision 6 native vs twin with a 20-man peer pool per group; fail-first against revision 5 page under +20% DE drift
+        def build_specs(scale_de=False):
+            specs = [
+                ("QBA", "QB", 0, 6, dict(games=17, pass_yds=4600, pass_td=40, pass_int=8), ()),
+                ("DEStar", "DE", 1, 5, dict(games=17, sacks2=46 if scale_de else 38,
+                                            qbh=66 if scale_de else 55, ff=2, tackles=65 if scale_de else 54), ()),
+                ("CBStar", "CB", 2, 5, dict(games=17, def_int=8, tackles=75), ()),
+                ("RDE", "DE", 3, 1, dict(games=17, sacks2=34 if scale_de else 28,
+                                         qbh=36 if scale_de else 30, tackles=50), ()),
+                ("RCB", "CB", 0, 1, dict(games=17, def_int=5, tackles=60), ()),
+            ]
+            for i in range(20):
+                specs.append((f"DE{i}", "DE", i % 4, 4, dict(
+                    games=17, sacks2=24 if scale_de else 20, qbh=36 if scale_de else 30,
+                    tackles=80 if scale_de else 67), ()))
+                specs.append((f"CB{i}", "CB", i % 4, 4, dict(games=17, def_int=1, tackles=67), ()))
+            return specs
+
+        for scale_de in (False, True):
+            specs = build_specs(scale_de)
+            m = self.machine()
+            recs = self.run_vote(m, specs, self.RECORDS)
+            want = awards.choose_awards(self.twin_players(recs, specs), lambda t: self.RECORDS.get(t, (0, 0, 0)),
+                                        clubs=list(range(32)))
+            for key, off in (("mvp", 0x5800), ("opoy", 0x5810), ("dpoy", 0x5818), ("oroy", 0x5820), ("droy", 0x5828)):
+                expected = want[key]
+                self.assertEqual(self.slot(m, off), expected["ptr"] if expected else 0, (scale_de, key))
+            self.assertEqual(self.slot(m, 0x5818), recs[2], scale_de)     # CBStar wins DPOY both before and after +20% DE drift
+
+        # failing first: the frozen revision 5 page flips DPOY from CBStar to DEStar under the same +20% DE drift
+        specs_drift = build_specs(True)
+        m5 = self.machine()
+        m5.uc.mem_write(awards.CODE_VA, awards.code_for(revision=5))
+        m5.uc.ctl_flush_tb()
+        recs5 = self.league(m5, specs_drift, self.RECORDS)
+        m5.put(LEAGUE_MODE, 2)
+        for off in range(0x5800, 0x5890, 4):
+            m5.put(AWARDS + off, 0)
+        m5.call(awards.labels(revision=5)["awards_vote"])
+        self.assertEqual(self.slot(m5, 0x5818), recs5[1])                 # rev 5 flipped to DEStar
+
+    def test_defensive_all_pro_native_avoids_rev5_truncation_tie(self):
+        # DE1 (2965) is listed before DE2 (2966): rev 5 truncates both to 2372 and hands +0x5858 (Best DL) to DE1;
+        # rev 6 compares raw defense_points directly so DE2 wins +0x5858 cleanly.
+        specs = [
+            ("DE1", "DE", 0, 5, dict(games=17, sacks2=40, qbh=40, tackles=55), ()),
+            ("DE2", "DE", 1, 5, dict(games=17, sacks2=40, qbh=39, tackles=62), ()),
+        ]
+        m = self.machine()
+        recs = self.run_vote(m, specs, self.RECORDS)
+        self.assertEqual(self.slot(m, 0x5858), recs[1])                   # slot_cat[5] = A_DE -> DE2 (2966)
+        # failing first: revision 5 page gives +0x5858 to DE1 (2965) because 2965*80//100 == 2966*80//100 == 2372
+        m5 = self.machine()
+        m5.uc.mem_write(awards.CODE_VA, awards.code_for(revision=5))
+        m5.uc.ctl_flush_tb()
+        recs5 = self.league(m5, specs, self.RECORDS)
+        m5.put(LEAGUE_MODE, 2)
+        for off in range(0x5800, 0x5890, 4):
+            m5.put(AWARDS + off, 0)
+        m5.call(awards.labels(revision=5)["awards_vote"])
+        self.assertEqual(self.slot(m5, 0x5858), recs5[0])
+
+    def test_revision_8_dpoy_native_flips_dt_and_cb_over_rev7_and_matches_twin(self):
+        # fail-first: rev 7 page hands DPOY to DEGood over both DTStar (14 sk) and CBStar (7 INT); rev 8 hands both to
+        # the standout DT / CB and matches the plain-Python twin.
+        cases = (
+            ("DT", [("DEGood", "DE", 0, 5, dict(sacks2=38, qbh=45, ff=1, tackles=80), ()),
+                    ("DTStar", "DT", 1, 5, dict(sacks2=28, qbh=30, ff=2, tackles=93), ())]),
+            ("CB", [("DEGood", "DE", 0, 5, dict(sacks2=38, qbh=45, ff=1, tackles=80), ()),
+                    ("CBStar", "CB", 1, 5, dict(def_int=7, ff=2, tackles=80), ())]),
+        )
+        for label, specs in cases:
+            with self.subTest(label):
+                m = self.machine()
+                recs = self.run_vote(m, specs, self.RECORDS)
+                want = awards.choose_awards(self.twin_players(recs, specs), lambda t: self.RECORDS.get(t, (0, 0, 0)),
+                                            clubs=list(range(32)))
+                self.assertEqual(self.slot(m, 0x5818), recs[1])            # rev 8 picks DTStar / CBStar
+                self.assertEqual(want["dpoy"]["ptr"], recs[1])
+                m7 = self.machine()
+                m7.uc.mem_write(awards.CODE_VA, awards.code_for(revision=7))
+                m7.uc.ctl_flush_tb()
+                recs7 = self.league(m7, specs, self.RECORDS)
+                m7.put(LEAGUE_MODE, 2)
+                for off in range(0x5800, 0x5890, 4):
+                    m7.put(AWARDS + off, 0)
+                m7.call(awards.labels(revision=7)["awards_vote"])
+                self.assertEqual(self.slot(m7, 0x5818), recs7[0])          # rev 7 picked DEGood
+
+    def test_vote_on_a_console_stack_at_0xd0_matches_harness_stack(self):
+        # Xbox stacks live at 0xD00xxxxx (negative as signed 32-bit); verify awards_vote produces identical slots and
+        # honors when invoked with ESP in 0xD000F000.
+        console_page = 0xD0000000
+        m1 = self.machine()
+        recs1 = self.run_vote(m1, self.SPECS, self.RECORDS)
+        slots1 = [self.slot(m1, off) for off in range(0x5800, 0x5880, 4)]
+        honors1 = [any((w >> 16) & 127 == 104 for w in m1.stream(r)) for r in recs1]
+
+        m2 = self.machine()
+        m2.uc.mem_map(console_page, 0x10000)
+        recs2 = self.league(m2, self.SPECS, self.RECORDS)
+        m2.put(LEAGUE_MODE, 2)
+        for off in range(0x5800, 0x5890, 4):
+            m2.put(AWARDS + off, 0)
+        m2.put(AWARDS + 0x5878, 0xDEAD)
+        m2.put(CLASS, 1)
+        saved_stack = m2.STACK
+        m2.STACK = console_page + 0xF000
+        try:
+            m2.call(self.at["awards_vote"])
+        finally:
+            m2.STACK = saved_stack
+        self.assertEqual(m2.get(CLASS), 1)
+        slots2 = [self.slot(m2, off) for off in range(0x5800, 0x5880, 4)]
+        honors2 = [any((w >> 16) & 127 == 104 for w in m2.stream(r)) for r in recs2]
+        self.assertEqual(slots2, slots1)
+        self.assertEqual(honors2, honors1)
+
 
 @unittest.skipUnless(HAVE_UC, "unicorn required")
 class InstallTests(unittest.TestCase):
@@ -423,7 +585,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(honors.apply(upgraded)[0], upgraded)
 
     def test_the_club_merge_stays_retail(self):
-        # beta 81 ships the vote only: FUN_00134DD0 (design R1's site 0x134DF1) is not touched by this owner
+        # FUN_00134DD0 (design R1's site 0x134DF1) is not touched by this owner; the credit runs before it (0x1356F4)
         self.assertEqual(XbeImage(self.patched).read(0x134DF1, 8), bytes.fromhex("8bd88a871c010000"))
         self.assertEqual(XbeImage(self.patched).read(0x134DD0, 0x35), XbeImage(self.retail).read(0x134DD0, 0x35))
 

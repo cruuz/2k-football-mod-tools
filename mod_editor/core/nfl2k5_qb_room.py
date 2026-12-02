@@ -402,8 +402,10 @@ def requirements(payload, stages=None):
         standard = False
     if not standard:
         missing.append("The quarterback room rules need a 128 MB standard executable (the 128 MB start-up check).")
-    if stages & PIECE3_BITS and locks.status(payload) != "applied":
-        missing.append("The quarterback room rules need depth chart locks.")
+    if stages & PIECE3_BITS:
+        lock_state = locks.read_any(payload)
+        if not (lock_state["status"] == "applied" or (lock_state["status"] == "legacy" and (lock_state.get("revision") or 0) >= 3)):
+            missing.append("The quarterback room rules need depth chart locks.")
     if stages & PIECE3_BITS and lineup.status(payload) != "applied":
         missing.append("The quarterback room rules need the situational lineup roles.")
     missing += _floor_problems(payload, stages)

@@ -49,7 +49,7 @@ no_bench:
  mov edx,[esp+0x80]
  mov [esp+0x44],edx
  movzx eax,byte ptr [ebp+0x11c]
- cmp eax,65
+ cmp al,65
  ja done
  mov [esp+0x54],eax
  xor edi,edi
@@ -76,7 +76,7 @@ snapshot:
  mov ecx,[esp+0x4c]
  movzx eax,word ptr [esi+0x28]
  shr eax,cl
- and eax,7
+ and al,7
  mov edx,[esp+0x50]
  test byte ptr [esi+0x52],dl
  jz unlocked
@@ -117,7 +117,7 @@ unlocked:
  # position has only 2/1 players).
  mov eax,[esi+0x28]
  shr eax,10
- and eax,7
+ and al,7
  jz side_starter
  cmp al,3
  jae save_priority
@@ -129,7 +129,7 @@ side_starter:
 rank_ordinal:
  mov eax,[esp+0x64]
 cap:
- cmp eax,7
+ cmp al,7
  jbe save_priority
  # EAX is below 256 here (an ordinal or row): the byte store is enough.
  mov al,7
@@ -153,7 +153,7 @@ candidate:
  jne next_candidate
  mov eax,[esp+0x5c]
 free_row:
- cmp eax,7
+ cmp al,7
  jb test_row
  mov al,7
  jmp assign
@@ -163,16 +163,14 @@ test_row:
  inc eax
  jmp free_row
 assign:
- mov [esp+0x5c],eax
- inc dword ptr [esp+0x5c]
+ lea edx,[eax+1]
+ mov [esp+0x5c],edx
  mov esi,[ebp+ebx*4]
  mov ecx,[esp+0x4c]
- shl eax,cl
- mov edx,7
- shl edx,cl
- xor ax,[esi+0x28]
- and eax,edx
- xor [esi+0x28],ax
+ ror word ptr [esi+0x28],cl
+ and byte ptr [esi+0x28],0xf8
+ or [esi+0x28],al
+ rol word ptr [esi+0x28],cl
 next_candidate:
  inc ebx
  jmp candidate
@@ -182,8 +180,8 @@ next_priority:
  jb priority
  cmp dword ptr [esp+0x4c],13
  je next_position
- mov byte ptr [esp+0x4c],13
- mov byte ptr [esp+0x50],2
+ add byte ptr [esp+0x4c],3
+ inc byte ptr [esp+0x50]
  jmp field
 next_position:
  inc edi
@@ -192,19 +190,22 @@ next_position:
  cmp dword ptr [esp+0x44],0
  jne done
  mov esi,ebp
- xor eax,eax
+ lea edi,[ebp+0x195]
+ xor ebx,ebx
+fb_loop:
+ mov eax,ebx
+ and al,1
  mov ecx,254
+ cmp bl,2
+ jne fb_go
+ dec ecx
+ add bl,2
+fb_go:
  call fallback
- mov [esi+0x195],al
- push 1
- pop eax
- mov ecx,254
- call fallback
- mov [esi+0x196],al
- xor eax,eax
- mov ecx,253
- call fallback
- mov [esi+0x199],al
+ mov [edi+ebx],al
+ inc ebx
+ cmp bl,3
+ jbe fb_loop
  mov ebx,[esp+0x54]
 restore:
  dec ebx
@@ -213,15 +214,15 @@ restore:
  mov al,[esi+0x52]
  test al,4
  jz kr2
- mov [ebp+0x195],bl
+ mov [edi],bl
 kr2:
  test al,8
  jz pr
- mov [ebp+0x196],bl
+ mov [edi+1],bl
 pr:
  test al,16
  jz restore
- mov [ebp+0x199],bl
+ mov [edi+4],bl
  jmp restore
 done:
  mov eax,[esp+0x68]
@@ -243,7 +244,7 @@ epilogue:
 # after every lock of row 7, not among them in roster order (a two-player
 # position with the other lock at row 7 gave him side row 0 again).
 should_defer:
- cmp edx,2
+ cmp dl,2
  jae keep_seat
  cmp esi,8
  je keep_seat
@@ -256,6 +257,30 @@ should_defer:
  ret
 keep_seat:
  clc
+ ret
+# Revision 7 (b81 #47k): CPU weekly sort discounts veteran halfbacks (position 7, years pro >= 8)
+# by 0.08 * min(years_pro - 7, 3) using retail .rdata constant 0.08f at 0x50B63C, so declining 29+ backs
+# yield HB1 seats to younger backs while elite veterans still start. User clubs never enter sort.
+hb_sort_rate:
+ push ecx
+ push 1
+ pop edx
+ call 0x246d80
+ pop ecx
+ cmp byte ptr [ecx+0x35],7
+ jne hb_rate_done
+ mov al,[ecx+0x25]
+ and al,0x1f
+ sub al,7
+ jle hb_rate_done
+ cmp al,3
+ jbe hb_rate_sub
+ mov al,3
+hb_rate_sub:
+ fsub dword ptr [0x50b63c]
+ dec al
+ jnz hb_rate_sub
+hb_rate_done:
  ret
 fallback=0x242bb0
 
@@ -352,9 +377,7 @@ sort_step:
  mov ebx,[esp+0x48]
  jmp sort_inner
 sort_rate:
- push 1
- pop edx
- jmp 0x246d80
+ jmp hb_sort_rate
 sort_done:
  add esp,0x4c
 

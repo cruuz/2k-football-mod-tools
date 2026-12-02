@@ -258,16 +258,18 @@ class AgingTests(unittest.TestCase):
             early_new, early_old = sum(new[(cls_, "skill")][1:4]), sum(old[(cls_, "skill")][1:4])
             self.assertLess(early_new, 0.75 * early_old, cls_)
             self.assertLessEqual(sum(new[(cls_, "skill")][4:7]), 1.6, cls_)        # capped from 25: 0 or +0.5 a year
-        # quarterbacks grow into starters at 25-28 (+1.0 a year on their skills since #47b; +1.5 before)
-        self.assertGreater(sum(new[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 1.5)
+        # quarterbacks grew +1.0/yr at 25-28 in #47b ('b81_47b'); #47j trims to +0.75 at 25-28 (between #47i +0.5 and #47b +1.0)
+        b47b = self.means("b81_47b")
+        self.assertGreater(sum(b47b[("QB", "skill")][4:8]), sum(old[("QB", "skill")][4:8]) + 1.5)
+        self.assertLessEqual(sum(new[("QB", "skill")][4:8]), 3.8)
+        self.assertLess(sum(new[("QB", "skill")][4:8]), sum(b47b[("QB", "skill")][4:8]) - 0.8)
 
     def test_backs_keep_the_b780_years_pro_placement(self):
-        # retune r1 (paired-r0): moving the backs' slide a year earlier on top of the new clock made CPU halfback starters
-        # fall 7.6 overall in ten seasons; their table keeps b780's years-pro placement, and the production shift and the
-        # retirement ages do the rest (L6 in the lane's gates)
-        new, old = self.means("b81"), self.means("b780")
-        self.assertAlmostEqual(sum(new[("RB", "physical")][4:9]), sum(old[("RB", "physical")][4:9]), delta=1.2)
-        self.assertLess(sum(new[("RB", "physical")][4:12]), -9.0)
+        # retune r1 (paired-r0) kept b780's years-pro placement through #47b ('b81_47b'); #47i steepens age 26-31+ RB
+        # physical decline so 29-31 backs fall out of HB1 seats (L6/L7) while restored HB high templates hold L2 HB.
+        new, b47b, old = self.means("b81"), self.means("b81_47b"), self.means("b780")
+        self.assertAlmostEqual(sum(b47b[("RB", "physical")][4:9]), sum(old[("RB", "physical")][4:9]), delta=1.2)
+        self.assertLess(sum(new[("RB", "physical")][4:12]), -20.0)
 
     def test_the_rb_production_shift_is_for_outliers(self):
         code = pg.career_code(pg.career_layout(self.retail)[2])[0]
@@ -352,9 +354,13 @@ class GradeRollTests(unittest.TestCase):
         self.assertTrue(0xA2 <= min(diff[1:]) and max(diff) <= 0xCB, (hex(min(diff[1:])), hex(max(diff))))
         # b81 #47: three bytes against the grade roll: push 3 (0x59), the cofs - 1 displacement (0x5E) and the
         # Durability offset 0x3B in the slots' fill byte (0xCB, cofs - 1)
-        diff = [i for i in range(len(rf.CODE_C)) if rf.CODE_C[i] != rf.CODE_C_GRADE[i]]
+        diff = [i for i in range(len(rf.CODE_C_DUR)) if rf.CODE_C_DUR[i] != rf.CODE_C_GRADE[i]]
         self.assertEqual(diff, [0x59, 0x5E, 0xCB])
-        self.assertEqual((rf.CODE_C[0x59], rf.CODE_C[0xCB]), (3, 0x3B))
+        self.assertEqual((rf.CODE_C_DUR[0x59], rf.CODE_C_DUR[0xCB]), (3, 0x3B))
+        # b81 #47g: three bytes against #47's: push 1 (0x59) and the cofs order (0xCC, 0xCD: aggressiveness first)
+        diff = [i for i in range(len(rf.CODE_C)) if rf.CODE_C[i] != rf.CODE_C_DUR[i]]
+        self.assertEqual(diff, [0x59, 0xCC, 0xCD])
+        self.assertEqual((rf.CODE_C[0x59], rf.CODE_C[0xCB], rf.CODE_C[0xCC]), (1, 0x3B, 0x51))
 
 
 class MergedRevisionTests(unittest.TestCase):
@@ -394,8 +400,17 @@ class MergedRevisionTests(unittest.TestCase):
         up, receipt = rf.upgrade_xbe(faces, self.bank)
         self.assertEqual(up[rf._offset(up, rf.REGION_C, 4):], self.out[rf._offset(up, rf.REGION_C, 4):])
         self.assertEqual((rf.xbe_revision(up), receipt["upgraded_from"], receipt["changed_bytes"]),
-                         ("applied", "faces", 44))                # 42 in the slots + push 3 and cofs - 1 (b81 #47)
+                         ("applied", "faces", 46))                # 42 in the slots + push, cofs - 1, the cofs order
         self.assertEqual(rf.xbe_apply(faces, self.table)[0], self.out, "a full write over it gives the same bytes")
+
+    def test_47s_region_c_is_upgraded_in_place(self):
+        """b81 #47g: #47's region C (composure and consistency on their own draw; #47 .. #47g2 executables) reads
+        applied (revision "dur") and upgrade_xbe moves its three bytes."""
+        dur = self.put(self.out, rf.REGION_C, self.pad(rf.CODE_C_DUR))
+        self.assertEqual((rf.xbe_status(dur), rf.xbe_revision(dur), rf.region_c_state(dur)), ("applied", "dur", "dur"))
+        up, receipt = rf.upgrade_xbe(dur, self.bank)
+        self.assertEqual(up, self.out)
+        self.assertEqual((receipt["upgraded_from"], receipt["changed_bytes"]), ("dur", 3))
 
     def test_the_grade_roll_before_47_is_upgraded_in_place(self):
         """b81 #47: the league-aging merge's region C (Durability on the grade; the integration from 240a670b4) reads
@@ -405,7 +420,7 @@ class MergedRevisionTests(unittest.TestCase):
                          ("applied", "grade", "grade"))
         up, receipt = rf.upgrade_xbe(grade, self.bank)
         self.assertEqual(up, self.out)
-        self.assertEqual((rf.xbe_revision(up), receipt["upgraded_from"], receipt["changed_bytes"]), ("applied", "grade", 3))
+        self.assertEqual((rf.xbe_revision(up), receipt["upgraded_from"], receipt["changed_bytes"]), ("applied", "grade", 5))
         self.assertEqual(rf.xbe_apply(grade, self.table)[0], self.out, "a full write over it gives the same bytes")
 
     def test_league_aging_first_roll_on_gen1_reads_previous(self):
@@ -747,6 +762,31 @@ class DurabilityDrawTests(unittest.TestCase):
         self.assertGreater(statistics.mean(ranked[:k]) - statistics.mean(ranked[k:]), statistics.pstdev(durability))
 
 
+@unittest.skipUnless(HAVE_UC, "unicorn is not installed")
+class CompanionDrawTests(unittest.TestCase):
+    """b81 #47g (Noah 11/29: "we fix"): on the real 2026 roster consistency couples with overall at +0.62..+0.84 and
+    composure at +0.44..+0.71; region C drew both on their own (generated rookies +0.11..+0.36). Now both follow the
+    prospect's grade (the rating loop); aggressiveness (real +0.14..+0.63) and Durability keep their own draw."""
+
+    def test_composure_and_consistency_follow_the_grade(self):
+        from mod_editor.core import nfl2k5_my_career_prospects as pr
+        from mod_editor.core import nfl2k5_roster_records as rr
+        for name in ("QB", "WR", "DE"):
+            pos = rf.POSITIONS.index(name)
+            by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+            a, b = _template_record(by[4 * pos], pos), _template_record(by[4 * pos + 2], pos)
+            recs = _native_prospects(a, b, 400, seed=470 + pos)
+            ovr = [pr.native_overall(rr.PlayerRecord.decode(r), lineman=False) for r in recs]
+            with self.subTest(position=name):
+                if a[0x50] != b[0x50]:
+                    self.assertGreater(_corr(ovr, [r[0x50] for r in recs]), 0.6)        # consistency
+                if a[0x4E] != b[0x4E]:
+                    self.assertGreater(_corr(ovr, [r[0x4E] for r in recs]), 0.6)        # composure
+                if a[0x51] != b[0x51]:
+                    self.assertLess(abs(_corr(ovr, [r[0x51] for r in recs])), 0.2)      # aggressiveness: own draw
+                self.assertLess(abs(_corr(ovr, [r[0x3B] for r in recs])), 0.15)         # Durability: own draw
+
+
 class ClassTemplates47Tests(unittest.TestCase):
     """b81 #47 data (templates.json): Durability pairs at the real roster's spread, kickers and punters at the starters'
     Durability, lower class tops at QB/TE/DE/DT/C (RR3) and a deeper halfback middle (RR4)."""
@@ -789,7 +829,10 @@ class ClassTemplates47Tests(unittest.TestCase):
         self.assertLessEqual(tops["C"], 85)
         hb = rf.POSITIONS.index("HB")
         self.assertGreaterEqual(min(self.overall(4 * hb + 2 + k) for k in range(2)), 26)
-        self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 80)       # #47b: -5 in all at the top
+        self.assertLessEqual(max(self.overall(4 * hb + k) for k in range(2)), 76)       # #47b -5, #47g -6 in all
+        # #47g (club men 90+ 192 -> 222 a league, guards 24 -> 35): G and DE high templates 2 lower, together
+        self.assertLessEqual(max(self.overall(4 * rf.POSITIONS.index("G") + k) for k in range(2)), 73)
+        self.assertLessEqual(max(self.overall(4 * rf.POSITIONS.index("DE") + k) for k in range(2)), 79)
 
 
 class ClassTemplates47eTests(unittest.TestCase):
@@ -799,7 +842,7 @@ class ClassTemplates47eTests(unittest.TestCase):
 
     def test_durability_centres(self):
         by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
-        for name, centre in (("HB", 74.5), ("SS", 73.9), ("FS", 71.3)):        # #47f: HB back at #47d's pair
+        for name, centre in (("HB", 83.0), ("SS", 73.9), ("FS", 71.3)):        # #47g: HB at the real young HBs
             pos = rf.POSITIONS.index(name)
             for k in range(2):
                 mid = (by[4 * pos + k]["durability"] + by[4 * pos + 2 + k]["durability"]) / 2
@@ -867,7 +910,7 @@ class GrowthTargets47bTests(unittest.TestCase):
         return [native[(ci, 1)][y] + dd[(cls_, "skill")][y] for y in range(pg.CURVE_LEN)]
 
     def test_quarterbacks_grow_less_at_25_28(self):
-        new, old = self.skill("b81", "QB"), self.skill("b81_47", "QB")
+        new, old = self.skill("b81_47b", "QB"), self.skill("b81_47", "QB")
         self.assertAlmostEqual(sum(old[4:8]) - sum(new[4:8]), 2.0, delta=0.6)      # 4 seasons x 0.5
         self.assertLess(new[12], old[12])                                           # the slide starts at 33
         self.assertGreater(sum(new[4:8]), 3.0)                                      # they still grow into starters
@@ -886,6 +929,182 @@ class GrowthTargets47bTests(unittest.TestCase):
         upgraded, receipt = pg.apply(image)
         self.assertTrue(receipt["upgraded_from_legacy"])
         self.assertEqual(upgraded, pg.apply(self.retail)[0])
+
+
+class Fix47iAgingBalanceTests(unittest.TestCase):
+    """b81 #47i (ATTRIBUTION_1201): trim QB skill inflation and unclamp ages 34-36 (L8 comp%, L5 QB 34-36, L2 QB),
+    steepen late-career RB decline and stop 700-yard veteran RBs from gaining form upgrades (L7 Mixon, L6 old HBs),
+    keep cb688cea9 ('b81_47b') upgrading cleanly as legacy, and revert #47g2's -1 cut on HB high templates (L2 HB)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        cls.profiles = pg._profiles(cls.retail)
+
+    def mean_curve(self, version, cls_, group_idx):
+        v = pg._version(version)
+        curves, weights = pg.patched_tables(self.profiles, shape=v["shape"])
+        native = pg._native_means(curves, weights, self.profiles)
+        dd = pg.decline_tables(curves, weights, self.profiles, v["target"], v["age_at_year"])
+        ci = pg.CLASSES.index(cls_)
+        return [native[(ci, group_idx)][y] + dd[(cls_, pg.GROUPS[group_idx])][y] for y in range(pg.CURVE_LEN)]
+
+    def test_qb_growth_trimmed_and_34_36_unclamped(self):
+        self.assertEqual(pg.QB_CAP_STEP_YEARS, (13, 15))
+        new_sk = self.mean_curve("b81", "QB", 1)
+        old_sk = self.mean_curve("b81_47b", "QB", 1)
+        self.assertLessEqual(sum(new_sk[4:8]), 3.8)                  # ages 25-28: trimmed vs #47b (+4.4)
+        self.assertGreater(sum(old_sk[4:8]) - sum(new_sk[4:8]), 0.8)
+        self.assertLessEqual(sum(new_sk[13:16]) / 3.0, -1.5)         # ages 34-36: real decline, no +1/+2 dd prop-up
+
+    def test_rb_decline_and_veteran_form_threshold(self):
+        self.assertGreaterEqual(pg.PERF_RULES["RB"][3][0], 1200)     # 875-yd veteran back does not get +2/+3 form boost
+        new_ph = self.mean_curve("b81", "RB", 0)
+        new_sk = self.mean_curve("b81", "RB", 1)
+        self.assertLessEqual(new_ph[11], -5.0)                       # yp 11 (Mixon 2026->2027) steep physical drop
+        self.assertLessEqual(new_sk[11], -4.0)                       # yp 11 steep skill drop
+
+    def test_b81_47b_tables_read_legacy_and_upgrade(self):
+        image = _write_version(self.retail, "b81_47b")
+        self.assertEqual(pg.status(image), "legacy")
+        upgraded, receipt = pg.apply(image)
+        self.assertTrue(receipt["upgraded_from_legacy"])
+        self.assertEqual(upgraded, pg.apply(self.retail)[0])
+
+    def test_hb_high_templates_reverted_from_47g2_cut(self):
+        from mod_editor.core import nfl2k5_my_career_prospects as pr
+        from mod_editor.core import nfl2k5_roster_records as rr
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        hb = rf.POSITIONS.index("HB")
+        ovrs = [pr.native_overall(rr.PlayerRecord.decode(_template_record(by[4 * hb + k], hb)), lineman=False) for k in range(2)]
+        self.assertGreaterEqual(ovrs, [75, 74])                      # reverted #47g2 -1 cut (#47i 75/74, #47k 76/75)
+        for k in range(2):
+            self.assertIn(by[4 * hb + k]["durability"], (95, 96))    # #47g 95/71, #47k2 96/71 (mid 83.5)
+
+
+class Fix47jPilotCalibrationTests(unittest.TestCase):
+    """b81 #47j (pinned legacy b81_47j): verifies #47j's pinned curves and that b81_47i upgrades cleanly."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        cls.profiles = pg._profiles(cls.retail)
+
+    def mean_curve(self, version, cls_, group_idx):
+        v = pg._version(version)
+        curves, weights = pg.patched_tables(self.profiles, shape=v["shape"])
+        native = pg._native_means(curves, weights, self.profiles)
+        dd = pg.decline_tables(curves, weights, self.profiles, v["target"], v["age_at_year"])
+        ci = pg.CLASSES.index(cls_)
+        return [native[(ci, group_idx)][y] + dd[(cls_, pg.GROUPS[group_idx])][y] for y in range(pg.CURVE_LEN)]
+
+    def test_rb_25_27_gentler_while_29_31_cliff_kept(self):
+        self.assertGreaterEqual(pg.PERF_RULES["RB"][3][0], 1200)
+        new_ph = self.mean_curve("b81_47j", "RB", 0)
+        new_sk = self.mean_curve("b81_47j", "RB", 1)
+        old_47i_ph = self.mean_curve("b81_47i", "RB", 0)
+        old_47i_sk = self.mean_curve("b81_47i", "RB", 1)
+        self.assertGreater(sum(new_ph[4:7]) - sum(old_47i_ph[4:7]), 0.8)
+        self.assertGreater(sum(new_sk[4:7]) - sum(old_47i_sk[4:7]), 1.5)
+        self.assertLessEqual(new_ph[11], -4.5)
+        self.assertLessEqual(new_sk[11], -3.0)
+
+    def test_qb_prime_restored_while_34_36_cliff_kept(self):
+        self.assertEqual(pg.QB_CAP_STEP_YEARS, (13, 15))
+        new_sk = self.mean_curve("b81_47j", "QB", 1)
+        self.assertGreaterEqual(sum(new_sk[4:8]), 2.5)
+        self.assertLessEqual(sum(new_sk[4:8]), 3.8)
+        self.assertLessEqual(sum(new_sk[13:16]) / 3.0, -1.5)
+
+    def test_b81_47i_tables_read_legacy_and_upgrade(self):
+        image = _write_version(self.retail, "b81_47i")
+        self.assertEqual(pg.status(image), "legacy")
+        upgraded, receipt = pg.apply(image)
+        self.assertTrue(receipt["upgraded_from_legacy"])
+        self.assertEqual(upgraded, pg.apply(self.retail)[0])
+
+
+class Fix47kAgingCalibrationTests(unittest.TestCase):
+    """b81 #47k: cure L6 ypg@25 (+3.3 -> <= 0) by restoring RB yp=5 (age 26) decline, trim L2 TE (+2.5) and
+    L2 QB (+2.5) single-season drift, cushion HB draft templates (+1 on OVR bytes, Durability 95/71 kept,
+    no inversions), keep b81_47j upgrading in place, and upgrade Rev 6 depth locks inside _league_aging_upgrade."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = _retail()
+        cls.profiles = pg._profiles(cls.retail)
+
+    def mean_curve(self, version, cls_, group_idx):
+        v = pg._version(version)
+        curves, weights = pg.patched_tables(self.profiles, shape=v["shape"])
+        native = pg._native_means(curves, weights, self.profiles)
+        dd = pg.decline_tables(curves, weights, self.profiles, v["target"], v["age_at_year"])
+        ci = pg.CLASSES.index(cls_)
+        return [native[(ci, group_idx)][y] + dd[(cls_, pg.GROUPS[group_idx])][y] for y in range(pg.CURVE_LEN)]
+
+    def test_rb_age26_decline_cures_ypg25_while_keeping_29_31_cliff(self):
+        ph = self.mean_curve("b81", "RB", 0)
+        sk = self.mean_curve("b81", "RB", 1)
+        self.assertLessEqual(ph[5], -1.5)             # yp=5 (age 25->26): physical decline matches #47i (-1.9)
+        self.assertLessEqual(sk[4], -0.4)             # yp=4 (age 24->25): cures L6 ypg@25 <= 0
+        self.assertLessEqual(sk[5], -0.4)             # yp=5 (age 25->26): no longer positive skill (+0.4 in #47j)
+        self.assertLessEqual(ph[10], -5.0)            # yp=10+ (age 30-31+): steep veteran cliff for L7 Mixon
+        self.assertLessEqual(sk[10], -3.5)
+
+    def test_qb_age28_and_te_skill_drift_trimmed(self):
+        qb_sk = self.mean_curve("b81", "QB", 1)
+        te_sk = self.mean_curve("b81", "TE", 1)
+        self.assertLessEqual(qb_sk[7], 0.2)           # yp=7 (age 28): no +1 dd prop-up driving 2027-2029 bulge
+        self.assertLessEqual(qb_sk[11], -0.8)         # yp=11 (age 32): no +1 dd prop-up driving 2029-2030 bulge
+        self.assertLessEqual(sum(qb_sk[13:16]) / 3.0, -1.5)
+        self.assertLess(te_sk[10], -0.8)              # yp=10 (age 31): gentle TE skill trim for 2031-2032 L2
+
+    def test_b81_47j_and_47k_tables_read_legacy_and_upgrade(self):
+        target = pg.apply(self.retail)[0]
+        for ver in ("b81_47j", "b81_47k", "b81_47k2"):
+            with self.subTest(version=ver):
+                image = _write_version(self.retail, ver)
+                self.assertEqual(pg.status(image), "legacy")
+                upgraded, receipt = pg.apply(image)
+                self.assertTrue(receipt["upgraded_from_legacy"])
+                self.assertEqual(upgraded, target)
+
+    def test_hb_templates_cushion_preserves_durability_and_no_inversions(self):
+        from mod_editor.core import nfl2k5_my_career_prospects as pr
+        from mod_editor.core import nfl2k5_roster_records as rr
+        by = {r["index"]: r["ratings"] for r in rf.load_templates()["templates"]}
+        hb = rf.POSITIONS.index("HB")
+        ovrs = [pr.native_overall(rr.PlayerRecord.decode(_template_record(by[4 * hb + k], hb)), lineman=False) for k in range(2)]
+        self.assertEqual(ovrs, [76, 75])
+        for k in range(2):
+            self.assertEqual(by[4 * hb + k]["durability"], 96)
+            self.assertEqual(by[4 * hb + 2 + k]["durability"], 71)
+            for key in ("run_route", "break_tackle", "catch", "run_blocking", "pass_blocking", "hold_onto_ball", "consistency"):
+                self.assertLessEqual(by[4 * hb + 2 + k][key], by[4 * hb + k][key], (k, key))
+
+    def test_league_aging_upgrade_lifts_rev6_depth_locks(self):
+        from mod_editor.core import mod_build, nfl2k5_bump_strength as strength, nfl2k5_depth_locks as locks, nfl2k5_returner_fix as returners
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        # Build a Rev 6 depth_locks image from retail
+        base = locks.apply(returners.apply(self.retail)[0])[0]
+        v6 = bytearray(base)
+        img = XbeImage(bytes(v6))
+        for site in locks.sites("retail", 6):
+            if site.label == "weekly_all_star_skip":
+                continue
+            off = img.offset(site.va, len(site.after))
+            v6[off:off + len(site.after)] = site.after
+        for s in strength._sections(bytes(v6)):
+            v6[s.header_offset + 36:s.header_offset + 56] = strength.section_digest(bytes(v6), s)
+        self.assertEqual(locks.status(bytes(v6)), "legacy")
+        upgraded, receipt = mod_build._league_aging_upgrade(bytes(v6))
+        self.assertIsNotNone(receipt)
+        self.assertIn("depth_locks", receipt)
+        self.assertEqual(locks.status(upgraded), "applied")
+        # Retail without depth locks must NOT gain depth locks
+        untouched, r2 = mod_build._league_aging_upgrade(self.retail)
+        self.assertEqual(locks.status(untouched), "retail")
+        self.assertTrue(r2 is None or "depth_locks" not in r2)
 
 
 if __name__ == "__main__":

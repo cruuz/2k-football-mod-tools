@@ -408,7 +408,7 @@ POS = {name: i for i, name in enumerate(POSITIONS)}
 # Retail form rule per position: (stat field, second field or None, young (high, low), veteran (high, low)).
 # young: level = 1 + [v > high] + [v > low];  veteran: level = 1 + [v > high] - [v < low], and a level of 2 or 3
 # keeps a higher old level.  Read from the jump tables 0x2BE524 (years pro < 3) and 0x2BE568.
-PERF_RULES = {
+PREVIOUS_PERF_RULES = {
     "QB": (8, None, (2500, 2000), (2500, 1000)), "K": (0x43, 0x41, (10, 7), (7, 3)), "P": (0x22, None, (25, 20), (21, 10)),
     "WR": (13, None, (800, 500), (600, 200)), "CB": (10, None, (3, 2), (2, 1)), "FS": (0x12, None, (78, 49), (69, 30)),
     "SS": (0x12, None, (78, 49), (69, 30)), "RB": (2, None, (800, 500), (700, 200)), "FB": (13, None, (99, 49), (79, 20)),
@@ -416,6 +416,9 @@ PERF_RULES = {
     "C": (0, None, (15, 11), (13, 6)), "G": (0, None, (15, 11), (13, 6)), "T": (0, None, (15, 11), (13, 6)),
     "DT": (0x13, None, (9, 5), (7, 2)), "DE": (0, None, (14, 7), (9, 3)),
 }
+# b81 #47i: veteran RB high threshold raised 700 -> 1300 (low 200 -> 400) so an average 30-year-old back (~850 rush yds)
+# no longer receives a +2/+3 form skill upgrade that cancels his age-31 decline (L6/L7).
+PERF_RULES = {**PREVIOUS_PERF_RULES, "RB": (2, None, (800, 500), (1300, 400))}
 QB_MIN_ATTEMPTS = 150
 CLUB_TEAMS = 32                   # the league average counts the 32 clubs (not the classic, Pro Bowl or NFL lists)
 QB_YOUNG_MAX_YEARS = 4            # years pro after the rollover: seasons 1..3 just completed
@@ -429,9 +432,10 @@ QB_MINI = ((-3, 0, 1, 3), (-5, 0, 2, 5), (0, 0, 0, 0))
 PREVIOUS_RB_PRODUCTION_SHIFT = (1200, 1600)
 RB_PRODUCTION_SHIFT = (1800, 2100)
 # Quarterbacks' non-physical ratings (accuracy, reads, arm, consistency, composure...): the yearly change is at least
-# -1 until years pro 16 (age about 36), -2 at 17 and -3 from 18 (NFL QB efficiency: about -0.2 ANY/A a year to 35 against
-# a 1.2 year-to-year spread, a cliff from 37). Physical ratings age by the table.
-QB_CAP_STEP_YEARS = (17, 18)  # scrimmage yards last season -> ages like a back 1 / 2 years younger
+# -1 until years pro 12 (age about 33), -2 at 13-14 (ages 34-35) and -3 from 15 (age 36+; b81 #47i: previous (17, 18)
+# clamped decline to -1 through age 37, stalling L5 QB 34-36 at -0.65 and L1 QB1 33+ at 51.6%). Physical ratings age by the table.
+PREVIOUS_QB_CAP_STEP_YEARS = (17, 18)
+QB_CAP_STEP_YEARS = (13, 15)
 
 CLASSES = ("QB", "KP", "WR", "CB", "S", "RB", "FB", "TE", "LB", "OL", "DL")
 CLASS_OF = {"QB": "QB", "K": "KP", "P": "KP", "WR": "WR", "CB": "CB", "FS": "S", "SS": "S", "RB": "RB", "FB": "FB",
@@ -491,7 +495,7 @@ PREVIOUS_B81_47_D_TARGET = {
     "LB": ({26: -1, 28: -2, 30: -3}, {25: 0, 28: -1, 30: -1.5, 31: -2}),
     "OL": ({28: -1, 30: -1.5, 31: -2}, {25: 0.5, 27: 0, 29: -0.5, 31: -1, 33: -2}),
 }
-D_TARGET = {
+PREVIOUS_B81_47B_D_TARGET = {
     "QB": ({27: -1, 30: -2}, {25: 1.0, 29: 0, 33: -0.5, 36: -1, 37: -2, 38: -3}),
     "KP": ({25: 0, 35: -0.5, 37: -1.5}, {27: 0, 35: -0.5, 37: -1.5}),
     "RB": ({25: -1, 27: -1.5, 28: -2, 29: -2.5, 30: -3, 32: -4}, {27: -0.5, 28: -1, 29: -1.5, 30: -2}),
@@ -504,10 +508,54 @@ D_TARGET = {
     "OL": ({28: -1, 30: -1.5, 31: -2}, {25: 0, 28: -0.5, 30: -1, 32: -1.5, 33: -2}),
     "DL": ({27: -1, 29: -1.5, 31: -2.5}, {25: 0.5, 26: 0, 29: -0.5, 31: -1.5, 33: -2}),
 }
+# b81 #47i: QB skill trimmed (+0.5 at 25-27, flat 28-29, -0.5 at 30, -1.0 at 33, -1.5 at 34, -2.5 at 36) and RB steepened
+# from age 26 through 31+ (with PERF_RULES RB vet high=1300). Pinned as b81_47i so e11e739ea images upgrade in place.
+PREVIOUS_B81_47I_D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.5, 28: 0, 30: -0.5, 33: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "RB": ({25: -1.0, 26: -1.5, 27: -2.0, 28: -3.0, 29: -4.0, 30: -5.0, 31: -6.0},
+           {25: -0.5, 26: -0.5, 27: -1.0, 28: -1.5, 29: -2.5, 30: -3.5, 31: -4.5}),
+}
+# b81 #47j (pilot47i calibration): pinned as b81_47j so 76732e422 images upgrade in place.
+PREVIOUS_B81_47J_D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.75, 29: 0, 32: -0.5, 33: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "RB": ({25: -0.5, 26: -1.0, 27: -1.5, 28: -2.5, 29: -3.5, 30: -4.5, 31: -5.5},
+           {27: -0.5, 28: -1.0, 29: -2.0, 30: -3.0, 31: -4.0}),
+}
+# b81 #47k (pilot47j review fixes): pinned as b81_47k so a7b6cf51c images upgrade in place.
+PREVIOUS_B81_47K_D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.5, 29: 0, 31: -0.5, 32: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "TE": ({28: -1, 30: -1.5, 32: -2.5}, {25: 0, 27: -0.5, 29: -1.0, 31: -1.5, 33: -2.0}),
+    "RB": ({25: -0.75, 26: -1.5, 27: -1.75, 28: -2.75, 29: -3.75, 30: -4.75, 31: -5.75},
+           {25: 0.0, 26: -0.5, 27: -1.0, 28: -1.5, 29: -2.5, 30: -3.5, 31: -4.5}),
+}
+# b81 #47k2 (c37860714): pinned as b81_47k2 so c37860714 images upgrade in place.
+PREVIOUS_B81_47K2_D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.5, 28: 0, 31: 0, 33: -0.5, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "TE": ({28: -1, 30: -1.5, 32: -2.5}, {25: 0.5, 27: 0, 29: -0.5, 31: -1.0, 32: -1.5, 34: -2.0}),
+    "RB": ({25: -1.0, 26: -1.5, 27: -1.5, 28: -2.5, 29: -3.5, 30: -5.0, 31: -6.0},
+           {25: -0.5, 26: -0.5, 27: -0.5, 28: -1.0, 29: -2.0, 30: -3.5, 31: -4.5}),
+}
+# b81 #47k3 (final #47k retune on top of c37860714): remove QB yp=11/12 (+1 dd) bumps that drove 2029-2030
+# L2 QB +2.2/+2.6 (8x10) while keeping 2033-2035 steady; shift -1 RB skill from yp=9 to yp=6 (age 26->27)
+# so L6 passes 5/5 (ypg@25 <= 0) while keeping L2 HB 9/9 inside +-2.0.
+D_TARGET = {
+    **PREVIOUS_B81_47B_D_TARGET,
+    "QB": ({27: -1, 30: -2}, {25: 0.5, 28: 0, 31: -0.5, 32: -1.0, 34: -1.5, 36: -2.5, 37: -3.5}),
+    "TE": ({28: -1, 30: -1.5, 32: -2.5}, {25: 0.5, 27: 0, 29: -0.5, 31: -1.0, 32: -1.5, 34: -2.0}),
+    "RB": ({25: -1.0, 26: -1.5, 27: -1.5, 28: -2.5, 29: -3.5, 30: -5.0, 31: -6.0},
+           {25: -0.5, 26: -1.0, 27: -0.5, 28: -1.0, 29: -2.0, 30: -3.5, 31: -4.5}),
+}
 AGE_AT_YEAR = 21                  # the change applied at years pro y is the NFL change at age 21 + y
-PREVIOUS_B81_D_TARGET = {**D_TARGET, **PREVIOUS_B81_47_D_TARGET, **PREVIOUS_B81_D_TARGET}
-PREVIOUS_B81_47_D_TARGET = {**D_TARGET, **PREVIOUS_B81_47_D_TARGET}
-PREVIOUS_B81_TARGETS = {"b81_47": PREVIOUS_B81_47_D_TARGET, "b81_r2": PREVIOUS_B81_D_TARGET}
+PREVIOUS_B81_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET, **PREVIOUS_B81_D_TARGET}
+PREVIOUS_B81_47_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET}
+PREVIOUS_B81_TARGETS = {"b81_47k2": PREVIOUS_B81_47K2_D_TARGET, "b81_47k": PREVIOUS_B81_47K_D_TARGET,
+                        "b81_47j": PREVIOUS_B81_47J_D_TARGET, "b81_47i": PREVIOUS_B81_47I_D_TARGET,
+                        "b81_47b": PREVIOUS_B81_47B_D_TARGET, "b81_47": PREVIOUS_B81_47_D_TARGET,
+                        "b81_r2": PREVIOUS_B81_D_TARGET}
 # Rating table 0x4F4CB4 (29 x 20 bytes): (rating byte, curve table VA or 0, family byte). Read only.
 RATING_ENTRIES = (
     (0x36, 0x4F31D0, 0), (0x37, 0x4F31D0, 0), (0x3C, 0x4F3548, 1), (0x3D, 0x4F3548, 1), (0x39, 0x4F38A8, 2),
@@ -644,9 +692,13 @@ def _nibbles(values: tuple[int, ...]) -> bytes:
 
 
 def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
-                rb_shift: tuple[int, int] | None = None) -> tuple[bytes, dict[str, int]]:
+                rb_shift: tuple[int, int] | None = None,
+                perf_rules: Mapping | None = None,
+                qb_cap_steps: tuple[int, int] | None = None) -> tuple[bytes, dict[str, int]]:
     """The PERF_SIZE bytes placed over 0x2BE0F0 (form routine, two hook bodies and their tables) and the labels."""
 
+    perf_rules = PERF_RULES if perf_rules is None else perf_rules
+    qb_cap_steps = QB_CAP_STEP_YEARS if qb_cap_steps is None else qb_cap_steps
     a = _Asm(PERF_VA)
     # ---- form routine (entry 0x2BE0F0, ecx = seasons ago; the one caller passes 1). Preserves ebx ebp esi edi.
     a.label("perf")
@@ -795,7 +847,7 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
     a("0fb6542404" "0fb6cb" "3bd1"); a.j8("73", "q1"); a("8bd1")      # edx = max(new, old)
     a.label("q1")
     a("33c941")                            # cap 1
-    for year in QB_CAP_STEP_YEARS:
+    for year in qb_cap_steps:
         a("83fa%02x" % year); a.j8("72", "q2"); a("41")
     a.label("q2")
     a("0fbe0424" "0fbe542408" "2bc2")      # eax = this year's change
@@ -816,7 +868,7 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
     # ---- tables
     rules = []                                        # unique (field, young, veteran) rules
     for name in POSITIONS:
-        rule = (PERF_RULES[name][0],) + PERF_RULES[name][2:]
+        rule = (perf_rules[name][0],) + perf_rules[name][2:]
         if rule not in rules:
             rules.append(rule)
     a.label("perf_tab")
@@ -824,7 +876,7 @@ def career_code(dd: Mapping[tuple[str, str], tuple[int, ...]],
         for high, low in (veteran, young):            # row 2 * rule + young
             a.raw(struct.pack("<Bhh", field, high, low))
     a.label("rule_tab")
-    a.raw(bytes(rules.index((PERF_RULES[name][0],) + PERF_RULES[name][2:]) for name in POSITIONS))
+    a.raw(bytes(rules.index((perf_rules[name][0],) + perf_rules[name][2:]) for name in POSITIONS))
     a.label("class_tab")
     a.raw(bytes(CLASSES.index(CLASS_OF[name]) for name in POSITIONS))
     a.label("group_tab")
@@ -898,18 +950,25 @@ RETIRE_P_VA, RETIRE_Y_VA = 0xACEDB0, 0xACEE24
 
 
 def _version(name: str) -> dict:
-    """Every constant one release of this owner writes: 'b81' (current), 'b81_47' (#47, 07be9fc13: the RC1 tables before
-    #47b's quarterback, line and linebacker targets), 'b81_r2' (b81 league-aging before #47: the kickers' and punters'
-    physical decline from 26; the b81 integration from 240a670b4) or 'b780' (b780 .. the b81 integration before league
-    aging, v0.9)."""
+    """Every constant one release of this owner writes: 'b81' (current), 'b81_47k2' (c37860714 tables before #47k3),
+    'b81_47k' (a7b6cf51c tables before #47k2), 'b81_47j' (76732e422 tables before #47k), 'b81_47i' (e11e739ea tables
+    before #47j), 'b81_47b' (cb688cea9 preview / #47b tables before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables
+    before #47b), 'b81_r2' (b81 league-aging before #47) or 'b780' (b780 .. v0.9)."""
     if name == "b81" or name in PREVIOUS_B81_TARGETS:
-        return {"shape": SHAPE, "target": D_TARGET if name == "b81" else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
+        is_cur = name == "b81"
+        has_47i_career = name in ("b81", "b81_47k2", "b81_47k", "b81_47j", "b81_47i")
+        return {"shape": SHAPE, "target": D_TARGET if is_cur else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
                 "rb_shift": RB_PRODUCTION_SHIFT,
+                "perf_rules": PERF_RULES if has_47i_career else PREVIOUS_PERF_RULES,
+                "qb_cap_steps": QB_CAP_STEP_YEARS if has_47i_career else PREVIOUS_QB_CAP_STEP_YEARS,
                 "base": NFL_RETIRE_BASE, "steps": RETIRE_OVERALL_STEP, "producing": RETIRE_PRODUCING_STEP,
                 "floor": RETIRE_FLOOR, "damping": False, "specialists": True, "chances": RETIRE_P}
     if name == "b780":
         return {"shape": PREVIOUS_SHAPE, "target": PREVIOUS_D_TARGET, "age_at_year": PREVIOUS_AGE_AT_YEAR,
-                "rb_shift": PREVIOUS_RB_PRODUCTION_SHIFT, "base": PREVIOUS_NFL_RETIRE_BASE,
+                "rb_shift": PREVIOUS_RB_PRODUCTION_SHIFT,
+                "perf_rules": PREVIOUS_PERF_RULES,
+                "qb_cap_steps": PREVIOUS_QB_CAP_STEP_YEARS,
+                "base": PREVIOUS_NFL_RETIRE_BASE,
                 "steps": PREVIOUS_RETIRE_OVERALL_STEP, "producing": PREVIOUS_RETIRE_PRODUCING_STEP, "floor": 0,
                 "damping": True, "specialists": False, "chances": RETAIL_RETIRE_P}
     raise ProgressionError(f"unknown progression version {name}")
@@ -1075,7 +1134,7 @@ def career_layout(payload: bytes, version: str = "b81") -> tuple[bytes, dict[str
     profiles = _profiles(payload)
     curves, weights = patched_tables(profiles, shape=v["shape"])
     dd = decline_tables(curves, weights, profiles, v["target"], v["age_at_year"])
-    code, labels = career_code(dd, v["rb_shift"])
+    code, labels = career_code(dd, v["rb_shift"], v["perf_rules"], v["qb_cap_steps"])
     return code, labels, dd
 
 

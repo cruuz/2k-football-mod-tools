@@ -18,9 +18,12 @@ SOURCE = Path(__file__).resolve().parent / "nfl2k5_awards"
 TARGET = ROOT / "mod_editor/core/nfl2k5_awards_code.py"
 FLAGS = ["-m32", "-Oz", "-ffreestanding", "-fno-builtin", "-fno-strict-aliasing", "-fno-pic", "-fno-pie",
          "-fno-stack-protector", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables", "-fomit-frame-pointer",
-         "-fno-jump-tables", "-mpreferred-stack-boundary=2", "-mno-sse", "-mno-mmx", "-Wall", "-Wextra", "-Werror"]
+         "-fno-jump-tables", "-mpreferred-stack-boundary=2", "-mno-sse", "-mno-mmx", "-Wall", "-Wextra", "-Werror",
+         # b81 def-credit revision 3: arrays keep their ABI alignment (gcc otherwise pads every array of 32 bytes or more
+         # to 32 for SSE, which this page never uses); frees about 90 bytes of the full 4 KiB page
+         "-malign-data=abi"]
 EXTERNAL = {}  # no relocation outside the blob itself
-ENTRIES = ("awards_vote_entry", "awards_vote")
+ENTRIES = ("awards_vote_entry", "awards_vote", "awards_credit_entry", "awards_credit")
 
 
 def generate(source: Path = SOURCE) -> str:
