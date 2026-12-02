@@ -62,10 +62,17 @@ class ProjectInputs(unittest.TestCase):
         ]
         requested = {row['selector'] for doc in docs for row in doc.get('textures', doc.get('slots', []))}
         # b81-uniform-pass2 (11/24): the shoulder-top number rows name two alternates no other row touched (05H6/05A6):
-        # a data field only, their cards do not change
-        self.assertEqual(len(requested), 180)
-        self.assertTrue({'05A6', '05H6'} <= requested)
-        drawn = {row['selector'] for doc in docs for row in doc.get('textures', doc.get('slots', [])) if row.get('kind') != 'unif'}
+        # a data field only, their cards do not change.
+        # b81 art2/UN1 (12/01): 25H2 adds a back-of-jersey nameplate glyph fix only (texture == 'names', not shown on
+        # the front-facing Team Select uniform card), so its card does not change either.
+        self.assertEqual(len(requested), 181)
+        self.assertTrue({'05A6', '05H6', '25H2'} <= requested)
+        drawn = {
+            row['selector']
+            for doc in docs
+            for row in doc.get('textures', doc.get('slots', []))
+            if row.get('kind') != 'unif' and row.get('texture') != 'names'
+        }
         self.assertEqual(len(drawn), 178)                   # kits whose look the pass draws: each has its card
         self.assertEqual(len(rows), 190)
         self.assertTrue({cards_unif.card_name(sel) for sel in drawn} <= rows.keys())
