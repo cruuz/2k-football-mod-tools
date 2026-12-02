@@ -770,13 +770,13 @@ class D1FirstRoundBonus(League):
         self.assertEqual(self.counters()["d1_drawn"], 0)
         self.assertEqual(self.last()[12], 100000)
 
-    def test_non_r1_pick33_udfa_and_retail_cap_receive_no_bonus(self):
-        # Pick 33 (base 354 at cap 75300; 531 at cap 112950), 1-yr deal, retail cap 20000, zero cap: all p = 100000 at raw_x = -1.
+    def test_non_r1_pick33_udfa_and_below_economy_cap_receive_no_bonus(self):
+        # Pick 33 (base 354 at cap 75300; 531 at cap 112950), 1-yr deal, below-economy cap 20000, zero cap: all p = 100000 at raw_x = -1.
         cases = [
             ("pick33_base", 354, self.R1_CONTRACT, 75300),
             ("pick33_grown", 531, self.R1_CONTRACT, 112950),
             ("udfa_1yr_high_val", 800, 1 | (1 << 24), 75300),
-            ("retail_cap", 800, self.R1_CONTRACT, 20000),
+            ("below_economy_cap", 800, self.R1_CONTRACT, 20000),
             ("zero_cap", 800, self.R1_CONTRACT, 0),
         ]
         for label, salary, contract, cap in cases:
@@ -786,6 +786,30 @@ class D1FirstRoundBonus(League):
                 self.assertEqual(self.rows([veteran, rookie]), [0, 1])
                 self.assertEqual(self.counters()["d1_drawn"], 0)
                 self.assertEqual(self.last()[12], 100000)
+
+    def test_retail_cap_80500_applies_bonus_at_salary_383_and_above(self):
+        # Real retail cap is 80,500 (>= 75,300), so a 4-year rookie QB receives the +3 bonus at salary >= 383
+        # (383 * 37650 = 14,419,950 >= 80,500 * 179 = 14,409,500; 382 * 37650 = 14,382,300 < 14,409,500).
+        # Accepted for retail (mild and realistic; the release recipe is economy-on).
+        cases = [
+            ("retail_cap_below_cutoff", 382, 100000, 0),
+            ("retail_cap_at_cutoff", 383, 75000, 1),
+            ("retail_cap_mid_r1", 400, 75000, 1),
+            ("retail_cap_high_r1", 800, 75000, 1),
+        ]
+        for label, salary, want_p, want_drawn in cases:
+            with self.subTest(case=label):
+                veteran, rookie, _third = self._setup_room(-1, salary=salary, contract=self.R1_CONTRACT, cap=80500)
+                self.enter("opening")
+                self.assertEqual(self.last()[10], -1)
+                self.assertEqual(self.last()[12], want_p)
+                self.assertEqual(self.counters()["d1_drawn"], want_drawn)
+                if want_drawn:
+                    expected_vet = draw([1, 4, self.word(0xE576B8), veteran.index, rookie.index]) < want_p
+                    rows = self.rows([veteran, rookie])
+                    self.assertEqual(rows[0] < rows[1], expected_vet)
+                else:
+                    self.assertEqual(self.rows([veteran, rookie]), [0, 1])
 
     def test_r1_bonus_never_promotes_after_game_1(self):
         veteran, rookie, _third = self._setup_room(-1, salary=1442, cap=75300)
