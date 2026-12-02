@@ -415,11 +415,14 @@ class BuildWiringTests(unittest.TestCase):
         upgraded, aging = build._league_aging_upgrade(upgraded)   # b81 league-aging (the disc has v0.9's)
         upgraded, history = build._history_pool_upgrade(upgraded)
         upgraded, crash_fix = build._overtime_crash_fix_upgrade(upgraded)
+        upgraded, _squads = build._squads_upgrade(upgraded)       # b81 squads: 16-man practice squads + current economy
+        upgraded, rb_upgrade = build._sim_rb_injuries_upgrade(upgraded)  # b81 economy2 (LA8): 8% carry rotation
         self.assertEqual(receipt["gadget_source_update"]["result_sha256"], _sha(upgraded))
         self.assertEqual(receipt["gadget_source_update"]["rookie_faces_upgraded"], faces is not None)
         self.assertEqual(receipt["gadget_source_update"]["league_aging_upgraded"], aging is not None)
         self.assertIsNotNone(faces)
         self.assertEqual(receipt["gadget_source_update"]["history_pool_upgraded"], history is not None)
+        self.assertEqual(receipt["gadget_source_update"]["sim_rb_injuries_upgraded"], rb_upgrade is not None)
         self.assertEqual(receipt["gadget_source_update"]["overtime_crash_fix"], sorted(crash_fix) if crash_fix else [])
         self.assertEqual(receipt["gadget_source_update"]["source_state"], "retail")
 

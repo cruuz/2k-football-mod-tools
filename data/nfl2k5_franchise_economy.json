@@ -2311,9 +2311,10 @@
         25,
         25
       ],
-      "per_year_256": 20,
+      "quad_num_256": 3,
+      "quad_shift": 2,
       "floor_256": 64,
-      "note": "b81 economy2 (EC4, revision 14; coordinator ruling R7 11/25: one aging clock, turning ages to economy): the league-aging lane's turning ages by position (league-aging/TURNING_AGES.txt: QB 29, K and P 33, WR 26, CB 26, FS and SS 26, HB 25, FB 27, TE 26, OLB and ILB 26, C, G and T 27, DT and DE 26; the age from which the class mean yearly change of the installed b81 progression stays at or below zero, rounded to where the overall starts to fall) less one, so the price falls from the turning age on (price_of: age - decline_age > 0) and a veteran is past it from that age (cuttable). Before: the decline_after_years_pro rule restated by age (33, 35, 35, 28, 28, 29, 29, 26, 29, 29, 28, 28, 31, 31, 31, 30, 29)."
+      "note": "b81 economy2 (EC4, revision 14; coordinator ruling R7 11/25: one aging clock, turning ages to economy): decline_age is the league-aging lane's turning ages by position (league-aging/TURNING_AGES.txt: QB 29, K and P 33, WR 26, CB 26, FS and SS 26, HB 25, FB 27, TE 26, OLB and ILB 26, C, G and T 27, DT and DE 26) less one, so price falls from the turning age on (age - decline_age > 0) and a veteran is past it from that age (cuttable). Quadratic drop ceil(3 * over^2 / 4) / 256 down to floor_256/256 = 25%: linear 20/256 per year past the earlier turning ages slashed prime/30+ veterans by 19-22% (E1 cap room 21.36%, E3 p99 9.03%, A2 30+ payroll share -7.1 pts), whereas quadratic aging begins gently at the turning peak and accelerates through the mid-30s, restoring the revision-10 cap room, p99 and 30+ payroll share at price_scale 1.05."
     },
     "asks": {
       "decay_256_by_unsigned_weeks": [

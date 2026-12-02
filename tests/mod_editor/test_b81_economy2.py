@@ -27,7 +27,7 @@ if str(_REPO_ROOT) not in sys.path:
 from mod_editor.core import nfl2k5_franchise_economy as economy
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.mod_editor.test_b81_kp_cover import CoverMachine, STAGE
-from tests.nfl2k5_supersim_draft_fixture import HAVE_UC, retail_bytes
+from tests.nfl2k5_supersim_draft_fixture import HAVE_UC, retail_bytes, retail_roster
 
 QB, K, P, HB, WR = 0, 1, 2, 7, 3
 CAP, WEEK = 0xE3C278, 0xE576B4
@@ -490,6 +490,122 @@ class EC4(unittest.TestCase):
         header = r10_tables(data)
         line = next(x for x in header.splitlines() if " decline_age[]" in x)
         self.assertIn("{" + ",".join(str(self.TURNING[p] - 1) for p in range(17)) + "}", line)
+
+    @unittest.skipUnless(HAVE_UC, "Unicorn is not installed")
+    def test_aging_curve_starts_at_turning_age_without_deflating_prime_veterans(self):
+        """b81 economy2 fix round (A1/A2/E1/E3): with decline_age moved ~3.8 years earlier to turning_age - 1, a linear
+        20/256 (7.8%/yr) slope slashed 28-32 year old veterans by 25-40% (panel-7430f2639: E1 room 21.36%, E3 p99 9.03%,
+        A2 30+ payroll share -7.1 pts). The quadratic curve starts falling right at turning_age, reaches the 25% floor
+        for deep-30s veterans, and keeps prime/30-year-old star valuations near the revision-10 market level."""
+        from tools.franchise_economy.probe import start
+        patched, _ = economy.apply(retail_bytes())
+        m = start(retail_roster(), patched)
+        m.put(CAP, economy.GAME_CAP)
+        m.put(0xE576B8, 0)
+        m.put(0xE576A4, 2)
+        p = m.ARENA + 0x190000
+        season = m.get(0x247AC7) + 1
+
+        def price_at(pos, age, aging=1):
+            b = bytearray(84)
+            b[8] = 4
+            b[0x24:0x28] = bytes((2, 6, 2, 2))
+            b[0x35] = pos
+            b[0x38:] = bytes([99] * (84 - 0x38))
+            struct.pack_into("<I", b, 24, ((season - age) % 100) << 21)
+            m.uc.mem_write(p, bytes(b))
+            return m.call(0x2BD440, ecx=p, edx=0, args=(0, aging, 0), budget=50_000_000) & 0xFFFF
+
+        # WR (turning age 26, decline_age 25) and QB (turning age 29, decline_age 28):
+        # 1) strictly starts falling at turning_age
+        wr_base, wr_turn = price_at(WR, 25), price_at(WR, 26)
+        qb_base, qb_turn = price_at(QB, 28), price_at(QB, 29)
+        self.assertEqual(wr_base, price_at(WR, 25, aging=0))
+        self.assertEqual(qb_base, price_at(QB, 28, aging=0))
+        self.assertLess(wr_turn, wr_base)
+        self.assertLess(qb_turn, qb_base)
+        # 2) prime and age-30 stars keep >= 90% (WR at 30, over=5) and >= 95% (QB at 31, over=3);
+        #    fails on 7430f2639 where linear 20/256 gave 60.9% for a 30yo WR and 76.6% for a 31yo QB
+        wr_30, qb_31 = price_at(WR, 30), price_at(QB, 31)
+        self.assertGreaterEqual(wr_30 / wr_base, 0.90, (wr_30, wr_base))
+        self.assertGreaterEqual(qb_31 / qb_base, 0.95, (qb_31, qb_base))
+        # 3) monotonically declines and reaches the 25% floor in deep 30s/40s
+        wr_35, wr_42 = price_at(WR, 35), price_at(WR, 42)
+        self.assertLess(wr_35, wr_30)
+        self.assertLess(wr_42, wr_35)
+        self.assertAlmostEqual(wr_42 / wr_base, 0.25, places=2)
+
+
+class BuildRouteRbRollTests(unittest.TestCase):
+    """b81 economy2 fix round (F2): the real in-place routes (edit-sim-qb and edit-gadget; update-v09 already upgrades
+    through _sportscenter_news_upgrade) must upgrade an earlier 2% RB carry rotation (nfl2k5_sim_rb_injuries_b81) to
+    the current 8% rotation in place. Fails on 7430f2639, where edit-sim-qb left rb status 'previous'."""
+
+    def test_edit_sim_qb_and_edit_gadget_upgrade_previous_rb_roll(self):
+        from unittest import mock
+        from mod_editor.core import (
+            mod_build,
+            nfl2k5_gadget_play as gadget,
+            nfl2k5_k128 as k128,
+            nfl2k5_lineup_roles as lineup,
+            nfl2k5_sim_qb_injuries as sim_qb,
+            nfl2k5_sim_rb_injuries as rb,
+            nfl2k5_sim_rb_injuries_b81 as rb_b81,
+            nfl2k5_sim_realism as sim_real,
+            nfl2k5_xbe_space as space,
+        )
+        base, _ = space.apply(
+            retail_bytes(),
+            k128.REQUESTS + sim_real.REQUESTS + sim_qb.REQUESTS + rb_b81.REQUESTS,
+            scaleout=True,
+        )
+        base, _ = k128.apply(base, require=True, early=True, roster_heap=True)
+        base, _ = rb_b81.apply(base)
+        base, _ = sim_real.apply(base)
+        base, _ = sim_qb.apply(base, "realistic")
+        self.assertEqual((rb.status(base), rb.previous_revision(base)), ("previous", "b81"))
+
+        seen_qb = []
+        orig_verify = mod_build._verify_sim_qb_injuries
+
+        def capture_qb(plan, module, payload):
+            seen_qb.append(payload)
+            return orig_verify(plan, module, payload)
+
+        receipt_qb = {"steps": [], "result": {}}
+        with mock.patch.object(mod_build, "_verify_sim_qb_injuries", side_effect=capture_qb), \
+                mock.patch.object(mod_build, "_sim_qb_stability", return_value=(None, None)), \
+                mock.patch.object(mod_build, "_qb_room_plan", return_value=(None, None, None)), \
+                mock.patch.object(mod_build, "_cpu_trades_plan", return_value=(None, None)):
+            ok = mod_build._edit_installed_sim_qb(
+                mod_build.sim_qb_disc_edit("s.iso", "t.iso", "realistic"),
+                Path("s.iso"), Path("t.iso"), base, receipt_qb, lambda *_: None,
+                preflight=True, consume=False, reference=None,
+            )
+        self.assertTrue(ok)
+        self.assertEqual(rb.status(seen_qb[-1]), "applied")
+        self.assertTrue(receipt_qb["sim_qb_source_update"].get("sim_rb_injuries_upgraded"))
+
+        # edit-gadget route as well
+        gbase = base
+        receipt_g = {"steps": [], "result": {}}
+        with mock.patch.object(mod_build, "_gadget_resources", return_value={}), \
+                mock.patch.object(lineup, "status", return_value="applied"), \
+                mock.patch.object(gadget, "preflight", return_value=None), \
+                mock.patch.object(gadget, "apply", side_effect=lambda p, _b: (p, {"status": "applied"})), \
+                mock.patch.object(gadget, "status", return_value="retail"):
+            ok_g = mod_build._edit_installed_gadget(
+                mod_build.gadget_disc_edit("s.iso", "t.iso", enabled=True),
+                Path("s.iso"), Path("t.iso"), gbase, receipt_g, lambda *_: None,
+                preflight=True, consume=False, reference=None,
+            )
+        self.assertTrue(ok_g)
+        self.assertTrue(receipt_g["gadget_source_update"].get("sim_rb_injuries_upgraded"))
+        # Verify the actual upgraded bytes match rb.apply(gbase) (8% carry rotation)
+        expected_rb, _ = rb.apply(gbase)
+        self.assertEqual(rb.status(expected_rb), "applied")
+        self.assertEqual(receipt_g["gadget_source_update"]["result_sha256"],
+                         hashlib.sha256(expected_rb).hexdigest())
 
 
 if __name__ == "__main__":

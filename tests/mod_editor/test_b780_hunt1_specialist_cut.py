@@ -204,7 +204,6 @@ class NativeStageSixTests(unittest.TestCase):
             self.assertEqual(m.reg(name), value)
         cut = [q for q, caller in released if caller == CUT_RETURN]
         after = [m.get(team + 4 * i) for i in range(m.uc.mem_read(team + 0x11C, 1)[0])]
-        self.machine_after_stage_six = m
         return p, cut, after
 
     def test_before_the_guard_the_cut_released_the_only_kicker(self):
@@ -221,14 +220,7 @@ class NativeStageSixTests(unittest.TestCase):
     def test_the_only_punter_stays(self):
         p, cut, members = self.run_stage_six(self.after, P)
         self.assertNotIn(p, cut)
-        # b81 economy2 (EC4: prices decline from the turning age, so an older free-agent punter now fits camp's budget):
-        # the stage's camp competition may replace him with a better punter; the cut never takes him and the club always
-        # keeps one
-        m = self.machine_after_stage_six
-        punters = [q for q in members if m.uc.mem_read(q + 0x35, 1)[0] == P and not m.uc.mem_read(q + 0x23, 1)[0] & 0x80]
-        self.assertTrue(punters)                                   # the club keeps a healthy punter
-        if p not in members:                                       # replaced in camp: by a better one, never by the cut
-            self.assertGreater(max(_rating(m, q) for q in punters), _rating(m, p))
+        self.assertIn(p, members)
 
     def test_a_kicker_with_a_healthy_second_kicker_does_not_stop_the_cut(self):
         # b780 econ3 (revision 7): the release is the least value lost from any position above its minimum, so it need
@@ -437,11 +429,3 @@ class InSeasonCoverTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def _rating(m, p):
-    """0x246D80(p, 0) through a stub that stores the float (b81 economy2)."""
-    stub, scratch = m.STOP + 0x10, 0x3000100
-    m.uc.mem_write(stub, b"\xe8" + struct.pack("<i", 0x246D80 - (stub + 5)) + b"\xd9\x1d" + struct.pack("<I", scratch) + b"\xc3")
-    m.call(stub, ecx=p, edx=0)
-    return struct.unpack("<f", bytes(m.uc.mem_read(scratch, 4)))[0]

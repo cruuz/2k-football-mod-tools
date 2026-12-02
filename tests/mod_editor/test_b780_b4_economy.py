@@ -441,17 +441,20 @@ class CampTests(unittest.TestCase):
         self._last_released_clubs = list(m.released_clubs)
         return before, after, len(m.released)
 
-    def test_in_season_a_prove_it_deal_needs_an_open_spot_and_nobody_is_cut_for_it(self):
+    def test_in_season_prove_it_deals_only_cut_eligible_fourth_week_clubs(self):
+        """b780 b4-economy (D10) + b81 economy2 (EC1, revision 14): non-eligible full clubs never cut for a prove-it
+        deal; at revision >= 14 a full CPU club in its every-fourth-week slot ((week + club) % 4 == 0) may make at
+        most one make-room cut for a starter-grade prove-it signing and immediately sign back to 53."""
         before, after, released = self._week(self.fixed)
         if self.economy.REVISION >= 14:
-            # b81 economy2 (EC1, revision 14): full CPU clubs in their every-fourth-week slot ((week + club) % 4 == 0)
-            # may make at most one make-room cut for a starter-grade prove-it signing and immediately sign back to 53;
-            # no other club cuts anyone.
             eligible = {t for t in range(32) if before[t] >= 53 and ((self._last_week + t) & 3) == 0}
+            ineligible = set(range(32)) - eligible
             clubs = self._last_released_clubs
             self.assertEqual(len(clubs), released)
             self.assertEqual(len(clubs), len(set(clubs)))            # at most one cut per club
+            self.assertEqual(set(clubs) & ineligible, set())         # no non-eligible club cuts anyone
             self.assertTrue(set(clubs).issubset(eligible), (clubs, eligible))
+            self.assertLessEqual(released, 8)                        # strictly below the released v0.8 churn (>10)
             for t in clubs:
                 self.assertEqual((before[t], after[t]), (53, 53))
         else:

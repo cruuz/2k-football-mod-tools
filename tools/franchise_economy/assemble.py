@@ -271,7 +271,12 @@ def r10_tables(data):
               ("u8", "years_cum", [min(v, 255) for row in years for v in row[:4]], "r10_tab_c")]
     header = "\n".join(f'const {typ} {name}[] SECTION(".{sec}") __attribute__((aligned(1))) = '
                        + "{" + ",".join(map(str, values)) + "};" for typ, name, values, sec in tables)
-    header += f"\n#define PRICE_KNOTS {len(ranks)}\n#define PRICE_SCALE_PCT {scale_pct}u\n"
+    aging = r["aging"]
+    quad_num, quad_shift, floor_256 = int(aging["quad_num_256"]), int(aging["quad_shift"]), int(aging["floor_256"])
+    assert 1 <= quad_num <= 16 and 0 <= quad_shift <= 4 and 1 <= floor_256 < 256
+    header += (f"\n#define PRICE_KNOTS {len(ranks)}\n#define PRICE_SCALE_PCT {scale_pct}u\n"
+               f"#define AGE_QUAD_NUM {quad_num}u\n#define AGE_QUAD_SHIFT {quad_shift}u\n"
+               f"#define AGE_FLOOR_256 {floor_256}u\n")
     return header
 
 

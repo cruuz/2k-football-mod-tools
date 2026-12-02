@@ -3405,6 +3405,10 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     patched, squads_upgrade = _squads_upgrade(patched)
     if squads_upgrade is not None:
         patch = {**patch, "practice_squads": squads_upgrade}
+    # b81 economy2 (LA8): the copy carries the halfback carry rotation's current revision (8%), as a full build does.
+    patched, rb_upgrade = _sim_rb_injuries_upgrade(patched)
+    if rb_upgrade is not None:
+        patch = {**patch, "sim_rb_injuries": {k: v for k, v in rb_upgrade.items() if k != "reservations"}}
     # b81 ot-crash review D3: the copy carries the playoff overtime crash fix, as a full build does.
     patched, crash_fix = _overtime_crash_fix_upgrade(patched)
     if crash_fix is not None:
@@ -3450,6 +3454,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         "rookie_faces_upgraded": faces_upgrade is not None,
         "league_aging_upgraded": aging_upgrade is not None,
         "history_pool_upgraded": history_upgrade is not None,
+        "sim_rb_injuries_upgraded": rb_upgrade is not None,
         "overtime_crash_fix": sorted(crash_fix) if crash_fix else [],
         # b81 game outcomes: whether the copy gained the simulated-outcomes page (it rides with season realism)
         "sim_outcomes_added": bool(outcomes) and not outcomes.get("already_applied"),
@@ -3800,6 +3805,7 @@ def _edit_installed_gadget(plan, source, target, original, receipt, progress, *,
     patched, history_upgrade = _history_pool_upgrade(patched)  # b81 history-pool: as a full build
     patched, crash_fix = _overtime_crash_fix_upgrade(patched)  # b81 ot-crash review D3: as a full build
     patched, squads_upgrade = _squads_upgrade(patched)  # b81 squads: as a full build
+    patched, rb_upgrade = _sim_rb_injuries_upgrade(patched)  # b81 economy2 (LA8): as a full build
     receipt["installed_gadget_only"] = True
     receipt["gadget_source_update"] = {"source_sha256": sha256(original).hexdigest(),
                                        "result_sha256": sha256(patched).hexdigest(),
@@ -3807,6 +3813,7 @@ def _edit_installed_gadget(plan, source, target, original, receipt, progress, *,
                                        "rookie_faces_upgraded": faces_upgrade is not None,
                                        "league_aging_upgraded": aging_upgrade is not None,
                                        "history_pool_upgraded": history_upgrade is not None,
+                                       "sim_rb_injuries_upgraded": rb_upgrade is not None,
                                        "overtime_crash_fix": sorted(crash_fix) if crash_fix else []}
     if preflight:
         return True
@@ -3834,6 +3841,9 @@ def _edit_installed_gadget(plan, source, target, original, receipt, progress, *,
     if squads_upgrade is not None:
         receipt["steps"].append({"step": "practice_squads", **squads_upgrade})
         receipt["result"]["practice_squads"] = "applied"
+    if rb_upgrade is not None:
+        receipt["steps"].append({"step": "sim_rb_injuries", **{k: v for k, v in rb_upgrade.items() if k != "reservations"}})
+        receipt["result"]["sim_rb_injuries"] = "applied"
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: the main roster's 16-reserve layout
     _compact_build_disc(target, reference, receipt, progress)
@@ -4323,6 +4333,16 @@ def _squads_upgrade(payload):
         payload, step = economy.apply(payload)
         receipt["franchise_economy"] = {k: step.get(k) for k in ("revision", "upgraded_from", "changed_bytes")}
     return payload, (receipt or None)
+
+
+def _sim_rb_injuries_upgrade(payload):
+    """b81 economy2 (LA8): an in-place copy (edit-sim-qb, edit-gadget; update-v09 already upgrades it through
+    _sportscenter_news_upgrade) carries the halfback carry rotation's current revision (8%, upgrading an earlier 2%
+    beta-81, beta-80 or beta-79 install in place). Returns (payload, receipt or None)."""
+    roll = _core_module("nfl2k5_sim_rb_injuries")
+    if roll is not None and roll.status(payload) == "previous":
+        return roll.apply(payload)
+    return payload, None
 
 
 def _apply_squads_in_place(target, receipt, progress):
