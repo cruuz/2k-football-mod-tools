@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "d9d8984247582b4991957cacf803033cc21bf10230fc8fe6f13bba8b47fe7dda",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "70faebb5141aea5e4fbb625d72570afa446dbafd05a6a4771eeef96fd1f99e19",
+        "mod_editor/core/mod_build.py": "2036b8f973b57304a206c00d538e934a9b68ca0cd32a4603171a9f62eccbad4b",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -731,7 +731,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_building_code.py": "607d5e0b84d485fed7320e0460983256279b8888d4d60e461d3eaa5f0598f83d",  # b81 team building: its generated template
         "mod_editor/core/nfl2k5_team_need.py": "76377be937b0c09991f15452dbc5c3fbee6774663fb9578494a0ab67f8d5f21b",  # b81: the shared team-need rule (Python mirror)
         "mod_editor/core/nfl2k5_draft_class.py": "9961548abfb4946225b724b6b4ec18b477d9f4db9a5049909c1a3ec7015a9671",  # b780 b1-draft: imported by throw_tuning (the draft fixes)
-        "mod_editor/core/nfl2k5_dynamic_kickoff.py": "5ed5a2914bd857d734f285f68af3b2b4b41712939e9d8aa42cf88103b11f6b16",
+        "mod_editor/core/nfl2k5_dynamic_kickoff.py": "382f792a2f3a5e6c2c097727ddba37ce1fbd9d84e64b9634bbcd6a31efbe89e1",
         "mod_editor/core/nfl2k5_dynamic_kickoff_relocated.py": "65965dcc61ca1ebe85b4532be99a6ae64e504bad13f0d438223c9e5193d6261e",
         "mod_editor/core/nfl2k5_edge_rename.py": "8d07169164719fff6121c36b07f90ac8af0d350ea39cb2dcaee83a3ab4e3fc0d",
         "mod_editor/core/nfl2k5_elbow_options.py": "cd6921f1d7b2942f81c1415fab45eb18f3c4487e3e0aac1fda3a9dbd82760a1f",
@@ -1032,10 +1032,13 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_realism.py": "7d48e3f090c7466068f347792e24b09f2ba369f680c4814a614acba63aef7e57",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "7d5add5fa1420d721e3d0529a7f57cd467ce8dc5adbd6cec98835a3bd6d414b4",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
-        "mod_editor/core/nfl2k5_sim_outcomes.py": "52a5d68e411cf2651fc3a79752ed9f9ba7589e3f6509e3026b997d07d7ad525b",  # b81 game outcomes: rides with Simulated season realism
+        "mod_editor/core/nfl2k5_sim_outcomes.py": "b265a7667e321ade8fc7b72d11d99c8a04a31a819521ee04f8afd2898c65f22c",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
+        "mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py": "85e372f31c60147971e962ea8b18644d7499b50fcb7f1bfe68c6c6e22c7b4dbc",  # b81 sim kickoff: frozen revision 2 page (cb688cea9), read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_scoring.py": "7c3681cef1f94638ab0137d966f08d80fcde3dfc335874ae24c5fd9491815f96",  # b81 scoring: in-place simulated kicking, installed by the QB option
         "mod_editor/core/nfl2k5_cpu_kick_aim.py": "cc41567cdd80d6149af319cb2502b62f8d8ff32ea9263b1cdeee388bb9463f99",  # b81 scoring: CPU place-kick aim (imported by throw_tuning)
+        "mod_editor/core/nfl2k5_cpu_kick_range.py": "9448726ee8bcc9c906c498b9a04c9e659b32b6cb06f09e84d517176895408365",  # b81 sim kickoff (SC3): CPU kicker range, with the kicking fixes (mod_build loads it by name)
+        "mod_editor/core/nfl2k5_cpu_long_fg.py": "cf550388e5a7dd21fb8586170aede10ac1247dc5c2db628919ad0ec7b9dd4f63",  # b81 sim kickoff (SC3b): CPU fourth-down long field goals (mod_build loads it by name)
         "mod_editor/core/nfl2k5_sim_realism_b779.py": "687a35375780ce07948ba555a8c189167586393c5de6f48d954c2902a71010ad",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_standings_records.py": "175712ff8aff730b035aab671bf2208322ba52ec1fef758afad7d24263485c1c",  # b780-j1
         "mod_editor/core/nfl2k5_standings_records_code.py": "b5fa55b20ca61daf797ba9433ec4a950c14efccd71a0ec90a132a03102aa1e5e",  # b780-j1
@@ -1132,7 +1135,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_weekly_prep_save.py": "aedb0576c3a19a3a6574362729f83d3dfac5bc4aae7eb203388403c721a83720",
         "mod_editor/core/nfl2k5_widescreen.py": "98e3fd35f5c45a35143e678055872fe405447a735b211cd2897119d3ed801b4c",
         "mod_editor/core/nfl2k5_widescreen_menus.py": "a72a4d2387e023c0552c9bfb6c5b3330a689bbe00ed5619853260a7c13012701",
-        "mod_editor/core/nfl2k5_xbe_space.py": "62e541ceff0ef94b6fae752ac742c6a099fa71a8951957ee49e4b01281308113",
+        "mod_editor/core/nfl2k5_xbe_space.py": "1587dd512f0aa72ee178f7baf9102f4f7bb260610ebf3d82f302277a1d6f18fa",
         "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
         "mod_editor/core/nfl_audio.py": "31193529647bd5fc35a2c25d38bccb83d20b16d46358169c26ced120c6c8e05c",
         "mod_editor/core/platform_compat.py": "b63521c9b17119b87558aff36a5a914d0c3fdd42e96240cf7de20065ead644d7",

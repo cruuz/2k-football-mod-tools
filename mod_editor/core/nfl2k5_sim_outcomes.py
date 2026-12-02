@@ -131,18 +131,57 @@ The changes:
   ball at the 1 (line 99). Now a fair catch behind the goal line goes to the retail touchback block itself
   (``0x107657``: the punt's net distance and touchback flag, ``0x1032F0``, the new drive), and a return (states 13-16:
   kickoffs and free kicks, punts, turnovers) that starts and ends behind the goal line is a touchback at the 20, the
-  spot every touchback in the simulator uses (``0x1032F0``: line 80; no owner changes the simulator's touchbacks), with
-  no return yards; for a kick or punt it books no return and marks the touchback as the native paths do (the record's
+  spot every touchback in the simulator used (``0x1032F0``: line 80; from revision 3 a kickoff from the kick rules'
+  spot goes to their touchback line, below), with no return yards; for a kick or punt it books no return and marks the touchback as the native paths do (the record's
   touchback flag, a punt's net distance to the 20, no returner: the kicker's or punter's touchback counts); any other
   play keeps the commit's rule. An onside kick (8 to 15 yards from the 30) cannot reach an
   end zone.
+
+* **The played game's kick rules in the simulator** (revision 3, b81 sim kickoff; six sites: ``0x1047E0`` the kickoff
+  state's entry, ``0x1072C0`` the onside kick's, ``0x10487A`` the kick distance, ``0x1074E8`` the post-play case after a
+  kick, ``0x10753A`` its touchback's ``call 0x1032F0``, ``0x109A8A`` the kick routine's adjusted yards). The modern kick
+  rules (``nfl2k5_kick_rules``: kickoff from the 35, a kickoff touchback to the 35, the extra point from the 15) and
+  the Experimental dynamic kickoff (``nfl2k5_dynamic_kickoff``) changed played games only: the simulator kicked off
+  from the 30 (line 70), put every touchback at the 20, returned about 96% of kickoffs to about the own 23.5 and kicked
+  every extra point from the 2 (97.5% made). The page reads the running executable, so every build route agrees:
+  the kick rules are on when their touchback site ``0xB63AB`` no longer holds retail's ``fmul`` (0xD8), and their
+  spots are their own floats at ``0x1AFCC0`` (cm from midfield: kickoff, touchback, extra point); the dynamic kickoff
+  is on when its launch hook ``0x222CA0`` no longer holds retail's ``sub esp`` (0x83). With the kick rules off
+  (Retail kicking, power-only options), the page is revision 2 byte for byte in effect.
+
+  - Kick rules on: a kickoff or onside kick from the retail spot (line 70: every kickoff setter, the PAT and try paths,
+    the opening, half and overtime kickoffs) leaves from their spot (the 35, line 65); a free kick after a safety (line
+    80) is left alone. A kickoff's touchback goes to their touchback line (the 35), a free kick's to the 20; a kickoff
+    return held in the end zone (the revision 2 rule above) to the same line. The extra point is kicked from their PAT
+    line (the 15, a 32-yard kick; a two-point try stays at the 2), and the kick routine's rating-adjusted yards get
+    ``PAT_TERM / 0.015`` fewer (the chance falls 0.015 a yard): the stock chance from the 15 made 81.2% of the 37,869
+    simulated extra points of panels F and T, the term makes it 95.77%, the NFL 2025 rate (1268 of 1324); the 0.98
+    cap stays. Without the dynamic kickoff (Advanced) the kick itself is retail's distance model from the new spot.
+  - With the dynamic kickoff (Experimental) a kickoff from their spot follows nflverse 2025 (``KICKOFFS_2025``, 2830
+    kickoffs from the 35, onside kicks left out), drawn from the fixture's private stream (tag KICK; never the match
+    generator): the kicker aims at the landing zone (71.8%) or into the end zone; a kick into the end zone is a
+    touchback to the 35 when the returner takes it (65.1%) or a return from where it came down (``END_ZONE_LANDING``);
+    a landing-zone kick rolls into the end zone (4.2%: touchback at the 20), falls short or goes out (3.5%: the
+    receiving 40) or is returned from where it came down (``FIELD_LANDING``). A return is drawn by the simulator's own
+    return (its returner and tackler, its touchdown rule) from where retail's kick from the 30 would have come down (at
+    most 4 yards deep), and a rank-preserving map (``START_MAP``: the simulator's starts against 2025's, never past the
+    1; a touchdown stays one) moves its start to the 2025 starts (mean own 30.15); the ball then goes back to where the
+    kick came down, so the return yards are the start less the landing.
+  - Kickoff-return touchdowns (both, with the kick rules on): the simulator's return handler scores a kickoff return
+    when its gain passes 50 yards with a fast returner, or on its breakaway branch; revision 2's simulator scored
+    0.97% of kickoff returns (26 a season; nflverse 2025: 0.32%). Such a touchdown now stands with chance
+    ``KR_TD_KEEP`` (a private draw), so the returner's own rule still decides who gets the chances; otherwise he is
+    stopped on a long return between his 50 and the other club's 20 (``0x10A674``'s ``block_gain``: the dynamic map's
+    touchdown branch, or ``kr_adv`` for a return without the map). Punt returns keep their rule (1.46% of punt
+    returns, inside 2025's interval).
 
 The Retail setting of Simulated season realism leaves the simulator as the original game has it, these four bugs
 included.
 
 One fixed page at ``SIM_OUTCOMES_VA`` (``nfl2k5_xbe_space``), placed like the quarterback pages; every site is pinned
 to its retail bytes; Retail (``remove``) restores the sites and empties the page. A page and sites revision 1 wrote
-(frozen in ``nfl2k5_sim_outcomes_b81_r1``) read "previous" and are upgraded in place.
+(frozen in ``nfl2k5_sim_outcomes_b81_r1``) or revision 2 wrote (``nfl2k5_sim_outcomes_b81_r2``) read "previous" and
+are upgraded in place.
 """
 from __future__ import annotations
 
@@ -164,7 +203,10 @@ HELP_TEXT = (
     "leaves from the usual spot, a punt blocked behind the goal line is a safety or a touchdown for the blocking "
     "club (the original game gave it the ball inside that end zone), after an onside kick the kicking club "
     "recovers, the other club's plays still count in its players' stats, and a punt or kickoff that ends dead in the "
-    "receiving end zone is a touchback. This also applies to the rest "
+    "receiving end zone is a touchback. With the modern kick rules, simulated games use them too: kickoffs from the "
+    "35, touchbacks to the 35 and extra points from the 15, made about as often as in the NFL; with the Experimental "
+    "dynamic kickoff, simulated kickoffs end in touchbacks, returns and starts about as often and as far as in the 2025 "
+    "NFL. This also applies to the rest "
     "of a played game you choose to simulate from the pause menu. Ratings and rosters are unchanged.")
 CODE_SIZE = 0x1000
 PLACEHOLDER_VA = 0x1534000      # nfl2k5_xbe_space.SIM_OUTCOMES_VA (checked in apply)
@@ -255,12 +297,88 @@ STEP_RETAIL = bytes.fromhex("e8ca9dffff")                    # call 0x105020 (be
 FN_DISPATCH = 0x00105020
 SIM_STATE = 0x00A971B8
 
+# Revision 3 (b81 sim kickoff): the simulator follows the played game's kick rules (nfl2k5_kick_rules) and, with them,
+# the dynamic kickoff (nfl2k5_dynamic_kickoff). Both are read from the running executable, so every build route agrees.
+KR_TOUCHBACK_SITE = 0x000B63AB   # nfl2k5_kick_rules.TOUCHBACK_SITE_VA: retail `fmul dword [0x4F0F98]` (0xD8) until its
+                                 # spots are installed (a call: kick_rules, or the 25th Anniversary owner's trampoline)
+KR_FLOATS = 0x001AFCC0           # nfl2k5_kick_rules.CAVE_VA: kickoff, -kickoff, touchback, PAT (cm from midfield)
+KR_FLOAT_KICKOFF, KR_FLOAT_TOUCHBACK, KR_FLOAT_PAT = KR_FLOATS, KR_FLOATS + 8, KR_FLOATS + 12
+DK_LAUNCH_SITE = 0x00222CA0      # nfl2k5_dynamic_kickoff.HOOKS["launch"]: retail `sub esp, 0x20` (0x83) until installed
+KICKOFF_ENTRY_SITE = 0x001047E0  # state 7, the kickoff (and the free kick after a safety): push ecx ; mov eax, [log]
+KICKOFF_ENTRY_RETAIL = bytes.fromhex("51a11072a900")
+ONSIDE_ENTRY_SITE = 0x001072C0   # state 8, the onside kick: the same two instructions
+KICKOFF_DISTANCE_SITE = 0x0010487A   # fstp [esp+8] (50 + 30 x rand x f(kicker)) ; fld [line to goal]
+KICKOFF_DISTANCE_RETAIL = bytes.fromhex("d95c2408d9050072a900")
+POST_KICK_SITE = 0x001074E8      # the post-play case after a kick (previous state 7): fld [line to goal]
+POST_KICK_RETAIL = bytes.fromhex("d9050072a900")
+KICKOFF_TOUCHBACK_BLOCK = 0x0010752A   # that case's touchback (record flag, 0x1032F0, the next play, the new drive)
+KICKOFF_RETURN_BLOCK = 0x00107582      # that case's return (returner, tackler, the return state 13)
+KICKOFF_TOUCHBACK_CALL = 0x0010753A    # call 0x1032F0 in that block (kickoffs and free kicks only; punts: 0x107689)
+FN_TOUCHBACK = 0x001032F0        # first and 10 at the 20 (line 80), kind 0, next state 2
+FN_SELECTOR = 0x00106A30         # the next play
+PAT_DISTANCE_SITE = 0x00109A8A   # the kick routine: fadd [esp+0x10] (yards) ; fstp [esp+0x28] (the rating-adjusted yards)
+PAT_DISTANCE_RETAIL = bytes.fromhex("d8442410d95c2428")
+STOCK_SLOPE = 0.015              # the kick chance falls 0.015 per adjusted yard (0x4F6BDC; nfl2k5_sim_scoring)
+# nflverse play-by-play 2025 (regular season and postseason), the 2830 kickoffs from the 35 that were not onside kicks:
+# 520 touchbacks to the 35, 279 kicks into the end zone that were returned (or fielded there), 86 landing-zone kicks
+# that went into the end zone (touchback to the 20), 72 short of the landing zone or out of bounds (the 40), and 1873
+# returned from the field (1865 returns, 8 muffs and the like). As the CPU kicker's aim and the returner's choice: aim at
+# the landing zone 2031 / 2830, take the touchback 520 / 799 of the kicks that reach the end zone; of the landing-zone
+# kicks 86 / 2031 roll into the end zone and 72 / 2031 fall short or go out.
+KICKOFFS_2025 = {"touchback_35": 520, "end_zone_returned": 279, "touchback_20": 86, "the_40": 72, "returned": 1873}
+AIM_LANDING_ZONE = 2031 / 2830
+TOUCHBACK_CHOICE = 520 / 799
+ROLL_INTO_END_ZONE = 86 / 2031
+SHORT_OR_OUT = 72 / 2031
+SHORT_LANDING = 30.0             # where a short kick is spotted down (the 40 is given instead): its credited distance
+# Where returned kicks came down (the receiving club's yard line; nflverse spots a ball fielded in the end zone at 0),
+# as inverse-CDF knots (u, yard line), the same 2025 kicks: end zone (279) and field (1873).
+END_ZONE_LANDING = ((0.0, -9.0), (0.1, -2.0), (0.25, -1.0), (0.5, 0.0), (1.0, 0.0))
+FIELD_LANDING = ((0.0, 1.0), (0.1, 1.0), (0.25, 2.0), (0.5, 4.0), (0.75, 7.0), (0.9, 9.0), (0.95, 11.0), (0.99, 15.0),
+                 (1.0, 20.0))
+# The return start: the simulator's own return is drawn as for its own kickoff (the ball where retail's distance
+# would put it from the 30, at most 4 yards deep: its returner and coverage draw and its touchdown rule, so kick-return
+# touchdowns stay as frequent as today), and a rank-preserving map moves its start (own yard line) to the 2025 starts;
+# the ball then goes back to where the kick came down, so the return yards are the start less the landing. Knots
+# (simulator start, 2025 start) at the quantiles 0.01, 0.02, 0.05, 0.1, 0.2, ..., 0.9, 0.95, 0.975, 0.99, 0.995: the
+# simulator's from #49 panel F (70,192 returns from the 30: mean own 23.6), the 2025 ones from 2143 returns (mean own
+# 30.15); slope 1 outside them; never past the 1 (a touchdown stays the return rule's).
+START_MAP = ((17.68, 15.0), (18.24, 18.0), (19.16, 21.0), (20.16, 23.0), (21.55, 25.0), (22.31, 27.0), (22.86, 28.0),
+             (23.43, 29.0), (24.04, 30.0), (24.70, 32.0), (25.42, 34.0), (26.22, 37.0), (26.67, 42.0), (27.03, 49.0),
+             (35.21, 60.0), (51.88, 85.0))
+RETAIL_30, RETAIL_104 = 0x004E693C, 0x004F6BAC   # retail 30.0 and 104.0 (0x1074E8's touchback depth)
+# The PAT from the 15 (32 yards): the stock extra-point chance there (base 0.90 + 0.375 - 0.015 x adjusted yards) made
+# 81.2% of the 37,869 simulated PATs of panels F and T; nflverse 2025 made 1268 of 1324 (95.77%). One term, PAT_TERM
+# (the same as PAT_TERM / 0.015 fewer adjusted yards), gives 95.77% on those kicks; the 0.98 cap stays.
+PATS_2025 = (1268, 1324)
+PAT_TERM = 0.1739
+# Kick-return touchdowns (the coordinator's gate, 11/29). The simulator's return handler (0x10A4B0, state 13) scores a
+# kickoff return when its gain (line - 88 + 5 x rand + the returner's draw 0x103860) passes 50 yards and the returner
+# is fast (byte +0x36 at least 80), or on its breakaway branch (the whole line): measured on revision 2's simulator
+# (lane pilot B0, panel T's executable, 76004/76001/47001, one season each), 79 touchdowns on 8,138 kickoff returns
+# (0.97%, 95% interval 0.78-1.21%; 26 a season) against nflverse 2025's 7 on 2,171 (0.32%; 0.16-0.66%) and 0.49-0.73% in
+# 2015-2024. With the kick rules on, such a touchdown stands with chance KR_TD_KEEP (0.32 / 0.97), drawn from the
+# fixture's KICK stream, so the returner's own rule (his speed and his draw) still decides who gets the chances;
+# otherwise he is stopped on a long return, at his 50 + 30 x u (KR_STOP_LOW, KR_STOP_SPAN: the other club's 50 to its
+# 20). Punt returns are not changed (B0: 1.46%, 1.17-1.83%, inside 2025's 1.74%, 1.06-2.85%).
+KR_TDS_B0 = (79, 8138)
+KR_TDS_2025 = (7, 2171)
+KR_TD_KEEP = 0.33
+KR_STOP_LOW, KR_STOP_SPAN = 50.0, 30.0
+RETAIL_50 = 0x004E72A4           # retail 50.0 (the return handler's touchdown threshold, 0x10A5C7)
+KICK_RETURN_STATE = 13           # [PLAY_KIND_STATE] during a kickoff or free-kick return
+PLAY_KIND_STATE = 0x00A971BC     # the play being resolved (13 kick return, 14 punt return; the commit's own test)
+C_RETURN, C_TB35, C_TB20, C_SPOT40 = 1, 2, 3, 4
+KICK_TAG = 0x4B49434B            # "KICK"
+
 # ---- page layout --------------------------------------------------------------------------------------------------------
 COMMIT_OFF, TRY_OFF, TIES_OFF, REG_OFF, GOAL_OFF = 0x000, 0x200, 0x300, 0x380, 0x480
 KICK_OFF, BLOCK_OFF, BLOCK_GAIN_OFF, ONSIDE_OFF = 0x800, 0x840, 0x9C0, 0xA00     # revision 2
 FAIR_CATCH_OFF, END_ZONE_OFF = 0xA40, 0xA80                                       # revision 2 (review F3)
+KICK_RULES_OFF, KICK_RESULT_OFF, KICK_TABLES_OFF = 0x560, 0xB60, 0xCE0               # revision 3
+INTERP_OFF, KICK_SMALL_OFF = 0x2B0, 0x330                                         # revision 3 (spare room)
 DATA_OFF = 0xE00
-MARK = b"SIMOUT2\0"
+MARK = b"SIMOUT3\0"
 D_MARK, D_HOME_UP, D_HOME_DOWN, D_FORM_UNIT, D_LOW, D_HIGH, D_MEAN, D_C90 = 0x00, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20
 D_THRESHOLDS = 0x24             # 33 bytes: margins -16..+16
 D_GOAL_BOUNDS, D_GOAL_KEEP = 0x48, 0x58   # 4 floats; 4 dwords (the keep chance x 65536)
@@ -275,6 +393,15 @@ S_BLOCK_PLAYER, S_BLOCK_PENDING, S_BLOCK_SEEN, S_BLOCK_SAFETIES, S_BLOCK_TDS, S_
 S_ONSIDE_KEPT = 0x4C            # onside recoveries whose drive start the setup kept
 S_PUNT_TOUCHBACKS, S_RETURN_TOUCHBACKS = 0x50, 0x54   # punts dead behind the goal line, returns held there (F3)
 S_TB_RECORD = 0x58              # a held kick or punt return's record, cleaned at the next state step (re-check R1)
+# revision 3: this kick's class, its touchback line (0: the 20), the kick rules' lines, a kickoff from their spot, a
+# return to map, the kick draws; counters: kickoffs and onside kicks moved, touchbacks to the 35 and the 20, kicks
+# spotted at the 40, returns, returns mapped, touchbacks put at the kick rules' line, PATs spotted and adjusted
+S_CLASS, S_TB_LINE, S_KO_LINE, S_KR_TB, S_PAT_LINE, S_FROM35, S_MAP, S_KO_SEEN = (
+    0x5C, 0x60, 0x64, 0x68, 0x6C, 0x70, 0x74, 0x78)
+S_KICKOFFS, S_ONSIDE_KICKS, S_TB35, S_TB20, S_SPOT40, S_RETURNS, S_MAPPED, S_TB_AT_LINE, S_PAT_SPOTTED, S_PAT_FROM = (
+    0x7C, 0x80, 0x84, 0x88, 0x8C, 0x90, 0x94, 0x98, 0x9C, 0xA0)
+S_REF_LINE, S_TRUE_LINE = 0xA4, 0xA8   # a dynamic return: where retail's kick would have come down; where this one did
+S_KR_TD_KEPT, S_KR_TD_STOPPED = 0xAC, 0xB0   # kickoff-return touchdowns that stood / were stopped (KR_TD_KEEP)
 HOME_TAG, AWAY_TAG = 0x484F4D45, 0x41574159          # "HOME", "AWAY"
 GOAL_TAG = 0x474F414C                                # "GOAL"
 BLOCK_TAG = 0x424C4B50                               # "BLKP"
@@ -388,6 +515,7 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.b("c705" + _u32(state + S_GOAL_SEEN) + _u32(0))
     a.b("c705" + _u32(state + S_BLOCK_SEEN) + _u32(0))
     a.b("c705" + _u32(state + S_TB_RECORD) + _u32(0))   # re-check 2: no held record carries into a new game
+    a.b("c705" + _u32(state + S_KO_SEEN) + _u32(0))     # revision 3: the kick draws, per fixture too
     a.b("3305" + _u32(MATCH_WORDS[0]))              # read, never draw
     a.call(page + _LABELS["mix32"])
     a.b("3305" + _u32(MATCH_WORDS[1]))
@@ -454,7 +582,7 @@ def _commit_code(a: _Asm, page: int) -> None:
 
 
 def _try_code(a: _Asm, page: int) -> None:
-    data = page + DATA_OFF
+    data, state = page + DATA_OFF, page + STATE_OFF
     a.label("try")
     a.b("51")                                       # push ecx  (scratch at [esp])
     a.b("a1" + _u32(SIM_OFFENSE))
@@ -490,6 +618,16 @@ def _try_code(a: _Asm, page: int) -> None:
     a.label("try_go")
     a.b("b801000000" "59" "c3")
     a.label("try_kick")
+    # revision 3: with the kick rules' spots the PAT is kicked from their PAT line (the 15); a two-point try stays at
+    # the 2, where the setup (0x10786A) put the ball
+    a.call(page + _LABELS["kick_spots"])
+    a.b("85c0")
+    a.j8("74", "try_kick_ret")
+    a.call(page + _LABELS["kr_lines"])
+    a.b("a1" + _u32(state + S_PAT_LINE))
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
+    a.b("ff05" + _u32(state + S_PAT_SPOTTED))
+    a.label("try_kick_ret")
     a.b("31c0" "59" "c3")
     a.label("try_ot")
     a.b("83f8fe")                                   # cmp eax, -2
@@ -774,11 +912,19 @@ def _block_gain_code(a: _Asm, page: int) -> None:
     a.label("block_gain")
     a.b("c705" + _u32(SIM_STATE) + _u32(2))         # retail: mov dword [next state], 2
     a.b("833d" + _u32(state + S_BLOCK_PENDING) + "00")   # cmp dword [pending], 0
-    a.j8("74", "bg_ret")
+    a.j8("74", "bg_map")
     a.b("c705" + _u32(state + S_BLOCK_PENDING) + _u32(0))
     a.b("ddd8")                                     # fstp st(0)
     a.b("d9ee")                                     # fldz
     a.b("c744241400000000")                         # mov dword [esp+0x14], 0  (the caller's [esp+0x10])
+    a.b("c3")
+    # revision 3: a dynamic kickoff's return gets the 2025 start (ko_map, which returns to the handler)
+    a.label("bg_map")
+    a.b("833d" + _u32(state + S_MAP) + "00")
+    a.j8("74", "bg_kr")
+    a.jmp_abs(page + _LABELS["ko_map"])
+    a.label("bg_kr")                                # revision 3: a kickoff return's touchdown (kr_adv, which returns)
+    a.jmp_abs(page + _LABELS["kr_adv"])
     a.label("bg_ret")
     a.b("c3")
 
@@ -870,6 +1016,10 @@ def _end_zone_code(a: _Asm, page: int) -> None:
     a.b("83f90d")                                   # cmp ecx, 13
     a.j8("75", "ez_punt")
     a.b("fe8a80000000")                             # dec byte [edx+0x80]  (kick returns)
+    # revision 3: a kickoff from the kick rules' spot has its touchback at their line (the 35); a free kick the 20
+    a.b("a1" + _u32(state + S_TB_LINE))
+    a.b("85c0")
+    a.j32("0f85", "ez_touchback_at")
     a.j32("e9", "ez_touchback")
     a.label("ez_punt")
     a.b("fe8a83000000")                             # dec byte [edx+0x83]  (punt returns)
@@ -886,9 +1036,11 @@ def _end_zone_code(a: _Asm, page: int) -> None:
     a.b("58")                                       # pop eax  (the record)
     a.b("885004")                                   # mov [eax+4], dl
     a.label("ez_touchback")
+    a.b("b8" + _f32(80.0).hex())                    # mov eax, 80.0  (the 20)
+    a.label("ez_touchback_at")                      # eax = the touchback line
     a.b("5f")                                       # pop edi
     a.b("5e")                                       # pop esi
-    a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _f32(80.0).hex())
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
     a.b("5b")                                       # pop ebx
     a.b("d9ee")                                     # fldz  (the gain credited)
     a.b("83c408")                                   # add esp, 8
@@ -907,19 +1059,442 @@ def _end_zone_code(a: _Asm, page: int) -> None:
     a.b("c20400")                                   # ret 4
 
 
+def _interp_code(a: _Asm, page: int) -> None:
+    # interp: st0 = x -> st0 = y on the knots at edx (ecx pairs of floats (x, y), x ascending), linear between them
+    # and with slope 1 beyond the first and last. Clobbers ecx, edx.
+    a.label("interp")
+    a.b("d902")                                     # fld dword [edx]  (x0)
+    a.b("dff1")                                     # fcomip: x0 vs x
+    a.j8("73", "ip_below")                          # jae: x <= x0
+    a.label("ip_next")
+    a.b("83c208")                                   # add edx, 8
+    a.b("49")                                       # dec ecx
+    a.j8("74", "ip_above")
+    a.b("d902")
+    a.b("dff1")                                     # fcomip: xk vs x
+    a.j8("72", "ip_next")                           # jb: xk < x
+    a.b("d862f8")                                   # fsub dword [edx-8]  (x - x(k-1))
+    a.b("d94204")                                   # fld dword [edx+4]
+    a.b("d862fc")                                   # fsub dword [edx-4]  (y(k) - y(k-1))
+    a.b("dec9")                                     # fmulp
+    a.b("d902")                                     # fld dword [edx]
+    a.b("d862f8")                                   # fsub dword [edx-8]  (x(k) - x(k-1))
+    a.b("def9")                                     # fdivp
+    a.b("d842fc")                                   # fadd dword [edx-4]
+    a.b("c3")
+    a.label("ip_below")
+    a.b("d822")                                     # fsub dword [edx]
+    a.b("d84204")                                   # fadd dword [edx+4]
+    a.b("c3")
+    a.label("ip_above")
+    a.b("d862f8")                                   # fsub dword [edx-8]
+    a.b("d842fc")                                   # fadd dword [edx-4]
+    a.b("c3")
+
+
+def _kick_small_code(a: _Asm, page: int) -> None:
+    state = page + STATE_OFF
+
+    def lab(name):
+        return page + _LABELS[name]
+    # pat_adjust: called at 0x109A8A in place of `fadd dword [esp+0x10] ; fstp dword [esp+0x28]` (st0 = 50 x (defence
+    # composite - kicker rating)). A PAT kicked from beyond the 2 (the kick rules' PAT line) gets the PAT term, as that
+    # many fewer adjusted yards (the chance falls STOCK_SLOPE per yard). Then the replayed `cmp eax, edi` that the
+    # next `je` reads (eax and edi are untouched).
+    a.label("pat_adjust")
+    a.b("d8442414")                                 # fadd dword [esp+0x14]  (the caller's [esp+0x10]: the yards)
+    a.b("833d" + _u32(SIM_KIND) + "00")
+    a.j8("74", "pa_store")                          # a field goal
+    a.b("813d" + _u32(SIM_LINE_TO_GOAL) + _f32(2.0).hex())
+    a.j8("74", "pa_store")                          # a PAT from the 2 (retail spots)
+    a.b("d825" + _u32(lab("kt_pat_shift")))
+    a.b("ff05" + _u32(state + S_PAT_FROM))
+    a.label("pa_store")
+    a.b("d95c242c")                                 # fstp dword [esp+0x2C]  (the caller's [esp+0x28])
+    a.b("3bc7")                                     # cmp eax, edi
+    a.b("c3")
+
+    # ko_touchback: called at 0x10753A in place of `call 0x1032F0` (the kick touchback block: kickoffs and free kicks)
+    a.label("ko_touchback")
+    a.call(FN_TOUCHBACK)
+    a.b("a1" + _u32(state + S_TB_LINE))
+    a.b("85c0")
+    a.j8("74", "kt_ret")
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
+    a.b("ff05" + _u32(state + S_TB_AT_LINE))
+    a.label("kt_ret")
+    a.b("c3")
+
+
+def _kick_rules_code(a: _Asm, page: int) -> None:
+    data, state = page + DATA_OFF, page + STATE_OFF
+
+    def lab(name):
+        return page + _LABELS[name]
+    # kick_spots / dynamic_on: eax = 1 when the played game's kick rules (their spots) / dynamic kickoff are installed
+    # in this executable (their hook sites hold something other than the retail instruction). Keep ecx and edx.
+    a.label("kick_spots")
+    a.b("31c0")
+    a.b("803d" + _u32(KR_TOUCHBACK_SITE) + "d8")    # cmp byte [0xB63AB], 0xD8  (retail fmul)
+    a.b("0f95c0")                                   # setne al
+    a.b("c3")
+    a.label("dynamic_on")
+    a.b("31c0")
+    a.b("803d" + _u32(DK_LAUNCH_SITE) + "83")       # cmp byte [0x222CA0], 0x83  (retail sub esp, 0x20)
+    a.b("0f95c0")
+    a.b("c3")
+    # kr_lines: the kick rules' kickoff, touchback and PAT spots as simulator lines (yards to the goal the ball goes
+    # toward, whole yards): 50 + kickoff / 91.44, 50 + touchback / 91.44, 50 - PAT / 91.44 (their floats are cm from
+    # midfield). Clobbers eax, ecx, edx.
+    a.label("kr_lines")
+    a.b("d905" + _u32(KR_FLOAT_KICKOFF))
+    a.j32("e8", "kr_line")
+    a.b("a3" + _u32(state + S_KO_LINE))
+    a.b("d905" + _u32(KR_FLOAT_TOUCHBACK))
+    a.j32("e8", "kr_line")
+    a.b("a3" + _u32(state + S_KR_TB))
+    a.b("d905" + _u32(KR_FLOAT_PAT))
+    a.b("d9e0")                                     # fchs
+    a.j32("e8", "kr_line")
+    a.b("a3" + _u32(state + S_PAT_LINE))
+    a.b("c3")
+    a.label("kr_line")                              # st0 = cm (popped) -> eax = the float bits of the whole line
+    a.b("d835" + _u32(lab("kt_yard")))              # fdiv dword [91.44]
+    a.b("d805" + _u32(lab("kt_c50")))               # fadd dword [50.0]
+    a.b("d805" + _u32(data + D_HALF))               # fadd dword [0.5]
+    a.b("50")                                       # push eax
+    a.b("d91c24")                                   # fstp dword [esp]
+    a.call(FN_FLOAT_TO_INT)                         # eax = truncated (the argument popped)
+    a.b("a3" + _u32(state + S_TMP))
+    a.b("db05" + _u32(state + S_TMP))               # fild dword [tmp]
+    a.b("d91d" + _u32(state + S_TMP))               # fstp dword [tmp]
+    a.b("a1" + _u32(state + S_TMP))
+    a.b("c3")
+
+    # ko_entry: jumped to from 0x1047E0, the kickoff state (also the free kick after a safety). A kickoff from the
+    # retail spot (line 70: every kickoff setter, the PAT and try paths, the opening, half and overtime kickoffs) is
+    # moved to the kick rules' spot, and its touchback goes to their touchback line; a free kick (line 80) is left
+    # alone. Then the two replayed instructions.
+    a.label("ko_entry")
+    for field in (S_TB_LINE, S_CLASS, S_MAP, S_FROM35):
+        a.b("c705" + _u32(state + field) + _u32(0))
+    a.j32("e8", "kick_spots")
+    a.b("85c0")
+    a.j8("74", "ke_retail")
+    a.b("813d" + _u32(SIM_LINE_TO_GOAL) + _f32(KICKOFF_LINE).hex())   # cmp dword [line to goal], 70.0
+    a.j8("75", "ke_retail")
+    a.j32("e8", "kr_lines")
+    a.b("a1" + _u32(state + S_KO_LINE))
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
+    a.b("a1" + _u32(state + S_KR_TB))
+    a.b("a3" + _u32(state + S_TB_LINE))
+    a.b("c705" + _u32(state + S_FROM35) + _u32(1))
+    a.b("ff05" + _u32(state + S_KICKOFFS))
+    a.label("ke_retail")
+    a.b(KICKOFF_ENTRY_RETAIL.hex())                 # push ecx ; mov eax, [0xA97210]
+    a.jmp_abs(KICKOFF_ENTRY_SITE + len(KICKOFF_ENTRY_RETAIL))
+
+    # onside_entry: jumped to from 0x1072C0; the onside kick from the kick rules' spot too
+    a.label("onside_entry")
+    a.j32("e8", "kick_spots")
+    a.b("85c0")
+    a.j8("74", "oe_retail")
+    a.b("813d" + _u32(SIM_LINE_TO_GOAL) + _f32(KICKOFF_LINE).hex())
+    a.j8("75", "oe_retail")
+    a.j32("e8", "kr_lines")
+    a.b("a1" + _u32(state + S_KO_LINE))
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
+    a.b("ff05" + _u32(state + S_ONSIDE_KICKS))
+    a.label("oe_retail")
+    a.b(KICKOFF_ENTRY_RETAIL.hex())
+    a.jmp_abs(ONSIDE_ENTRY_SITE + len(KICKOFF_ENTRY_RETAIL))
+
+    # ko_distance: called at 0x10487A with st0 = retail's distance (50 + 30 x rand x f(kicker)); the caller's [esp+8]
+    # is [esp+0xC]. For a kickoff from the kick rules' spot with the dynamic kickoff installed, the 2025 outcome model:
+    # the CPU kicker aims at the landing zone (AIM_LANDING_ZONE) or kicks into the end zone; into the end zone the
+    # returner takes the touchback (TOUCHBACK_CHOICE, to the kick rules' line) or returns it (an end-zone landing);
+    # from the landing zone the ball rolls into the end zone (ROLL_INTO_END_ZONE: the 20), falls short or goes out
+    # (SHORT_OR_OUT: the 40) or is returned (a field landing). The distance is the line less the landing yard line, so
+    # the ball comes down where the class says; the post-kick case (post_kick) then rules the class. Draws: the
+    # fixture's private stream (tag KICK), never the match generator.
+    a.label("ko_distance")
+    a.b("d95c240c")                                 # fstp dword [esp+0xC]  (retail's distance, kept by default)
+    a.b("833d" + _u32(state + S_FROM35) + "00")
+    a.j32("0f84", "kd_done")
+    a.j32("e8", "dynamic_on")
+    a.b("85c0")
+    a.j32("0f84", "kd_done")
+    # where retail's own kick from the 30 would come down (the receiving club's line 30 + distance), at most 4 yards
+    # deep (beyond that retail rules a touchback): the line the return is drawn from (post_kick, ko_map)
+    a.b("d944240c")                                 # fld dword [esp+0xC]
+    a.b("d805" + _u32(RETAIL_30))                   # fadd dword [30.0]
+    a.b("d905" + _u32(RETAIL_104))                  # 104, line
+    a.b("dbf1")                                     # fcomi st, st(1)
+    a.j8("72", "kd_deep_ref")                       # jb: 104 < line
+    a.b("ddd8")                                     # fstp st(0): line
+    a.j8("eb", "kd_ref")
+    a.label("kd_deep_ref")
+    a.b("ddd9")                                     # fstp st(1): 104
+    a.label("kd_ref")
+    a.b("d91d" + _u32(state + S_REF_LINE))
+    a.call(lab("fixture"))                          # the fixture's seed (the opening kickoff comes before any commit)
+    a.j32("e8", "ko_draw")
+    a.b("d905" + _u32(lab("kt_aim")))               # aim, u
+    a.b("dff1")                                     # fcomip: aim vs u
+    a.b("ddd8")
+    a.j8("76", "kd_deep")                           # jbe: aim <= u -> into the end zone
+    a.j32("e8", "ko_draw")
+    a.b("d905" + _u32(lab("kt_roll")))
+    a.b("dff1")                                     # fcomip: roll vs u (u stays)
+    a.j8("77", "kd_tb20_pop")                       # ja: roll > u
+    a.b("d905" + _u32(lab("kt_roll_short")))
+    a.b("dff1")
+    a.b("ddd8")                                     # fstp st(0): u (flags kept)
+    a.j8("77", "kd_spot40")
+    a.j32("e8", "ko_draw")
+    a.b("ba" + _u32(lab("kt_field")))
+    a.b("b9" + _u32(len(FIELD_LANDING)))
+    a.call(lab("interp"))                           # st0 = the landing yard line
+    a.j8("eb", "kd_return")
+    a.label("kd_deep")
+    a.j32("e8", "ko_draw")
+    a.b("d905" + _u32(lab("kt_choice")))
+    a.b("dff1")
+    a.b("ddd8")
+    a.j8("77", "kd_tb35")                           # ja: choice > u -> the touchback
+    a.j32("e8", "ko_draw")
+    a.b("ba" + _u32(lab("kt_end_zone")))
+    a.b("b9" + _u32(len(END_ZONE_LANDING)))
+    a.call(lab("interp"))
+    a.label("kd_return")
+    a.b("b8" + _u32(C_RETURN))
+    a.j8("eb", "kd_set")
+    a.label("kd_tb35")
+    a.b("d9ee")                                     # fldz: into the end zone
+    a.b("b8" + _u32(C_TB35))
+    a.j8("eb", "kd_set")
+    a.label("kd_tb20_pop")
+    a.b("ddd8")
+    a.b("d9ee")
+    a.b("b8" + _u32(C_TB20))
+    a.j8("eb", "kd_set")
+    a.label("kd_spot40")
+    a.b("d905" + _u32(lab("kt_short_landing")))
+    a.b("b8" + _u32(C_SPOT40))
+    a.label("kd_set")
+    a.b("a3" + _u32(state + S_CLASS))
+    a.b("d82d" + _u32(state + S_KO_LINE))           # fsubr dword [kickoff line]: the line - the landing yard line
+    a.b("d95c240c")                                 # fstp dword [esp+0xC]
+    a.label("kd_done")
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # the replayed fld dword [line to goal]
+    a.b("c3")
+
+    # ko_draw: st0 = u in [0, 1), the next draw of the fixture's KICK stream. Clobbers eax, edx.
+    a.label("ko_draw")
+    a.b("a1" + _u32(state + S_SEED))
+    a.b("35" + _u32(KICK_TAG))
+    a.b("8b15" + _u32(state + S_KO_SEEN))
+    a.b("69d2" + _u32(GOLDEN))
+    a.b("01d0")
+    a.b("ff05" + _u32(state + S_KO_SEEN))
+    a.call(lab("mix32"))
+    a.b("c1e808")                                   # shr eax, 8  (24 bits)
+    a.b("a3" + _u32(state + S_TMP))
+    a.b("db05" + _u32(state + S_TMP))
+    a.b("d80d" + _u32(lab("kt_unit")))              # fmul dword [2^-24]
+    a.b("c3")
+
+    # kr_keep: eax = 1 when a kickoff return's touchdown stands (chance KR_TD_KEEP), else 0; counted. The fixture's
+    # KICK stream (the fixture first: an opening kickoff can come before any commit). Clobbers eax, ecx, edx.
+    a.label("kr_keep")
+    a.call(lab("fixture"))
+    a.j32("e8", "ko_draw")
+    a.b("d905" + _u32(lab("kt_keep")))              # keep, u
+    a.b("dff1")                                     # fcomip: keep vs u
+    a.b("ddd8")                                     # fstp st(0): u (flags kept)
+    a.b("b801000000")                               # mov eax, 1
+    a.j8("77", "kk_kept")                           # ja: keep > u
+    a.b("48")                                       # dec eax
+    a.b("ff05" + _u32(state + S_KR_TD_STOPPED))
+    a.b("c3")
+    a.label("kk_kept")
+    a.b("ff05" + _u32(state + S_KR_TD_KEPT))
+    a.b("c3")
+    # kr_stop: st0 = the stopped return's start (own yard line 50 + 30 x u) less 100: added to the line the return
+    # starts from, it is the gain to that start. Clobbers eax, edx.
+    a.label("kr_stop")
+    a.j32("e8", "ko_draw")
+    a.b("d80d" + _u32(RETAIL_30))                   # fmul dword [30.0]  (KR_STOP_SPAN)
+    a.b("d825" + _u32(RETAIL_50))                   # fsub dword [50.0]  (KR_STOP_LOW - 100)
+    a.b("c3")
+
+
+def _kick_return_code(a: _Asm, page: int) -> None:
+    state = page + STATE_OFF
+
+    def lab(name):
+        return page + _LABELS[name]
+    # kr_adv: jumped to from block_gain (st0 = the return's gain g; the caller's [esp+0x10] is [esp+0x14]) when no
+    # dynamic map is armed: a kickoff return from the kick rules' spot (Advanced) whose gain reaches the line stands
+    # with chance KR_TD_KEEP, else the gain stops at his 50 + 30 x u. Returns to the return handler.
+    a.label("kr_adv")
+    a.b("833d" + _u32(state + S_FROM35) + "00")
+    a.j8("74", "ka_ret")
+    a.b("833d" + _u32(PLAY_KIND_STATE) + "%02x" % KICK_RETURN_STATE)
+    a.j8("75", "ka_ret")
+    a.b("d905" + _u32(SIM_LINE_TO_GOAL))            # line, g
+    a.b("dff1")                                     # fcomip: line vs g
+    a.j8("77", "ka_ret")                            # ja: line > g, no touchdown
+    a.call(lab("kr_keep"))
+    a.b("85c0")
+    a.j8("75", "ka_ret")
+    a.b("ddd8")                                     # fstp st(0): g
+    a.call(lab("kr_stop"))
+    a.b("d805" + _u32(SIM_LINE_TO_GOAL))            # + line: the gain to that start
+    a.b("d9542414")                                 # fst dword [esp+0x14]
+    a.label("ka_ret")
+    a.b("c3")
+
+
+def _kick_result_code(a: _Asm, page: int) -> None:
+    data, state = page + DATA_OFF, page + STATE_OFF
+
+    def lab(name):
+        return page + _LABELS[name]
+    # post_kick: jumped to from 0x1074E8, the post-play case after a kick (the receiving club has the ball: the line
+    # is its yards to go, above 100 in its end zone). A classed kick: the touchbacks go to the case's own touchback
+    # block (to the kick rules' line, or the 20 for a landing-zone kick that reached the end zone), a return to its
+    # return block with the start map armed, the 40 is a first and 10 there with no touchback flag. Anything else
+    # (Advanced: no dynamic kickoff; a free kick) runs retail's test (a touchback beyond 4 yards deep).
+    a.label("post_kick")
+    a.b("a1" + _u32(state + S_CLASS))
+    a.b("c705" + _u32(state + S_CLASS) + _u32(0))
+    a.b("85c0")
+    a.j32("0f84", "pk_retail")
+    a.b("83f8%02x" % C_RETURN)
+    a.j8("74", "pk_return")
+    a.b("83f8%02x" % C_SPOT40)
+    a.j8("74", "pk_spot40")
+    a.b("83f8%02x" % C_TB20)
+    a.j8("75", "pk_tb35")
+    a.b("c705" + _u32(state + S_TB_LINE) + _u32(0))
+    a.b("ff05" + _u32(state + S_TB20))
+    a.jmp_abs(KICKOFF_TOUCHBACK_BLOCK)
+    a.label("pk_tb35")
+    a.b("ff05" + _u32(state + S_TB35))
+    a.jmp_abs(KICKOFF_TOUCHBACK_BLOCK)
+    a.label("pk_return")                            # the return is drawn from retail's line (ko_map puts it back)
+    a.b("c705" + _u32(state + S_MAP) + _u32(1))
+    a.b("a1" + _u32(SIM_LINE_TO_GOAL))
+    a.b("a3" + _u32(state + S_TRUE_LINE))
+    a.b("a1" + _u32(state + S_REF_LINE))
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
+    a.b("ff05" + _u32(state + S_RETURNS))
+    a.jmp_abs(KICKOFF_RETURN_BLOCK)
+    a.label("pk_spot40")                            # the case's frame: ecx, ebx (0), esi (the kick's record), edi
+    a.b("ff05" + _u32(state + S_SPOT40))
+    a.call(FN_TOUCHBACK)                            # first and 10, kind 0, next state 2
+    a.b("c705" + _u32(SIM_LINE_TO_GOAL) + _f32(60.0).hex())   # the receiving 40
+    a.b("891d" + _u32(SIM_KIND))                    # mov [kind], ebx  (as 0x10753F)
+    a.call(FN_SELECTOR)
+    a.b("a3" + _u32(SIM_STATE))
+    a.b("a1" + _u32(SIM_RECORD))
+    a.b("8b4004")                                   # mov eax, [eax+4]  (records)
+    a.b("48")                                       # dec eax
+    a.call(FN_DRIVE_START)                          # the receiving club's drive
+    a.b("d905" + _u32(state + S_KO_LINE))           # the kick's net distance (+4): the kickoff line - 40
+    a.b("d825" + _u32(lab("kt_c40")))
+    a.b("50")
+    a.b("d91c24")
+    a.call(FN_FLOAT_TO_INT)
+    a.b("884604")                                   # mov [esi+4], al
+    a.b("bf01000000")                               # mov edi, 1
+    a.b("89f8")                                     # mov eax, edi
+    a.b("5f5e5b59c3")                               # pop edi ; pop esi ; pop ebx ; pop ecx ; ret
+    a.label("pk_retail")
+    a.b(POST_KICK_RETAIL.hex())                     # fld dword [line to goal]
+    a.jmp_abs(POST_KICK_SITE + len(POST_KICK_RETAIL))
+
+    # ko_map: jumped to from block_gain for a dynamic kickoff's return, st0 = the return's gain g (drawn from retail's
+    # line, S_REF_LINE) and the caller's [esp+0x10] = [esp+0x14] the same. The start s = 100 - that line + g (own yard
+    # line) goes to T(s) (START_MAP), never past the 1; then the ball goes back to where the kick came down (S_TRUE_LINE)
+    # and the gain becomes that line - 100 + T(s). A touchdown (s >= 100) stays one: the gain is that line + 1.
+    a.label("ko_map")
+    a.b("c705" + _u32(state + S_MAP) + _u32(0))
+    a.b("d905" + _u32(state + S_REF_LINE))          # line, g
+    a.b("d82d" + _u32(data + D_C100))               # fsubr dword [100.0]: 100 - line
+    a.b("d8c1")                                     # fadd st, st(1): s
+    a.b("d905" + _u32(data + D_C100))
+    a.b("dff1")                                     # fcomip: 100 vs s
+    a.j8("76", "km_td")                             # jbe: s >= 100 (or unordered)
+    a.b("d9c0")                                     # fld st(0): s, s, g
+    a.b("ba" + _u32(lab("kt_start")))
+    a.b("b9" + _u32(len(START_MAP)))
+    a.call(lab("interp"))                           # T, s, g
+    a.b("d905" + _u32(lab("kt_c99")))
+    a.b("dff1")                                     # fcomip: 99 vs T
+    a.j8("73", "km_keep")
+    a.b("ddd8")
+    a.b("d905" + _u32(lab("kt_c99")))
+    a.label("km_keep")
+    a.b("d805" + _u32(state + S_TRUE_LINE))         # fadd: the landing's line
+    a.b("d825" + _u32(data + D_C100))               # fsub 100: the gain from there
+    a.b("ddda")                                     # fstp st(2): s, gain
+    a.b("ddd8")                                     # fstp st(0): gain
+    a.j8("eb", "km_store")
+    a.label("km_td")
+    a.b("ddd8")                                     # s
+    a.b("ddd8")                                     # g
+    a.call(lab("kr_keep"))                          # the touchdown stands (KR_TD_KEEP)?
+    a.b("85c0")
+    a.j8("74", "km_stopped")
+    a.b("d905" + _u32(state + S_TRUE_LINE))
+    a.b("d9e8")                                     # fld1
+    a.b("dec1")                                     # faddp: the landing's line + 1
+    a.j8("eb", "km_store")
+    a.label("km_stopped")                           # stopped on a long return: the gain to his 50 + 30 x u
+    a.call(lab("kr_stop"))
+    a.b("d805" + _u32(state + S_TRUE_LINE))
+    a.label("km_store")
+    a.b("d9542414")                                 # fst dword [esp+0x14]
+    a.b("a1" + _u32(state + S_TRUE_LINE))
+    a.b("a3" + _u32(SIM_LINE_TO_GOAL))
+    a.b("ff05" + _u32(state + S_MAPPED))
+    a.b("c3")
+
+
+def _kick_tables(a: _Asm, page: int) -> None:
+    for name, value in (("kt_yard", 91.44), ("kt_c50", 50.0), ("kt_c40", 40.0), ("kt_c99", 99.0),
+                        ("kt_unit", 2.0 ** -24), ("kt_aim", AIM_LANDING_ZONE), ("kt_choice", TOUCHBACK_CHOICE),
+                        ("kt_roll", ROLL_INTO_END_ZONE), ("kt_roll_short", ROLL_INTO_END_ZONE + SHORT_OR_OUT),
+                        ("kt_short_landing", SHORT_LANDING), ("kt_pat_shift", PAT_TERM / STOCK_SLOPE),
+                        ("kt_keep", KR_TD_KEEP)):
+        a.label(name)
+        a.b(_f32(value).hex())
+    for name, knots in (("kt_end_zone", END_ZONE_LANDING), ("kt_field", FIELD_LANDING), ("kt_start", START_MAP)):
+        _require(all(x1 < x2 for (x1, _y1), (x2, _y2) in zip(knots, knots[1:])), f"{name}: knots out of order")
+        a.label(name)
+        a.b(b"".join(struct.pack("<ff", x, y) for x, y in knots).hex())
+
+
 _LABELS: dict[str, int] = {}
 
 
 def _assemble(page: int) -> tuple[bytes, dict[str, int]]:
     blocks = []
     for offset, builder in ((COMMIT_OFF, lambda a: _commit_code(a, page)), (TRY_OFF, lambda a: _try_code(a, page)),
-                            (TIES_OFF, lambda a: _ties_code(a, page)), (REG_OFF, lambda a: _regulation_code(a, page)),
+                            (TIES_OFF, lambda a: _ties_code(a, page)), (REG_OFF, lambda a: (_regulation_code(a, page), _kick_return_code(a, page))),
                             (GOAL_OFF, lambda a: _goal_line_code(a, page)), (KICK_OFF, lambda a: _kick_code(a, page)),
                             (BLOCK_OFF, lambda a: _block_code(a, page)),
                             (BLOCK_GAIN_OFF, lambda a: _block_gain_code(a, page)),
                             (ONSIDE_OFF, lambda a: _onside_code(a, page)),
                             (FAIR_CATCH_OFF, lambda a: _touchback_code(a, page)),
-                            (END_ZONE_OFF, lambda a: _end_zone_code(a, page))):
+                            (END_ZONE_OFF, lambda a: _end_zone_code(a, page)),
+                            (INTERP_OFF, lambda a: _interp_code(a, page)),
+                            (KICK_SMALL_OFF, lambda a: _kick_small_code(a, page)),
+                            (KICK_RULES_OFF, lambda a: _kick_rules_code(a, page)),
+                            (KICK_RESULT_OFF, lambda a: _kick_result_code(a, page)),
+                            (KICK_TABLES_OFF, lambda a: _kick_tables(a, page))):
         a = _Asm(page + offset)
         builder(a)
         blocks.append((offset, a))
@@ -939,7 +1514,13 @@ def _labels() -> dict[str, int]:
     if not _LABELS:
         _LABELS.update({"fixture": 0, "mix32": 0, "form": 0, "clamp": 0, "goal_line": 0, "reach": 0,
                         "try_kickoff": 0, "block_exit": 0, "block_gain": 0, "onside_setup": 0, "fair_catch": 0,
-                        "end_zone": 0})
+                        "end_zone": 0, "kick_spots": 0, "kr_lines": 0, "ko_map": 0, "ko_entry": 0,
+                        "onside_entry": 0, "ko_distance": 0, "post_kick": 0, "ko_touchback": 0, "pat_adjust": 0,
+                        "interp": 0, "kr_keep": 0, "kr_stop": 0, "kr_adv": 0,
+                        **{name: 0 for name in ("kt_yard", "kt_c50", "kt_c40", "kt_c99", "kt_unit", "kt_aim",
+                                                "kt_choice", "kt_roll", "kt_roll_short", "kt_short_landing",
+                                                "kt_pat_shift", "kt_keep", "kt_end_zone", "kt_field",
+                                                "kt_start")}})
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 1: sizes and offsets
         _LABELS.update(_assemble(PLACEHOLDER_VA)[1])    # pass 2: the calls resolved
     return dict(_LABELS)
@@ -1010,6 +1591,19 @@ def sites(page_va: int) -> list[tuple[str, int, bytes, bytes]]:
          rel(0xE9, FAIR_CATCH_SITE, page_va + lab["fair_catch"]) + b"\x90"),
         ("return_held_in_end_zone", END_ZONE_SITE, END_ZONE_RETAIL,
          rel(0xE9, END_ZONE_SITE, page_va + lab["end_zone"]) + b"\x90"),
+        # revision 3
+        ("kickoff_spot", KICKOFF_ENTRY_SITE, KICKOFF_ENTRY_RETAIL,
+         rel(0xE9, KICKOFF_ENTRY_SITE, page_va + lab["ko_entry"]) + b"\x90"),
+        ("kickoff_outcome", KICKOFF_DISTANCE_SITE, KICKOFF_DISTANCE_RETAIL,
+         rel(0xE8, KICKOFF_DISTANCE_SITE, page_va + lab["ko_distance"]) + b"\x90" * 5),
+        ("kickoff_result", POST_KICK_SITE, POST_KICK_RETAIL,
+         rel(0xE9, POST_KICK_SITE, page_va + lab["post_kick"]) + b"\x90"),
+        ("kickoff_touchback", KICKOFF_TOUCHBACK_CALL, rel(0xE8, KICKOFF_TOUCHBACK_CALL, FN_TOUCHBACK),
+         rel(0xE8, KICKOFF_TOUCHBACK_CALL, page_va + lab["ko_touchback"])),
+        ("onside_spot", ONSIDE_ENTRY_SITE, KICKOFF_ENTRY_RETAIL,
+         rel(0xE9, ONSIDE_ENTRY_SITE, page_va + lab["onside_entry"]) + b"\x90"),
+        ("pat_distance", PAT_DISTANCE_SITE, PAT_DISTANCE_RETAIL,
+         rel(0xE8, PAT_DISTANCE_SITE, page_va + lab["pat_adjust"]) + b"\x90" * 3),
     ]
 
 
@@ -1051,27 +1645,34 @@ def _installed_levers(page: bytes) -> dict | None:
 
 
 def _previous_module():
-    """Revision 1 (beta 81 integration 0a81b94d4), frozen: its page and its five sites."""
-    from . import nfl2k5_sim_outcomes_b81_r1 as r1
-    return r1
+    """Revision 2 (beta 81 merge cb688cea9), frozen: its page and its 13 sites. It reads revision 1 in turn."""
+    from . import nfl2k5_sim_outcomes_b81_r2 as r2
+    return r2
 
 
-def _revision_2_sites(page_va: int) -> list[tuple[str, int, bytes, bytes]]:
-    """The sites revision 2 added (retail in a revision 1 image)."""
-    shared = {va for _l, va, _r, _a in _previous_module().sites(page_va)}
+def _added_sites(page_va: int, written) -> list[tuple[str, int, bytes, bytes]]:
+    """This revision's sites that an earlier revision did not write (retail in its image)."""
+    shared = {va for _l, va, _r, _a in written}
     return [row for row in sites(page_va) if row[1] not in shared]
 
 
-def _previous_levers(payload: bytes, found: dict, page: bytes) -> dict | None:
-    """The levers of a revision 1 page with its five sites applied and revision 2's retail, else None."""
+def _previous(payload: bytes, found: dict) -> tuple[int, dict, list] | None:
+    """(revision, levers, its sites) of a revision 1 or 2 page with its own sites applied and the ones this revision
+    adds still retail, else None."""
     from . import nfl2k5_rdata_sites as rdata
-    r1 = _previous_module()
+    r2 = _previous_module()
     try:
-        levers = r1._installed_levers(page)
-        if levers is None or rdata.status(payload, r1.sites(found["va"])) != "applied":
+        settings = r2.read_settings(payload)
+        if settings.get("status") == "applied":
+            revision, written = 2, r2.sites(found["va"])
+        elif settings.get("status") == "previous":
+            revision, written = 1, r2._previous_module().sites(found["va"])
+        else:
             return None
-        return levers if rdata.status(payload, _revision_2_sites(found["va"])) == "retail" else None
-    except (r1.SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
+        if rdata.status(payload, _added_sites(found["va"], written)) != "retail":
+            return None
+        return revision, {k: settings[k] for k in ("home_edge", "form_sigma", "goal_line")}, written
+    except (r2.SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
         return None
 
 
@@ -1095,9 +1696,9 @@ def _state(payload: bytes) -> tuple[str, dict | None, dict | None]:
         _require(site == "retail", "a simulated outcomes site changed with an empty page")
         return "retail", found, None
     if site != "applied":
-        previous = _previous_levers(payload, found, page)   # revision 1: upgraded in place
+        previous = _previous(payload, found)            # revision 1 or 2: upgraded in place
         if previous is not None:
-            return "previous", found, previous
+            return "previous", {**found, "revision": previous[0], "written": previous[2]}, previous[1]
     _require(site == "applied", "mixed simulated outcomes sites and page")
     levers = _installed_levers(page)
     _require(levers is not None, "foreign simulated outcomes page")
@@ -1105,7 +1706,7 @@ def _state(payload: bytes) -> tuple[str, dict | None, dict | None]:
 
 
 def status(payload: bytes) -> str:
-    """retail / applied / previous (revision 1's page and sites: apply() upgrades them in place) / foreign."""
+    """retail / applied / previous (revision 1's or 2's page and sites: apply() upgrades them in place) / foreign."""
     try:
         return _state(bytes(payload))[0]
     except (SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
@@ -1119,7 +1720,7 @@ def read_settings(payload: bytes) -> dict:
         return {"status": "foreign"}
     out = {"status": state}
     if state != "retail":
-        out["revision"] = 1 if state == "previous" else 2
+        out["revision"] = found["revision"] if state == "previous" else 3
     if found is not None:
         out["page_va"] = hex(found["va"])
     if levers:
@@ -1137,7 +1738,8 @@ def reservations(payload: bytes) -> list[dict]:
 def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
           goal_line=GOAL_LINE_KEEP) -> tuple[bytes, Mapping[str, object]]:
     """Install the owner (its fixed page, reserved now when the image lacks it, a late owner that moves nobody) and the
-    sites, or re-set the levers of an installed page, or upgrade revision 1's page and sites in place. Idempotent."""
+    sites, or re-set the levers of an installed page, or upgrade revision 1's or 2's page and sites in place.
+    Idempotent."""
     from . import nfl2k5_rdata_sites as rdata
     space = _space()
     _require(space.SIM_OUTCOMES_VA == PLACEHOLDER_VA, "the outcomes page address changed")
@@ -1162,13 +1764,13 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
                                                                        form_sigma=form_sigma, goal_line=goal_line),
                                                previous=None if previous == b"\xcc" * CODE_SIZE else previous)
     if state == "previous":
-        payload, _ = rdata.apply(payload, _revision_2_sites(page_va), OWNER)   # the shared five are already in place
+        payload, _ = rdata.apply(payload, _added_sites(page_va, found["written"]), OWNER)   # its own are in place
     elif state != "applied":
         payload, _ = rdata.apply(payload, sites(page_va), OWNER)
     _require(status(payload) == "applied" and {k: read_settings(payload).get(k) for k in wanted} == wanted,
              "simulated outcomes postcondition failed")
     return payload, {**common, "status": "applied", "already_applied": False, "from": state,
-                     **({"upgraded_from": "revision 1"} if state == "previous" else {}),
+                     **({"upgraded_from": f"revision {found['revision']}"} if state == "previous" else {}),
                      "page_va": hex(page_va), "sites": [hex(va) for _l, va, _r, _a in sites(page_va)],
                      "changed_bytes": space.count_differing_bytes(before, payload) + abs(len(payload) - len(before)),
                      "before_sha256": hashlib.sha256(before).hexdigest(),
@@ -1176,8 +1778,8 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
 
 
 def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
-    """Retail: the sites (revision 1's or revision 2's) back to their retail bytes and the page back to its int3 fill
-    (the reservation stays; nothing moves)."""
+    """Retail: the sites (those revision 1, 2 or 3 wrote) back to their retail bytes and the page back to its int3
+    fill (the reservation stays; nothing moves)."""
     from . import nfl2k5_rdata_sites as rdata
     from .nfl2k5_cave_oracle import XbeImage
     space = _space()
@@ -1187,7 +1789,7 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     before = payload
     page_va = found["va"]
     installed = XbeImage(payload).read(page_va, CODE_SIZE)
-    written = _previous_module().sites(page_va) if state == "previous" else sites(page_va)
+    written = found["written"] if state == "previous" else sites(page_va)
     back = [(label, va, after, retail) for label, va, retail, after in written]
     payload, _ = rdata.apply(payload, back, OWNER + " removal")
     payload, _ = space.install_code(payload, OWNER, b"\xcc" * CODE_SIZE, previous=installed)

@@ -354,8 +354,10 @@ class BuildPlan:
     flatter_deep_ball: bool = False
     chop_block_toggle: bool = False
     dynamic_kickoff: bool = False
+    # b81 sim kickoff (11/29): the CPU aim and touchback choice are nflverse 2025's decision rates (72/65; they were 90/90,
+    # which returned 57 of 64 kickoffs in a played witness: nfl2k5_dynamic_kickoff.CPU_LANDING_PROBABILITY and its note)
     dynamic_kickoff_settings: dict[str, object] = field(default_factory=lambda: {
-        "touchback_yard": 35, "cpu_landing_probability": 90, "cpu_target_yards": (5, 15), "cpu_touchback_probability": 90})
+        "touchback_yard": 35, "cpu_landing_probability": 72, "cpu_target_yards": (5, 15), "cpu_touchback_probability": 65})
     # one EDGE / one LB / one interior pool across 4-3 and 3-4 (XBE pools + playbook recode + ROST
     # reclassification; needs a disc image; implies scheme_labels)
     position_pools: bool = False
@@ -3467,6 +3469,17 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         }
     if cpu_prepared:
         final = cpu_prepared[1]
+    # b81 sim kickoff (SC3 + SC3b): CPU kicker range and CPU fourth-down long field goal decision helper are late pool
+    # owners, so they go after this route's last allocator owner (the injured reserve of the QB floor, the room, trades)
+    final, range_receipt = _cpu_kick_range_with_kicking(final)
+    if range_receipt is not None:
+        receipt["cpu_kick_range_source_update"] = {"result_sha256": sha256(final).hexdigest(), **range_receipt}
+    final, long_fg_receipt = _cpu_long_fg_with_kicking(final)
+    if long_fg_receipt is not None:
+        receipt["cpu_long_fg_source_update"] = {"result_sha256": sha256(final).hexdigest(), **long_fg_receipt}
+    final, kickoff_retune = _dynamic_kickoff_cpu_current(final)   # b81 sim kickoff: the played kickoff's CPU settings
+    if kickoff_retune is not None:
+        receipt["dynamic_kickoff_cpu_source_update"] = {"result_sha256": sha256(final).hexdigest(), **kickoff_retune}
     if preflight:
         return True
     _copy_private_build_source(source, target, receipt, progress, consume)
@@ -3478,6 +3491,9 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     _apply_sim_qb_injuries(plan, target, receipt, progress, prepared=(original, patched, patch))
     _apply_qb_room(plan, target, receipt, progress, prepared=room_prepared)
     _apply_cpu_trades(plan, target, receipt, progress, prepared=cpu_prepared)  # b81 trades-all (R6)
+    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): after the last allocator owner
+    _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): right after SC3
+    _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the played kickoff's CPU settings
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
     _compact_build_disc(target, reference, receipt, progress)
     _step("final_checks")
@@ -3487,7 +3503,8 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         _verify_qb_room(plan, room, _xbe_bytes(target))
     if cpu_prepared:
         _verify_cpu_trades(plan, cpu, _xbe_bytes(target))
-    if (room_prepared or cpu_prepared) and _xbe_bytes(target) != final:
+    if (room_prepared or cpu_prepared or range_receipt is not None or long_fg_receipt is not None
+            or kickoff_retune is not None) and _xbe_bytes(target) != final:
         raise ValueError("The quarterback edit did not read back as the prepared executable.")
     receipt["result"] = {**inspection, **receipt["result"], "path": str(target)}
     _verify_finished_game_disc(target, receipt, progress)
@@ -4171,6 +4188,90 @@ def _apply_cpu_kick_aim_in_place(target, receipt, progress):
     receipt["result"]["cpu_kick_aim"] = "applied"
 
 
+def _cpu_kick_range_with_kicking(payload):
+    """b81 sim kickoff (SC3, coordinator ruling 11/29): the CPU kicker range helper travels with the kicking fixes and the
+    CPU aim repair (CPU kickers of CPU teams only; a person's kicks are untouched). It is a late pool owner, so every
+    route installs it after its last allocator owner. (payload, None) when the image has no kicking fixes."""
+    from . import nfl2k5_cpu_kick_range as kick_range   # (a static import: the module is in the provider closure)
+    aim = _core_module("nfl2k5_cpu_kick_aim")
+    kick_rules = _core_module("nfl2k5_kick_rules")
+    if aim is None or kick_rules is None or aim.status(payload) != "applied" \
+            or kick_rules.status(payload) not in ("applied", "power_only") or not space_is_scaleout(payload):
+        return payload, None                            # (its pool page needs the sealed 128 MB scale-out image)
+    patched, result = kick_range.apply(payload)        # refuses bytes that are neither retail nor this owner's
+    return patched, {k: v for k, v in result.items() if k not in ("reservations", "allocation")}
+
+
+PREVIOUS_DYNAMIC_KICKOFF_CPU = (90, 90)   # the CPU aim / touchback choice every build wrote before 11/29
+
+
+def _dynamic_kickoff_cpu_current(payload):
+    """b81 sim kickoff: an in-place copy of a built disc gets the dynamic kickoff's current CPU aim and touchback choice
+    (nflverse 2025's decision rates), as a full build of the same choices writes them, when the disc carries the previous
+    defaults (90/90); a disc built with its own values keeps them. (payload, None) when nothing changes."""
+    from . import nfl2k5_dynamic_kickoff as kickoff
+    if kickoff.status(payload) != "applied":
+        return payload, None
+    have = kickoff.read_settings(payload)
+    if (have["cpu_landing_probability"], have["cpu_touchback_probability"]) != PREVIOUS_DYNAMIC_KICKOFF_CPU:
+        return payload, None
+    patched, result = kickoff.retune_cpu(payload, cpu_landing_probability=kickoff.CPU_LANDING_PROBABILITY,
+                                         cpu_touchback_probability=kickoff.CPU_TOUCHBACK_PROBABILITY)
+    return patched, {k: v for k, v in result.items() if k != "edits"}
+
+
+def _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress):
+    patched, retune = _dynamic_kickoff_cpu_current(_xbe_bytes(target))
+    if retune is None:
+        return
+    progress("Dynamic kickoff: CPU aim and touchback choice", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched:
+        raise ValueError("The dynamic kickoff settings did not read back.")
+    receipt["steps"].append({"step": "dynamic_kickoff_cpu", **retune})
+    receipt["result"]["dynamic_kickoff_cpu"] = "applied"
+
+
+def _apply_cpu_kick_range_in_place(target, receipt, progress):
+    patched, range_receipt = _cpu_kick_range_with_kicking(_xbe_bytes(target))
+    if range_receipt is None:
+        return
+    progress("CPU kicker range", 0, 0)
+    if range_receipt.get("changed_bytes"):
+        _write_xbe_bytes(target, patched)
+        if _xbe_bytes(target) != patched:
+            raise ValueError("The CPU kicker range did not read back.")
+    receipt["steps"].append({"step": "cpu_kick_range", **range_receipt})
+    receipt["result"]["cpu_kick_range"] = "applied"
+
+
+def _cpu_long_fg_with_kicking(payload):
+    """b81 sim kickoff (SC3b, coordinator ruling 11/30): CPU fourth-down long field goal decision helper travels right
+    after SC3 with the kicking fixes and the CPU aim repair (CPU clubs only; a person's club is untouched). Late pool
+    owner appended after CPU kicker range. (payload, None) when the image lacks the kicking fixes or scale-out."""
+    from . import nfl2k5_cpu_long_fg as long_fg       # (static import: module is in the provider closure)
+    aim = _core_module("nfl2k5_cpu_kick_aim")
+    kick_rules = _core_module("nfl2k5_kick_rules")
+    if aim is None or kick_rules is None or aim.status(payload) != "applied" \
+            or kick_rules.status(payload) not in ("applied", "power_only") or not space_is_scaleout(payload):
+        return payload, None
+    patched, result = long_fg.apply(payload)
+    return patched, {k: v for k, v in result.items() if k not in ("reservations", "allocation")}
+
+
+def _apply_cpu_long_fg_in_place(target, receipt, progress):
+    patched, long_fg_receipt = _cpu_long_fg_with_kicking(_xbe_bytes(target))
+    if long_fg_receipt is None:
+        return
+    progress("CPU long field goals", 0, 0)
+    if long_fg_receipt.get("changed_bytes"):
+        _write_xbe_bytes(target, patched)
+        if _xbe_bytes(target) != patched:
+            raise ValueError("The CPU long field goals helper did not read back.")
+    receipt["steps"].append({"step": "cpu_long_fg", **long_fg_receipt})
+    receipt["result"]["cpu_long_fg"] = "applied"
+
+
 def _verify_history_pool_final(target, receipt) -> None:
     """b81 round 6 (review R6.4): on the finished executable, the career history pool fix is applied, its site D form is
     the club form exactly when franchise history is installed, and the rollover's retail `call 0x14ED90` at 0x247C7D
@@ -4696,6 +4797,15 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, news_upgrade = _sportscenter_news_upgrade(expected)  # b81 sportscenter: every v0.9 update, as a full build
     if news_upgrade is not None:
         receipt["v09_update"].extend(sorted(news_upgrade))
+    expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): pool owner
+    if range_upgrade is not None:
+        receipt["v09_update"].append("cpu_kick_range")
+    expected, long_fg_upgrade = _cpu_long_fg_with_kicking(expected)  # b81 sim kickoff (SC3b): the last pool owner
+    if long_fg_upgrade is not None:
+        receipt["v09_update"].append("cpu_long_fg")
+    expected, kickoff_retune = _dynamic_kickoff_cpu_current(expected)  # b81 sim kickoff: the played kickoff's CPU settings
+    if kickoff_retune is not None:
+        receipt["v09_update"].append("dynamic_kickoff_cpu")
     if preflight:
         from .modpack import hash_file
         if hash_file(source, progress=progress) != release["image_sha256"]:
@@ -4727,6 +4837,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_history_pool_in_place(target, receipt, progress)  # b81 history-pool
     _apply_overtime_crash_fix_in_place(target, receipt, progress)  # b81 ot-crash review D3 (the expected chain's order)
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
+    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
+    _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
+    _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _compact_build_disc(target, source, receipt, progress)
@@ -5420,6 +5533,10 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["inbox_standings"] = inbox.status(_xbe_bytes(source)) if inbox is not None else "unavailable"
     rookie_faces = _core_module("nfl2k5_rookie_faces")  # b778-rh1
     out["rookie_faces"] = rookie_faces.xbe_status(_xbe_bytes(source)) if rookie_faces is not None else "unavailable"
+    from . import nfl2k5_cpu_kick_range as kick_range   # b81 sim kickoff (SC3; review G-1): reported like the kicking fixes
+    out["cpu_kick_range"] = kick_range.status(_xbe_bytes(source))
+    from . import nfl2k5_cpu_long_fg as long_fg         # b81 sim kickoff (SC3b): fourth-down CPU long field goal choice
+    out["cpu_long_fg"] = long_fg.status(_xbe_bytes(source))
     alien = _core_module("nfl2k5_alien_prospect")  # b778-ee1
     out["alien_prospect"] = alien.xbe_status(_xbe_bytes(source)) if alien is not None else "unavailable"
     team_sleeves = _core_module("nfl2k5_team_sleeves")  # b778-sl1
@@ -11110,6 +11227,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     # its gate call is the final one. Its code and table sit in the fixed gadget slots ahead of the cards.
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
+    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
+    _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the last pool owner
 
     if tt.is_disc_image(target):
         compacted = _compact_build_disc(target, _retail_source or source, receipt, progress)

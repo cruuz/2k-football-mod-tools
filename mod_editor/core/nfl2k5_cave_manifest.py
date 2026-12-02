@@ -153,11 +153,27 @@ class Recorder:
         if owner == "nfl2k5_cpu_kick_aim":
             from . import nfl2k5_cpu_kick_aim as kick_aim  # b81 scoring: in-place CPU place-kick aim
             self.reserve(kick_aim.SITE_VA, kick_aim.SITE_SIZE, owner, "full owner site")
+        if owner == "nfl2k5_cpu_kick_range":  # b81 sim kickoff (SC3): the launch power call and the range routine's tail
+            from . import nfl2k5_cpu_kick_range as kick_range
+            for name, va, retail, _ in kick_range.sites(0):
+                self.reserve(va, len(retail), owner, "full owner site: " + name)
+            from . import nfl2k5_xbe_space as space
+            for reservation in space.reservations(after):
+                if reservation["owner"] == owner:
+                    self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
+        if owner == "nfl2k5_cpu_long_fg":  # b81 sim kickoff (SC3b): fourth-down range routine site and late pool helper
+            from . import nfl2k5_cpu_long_fg as long_fg
+            for name, va, retail, _ in long_fg.sites(0):
+                self.reserve(va, len(retail), owner, "full owner site: " + name)
+            from . import nfl2k5_xbe_space as space
+            for reservation in space.reservations(after):
+                if reservation["owner"] == owner:
+                    self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
         if owner == "nfl2k5_modern_numbers":  # b81 modern numbers: the jersey routine's entry (6 bytes)
             from . import nfl2k5_modern_numbers as numbers
             for name, va, retail, _ in numbers.sites(numbers.PLACEHOLDER_VA):
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
-        if owner == "nfl2k5_sim_outcomes":  # b81 game outcomes: its pinned live sites (commit, two-point, ties, kickoffs, punts)
+        if owner == "nfl2k5_sim_outcomes":  # b81 game outcomes: its pinned live sites (commit, two-point, ties, kickoffs, punts, kick rules, PAT)
             from . import nfl2k5_sim_outcomes as outcomes
             for name, va, retail, _ in outcomes.sites(outcomes.PLACEHOLDER_VA):
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
@@ -607,6 +623,10 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     modules[helmet_sides.__name__] = helmet_sides  # b81 helmet-sides: installed last by the observed Experimental build
     modules[classic_crowd.__name__] = classic_crowd  # b81-seamen: installed after the classic teams by the same build
     modules[cpu_trades.__name__] = cpu_trades  # b81 trades-all: right after the room in the observed Experimental build
+    from . import nfl2k5_cpu_kick_range as cpu_kick_range  # b81 sim kickoff (SC3): pool owner of the same build
+    modules[cpu_kick_range.__name__] = cpu_kick_range
+    from . import nfl2k5_cpu_long_fg as cpu_long_fg  # b81 sim kickoff (SC3b): the last pool owner of the same build
+    modules[cpu_long_fg.__name__] = cpu_long_fg
     # b81 integration: CPU team building's windows and branches are written by the probe (team_building.apply over the
     # draft AI and the economy); its writes must be recorded under its owner (the f46b51163 regeneration stopped at
     # "unattributed final XBE changes" at its windows 0x11C150, 0x137D50, 0x1B8DA0, ...)

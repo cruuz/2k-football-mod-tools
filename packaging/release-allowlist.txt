@@ -657,8 +657,11 @@ mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_v4.py
 mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_v4a.py
 mod_editor/core/nfl2k5_sim_scoring.py
 mod_editor/core/nfl2k5_cpu_kick_aim.py
+mod_editor/core/nfl2k5_cpu_kick_range.py
+mod_editor/core/nfl2k5_cpu_long_fg.py
 mod_editor/core/nfl2k5_sim_outcomes.py
 mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py
+mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py
 mod_editor/core/nfl2k5_sim_realism.py
 mod_editor/core/nfl2k5_sim_realism_b779.py
 mod_editor/core/nfl2k5_coach_carousel.py

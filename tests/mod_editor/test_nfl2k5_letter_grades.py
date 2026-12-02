@@ -223,7 +223,9 @@ class AllocatorTests(unittest.TestCase):
         # requests after letter grades (CPU trades, the award vote, the classic crowd, SportsCenter news): 38;
         # b81 integration task 7: + the modern numbers, simulated outcomes and franchise ownership fixed pages: 41;
         # b81 #45: + team building's pace page (seven fixed pages at 0x1535000): 42
-        self.assertEqual(len(union) - len(without), 42)
+        # b81 sim kickoff (SC3): + the CPU kicker range helper (one 192-byte pool row): 43
+        # b81 sim kickoff (SC3b): + the CPU long field goals decision helper (one 320-byte pool row, last late owner): 44
+        self.assertEqual(len(union) - len(without), 44)
         plan_with, plan_without = space.plan(union), space.plan(without)
         # b778 xs1/bd3: a union that no longer fits the v3 runs is a v4 image, which adds a second
         # allocator-directory row at POOL_VA; owner_offset keeps the two pages apart.
@@ -257,6 +259,8 @@ class AllocatorTests(unittest.TestCase):
                                         ("nfl2k5_sim_outcomes", "code"),  # b81 integration task 7: its fixed page
                                         ("nfl2k5_franchise_ownership", "code"),  # b81 integration task 7: its page
                                         ("nfl2k5_team_building_pace", "code"),  # b81 #45: the pace page's seven pages
+                                        ("nfl2k5_cpu_kick_range", "code"),  # b81 sim kickoff (SC3): one pool row
+                                        ("nfl2k5_cpu_long_fg", "code"),  # b81 sim kickoff (SC3b): one pool row
                                         ("nfl2k5_period_goalposts", "code"), ("nfl2k5_period_goalposts", "read_only"),
                                         ("nfl2k5_honors", "code"), ("nfl2k5_honors", "data"),
                                         ("nfl2k5_champions", "code"),  # b779-hn1

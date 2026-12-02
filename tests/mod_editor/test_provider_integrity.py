@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [640, 10, 8, 9, 8, 9]
+            [643, 10, 8, 9, 8, 9]
+            # b81 sim kickoff (SC3b): 643 = 640 + 3 (nfl2k5_cpu_long_fg, nfl2k5_cpu_kick_range, and the frozen
+            # simulated-outcomes page revision 2 nfl2k5_sim_outcomes_b81_r2; prior pages read "previous").
             # b81 trades-ledger (12/01): 640 = 638 + the two frozen CPU trades page templates the integrated Studio
             # wrote before the phase record, nfl2k5_cpu_trades_code_b81_36 and _b81_46b (they read "previous").
             # b81 history (HP1b): 638 = 637 + 1 (the frozen pre-HP1b franchise history template

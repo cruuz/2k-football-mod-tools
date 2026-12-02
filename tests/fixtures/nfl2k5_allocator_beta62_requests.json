@@ -706,5 +706,17 @@
   "code",
   28672,
   4096
+ ],
+ [
+  "nfl2k5_cpu_kick_range",
+  "code",
+  192,
+  16
+ ],
+ [
+  "nfl2k5_cpu_long_fg",
+  "code",
+  320,
+  16
  ]
 ]
