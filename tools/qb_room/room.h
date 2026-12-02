@@ -26,6 +26,11 @@ typedef signed char i8;
 #define STAGE 0x00E576A4u            /* 7 preseason, 8 season, 9 playoffs */
 #define WEEK 0x00E576B4u
 #define YEAR 0x00E576B8u
+#define SALARY_CAP 0x00E3C278u       /* live franchise salary cap (75300 at 2026 base; grown yearly by economy) */
+#define D1_R1_BASE_CAP 75300u        /* 2026 fitted cap of economy_rookie (tools/franchise_economy/runtime.c) */
+#define D1_R1_VAL_SCALE 37650u       /* 75300 / 2: u16 * 37650 <= 2.47e9 < 2^32 (overflow-free 32-bit compare) */
+#define D1_R1_CAP_SCALE 179u         /* 358 / 2: midpoint of pick 32 (361) and pick 33 (354) in ROOKIE_TABLE */
+#define D1_R1_BONUS 3                /* QB2: +3 D1 rating bonus for first-round rookie QBs */
 #define USER_FLAG 0x00E5775Cu        /* u32 per league club: human (0x13EC30 -> 0xC4D50 reads this table) */
 #define CPU_DEPTH 0x00E60140u        /* "CPU manages my depth chart" */
 #define GENERATOR_A 0x00E5FCA8u      /* two words of the game's shared generator, read only (as slice 1) */

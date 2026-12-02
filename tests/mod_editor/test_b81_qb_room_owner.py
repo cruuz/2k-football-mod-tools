@@ -735,6 +735,34 @@ class PreviousRevisionTests(unittest.TestCase):
                 self.assertEqual(receipt["upgraded_from"], "b81 room before the floor's F1 fix")
                 self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
 
+    def test_the_floor_f1_preview_page_at_every_set_its_studio_wrote(self):
+        # QB2 added the stateless first-round rookie D1 bonus; every executable built from the floor F1 fix through
+        # preview cb688cea9 holds nfl2k5_qb_room_code_b81_f1 (sets 383, 367, 263, 64). Each reads previous, upgrades
+        # in place to byte-for-byte equal to a fresh install, and restores to Retail cleanly.
+        import importlib
+        room = self.room
+        old = importlib.import_module("mod_editor.core.nfl2k5_qb_room_code_b81_f1")
+        from mod_editor.core import nfl2k5_qb_room_code as new
+        for stages in (383, 367, 263, 64):
+            with self.subTest(stages=stages):
+                fresh, _ = room.apply(self.base, "realistic", stages=stages)
+                link = room._ir_store_va(fresh, stages)
+                site_stages = stages | 8 if stages & 64 else stages
+                written = {at: p for _l, at, _o, p in old.sites(room.VA, site_stages)}
+                edits = [(room.VA, new.page_bytes(room.VA, new.settings_record(stages), ir_store_va=link),
+                          old.page_bytes(room.VA, old.settings_record(stages), ir_store_va=link))]
+                edits += [(at, p, written[at]) for _l, at, _o, p in new.sites(room.VA, site_stages)]
+                payload = room._patch(fresh, edits)
+                self.assertNotEqual(payload, fresh)
+                settings = room.read_settings(payload)
+                self.assertEqual((settings["status"], settings.get("revision"), settings.get("stages")),
+                                 ("previous", "b81 room before QB2 R1 bonus (cb688cea9)", stages))
+                self.assertEqual(settings["trades"], "applied" if stages & 16 else "retail")
+                upgraded, receipt = room.apply(payload, "realistic", stages=stages)
+                self.assertEqual(upgraded, fresh)
+                self.assertEqual(receipt["upgraded_from"], "b81 room before QB2 R1 bonus (cb688cea9)")
+                self.assertEqual(room.apply(payload, "retail")[0], room.apply(fresh, "retail")[0])
+
     def test_a_383_executable_built_before_49_upgrades_in_place(self):
         # The independent review's finding 6, the field case: what every 0a81b94d4-built executable with 4b's needs holds,
         # the trades-era room page at 383 together with C24's trades page (nfl2k5_qb_trades_code_b81_c24, its site

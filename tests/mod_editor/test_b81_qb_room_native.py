@@ -66,7 +66,7 @@ CLUB_SIZE, PLAYER_SIZE, COACH_SIZE = 500, 0x54, 0xA8
 LEAGUE_CLUBS = 34                       # 32 league clubs and the two all-star sides
 GENERATORS = ((0xB12680, 448), (0xE5FCA0, 448))
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
-PIECE3_RELOCATIONS = "ed15b0753dbe16a5244745791e63a5297ffe24155aaf3143908ae24b34672256"   # C23-1 (C23: 1a0dafd5; D1 after review: ada39335)
+PIECE3_RELOCATIONS = "494ec4257a1e63801377d357f91433b3a9e09b27cb02918e594d243106deb502"   # QB2 R1 bonus (C23-1: ed15b075; C23: 1a0dafd5)
 # Stage 4a runs on a real standard Studio build (retail plus every standard owner, slice 1 Realistic): economy_week
 # at 0x323870, the practice-squad guard and economy gate in front of 0x322BB0, the smart cut at 0x2BF9A0.
 # A private input: the environment names it (b81/env.sh); the shipped file names no host path (release gate).
@@ -255,9 +255,9 @@ class PageInterface(unittest.TestCase):
         # until C23, 0xF10 bytes, sha256 808e0d12.... C23 changed piece 3: the D3/D4 review fixes and the middle piece
         # moved to 0x21E0, so its calls to decide_d1 moved too; C23-1, the week-1 fall-through, 93388c74 -> 5502ab83,
         # same size.)
-        self.assertEqual(room.PIECE3_BYTES, 0xF1C)
+        self.assertEqual(room.PIECE3_BYTES, 0xF78)
         self.assertEqual(hashlib.sha256(room._TEMPLATE[:room.PIECE3_BYTES]).hexdigest(),
-                         "5502ab83460daf0094327c98a55119fe64487820154a785567945a7c9bcb6379")
+                         "baed076b5a4a9f21bac430f1613b66fbb0ff2d95f9a4ee4e238357742387ad71")
         inside = [r for r in room._RELOCATIONS if r[0] < room.PIECE3_BYTES]
         self.assertEqual(len(inside), 89)
         self.assertEqual(hashlib.sha256(repr(inside).encode()).hexdigest(), PIECE3_RELOCATIONS)
@@ -694,6 +694,109 @@ class D1Rookie(League):
         self.assertEqual(self.rows([veteran, rookie]), [1, 0])
         self.assertEqual(self.locks([veteran, rookie]), [1, 0])
         self.assertEqual(self.counters()["opening_passes"], 0)
+
+
+class D1FirstRoundBonus(League):
+    """QB2: first-round rookie QBs (identified statelessly from their 4-year economy_rookie contract value vs the live
+    salary cap at 0xE3C278) receive a +3 D1 rating bonus (calibrated to Noah's fifth-milder-than-NFL design on the
+    current preview build). Fails on cb688cea9 where every x <= -1 room returns p = 100000 unconditionally."""
+
+    SALARY_CAP = 0xE3C278
+    R1_CONTRACT = 4 | (4 << 24)  # 4 years left, 4-year length
+
+    def setUp(self):
+        super().setUp()
+        self.settings(room.STAGE_D1)
+
+    def _setup_room(self, raw_x, *, salary, contract=R1_CONTRACT, cap=75300, vet_row=0, rk_row=1):
+        self.setUp()
+        self.write(self.SALARY_CAP, cap)
+        veteran = QB(80, vet_row)
+        rookie = QB(80 + raw_x, rk_row, years=1, locked=False, contract=contract, salary=salary)
+        third = QB(65, 2, years=8)
+        self.club(4, [veteran, rookie, third])
+        return veteran, rookie, third
+
+    def test_r1_pick32_gets_plus3_bonus_at_base_and_grown_cap(self):
+        # Pick 32 base = 361 at cap 75300, and 542 at 1.5x cap 112950 (economy_rookie scale).
+        for cap, pick32_val in ((75300, 361), (112950, 542)):
+            for raw_x, want_p in ((-3, 85000), (-2, 80000), (-1, 75000), (0, 70000), (2, 60000)):
+                with self.subTest(cap=cap, raw_x=raw_x):
+                    veteran, rookie, third = self._setup_room(raw_x, salary=pick32_val, cap=cap)
+                    keys = 500
+                    vet_wins = 0
+                    for k in range(keys):
+                        self.write(0xE576B8, k)
+                        expected = draw([1, 4, k, veteran.index, rookie.index]) < want_p
+                        self.enter("opening")
+                        rows = self.rows([veteran, rookie, third])
+                        self.assertEqual(rows[0] < rows[1], expected, k)
+                        self.assertEqual(sorted(rows), [0, 1, 2])
+                        self.assertEqual(self.locks([veteran, rookie, third]), [1, int(not expected), 1])
+                        ev = self.last()
+                        self.assertEqual(ev[10], raw_x)        # ring logs true raw rating gap
+                        self.assertEqual(ev[12], want_p)       # ring logs actual R1-adjusted threshold
+                        vet_wins += expected
+                        self.reset([veteran, rookie, third])
+                    counts = self.counters()
+                    self.assertEqual(counts["d1_drawn"], keys)
+                    self.assertEqual(counts["d1_veteran_first"], vet_wins)
+                    self.assertEqual(counts["d1_promoted"], keys - vet_wins)
+                    self.assertLess(abs(100 * vet_wins / keys - want_p / 1000), 5.0)
+
+    def test_r1_raw_plus3_promotes_if_behind_and_never_holds_if_ahead(self):
+        # raw_x = +3 -> effective x = +6 (p = 0, rookie always starts).
+        # If V is still ahead on row 0 before game 1, D1 must promote U and lock both (raw_x <= 5 guard).
+        veteran, rookie, third = self._setup_room(3, salary=1442, cap=75300, vet_row=0, rk_row=1)
+        self.enter("opening")
+        self.assertEqual(self.rows([veteran, rookie, third]), [1, 0, 2])
+        self.assertEqual(self.locks([veteran, rookie, third]), [1, 1, 1])
+        self.assertEqual(self.counters()["d1_promoted"], 1)
+        self.assertEqual(self.last()[12], 0)
+        # If native sort already seated U on row 0, D1 writes nothing (no hold, no lock).
+        veteran, rookie, third = self._setup_room(3, salary=1442, cap=75300, vet_row=1, rk_row=0)
+        self.enter("opening")
+        self.assertEqual(self.rows([veteran, rookie, third]), [1, 0, 2])
+        self.assertEqual(self.locks([veteran, rookie, third]), [1, 0, 1])
+        self.assertEqual(self.counters()["d1_held"], 0)
+        self.assertEqual(self.counters()["d1_promoted"], 0)
+        self.assertEqual(self.last()[12], 0)
+
+    def test_r1_raw_minus4_stays_unconditional_veteran(self):
+        # raw_x = -4 -> effective x = -1 -> unconditional veteran (p = 100000, no draw).
+        veteran, rookie, third = self._setup_room(-4, salary=1442, cap=75300)
+        self.enter("opening")
+        self.assertEqual(self.rows([veteran, rookie]), [0, 1])
+        self.assertEqual(self.counters()["d1_drawn"], 0)
+        self.assertEqual(self.last()[12], 100000)
+
+    def test_non_r1_pick33_udfa_and_retail_cap_receive_no_bonus(self):
+        # Pick 33 (base 354 at cap 75300; 531 at cap 112950), 1-yr deal, retail cap 20000, zero cap: all p = 100000 at raw_x = -1.
+        cases = [
+            ("pick33_base", 354, self.R1_CONTRACT, 75300),
+            ("pick33_grown", 531, self.R1_CONTRACT, 112950),
+            ("udfa_1yr_high_val", 800, 1 | (1 << 24), 75300),
+            ("retail_cap", 800, self.R1_CONTRACT, 20000),
+            ("zero_cap", 800, self.R1_CONTRACT, 0),
+        ]
+        for label, salary, contract, cap in cases:
+            with self.subTest(case=label):
+                veteran, rookie, _third = self._setup_room(-1, salary=salary, contract=contract, cap=cap)
+                self.enter("opening")
+                self.assertEqual(self.rows([veteran, rookie]), [0, 1])
+                self.assertEqual(self.counters()["d1_drawn"], 0)
+                self.assertEqual(self.last()[12], 100000)
+
+    def test_r1_bonus_never_promotes_after_game_1(self):
+        veteran, rookie, _third = self._setup_room(-1, salary=1442, cap=75300)
+        self.record(4, 0, 2, 0)
+        for k in range(50):
+            self.write(0xE576B8, k)
+            self.enter("opening")
+            self.assertEqual(self.rows([veteran, rookie]), [0, 1], k)
+            self.assertEqual(self.locks([veteran, rookie]), [1, 0], k)
+            self.reset([veteran, rookie])
+        self.assertEqual(self.counters()["d1_promoted"], 0)
 
 
 # ---- TD1 to TD7 and TD9: D1 after review (DESIGN addendum 2, R1 to R4; each fails on 78d3633d3) -----------------
