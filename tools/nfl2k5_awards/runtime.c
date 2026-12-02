@@ -127,11 +127,12 @@ static u32 win_pct1000(u32 team) {
 /* tables by position code (QB K P WR CB FS SS HB FB TE OLB ILB C G T DT DE) */
 static const u16 opoy_ref[17] = {460, 0, 0, 315, 0, 0, 0, 355, 0, 310, 0, 0, 0, 0, 0, 0, 0};   /* points */
 static const u16 oroy_ref[17] = {250, 0, 0, 300, 0, 0, 0, 355, 0, 300, 0, 0, 0, 0, 0, 0, 0};
-/* DPOY / DROY within-season peer-ratio weights (revision 6): score = defense_points * role_weight * 10 / peer_ref[g],
-   where peer_ref[g] is the shrunk season mean of defense_points among defenders on clubs 0..31 with games >= 12 and
-   defense_points > 0 (prior weight 4 toward peer_prior[5], order DE DT LB CB S). All-Pro defense compares raw
-   defense_points directly without multiplying by role_weight. */
-static const u8 role_weight[17] = {0, 0, 0, 0, 88, 92, 92, 0, 0, 0, 80, 80, 0, 0, 0, 130, 175};
+/* DPOY / DROY within-season peer-ratio weights (revision 8: DE 172, DT 140, LB 80, CB 96, S 96; rebalances rev 7's
+   DE-heavy 84.8% DPOY rate to DE ~53%, DT ~18%, DB ~28% with zero stat-credit change): score = defense_points *
+   role_weight * 10 / peer_ref[g], where peer_ref[g] is the shrunk season mean of defense_points among defenders on
+   clubs 0..31 with games >= 12 and defense_points > 0 (prior weight 4 toward peer_prior[5], order DE DT LB CB S).
+   All-Pro defense compares raw defense_points directly without multiplying by role_weight. */
+static const u8 role_weight[17] = {0, 0, 0, 0, 96, 96, 96, 0, 0, 0, 80, 80, 0, 0, 0, 140, 172};
 static const u16 peer_prior[5] = {1842, 1096, 599, 565, 660}; /* DE, DT, LB, CB, S */
 #define PEER_PRIOR_WEIGHT 4u
 #define PEER_MIN_GAMES 12

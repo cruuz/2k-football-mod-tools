@@ -194,6 +194,21 @@ class TwinTests(unittest.TestCase):
         de = man("DE", "DE", 1, tackles=60, sacks2=36, ff=3, qbh=40)
         self.assertIs(self.vote([lb, de])["dpoy"], de)
 
+    def test_revision_8_rebalances_dpoy_for_standout_dt_and_db_without_losing_monster_de(self):
+        # fail-first on rev 7 (4a28a2640: DE 175 / DT 130 / LB 80 / CB 88 / S 92): strong DE (19 sk, 45 qbh, 1 ff, 80 tkl,
+        # dp=3100 -> 2945) beats standout DT (14 sk, 30 qbh, 2 ff, 93 tkl, dp=2399 -> 2845), CB (7 INT, 2 ff, 80 tkl,
+        # dp=1760 -> 2741) and SS (7 INT, 5 ff, 110 tkl, dp=2030 -> 2829). Rev 8 (DE 172 / DT 140 / LB 80 / CB 96 / S 96)
+        # lets those DT/CB/SS seasons win DPOY while a monster 23-sack DE (dp=3500 -> 3268) still wins.
+        de_good = man("DEGood", "DE", 0, sacks2=38, qbh=45, ff=1, tackles=80)
+        de_monster = man("DEMonster", "DE", 0, sacks2=46, qbh=45, ff=2, tackles=60)
+        dt_star = man("DTStar", "DT", 1, sacks2=28, qbh=30, ff=2, tackles=93)
+        cb_star = man("CBStar", "CB", 2, def_int=7, ff=2, tackles=80)
+        ss_star = man("SSStar", "SS", 3, def_int=7, ff=5, tackles=110)
+        self.assertIs(self.vote([de_good, dt_star])["dpoy"], dt_star)
+        self.assertIs(self.vote([de_good, cb_star])["dpoy"], cb_star)
+        self.assertIs(self.vote([de_good, ss_star])["dpoy"], ss_star)
+        self.assertIs(self.vote([de_monster, dt_star, cb_star, ss_star])["dpoy"], de_monster)
+
     def test_peer_ratio_is_invariant_to_uniform_position_scale_drift(self):
         # revision 6: scaling every DE's stats up by 20% scales both the star DE and his DE peers together, leaving DPOY
         # on the standout CB; fixed multipliers (rev 5) flip to the DE
@@ -476,6 +491,33 @@ class NativeVoteTests(unittest.TestCase):
             m5.put(AWARDS + off, 0)
         m5.call(awards.labels(revision=5)["awards_vote"])
         self.assertEqual(self.slot(m5, 0x5858), recs5[0])
+
+    def test_revision_8_dpoy_native_flips_dt_and_cb_over_rev7_and_matches_twin(self):
+        # fail-first: rev 7 page hands DPOY to DEGood over both DTStar (14 sk) and CBStar (7 INT); rev 8 hands both to
+        # the standout DT / CB and matches the plain-Python twin.
+        cases = (
+            ("DT", [("DEGood", "DE", 0, 5, dict(sacks2=38, qbh=45, ff=1, tackles=80), ()),
+                    ("DTStar", "DT", 1, 5, dict(sacks2=28, qbh=30, ff=2, tackles=93), ())]),
+            ("CB", [("DEGood", "DE", 0, 5, dict(sacks2=38, qbh=45, ff=1, tackles=80), ()),
+                    ("CBStar", "CB", 1, 5, dict(def_int=7, ff=2, tackles=80), ())]),
+        )
+        for label, specs in cases:
+            with self.subTest(label):
+                m = self.machine()
+                recs = self.run_vote(m, specs, self.RECORDS)
+                want = awards.choose_awards(self.twin_players(recs, specs), lambda t: self.RECORDS.get(t, (0, 0, 0)),
+                                            clubs=list(range(32)))
+                self.assertEqual(self.slot(m, 0x5818), recs[1])            # rev 8 picks DTStar / CBStar
+                self.assertEqual(want["dpoy"]["ptr"], recs[1])
+                m7 = self.machine()
+                m7.uc.mem_write(awards.CODE_VA, awards.code_for(revision=7))
+                m7.uc.ctl_flush_tb()
+                recs7 = self.league(m7, specs, self.RECORDS)
+                m7.put(LEAGUE_MODE, 2)
+                for off in range(0x5800, 0x5890, 4):
+                    m7.put(AWARDS + off, 0)
+                m7.call(awards.labels(revision=7)["awards_vote"])
+                self.assertEqual(self.slot(m7, 0x5818), recs7[0])          # rev 7 picked DEGood
 
     def test_vote_on_a_console_stack_at_0xd0_matches_harness_stack(self):
         # Xbox stacks live at 0xD00xxxxx (negative as signed 32-bit); verify awards_vote produces identical slots and
