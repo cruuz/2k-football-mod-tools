@@ -56,13 +56,27 @@ static NOINLINE void initialize(u8 *r) {
     zero(b,352);
     U32(b,0)=0x52354b32; U32(b,4)=0x00325653;
     U32(b,8)=0x00200002; U32(b,12)=0x00020005;
-    U32(b,28)=arena_options&0x100;
+    U32(b,28)=ARENA_CAPACITY?0:arena_options&0x100;     /* the capacity layout's reserves: reserves_on() below */
     for(i=0;i<160;i++) U16(b,32+2*i)=0xffff;
     for(i=0;i<32 && i<U32(r,0x18);i++,t+=500) {
         B(t,RSV_VERSION)=2; B(t,RSV_MAGIC)=0xa5;
     }
     seal();
 }
+#if ARENA_CAPACITY
+/* b81 squads (PS5; the owner's 11/29 ruling "Go with recs": practice squads of 16, plus the international pathway's 17th if the layout
+ * allows): the capacity layout carries 16 reserves a club and, as every club may since 2024, a 17th for an international
+ * player. A save or disc of an earlier build has its block with them off (reserve limit 12); after its load they are turned
+ * on here, once: the block's 16-reserve flag and every club's eligibility bit, then the block is sealed. A damaged block is
+ * left alone. A club keeps its metadata: one in the earlier form (version 1) keeps its reserves in the 65 physical slots
+ * until its next squad change, which writes the overflow-aware form (set_count: version 2), as every club the beta 81
+ * squad fill touched already has. */
+static NOINLINE void reserves_on(void) {
+    u8 *b=block();
+    if(!b || (U32(b,28)&0x100) || !integrity()) return;
+    U32(b,28)|=0x100; U32(b,24)=0xffffffffU; seal();
+}
+#endif
 void FC arena_load(u8 *w) {
     u32 ver,declared,aux,word8,old_size; u8 *root,*b;
     if(!w || U32(w,0)!=0x54534f52 || U32(w,44)!=0x54534f52) return;
@@ -96,14 +110,16 @@ void FC arena_load(u8 *w) {
         /* A 0x92000 or beta-78 0xB0000 (capacity) save or disc loaded into the capacity arena (its block was
          * validated above): move its whole 0x410-byte tail to the new end, keeping every byte's distance from
          * the end: the capacity descriptor, the overflow block, the 448 spare bytes after it (b779 hn1's
-         * champions history) and the auxiliary tail. Then clear the old tail and the new gap. Capacity builds
-         * never combine reserves with the capacity growth, but an older save may still carry an empty reserve
-         * block. Its records stay where they are (no record is added). */
+         * champions history) and the auxiliary tail. Then clear the old tail and the new gap. Its records stay where
+         * they are (no record is added); its reserves are turned on below (b81 squads: reserves_on). */
         copy(root+ARENA_SIZE-0x410U,root+old_size-0x410U,0x410U);
         zero(root+old_size-0x410U,ARENA_SIZE-old_size);
     }
     U32((u8 *)0xB7280C,0)=ARENA_SIZE-aux;
     if(aux) U32((u8 *)0xBDB758,0)=(u32)root+ARENA_SIZE-aux;
+#if ARENA_CAPACITY
+    reserves_on();
+#endif
 }
 void FC arena_save(u8 *w) {
     if(!w || !integrity()) return;

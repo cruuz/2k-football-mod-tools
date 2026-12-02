@@ -3403,6 +3403,10 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     patched, history_upgrade = _history_pool_upgrade(patched)
     if history_upgrade is not None:
         patch = {**patch, "history_pool": history_upgrade}
+    # b81 squads: the copy carries the 16-man practice squads (roster capacity runtime, economy), as a full build does.
+    patched, squads_upgrade = _squads_upgrade(patched)
+    if squads_upgrade is not None:
+        patch = {**patch, "practice_squads": squads_upgrade}
     # b81 ot-crash review D3: the copy carries the playoff overtime crash fix, as a full build does.
     patched, crash_fix = _overtime_crash_fix_upgrade(patched)
     if crash_fix is not None:
@@ -3495,6 +3499,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): right after SC3
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the played kickoff's CPU settings
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
+    _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: the main roster's 16-reserve layout
     _compact_build_disc(target, reference, receipt, progress)
     _step("final_checks")
     inspection = inspect(target, screen_timing=plan.screen_timing)
@@ -3811,6 +3816,7 @@ def _edit_installed_gadget(plan, source, target, original, receipt, progress, *,
     patched, aging_upgrade = _league_aging_upgrade(patched)  # b81 league-aging: as a full build
     patched, history_upgrade = _history_pool_upgrade(patched)  # b81 history-pool: as a full build
     patched, crash_fix = _overtime_crash_fix_upgrade(patched)  # b81 ot-crash review D3: as a full build
+    patched, squads_upgrade = _squads_upgrade(patched)  # b81 squads: as a full build
     receipt["installed_gadget_only"] = True
     receipt["gadget_source_update"] = {"source_sha256": sha256(original).hexdigest(),
                                        "result_sha256": sha256(patched).hexdigest(),
@@ -3842,7 +3848,11 @@ def _edit_installed_gadget(plan, source, target, original, receipt, progress, *,
     if history_upgrade is not None:
         receipt["steps"].append({"step": "history_pool", **{k: v for k, v in history_upgrade.items() if k != "edits"}})
         receipt["result"]["history_pool"] = "applied"
+    if squads_upgrade is not None:
+        receipt["steps"].append({"step": "practice_squads", **squads_upgrade})
+        receipt["result"]["practice_squads"] = "applied"
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
+    _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: the main roster's 16-reserve layout
     _compact_build_disc(target, reference, receipt, progress)
     _step("final_checks")
     final_state = gadget.read_settings(_xbe_bytes(target), _gadget_resources(target))["status"]
@@ -4407,6 +4417,95 @@ def _apply_league_aging_in_place(target, receipt, progress):
     receipt["result"]["league_aging"] = "applied"
 
 
+def _squads_upgrade(payload):
+    """b81 squads (PS5, PS2; the owner's 11/29 ruling "Go with recs"): an in-place copy (update-v09, edit-sim-qb, edit-gadget) carries
+    the 16-man practice squads as a full build does: the roster capacity runtime of beta 79 to the beta 81 previews
+    (nfl2k5_roster_arena_growth "previous", pre-squads) is upgraded in place to the one that turns the 16 reserves and the
+    international 17th on when an arena loads, and the franchise economy, when it reads "legacy", to its current
+    revision (the 16-man fill, promotion before a free-agent signing). Returns (payload, receipt or None)."""
+    receipt = {}
+    growth = _core_module("nfl2k5_roster_arena_growth")
+    if growth is not None and growth.status(payload) == "previous" and growth.read_settings(payload).get("pre_squads"):
+        settings = growth.read_settings(payload)
+        payload, step = growth.apply(payload, reserves_16=False, created_teams_extra=settings["created_teams_extra"],
+                                     capacity=True)
+        receipt["roster_arena"] = {k: step.get(k) for k in ("upgraded", "previous_revision", "changed_bytes",
+                                                            "reserve_limit", "eligible_reserve_limit")}
+    economy = _core_module("nfl2k5_franchise_economy")
+    if economy is not None and economy.status(payload) == "legacy":
+        payload, step = economy.apply(payload)
+        receipt["franchise_economy"] = {k: step.get(k) for k in ("revision", "upgraded_from", "changed_bytes")}
+    return payload, (receipt or None)
+
+
+def _apply_squads_in_place(target, receipt, progress):
+    """The in-place routes' write of _squads_upgrade (the executable), after the route's own writers."""
+    patched, upgrade = _squads_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise: practice squads of 16 (roster capacity runtime, economy)", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if (_xbe_bytes(target) != patched
+            or ("roster_arena" in upgrade and _core_module("nfl2k5_roster_arena_growth").status(patched) != "applied")
+            or ("franchise_economy" in upgrade
+                and _core_module("nfl2k5_franchise_economy").status(patched) != "applied")):
+        raise RuntimeError("The practice squads update did not read back as applied.")
+    receipt["steps"].append({"step": "practice_squads", **upgrade})
+    receipt["result"]["practice_squads"] = "applied"
+
+
+def _squads_roster(raw):
+    """b81 squads (PS5): the main roster resource (ROST) in the 16-reserve capacity layout (nfl2k5_roster_arena
+    capacity_layout, in place: the reserve block's flag and every club's international bit, the clubs' metadata), keeping
+    the extra created teams it has; unchanged when it is not a capacity arena or already in the layout."""
+    arena = _core_module("nfl2k5_roster_arena")
+    from .nfl2k5_save_rost import decode
+    document = decode(raw)
+    if arena is None or arena.capacity_descriptor(raw, document.layout) is None or document.overflow is None:
+        return raw
+    return arena.capacity_layout(raw, created_teams_extra=document.overflow.extra_teams)[0]
+
+
+def _squads_roster_pending(source):
+    """Whether the in-place routes will write the 16-reserve capacity layout into this disc's main roster: a capacity
+    roster whose block has its reserves off, on a disc whose roster capacity runtime turns them on (or will, once the
+    route's executable writes run)."""
+    growth = _core_module("nfl2k5_roster_arena_growth")
+    if growth is None or not growth.read_settings(_xbe_bytes(source)).get("capacity"):
+        return False
+    from . import nfl2k5_roster_records as rr
+    with rr._outer_image()(source) as archive:
+        entry = archive.entries[5]
+        raw = archive.read(entry.virtual_offset, entry.size)
+    return _squads_roster(raw) != raw
+
+
+def _apply_squads_roster_in_place(target, receipt, progress):
+    """b81 squads (PS5): an in-place copy's main roster in the 16-reserve capacity layout, as a full build writes it, so a
+    new franchise on the updated disc starts with it (the arena runtime would turn it on at load anyway; this keeps the
+    disc's executable and roster paired). Existing franchise saves get it from the runtime when they load. Only on a disc
+    whose roster capacity runtime reads applied after the route's executable writes."""
+    growth = _core_module("nfl2k5_roster_arena_growth")
+    if growth is None or growth.status(_xbe_bytes(target)) != "applied" or not _squads_roster_pending(target):
+        return
+    progress("Franchise: practice squads of 16 (main roster)", 0, 0)
+    from . import nfl2k5_roster_records as rr
+    with rr._outer_image()(target, writable=True) as archive:
+        entry = archive.entries[5]
+        before = archive.read(entry.virtual_offset, entry.size)
+        after = _squads_roster(before)
+        if len(after) != len(before):
+            raise RuntimeError("The practice squads layout changed the main roster's size.")
+        if archive.write(entry.virtual_offset, after) != len(after) or \
+                archive.read(entry.virtual_offset, entry.size) != after:
+            raise RuntimeError("The practice squads layout did not read back.")
+    if _squads_roster_pending(target):
+        raise RuntimeError("The practice squads layout did not read back.")
+    receipt["steps"].append({"step": "practice_squads_roster", "bytes_changed": sum(a != b for a, b in zip(before, after)),
+                             "sha256_before": sha256(before).hexdigest(), "sha256_after": sha256(after).hexdigest()})
+    receipt["result"]["practice_squads_roster"] = "applied"
+
+
 def _class_templates_roster(raw):
     """b81 league-aging (review S2): the main roster resource (ROST) with the class generator's templates as a full
     build's rookie faces step writes them (nfl2k5_rookie_faces.apply_templates); unchanged when they already match."""
@@ -4806,6 +4905,11 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, kickoff_retune = _dynamic_kickoff_cpu_current(expected)  # b81 sim kickoff: the played kickoff's CPU settings
     if kickoff_retune is not None:
         receipt["v09_update"].append("dynamic_kickoff_cpu")
+    expected, squads_upgrade = _squads_upgrade(expected)  # b81 squads: every v0.9 update, as a full build
+    if squads_upgrade is not None:
+        receipt["v09_update"].append("practice_squads")
+    if _squads_roster_pending(source):  # b81 squads: the main roster's 16-reserve layout, as a full build
+        receipt["v09_update"].append("practice_squads_roster")
     if preflight:
         from .modpack import hash_file
         if hash_file(source, progress=progress) != release["image_sha256"]:
@@ -4841,7 +4945,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
+    _apply_squads_in_place(target, receipt, progress)  # b81 squads (the expected chain's order)
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
+    _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: roster data, after the xbe
     _compact_build_disc(target, source, receipt, progress)
     _step("final_checks")
     if _xbe_bytes(target) != expected:
@@ -7967,8 +8073,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("Music policies require retail or jukebox_menus, boolean switches, and jukebox menus for UserList")
     r62 = _validated_r62_plan_options(plan) if r62_options is None else dict(r62_options)
     capacity_records = _roster_capacity_records(plan)
-    if capacity_records and (plan.reserves_16 or plan.created_teams_extra):
-        raise ValueError("Capacity growth composes with neither 16 reserves nor extra created teams")
+    # b81 squads (PS5): capacity growth carries 16 reserves a club (and the international 17th) and composes with the two
+    # extra created teams (nfl2k5_roster_arena.capacity_layout)
     if capacity_records and not plan.k128_memory:
         raise ValueError("Capacity growth needs the 128 MB memory option (K128)")
     if capacity_records:

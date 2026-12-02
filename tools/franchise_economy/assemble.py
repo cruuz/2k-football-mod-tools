@@ -77,7 +77,11 @@ R10_WINDOWS = {"r10_5de10": (0x5de10, 84),
                # unreferenced retail routines (0x3E9340..0x3E939C: two adjustor thunks and a getter, each wholly inside
                # the window; kp-cover's free list; dead_code.references 0), and the wish scan's (economy_best_at, the
                # re-check) in one unreferenced retail function (0x324730..0x324784, a 3-vector cross product)
-               "r12_picker": (0x3e9340, 93), "r12_best": (0x324730, 84)}
+               "r12_picker": (0x3e9340, 93), "r12_best": (0x324730, 84),
+               # b81 squads (revision 13): three runs of unreferenced retail functions and one function (dead_code.py
+               # WINDOWS) for the promotion, the squad storage test and block check, the overflow-row reader and the
+               # block's seal, and the expiry's release
+               "sq_a": (0x3f59d0, 339), "sq_b": (0x2b7d90, 319), "sq_c": (0x179070, 313), "sq_d": (0x3b9840, 127)}
 # the input sections each window takes (value: economy_value's own bytes, placed before economy_floor's pin below)
 R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_87dc0': ['r10_rank'],
@@ -132,7 +136,9 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'kp_spare': ['kp_fa'],
                 'kp_deal': ['kp_keep'],
                 'r12_picker': ['r12_picker_code'],
-                'r12_best': ['r12_best_code']}
+                'r12_best': ['r12_best_code'],
+                'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_block'], 'sq_c': ['sq_slot', 'sq_crc'],
+                'sq_d': ['sq_release']}
 WINDOWS = {"value": (0x2BD440, 1082), "contracts": (0x3228A0, 215),
            "rookie": (0x322980, 280), "picks": (0x2BAB20, 403),
            "money": (0x31E580, 198), "reconcile": (0x2BFBE0, 370),
@@ -175,6 +181,7 @@ NATIVE = {"n_rating": 0x246D80, "n_recount": 0xC3F00, "n_human": 0x13EC30, "n_te
 # b81 (revision 8): the practice squad's fixed ABI entries (its pinned caves; the roster arena bridges them).
 from mod_editor.core.nfl2k5_practice_squad_runtime import SYMBOLS as _SQUAD  # noqa: E402
 NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"],
+               "ps_promote": _SQUAD["ps_promote"],              # b81 squads (revision 13): the promotion
                "retail_fa_add": _SQUAD["retail_fa_add"]})   # re-check R1: the put-back with no ownership test
 # b81 revision 10: symbols other owners or the native code reach at fixed addresses inside a window (not its first
 # byte): they must not move (the team-building owner calls economy_cap; the practice-squad composition chains to
@@ -296,11 +303,21 @@ def generate():
         script = script.replace("*(.roster_h_rodata)", "*(.roster_h_rodata) *(.roster_h_tail)")
         # b780 econ3 (revision 7): economy_need follows economy_best_room, which keeps its address.
         script = script.replace("*(.roster_c_rodata)", "*(.roster_c_rodata) *(.roster_c_tail)")
+        # b81 squads (revision 13): the gate's round helper follows the expiry, the promotion stub the squad mix
+        script = script.replace("*(.roster_s_rodata)", "*(.roster_s_rodata) *(.roster_s_tail)")
+        script = script.replace("*(.roster_q_rodata)", "*(.roster_q_rodata) *(.roster_q_tail)")
         script += "\n/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }\n"
         # fastcall/stdcall decorations: @name@N / _name@N / plain cdecl names.
         script += "".join(f"{name} = {address:#x};\n" for name, address in NATIVE.items())
         (d / "link.ld").write_text(script)
         subprocess.run(["ld", "-m", "elf_i386", "-T", str(d / "link.ld"), "-o", str(elf), str(obj)], check=True)
+        # b81 squads: code outside every window (an un-sectioned helper lands in .text) would be called but never
+        # installed; refuse it
+        sections = subprocess.check_output(["objdump", "-h", str(obj)], text=True)
+        for line in sections.splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[1] in (".text", ".data", ".bss") and int(parts[2], 16):
+                raise ValueError(f"{parts[1]} holds {int(parts[2], 16)} bytes outside every window")
         symbol_text = subprocess.check_output(["nm", "-n", str(elf)], text=True)
         symbols = {line.split()[2]: int(line.split()[0], 16) for line in symbol_text.splitlines()
                    if len(line.split()) == 3}

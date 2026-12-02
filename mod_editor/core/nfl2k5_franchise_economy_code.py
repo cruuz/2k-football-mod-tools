@@ -276,12 +276,12 @@ WINDOWS = {
             "d741ebac8b45f083c4105b5e5f5dc3"
         ).ljust(143, b"\xcc")
     ),
-    0x1c62e0: (  # roster_q: 144/156 bytes
+    0x1c62e0: (  # roster_q: 125/156 bytes
         bytes.fromhex(
             "0800000010000000004000000000010080000000000c000000300000008000000002000060000000"
-            "08000000007000000800000010000000004000000000010080000000000c00000030000000800000"
-            "000200006000000008000000007000000e01000016010000064100000601010086010000060d0000"
-            "063100000681000006030000660100000e01000006710000"
+            "08000000007000001000000000800100000c0000080000008b8c24280100008b94242c010000ffb4"
+            "2430010000ff742414e896f6220083f8010f8489ca15000f8795ca150083fbff0f848cca1500e984"
+            "c915000f0b"
         ).ljust(156, b"\xcc")
     ),
     0x343040: (  # roster_r: 154/159 bytes
@@ -292,27 +292,26 @@ WINDOWS = {
             "eb1889da89f9e83922f5ff85c0740989da89f1e8e00dd8ff31c08d65f45b5e5f5dc3"
         ).ljust(159, b"\xcc")
     ),
-    0x3e9a90: (  # roster_s: 138/142 bytes
+    0x3e9a90: (  # roster_s: 139/142 bytes
         bytes.fromhex(
-            "5589e5575631f65353e8e401f4ff39c6736e89f1e8a7b1cdff89c189c3e8fe85f3ff85c074578a83"
-            "f201000084c0744d0fb6931c0100004831c98883f20100000fb6c001d08d3c838b17890fa11829b7"
-            "008955f08d4838e8748ae5ff8b55f085c0750a8917fe83f2010000eb10806224f0806227f066c742"
-            "0a0000eba946eb89585b5e5f5de976d4e5ff"
+            "5589e5565331dbe8e601f4ff39c3731e89d9e8a9b1cdff89c189c6e8e0e2ecff85c0740789f1e885"
+            "fdfcff43ebd95b5e5de9cad4e5ff5589e55789cf5689d6535331db8d0c1f83e11fe872b1cdff89c1"
+            "0fb680f20100003b4508720d4383fb2075e1b801000000eb1a894df0e88fe2ecff8b4df085c074e4"
+            "89f2e83195f5ff85c075d95a5b5e5f5dc20400"
         ).ljust(142, b"\xcc")
     ),
-    0x3e9cd0: (  # roster_t: 100/134 bytes
+    0x3e9cd0: (  # roster_t: 104/134 bytes
         bytes.fromhex(
-            "5589e5575631f653526b3db876e5000731db8d0c1f83e11fe863afcdff80b8f20100000b89c17608"
-            "4383fb2075e4eb218945f0e8a883f3ff8b4df085c074e98b14b5e0621c00e82593f5ff85c075d9eb"
-            "094683c70b83fe2475b6585b5e5f5de97c5bedff"
+            "5589e5575631f65383ec086b05b876e500078945f06a00e8e6f3d8ff5a89c783fe02ba06010000b8"
+            "000000000f44c231db8945ec39fb741e8b55ec0b149de0621c00578b4df0e8abfdffff85c0740d83"
+            "45f00b43ebde4683fe0375c38d65f45b5e5f5de9785bedff"
         ).ljust(134, b"\xcc")
     ),
-    0x3220b0: (  # roster_u: 124/131 bytes
+    0x3220b0: (  # roster_u: 120/131 bytes
         bytes.fromhex(
-            "5589e55689ce53538a91f20100000fb6991c0100008855f7e863cbe1ff85c07554803de03e0c00e9"
-            "754d813de13e0c0023692f00754180bef3010000a58a55f775120fb6ca80fa0c772d8d140b83fa41"
-            "760ceb230a969b010000751b31c98d149e83e9017208833c8a0075f5eb09b801000000eb0231c05a"
-            "5b5e5dc3"
+            "5589e55756538b75108b3d1829b700e8855df9ff837d0c4089c3770f8b45088b550c89349085db74"
+            "47eb3b85c0744183c9ff85f67410b95400000089f031d22b4704f7f189c18b450831d22b471cbff4"
+            "010000f7f78b550c8d04808d8402cfffff7f66890c4353e80170e5ff5a8943148d65f45b5e5f5dc3"
         ).ljust(131, b"\xcc")
     ),
     0x2d82f0: (  # roster_v: 101/110 bytes
@@ -678,6 +677,48 @@ WINDOWS = {
             "ff742404e8e7ddf1ff89c2e83a4c0c00740589d8c2040089dae82c4c0c00740289c3c20400"
         ).ljust(84, b"\xcc")
     ),
+    0x3f59d0: (  # sq_a: 331/339 bytes
+        bytes.fromhex(
+            "8fc2f53c5589e557565383ec140fb6811c0100008955e88a99f20100008945f083f834760beb02dd"
+            "d831c0e91101000089cee88923ecff85c074ee0fb6c3d9ee31ff31db8945ec8b45ec39c773718b45"
+            "f0d95de401f85056e84336d8ff5a590fb650358b4de8d945e439ca75478a500883e21c80fa04753c"
+            "807828ee7436f740200000c0bf752df7402400000070752489c1d95de0ba010000008945e4e80e13"
+            "e5ff85db8b45e47411d945e0d9c9dbf17706ddd889d8eb02ddd94789c3eb8885db0f8460ffffffd9"
+            "05d0593f00dec1d94508dff1ddd80f874dffffff8a432583e01f50e82212dcff5989c20fb7450c39"
+            "c20f8d32ffffff56e80536d8ff5a3945ec720f89da89f1e844c3fdff85c0751eeb158a4de8ba0100"
+            "0000d3e289f1e84dd5f4ff85c075dcb802000000eb1389d9e85b1ef6ff89f1e8f4e3ccffb8010000"
+            "008d65f45b5e5f5dc20800"
+        ).ljust(339, b"\xcc")
+    ),
+    0x2b7d90: (  # sq_b: 278/319 bytes
+        bytes.fromhex(
+            "5589e55731ff5689ce5383ec088a91f20100008a991c0100008855ece87f6ee8ff85c00f85860000"
+            "00803de03e0c00e989c7757b813de13e0c0023692f00756f0fb6c30fb65dec80bef3010000a58945"
+            "f089da753283fb11775580be9b010000028d1418b84100000075168955ece8460000008b55ec83f8"
+            "0119c083e0fb83c04639d0731eeb280a969b0100007414eb1e8b45f001d85056e84312ecff5a5985"
+            "c0740c89d84b85c075e7bf010000008d65f489f85b5e5f5dc35589e553a11829b70031db85c07447"
+            "8b150828b7008d9c1000fcffff813b324b35527530817b04535632007527817b0802002000751e81"
+            "7b0c050002007515f7431cfdfeffff750c53e88612ecff5a3b4314740231db89d88b5dfcc9c3"
+        ).ljust(319, b"\xcc")
+    ),
+    0x179070: (  # sq_c: 240/313 bytes
+        bytes.fromhex(
+            "5589e557568b750c538b5d0883fe4077058b0cb3eb458b3d1829b70031c92b5f1c81fb7f3e000077"
+            "32e8abed130089c185c0742789d831d2bbf4010000f7f38d04808d8406cfffff7f0fb7044131c93b"
+            "0773086bc05403470489c15b89c85e5f5dc35589e556538b5d08e86aed130089c6b80c00000085f6"
+            "742ff6461d017429b81000000085db7420a11829b700b9f401000031d22b581c89d8f7f18b561889"
+            "c1d3ea83e2018d42105b5e5dc355baecffffff83c8ff89e55331c983fa0376088b4d080fb64c1114"
+            "31c8b90800000089c383e001f7d8d1eb252083b8ed31d84975ed4281fa4c01000075cef7d05b5dc3"
+        ).ljust(313, b"\xcc")
+    ),
+    0x3b9840: (  # sq_d: 122/127 bytes
+        bytes.fromhex(
+            "5589e5575689ce538a9ef201000084db74600fb6861c0100004b889ef20100000fb6db01c35356e8"
+            "04f8dbff5a596a005389c756e83788f6ffa11829b70089fa8d4838e8d88ce8ff83c40c85c07513fe"
+            "86f2010000575356e81388f6ff83c40ceb10806724f0806727f066c7470a0000eb968d65f45b5e5f"
+            "5dc3"
+        ).ljust(127, b"\xcc")
+    ),
 }
 ROOKIE_TABLE_VA = 0x521598
 ROOKIE_TABLE = bytes.fromhex(
@@ -688,4 +729,4 @@ ROOKIE_TABLE = bytes.fromhex(
     "fc567100fd5671000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000000000000000000"
 )
-SYMBOLS = {'economy_prove_club': 416064, 'economy_restructure_best': 455712, 'economy_release': 455772, 'rank_twice': 556480, 'price_group': 582014, 'economy_usable_room': 805168, 'economy_reserve': 1149504, 'economy_restructured': 1436112, 'economy_rank_any': 1436159, 'economy_hole_p': 1549440, 'economy_league_pct': 2449968, 'economy_draft_min': 2509504, 'economy_full': 2509529, 'economy_offer_both': 2509747, 'economy_camp': 2834240, 'economy_fill_budget': 2834398, 'economy_pick': 2861856, 'economy_txn_years': 2861978, 'economy_value': 2872384, 'economy_floor': 2872924, 'economy_penalty': 2872975, 'economy_cap': 2873047, 'economy_offer_room': 2873174, 'economy_reconcile': 2882528, 'economy_room_for_signing': 2982640, 'economy_hole_first': 2982645, 'economy_cover': 3001360, 'economy_weakest': 3065136, 'economy_money': 3270016, 'economy_fill_gate': 3270149, 'economy_clear_cap': 3272608, 'economy_years_entry': 3286672, 'economy_years': 3286681, 'economy_contract': 3287200, 'economy_offer_gate': 3287383, 'economy_rookie': 3287424, 'economy_week': 3291248, 'economy_after': 3291679, 'economy_stage6': 3291695, 'economy_best_at': 3295024, 'economy_resign_stage': 3440448, 'economy_class_free': 3678720, 'economy_class_position': 3678801, 'economy_class_slot': 3678877, 'economy_renew_gate': 3765744, 'economy_expire': 3765821, 'economy_fa_retire': 3765897, 'economy_class_topup': 3825440, 'economy_floor_protected': 3825551, 'economy_cover_all': 3825552, 'economy_stage9': 3825607, 'economy_restructure': 3907424, 'economy_ask': 3907725, 'economy_fill_room': 3908784, 'economy_renew_room': 3908855, 'economy_clubs': 3908986, 'economy_rollover_reconcile': 3909108, 'economy_vet_short': 3934496, 'economy_vet_pick': 3934554, 'economy_best_room': 4008080, 'economy_need': 4008325, 'economy_camp_limit': 4045923, 'economy_vet_release': 4045943, 'economy_points': 4067376, 'economy_smart_cut': 4071888, 'economy_picker_list': 4100928, 'economy_picker_offer': 4100948, 'economy_unfit': 4100986, 'economy_offer_fit': 4101003, 'economy_stand_in': 4101020, 'economy_squad_expire': 4102800, 'economy_squad_gate': 4103376, 'economy_preseason_gate': 4317856}
+SYMBOLS = {'economy_prove_club': 416064, 'economy_restructure_best': 455712, 'economy_release': 455772, 'rank_twice': 556480, 'price_group': 582014, 'economy_usable_room': 805168, 'economy_reserve': 1149504, 'economy_restructured': 1436112, 'economy_rank_any': 1436159, 'economy_hole_p': 1549440, 'economy_promote_first': 1860384, 'economy_league_pct': 2449968, 'economy_draft_min': 2509504, 'economy_full': 2509529, 'economy_offer_both': 2509747, 'economy_camp': 2834240, 'economy_fill_budget': 2834398, 'economy_pick': 2861856, 'economy_txn_years': 2861978, 'economy_value': 2872384, 'economy_floor': 2872924, 'economy_penalty': 2872975, 'economy_cap': 2873047, 'economy_offer_room': 2873174, 'economy_reconcile': 2882528, 'economy_room_for_signing': 2982640, 'economy_hole_first': 2982645, 'economy_cover': 3001360, 'economy_weakest': 3065136, 'economy_money': 3270016, 'economy_fill_gate': 3270149, 'economy_clear_cap': 3272608, 'economy_years_entry': 3286672, 'economy_years': 3286681, 'economy_contract': 3287200, 'economy_offer_gate': 3287383, 'economy_rookie': 3287424, 'economy_week': 3291248, 'economy_after': 3291679, 'economy_stage6': 3291695, 'economy_best_at': 3295024, 'economy_resign_stage': 3440448, 'economy_class_free': 3678720, 'economy_class_position': 3678801, 'economy_class_slot': 3678877, 'economy_renew_gate': 3765744, 'economy_expire': 3765821, 'economy_fa_retire': 3765897, 'economy_class_topup': 3825440, 'economy_floor_protected': 3825551, 'economy_cover_all': 3825552, 'economy_stage9': 3825607, 'economy_restructure': 3907424, 'economy_ask': 3907725, 'economy_fill_room': 3908784, 'economy_renew_room': 3908855, 'economy_clubs': 3908986, 'economy_rollover_reconcile': 3909108, 'economy_vet_short': 3934496, 'economy_vet_pick': 3934554, 'economy_best_room': 4008080, 'economy_need': 4008325, 'economy_camp_limit': 4045923, 'economy_vet_release': 4045943, 'economy_points': 4067376, 'economy_smart_cut': 4071888, 'economy_picker_list': 4100928, 'economy_picker_offer': 4100948, 'economy_unfit': 4100986, 'economy_offer_fit': 4101003, 'economy_stand_in': 4101020, 'economy_squad_expire': 4102800, 'economy_squad_gate': 4103376, 'economy_promote': 4151764, 'economy_preseason_gate': 4317856}

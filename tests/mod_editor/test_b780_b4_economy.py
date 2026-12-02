@@ -380,7 +380,9 @@ class CampTests(unittest.TestCase):
                                 | {self.economy.CLASS_WINDOW}
                                 # b81 #49: revision 12's new windows and calls (the native signing's and the wish
                                 # scan's health test), retail in every earlier revision
-                                | getattr(self.economy, "REVISION_12_NEW", frozenset())))
+                                | getattr(self.economy, "REVISION_12_NEW", frozenset())
+                                # b81 squads: revision 13's four new windows and the promotion hook
+                                | getattr(self.economy, "REVISION_13_NEW", frozenset())))
         self.assertEqual(self.economy.status(self.fixed), "applied")
 
     def _camp(self, payload, stage, size):
