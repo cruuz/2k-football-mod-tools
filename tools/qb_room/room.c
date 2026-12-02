@@ -162,6 +162,20 @@ static TAIL void lift(struct room *r, struct qb *m, u32 to) {
     else qb_counters.exchanges_written++;
 }
 
+/* QB2: D1 veteran-start probability in hundred-thousandths, including the stateless first-round rookie bonus
+   from economy_rookie's 4-year contract scale (player+0x27 length == 4, live cap >= 75300, contract value at
+   +0x0A scaled to the 2026 cap >= 358, midpoint of pick 32 = 361 and pick 33 = 354; reduced by 2 to 37650/179
+   so both products fit unsigned 32-bit). Lives in main .text. */
+static __attribute__((noinline)) u32 d1_threshold(const struct qb *u, const struct qb *v) {
+    i32 x = u->ovr - v->ovr;
+    if ((B(u->p + 0x27) & 15) == 4) {
+        u32 cap = D(SALARY_CAP);
+        if (cap >= D1_R1_BASE_CAP && cap < 0x1000000u && (u32)W(u->p + 10) * D1_R1_VAL_SCALE >= cap * D1_R1_CAP_SCALE)
+            x += D1_R1_BONUS;
+    }
+    return x <= -1 ? 100000u : x >= 6 ? 0u : (u32)(85 - 5 * x) * 1000u;
+}
+
 static MID u32 decide_d1(struct room *r, struct qb *u) {
     struct qb *v = 0;
     for (u32 i = 0; i < r->n; i++) {
@@ -173,16 +187,12 @@ static MID u32 decide_d1(struct room *r, struct qb *u) {
         qb_counters.d1_no_veteran++;
         return 0;
     }
-    i32 x = u->ovr - v->ovr;
-    u32 p, veteran, result = KEPT;
-    if (x <= -1) {
-        p = 100000u;
+    u32 p = d1_threshold(u, v), veteran, result = KEPT;
+    if (p == 100000u) {
         veteran = 1;
-    } else if (x >= 6) {
-        p = 0;
+    } else if (!p) {
         veteran = 0;
     } else {
-        p = (u32)(85 - 5 * x) * 1000u;
         u32 key[5] = {D1, r->index, D(YEAR), v->index, u->index};
         veteran = draw(key, 5) < p;
         qb_counters.d1_drawn++;
@@ -193,7 +203,7 @@ static MID u32 decide_d1(struct room *r, struct qb *u) {
         lift(r, v, u->row);
         qb_counters.d1_held++;
         result = r->shadow ? WOULD : APPLIED;
-    } else if (!veteran && v->row < u->row && x <= 5 && (r->stage == 7 || r->g == 0)) {
+    } else if (!veteran && v->row < u->row && u->ovr - v->ovr <= 5 && (r->stage == 7 || r->g == 0)) {
         lift(r, u, v->row);
         lock(r, u);
         lock(r, v);

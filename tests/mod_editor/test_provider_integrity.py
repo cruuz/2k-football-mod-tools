@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [643, 10, 8, 9, 8, 9]
+            [644, 10, 8, 9, 8, 9]
+            # b81 qb2 (R1 contract-value D1 bonus): 644 = 643 + the frozen cb688cea9 room page template
+            # nfl2k5_qb_room_code_b81_f1 (pages built before QB2 read "previous").
             # b81 sim kickoff (SC3b): 643 = 640 + 3 (nfl2k5_cpu_long_fg, nfl2k5_cpu_kick_range, and the frozen
             # simulated-outcomes page revision 2 nfl2k5_sim_outcomes_b81_r2; prior pages read "previous").
             # b81 trades-ledger (12/01): 640 = 638 + the two frozen CPU trades page templates the integrated Studio

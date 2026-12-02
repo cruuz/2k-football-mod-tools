@@ -183,7 +183,9 @@ def _previous_revisions():
     from . import nfl2k5_qb_room_code_b81_3a as stage_3a, nfl2k5_qb_room_code_b81_d1d2 as d1d2
     from . import nfl2k5_qb_room_code_b81_floor as floor, nfl2k5_qb_room_code_b81_floor_review as floor_review
     from . import nfl2k5_qb_room_code_b81_handover as handover, nfl2k5_qb_room_code_b81_383 as trades_era
-    return (("b81 room before the floor's F1 fix", trades_era, (383, 367, 263, 64)),
+    from . import nfl2k5_qb_room_code_b81_f1 as floor_f1
+    return (("b81 room before QB2 R1 bonus (cb688cea9)", floor_f1, (383, 367, 263, 64)),
+            ("b81 room before the floor's F1 fix", trades_era, (383, 367, 263, 64)),
             ("b81 floor + D1 + D2 hand-over", handover, (67, 64, 3, 327, 263)),
             ("b81 floor review", floor_review, (67, 64, 3)),
             ("b81 D1 + D2 handover", d1d2, (195, 192, 3)), ("b81 floor handover", floor, (192,)),
