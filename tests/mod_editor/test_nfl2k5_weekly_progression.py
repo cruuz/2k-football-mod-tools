@@ -136,7 +136,8 @@ class StaticTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(wp.code_for(0x1500000, step, rules, top)).hexdigest(), pin)
         h47_pins = ("556b30741fdcc443918f89531e070c2975763beaedeb3ecc98793aa720393bbb",  # #47h (2b0759ebe)
                     "65999e42f7d942bafe17bc30805a6ef3920440101bd1664828dcc01eee2d0feb",  # #47i (e11e739ea)
-                    "b4a55a4620b56956ebcc94af60c0bdfab5fc87a1f4df25b3063e31ca279668f1")  # #47j (76732e422)
+                    "b4a55a4620b56956ebcc94af60c0bdfab5fc87a1f4df25b3063e31ca279668f1",  # #47j (76732e422)
+                    "252953ee11d56b8a39d98948f28852258f1e3ccab36409800517da0b3fec79a2")  # #47k (a7b6cf51c)
         self.assertEqual(len(wp.PREVIOUS_H47_BODIES), len(h47_pins))
         for (rules, skips, ceilings), pin in zip(wp.PREVIOUS_H47_BODIES, h47_pins):
             self.assertEqual(
@@ -144,7 +145,7 @@ class StaticTests(unittest.TestCase):
                 pin,
             )
         self.assertEqual(hashlib.sha256(wp.code_for(0x1500000)).hexdigest(),
-                         "252953ee11d56b8a39d98948f28852258f1e3ccab36409800517da0b3fec79a2")   # #47k
+                         "b95e1e001d2095845cab677aad1d098ebdcaea340dc6bf365594749f9e21c160")   # #47k2
 
     def test_47c_rules_and_ceiling(self):
         """b81 #47c: the step stops at 95; a quarterback's good game is AY/A 10.5 through years pro 3; linemen and
@@ -193,14 +194,14 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(model(bytes(old_cb), ptr, 3, {18: 3}, 1)[wp.SPEED], 80)
 
     def test_47h_cadence_and_class_ceilings(self):
-        """b81 #47h/#47i/#47j/#47k (LA10 + OL/DL symmetry + TE cap): DL good weeks step seven in eight (skip byte 32),
-        OL stops at 91 on every good week, DL/LB/S/TE stop at 90, QB stops at 93; every other class keeps every good
-        game and 95. The rows carry both bytes; the body reads them (imul by -97, cmp al with the skip byte, cl = stop)."""
+        """b81 #47h/#47i/#47j/#47k/#47k2 (LA10 + OL/DL symmetry + QB/WR/TE caps): DL good weeks step seven in eight
+        (skip byte 32), OL and QB stop at 91, DL/LB/S stop at 90, TE stops at 92, WR stops at 93; every other class
+        keeps every good game and 95. The rows carry both bytes; the body reads them."""
         self.assertEqual(wp.CADENCE_SKIP, {"DL": 32})
-        self.assertEqual(wp.CLASS_CEILING, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "TE": 90, "QB": 93})
+        self.assertEqual(wp.CLASS_CEILING, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "TE": 92, "WR": 93, "QB": 91})
         table = wp.rows()
-        want = {"QB": (0, 92), "KP": (0, 94), "WR": (0, 94), "CB": (0, 94), "S": (0, 89), "RB": (0, 94), "FB": (0, 94),
-                "TE": (0, 89), "LB": (0, 89), "OL": (0, 90), "DL": (32, 89)}                 # (skip, stop), written out
+        want = {"QB": (0, 90), "KP": (0, 94), "WR": (0, 92), "CB": (0, 94), "S": (0, 89), "RB": (0, 94), "FB": (0, 94),
+                "TE": (0, 91), "LB": (0, 89), "OL": (0, 90), "DL": (32, 89)}                 # (skip, stop), written out
         for i, cls in enumerate(prog.CLASSES):
             row = table[i * wp.ROW:(i + 1) * wp.ROW]
             self.assertEqual((row[6], row[8]), want[cls], cls)
@@ -466,11 +467,11 @@ class RuleTests(unittest.TestCase):
     def test_47j_dl_cadence_qb_ceiling_and_wr_threshold(self):
         """b81 #47j legacy body (76732e422, pinned in PREVIOUS_H47_BODIES[2]): DL uses 7-in-8 cadence (skip 32),
         QB weekly ceiling is 93, WR good is 86 rec yds, and #47h/#47i/#47j stay pinned for legacy upgrade."""
-        self.assertEqual(wp.CADENCE_SKIP, {"DL": 32})
-        self.assertEqual(wp.CLASS_CEILING["QB"], 93)
-        self.assertEqual(wp.RULES["WR"][2:4], (86, 15))
         self.assertGreaterEqual(len(wp.PREVIOUS_H47_BODIES), 3)
         rules, skips, ceilings = wp.PREVIOUS_H47_BODIES[2]
+        self.assertEqual(skips, {"DL": 32})
+        self.assertEqual(ceilings["QB"], 93)
+        self.assertEqual(rules["WR"][2:4], (86, 15))
         h47j_body = wp.code_for(self.code_va, rules=rules, cadence_skip=skips, class_ceiling=ceilings)
         cases = (
             (12, 1, 5, {0: 1}, [(50, 52), (89, 91), (90, 90), (93, 93)]),           # C (OL): no skip on wk 5, stops at 91
@@ -487,19 +488,22 @@ class RuleTests(unittest.TestCase):
                     self.assertEqual(got, [want] * len(got))
 
     def test_47k_te_ceiling_good_threshold_and_help_text(self):
-        """b81 #47k: cap TE weekly ceiling at 90 and raise TE good threshold 60 -> 68 rec yds to cure L2 TE
-        single-season drift (+2.5/+2.1), keep #47j body pinned for legacy upgrade, and keep HELP_TEXT/docstring
-        aligned with CLASS_CEILING."""
-        self.assertEqual(wp.CLASS_CEILING.get("TE"), 90)
-        self.assertEqual(wp.RULES["TE"][2:4], (68, 10))
-        self.assertGreaterEqual(len(wp.PREVIOUS_H47_BODIES), 3)
+        """b81 #47k/#47k2: cap TE weekly ceiling at 92 (good 60), WR at 93 (good 89), QB at 91 (good 105),
+        keep #47j and #47k bodies pinned for legacy upgrade, and keep HELP_TEXT/docstring aligned with CLASS_CEILING."""
+        self.assertEqual(wp.CLASS_CEILING.get("TE"), 92)
+        self.assertEqual(wp.CLASS_CEILING.get("WR"), 93)
+        self.assertEqual(wp.CLASS_CEILING.get("QB"), 91)
+        self.assertEqual(wp.RULES["TE"][2:4], (60, 10))
+        self.assertEqual(wp.RULES["WR"][2:4], (89, 15))
+        self.assertGreaterEqual(len(wp.PREVIOUS_H47_BODIES), 4)
         self.assertIn(f"quarterbacks {wp.CLASS_CEILING['QB']}", wp.HELP_TEXT)
         self.assertIn(f"quarterbacks {wp.CLASS_CEILING['QB']}", wp.__doc__)
-        self.assertIn("tight ends", wp.HELP_TEXT)
-        # Native TE trials: 67 yds holds, 68 yds steps up to 90 (88->90, 89 holds)
+        self.assertIn(f"tight ends {wp.CLASS_CEILING['TE']}", wp.HELP_TEXT)
+        self.assertIn(f"receivers {wp.CLASS_CEILING['WR']}", wp.HELP_TEXT)
+        # Native TE trials: 59 yds holds, 60 yds steps up to 92 (90->92, 91 holds)
         for pos, years, week, line, pairs in (
-            (9, 1, 5, {0: 1, 13: 67}, [(50, 50)]),
-            (9, 1, 5, {0: 1, 13: 68}, [(50, 52), (88, 90), (89, 89), (93, 93)]),
+            (9, 1, 5, {0: 1, 13: 59}, [(50, 50)]),
+            (9, 1, 5, {0: 1, 13: 60}, [(50, 52), (90, 92), (91, 91), (93, 93)]),
         ):
             for rating, want in pairs:
                 with self.subTest(pos=pos, line=line, rating=rating):

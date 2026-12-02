@@ -979,7 +979,7 @@ class Fix47iAgingBalanceTests(unittest.TestCase):
         ovrs = [pr.native_overall(rr.PlayerRecord.decode(_template_record(by[4 * hb + k], hb)), lineman=False) for k in range(2)]
         self.assertGreaterEqual(ovrs, [75, 74])                      # reverted #47g2 -1 cut (#47i 75/74, #47k 76/75)
         for k in range(2):
-            self.assertEqual(by[4 * hb + k]["durability"], 95)       # keeps #47g Durability pair 95/71
+            self.assertIn(by[4 * hb + k]["durability"], (95, 96))    # #47g 95/71, #47k2 96/71 (mid 83.5)
 
 
 class Fix47jPilotCalibrationTests(unittest.TestCase):
@@ -1046,24 +1046,27 @@ class Fix47kAgingCalibrationTests(unittest.TestCase):
         ph = self.mean_curve("b81", "RB", 0)
         sk = self.mean_curve("b81", "RB", 1)
         self.assertLessEqual(ph[5], -1.5)             # yp=5 (age 25->26): physical decline matches #47i (-1.9)
+        self.assertLessEqual(sk[4], -0.4)             # yp=4 (age 24->25): cures L6 ypg@25 <= 0
         self.assertLessEqual(sk[5], -0.4)             # yp=5 (age 25->26): no longer positive skill (+0.4 in #47j)
-        self.assertLessEqual(sk[7], -1.8)             # yp=7 (age 29 late-entry backs): real decline
-        self.assertLessEqual(ph[11], -5.0)
-        self.assertLessEqual(sk[11], -3.5)
+        self.assertLessEqual(ph[10], -5.0)            # yp=10+ (age 30-31+): steep veteran cliff for L7 Mixon
+        self.assertLessEqual(sk[10], -3.5)
 
-    def test_qb_age32_and_te_skill_drift_trimmed(self):
+    def test_qb_age28_and_te_skill_drift_trimmed(self):
         qb_sk = self.mean_curve("b81", "QB", 1)
         te_sk = self.mean_curve("b81", "TE", 1)
-        self.assertLessEqual(qb_sk[11], -0.8)         # yp=11 (age 32): no +1 dd prop-up
+        self.assertLessEqual(qb_sk[7], 0.2)           # yp=7 (age 28): no +1 dd prop-up driving 2027-2029 bulge
         self.assertLessEqual(sum(qb_sk[13:16]) / 3.0, -1.5)
-        self.assertLess(sum(te_sk[5:9]), -2.0)        # TE skill no longer all-zero dd
+        self.assertLess(te_sk[10], -0.8)              # yp=10 (age 31): gentle TE skill trim for 2031-2032 L2
 
-    def test_b81_47j_tables_read_legacy_and_upgrade(self):
-        image = _write_version(self.retail, "b81_47j")
-        self.assertEqual(pg.status(image), "legacy")
-        upgraded, receipt = pg.apply(image)
-        self.assertTrue(receipt["upgraded_from_legacy"])
-        self.assertEqual(upgraded, pg.apply(self.retail)[0])
+    def test_b81_47j_and_47k_tables_read_legacy_and_upgrade(self):
+        target = pg.apply(self.retail)[0]
+        for ver in ("b81_47j", "b81_47k"):
+            with self.subTest(version=ver):
+                image = _write_version(self.retail, ver)
+                self.assertEqual(pg.status(image), "legacy")
+                upgraded, receipt = pg.apply(image)
+                self.assertTrue(receipt["upgraded_from_legacy"])
+                self.assertEqual(upgraded, target)
 
     def test_hb_templates_cushion_preserves_durability_and_no_inversions(self):
         from mod_editor.core import nfl2k5_my_career_prospects as pr
@@ -1073,7 +1076,7 @@ class Fix47kAgingCalibrationTests(unittest.TestCase):
         ovrs = [pr.native_overall(rr.PlayerRecord.decode(_template_record(by[4 * hb + k], hb)), lineman=False) for k in range(2)]
         self.assertEqual(ovrs, [76, 75])
         for k in range(2):
-            self.assertEqual(by[4 * hb + k]["durability"], 95)
+            self.assertEqual(by[4 * hb + k]["durability"], 96)
             self.assertEqual(by[4 * hb + 2 + k]["durability"], 71)
             for key in ("run_route", "break_tackle", "catch", "run_blocking", "pass_blocking", "hold_onto_ball", "consistency"):
                 self.assertLessEqual(by[4 * hb + 2 + k][key], by[4 * hb + k][key], (k, key))

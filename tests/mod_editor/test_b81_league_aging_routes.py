@@ -25,7 +25,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
 
-AGING_OWNERS = ("nfl2k5_progression", "nfl2k5_weekly_progression", "nfl2k5_star_career")
+AGING_OWNERS = ("nfl2k5_progression", "nfl2k5_weekly_progression", "nfl2k5_star_career", "nfl2k5_depth_locks")
 # The owners the review found reading foreign after the step (star_career's class-loop neighbours).
 NEIGHBOURS = ("nfl2k5_star_career", "nfl2k5_my_career", "nfl2k5_my_career_mode", "nfl2k5_my_career_home",
               "nfl2k5_letter_grades_attributes", "nfl2k5_module_loader", "nfl2k5_music_playlist",

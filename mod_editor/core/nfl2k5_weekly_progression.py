@@ -16,9 +16,9 @@ Only in a franchise (league type 2) regular-season game (stage 8) and only for a
 ratings by one point:
 
 * a young player (years pro <= 3; b81 #47c/#47d: QB <= 3, linemen and linebackers <= 2) with a good game: +YOUNG_STEP
-  (b81: 2) on his position's key ratings, never past his class's step ceiling (b81 #47k: offensive line 91,
-  defensive line, linebackers, safeties and tight ends 90, quarterbacks 93, every other class 95); a defensive lineman's
-  good week steps seven weeks in eight (CADENCE_SKIP), every other class on every good game;
+  (b81: 2) on his position's key ratings, never past his class's step ceiling (b81 #47k2: offensive line and
+  quarterbacks 91, defensive line, linebackers and safeties 90, tight ends 92, receivers 93, every other class 95);
+  a defensive lineman's good week steps seven weeks in eight (CADENCE_SKIP), every other class on every good game;
 * an older player (years pro >= the position's decline year) who sat out or had a poor game: -1 speed and -1 agility
   or stamina (a QB: speed only), one such week in four;
 * nothing else (poor or idle young players, average games, kickers and punters, injured players, other modes).
@@ -42,10 +42,10 @@ CODE_SIZE = 608
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Franchise: weekly player progression"
 HELP_TEXT = ("EXPERIMENTAL. After each franchise regular-season game, a young player with a good game gains two points "
-             "on his key ratings (defensive linemen in seven good weeks of eight), never past 95 (offensive linemen 91, "
-             "defensive linemen, linebackers, safeties and tight ends 90, quarterbacks 93), and an older player who sat "
-             "out or played poorly loses a point of speed every few weeks. Injured players, playoffs and other modes are "
-             "unchanged. Small next to the offseason changes.")
+             "on his key ratings (defensive linemen in seven good weeks of eight), never past 95 (offensive linemen "
+             "and quarterbacks 91, defensive linemen, linebackers and safeties 90, tight ends 92, receivers 93), and "
+             "an older player who sat out or played poorly loses a point of speed every few weeks. Injured players, "
+             "playoffs and other modes are unchanged. Small next to the offseason changes.")
 HOOK = ("weekly_merge", 0x00134E05, bytes.fromhex("e8a6e6ffff"))            # call 0x1334B0 (per-player stat merge)
 FN_MERGE, FN_STAT_NOW = 0x001334B0, 0x0014EE40
 FN_LEAGUE, FN_STAGE, FN_WEEK = 0x000C4B80, 0x000C4BB0, 0x000C4E70
@@ -97,7 +97,7 @@ CADENCE_MUL = 0x9F                    # imul eax, ebx, 0x9F (sign-extended: -97 
 # and passing slightly over-cut (2029 comp% 62.77%, G1 6.83). #47j halves DL skip 64 -> 32 (7 good weeks in 8), raises
 # QB weekly ceiling 90 -> 93, and sets WR good to 86.
 CADENCE_SKIP = {"DL": 32}             # skip when (h x 159) & 0xFF < 32: seven good weeks in eight step
-CLASS_CEILING = {"OL": 91, "DL": 90, "LB": 90, "S": 90, "TE": 90, "QB": 93}   # weekly step ceiling (every other class 95)
+CLASS_CEILING = {"OL": 91, "DL": 90, "LB": 90, "S": 90, "TE": 92, "WR": 93, "QB": 91}   # weekly step ceiling (others 95)
 QB_MIN_ATTEMPTS = 15
 SPEED, AGILITY, STAMINA = 0x36, 0x37, 0x39
 KIND_QB, KIND_SUM, KIND_PLAYED, KIND_NONE = 0, 1, 2, 3
@@ -124,10 +124,10 @@ RULES_47 = {
 # starters' good games (no credit, at the #47d thresholds: CB 11.1 %, S 22.0 %, LB 33.0 %, DL 38.0 % of their lines) and
 # old players' poor weeks (CB 46.9 %, S 56.6 %, LB 20.9 %, DL 50.8 %), closest integer with the credit. Final: good CB 8,
 # S 7, LB 6, DL 6; poor CB 2, S 3, LB 1, DL 1.
-RULES = {**RULES_47,                  # b81 #47c/#47h/#47i/#47j/#47k: (fields, kind, good, poor, young max, old from, keys)
+RULES = {**RULES_47,                  # b81 #47c/#47h/#47i/#47j/#47k/#47k2: (fields, kind, good, poor, young, old, keys)
          "QB": ((6, 8, 9, 10), KIND_QB, 105, 45, 3, 16, (0x42, 0x43, 0x4E)),
-         "WR": ((13,), KIND_SUM, 86, 15, 3, 10, (0x44, 0x3F, 0x47)),
-         "TE": ((13,), KIND_SUM, 68, 10, 3, 11, (0x44, 0x3F, 0x45)),
+         "WR": ((13,), KIND_SUM, 89, 15, 3, 10, (0x44, 0x3F, 0x47)),
+         "TE": ((13,), KIND_SUM, 60, 10, 3, 11, (0x44, 0x3F, 0x45)),
          "CB": ((18, 20), KIND_SUM, 8, 2, 3, 9, (0x3E, 0x43, 0x40)),
          "S": ((18, 20), KIND_SUM, 7, 3, 3, 10, (0x3E, 0x49, 0x40)),
          "LB": ((18, 19), KIND_SUM, 6, 1, 2, 10, (0x40, 0x49, 0x3E)),
@@ -137,7 +137,10 @@ RULES_47H = {**RULES, "WR": ((13,), KIND_SUM, 80, 15, 3, 10, (0x44, 0x3F, 0x47))
              "TE": ((13,), KIND_SUM, 60, 10, 3, 11, (0x44, 0x3F, 0x45))}   # #47h body (2b0759ebe)
 RULES_47I = {**RULES, "WR": ((13,), KIND_SUM, 92, 15, 3, 10, (0x44, 0x3F, 0x47)),
              "TE": ((13,), KIND_SUM, 60, 10, 3, 11, (0x44, 0x3F, 0x45))}   # #47i body (e11e739ea)
-RULES_47J = {**RULES, "TE": ((13,), KIND_SUM, 60, 10, 3, 11, (0x44, 0x3F, 0x45))}   # #47j body (76732e422)
+RULES_47J = {**RULES, "WR": ((13,), KIND_SUM, 86, 15, 3, 10, (0x44, 0x3F, 0x47)),
+             "TE": ((13,), KIND_SUM, 60, 10, 3, 11, (0x44, 0x3F, 0x45))}   # #47j body (76732e422)
+RULES_47K = {**RULES, "WR": ((13,), KIND_SUM, 86, 15, 3, 10, (0x44, 0x3F, 0x47)),
+             "TE": ((13,), KIND_SUM, 68, 10, 3, 11, (0x44, 0x3F, 0x45))}   # #47k body (a7b6cf51c)
 ROW = 14
 # #47d's rules (the body of the #47d, #47e and #47f candidate discs and of cb688cea9), written out: the #47h layout reads
 # that body as legacy and upgrades it in place
@@ -317,6 +320,7 @@ PREVIOUS_H47_BODIES = (
     (RULES_47H, {"OL": 64, "DL": 64}, {"OL": 88, "LB": 90, "S": 90}),                    # #47h (2b0759ebe)
     (RULES_47I, {"DL": 64}, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 90}),          # #47i (e11e739ea)
     (RULES_47J, {"DL": 32}, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "QB": 93}),          # #47j (76732e422)
+    (RULES_47K, {"DL": 32}, {"OL": 91, "DL": 90, "LB": 90, "S": 90, "TE": 90, "QB": 93}),  # #47k (a7b6cf51c)
 )
 
 
