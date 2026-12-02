@@ -270,11 +270,12 @@ class RealDiscRevisionFour(unittest.TestCase):
                                      breakaway_stop=kick[1]['breakaway_stop_beyond'])
         self.assertEqual((receipt['revision'], receipt['upgraded_from'], receipt['file_growth']), (qb.REVISION, 'slice4', 0))
         self.assertEqual(qb.installed_reference(upgraded), reference)
-        # b81 scoring2: the frozen candidate carries simulated scoring revision 1; the in-place upgrade writes revision 2
-        # at the stop it was given (the Studio maps a revision 1 disc's own default to the new default, modpack_sources).
+        # b81 scoring2: the frozen candidate carries simulated scoring revision 1; the in-place upgrade writes the
+        # module's current revision (3, the unclassed-drive gate) at the stop it was given (the Studio maps a
+        # revision 1 disc's own default to the new default, modpack_sources).
         self.assertEqual(kick[1].get('revision'), 1)
         self.assertEqual(scoring.installed(upgraded), ('applied', {'breakaway_stop_beyond': kick[1]['breakaway_stop_beyond']}))
-        self.assertEqual(scoring.read_settings(upgraded)['revision'], 2)
+        self.assertEqual(scoring.read_settings(upgraded)['revision'], scoring.REVISION)
         self.assertEqual(space.layout(upgraded)['allocations'], space.layout(self.disc)['allocations'])
         self.assertEqual(simulator.status(upgraded), simulator.status(self.disc))
         self.assertEqual(qb.physical_view(upgraded), qb.physical_view(self.disc))
