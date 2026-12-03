@@ -552,7 +552,7 @@ D_TARGET = {
 AGE_AT_YEAR = 21                  # the change applied at years pro y is the NFL change at age 21 + y
 PREVIOUS_B81_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET, **PREVIOUS_B81_D_TARGET}
 PREVIOUS_B81_47_D_TARGET = {**PREVIOUS_B81_47B_D_TARGET, **PREVIOUS_B81_47_D_TARGET}
-PREVIOUS_B81_TARGETS = {"b81_47k2": PREVIOUS_B81_47K2_D_TARGET, "b81_47k": PREVIOUS_B81_47K_D_TARGET,
+PREVIOUS_B81_TARGETS = {"b81_47k3": D_TARGET, "b81_47k2": PREVIOUS_B81_47K2_D_TARGET, "b81_47k": PREVIOUS_B81_47K_D_TARGET,
                         "b81_47j": PREVIOUS_B81_47J_D_TARGET, "b81_47i": PREVIOUS_B81_47I_D_TARGET,
                         "b81_47b": PREVIOUS_B81_47B_D_TARGET, "b81_47": PREVIOUS_B81_47_D_TARGET,
                         "b81_r2": PREVIOUS_B81_D_TARGET}
@@ -942,6 +942,9 @@ PREVIOUS_RETIRE_OVERALL_STEP = (-5, -4, -2, 1, 2, 3)
 RETIRE_PRODUCING_STEP = 1
 RETIRE_OVERALL_STEP = (-3, -2, 0, 1, 2, 3)
 RETIRE_FLOOR = 0               # I42: a contributor never retires before his position's age (Noah's age-29 B+ starter)
+# b81 stream-franchise (FIX-FIRST): every earlier b81 release wrote floor -1, with the unsigned specialists' age counted
+# from SPECIALIST_FREE_AGENT_AGE + 1 (the same age limit for them as now); those executables read "legacy".
+PREVIOUS_RETIRE_FLOOR = -1
 RETIRE_P = (0.0, 0.02, 0.04, 0.07, 0.10, 0.14, 0.19, 0.24, 0.30, 0.38, 0.50)  # 0xACEDB0, delta -5..5
 SPECIALIST_FREE_AGENT_AGE = 29  # a free-agent K or P never retires before this + his 0-3 hold years
 FN_INJURY_RETIRES, FN_CONTRACT_VALUE, FN_RATING, FN_STAT_NOW, FN_DRAW = 0x13E3A0, 0xE5FE0, 0x246D80, 0x14EF00, 0x48B90
@@ -950,19 +953,21 @@ RETIRE_P_VA, RETIRE_Y_VA = 0xACEDB0, 0xACEE24
 
 
 def _version(name: str) -> dict:
-    """Every constant one release of this owner writes: 'b81' (current), 'b81_47k2' (c37860714 tables before #47k3),
+    """Every constant one release of this owner writes: 'b81' (current), 'b81_47k3' (the #47k3 tables of 9ae8a19c9 and
+    61f7f7008 with floor -1, before stream-franchise's I42 floor 0), 'b81_47k2' (c37860714 tables before #47k3),
     'b81_47k' (a7b6cf51c tables before #47k2), 'b81_47j' (76732e422 tables before #47k), 'b81_47i' (e11e739ea tables
     before #47j), 'b81_47b' (cb688cea9 preview / #47b tables before #47i), 'b81_47' (#47, 07be9fc13: the RC1 tables
     before #47b), 'b81_r2' (b81 league-aging before #47) or 'b780' (b780 .. v0.9)."""
     if name == "b81" or name in PREVIOUS_B81_TARGETS:
         is_cur = name == "b81"
-        has_47i_career = name in ("b81", "b81_47k2", "b81_47k", "b81_47j", "b81_47i")
+        has_47i_career = name in ("b81", "b81_47k3", "b81_47k2", "b81_47k", "b81_47j", "b81_47i")
         return {"shape": SHAPE, "target": D_TARGET if is_cur else PREVIOUS_B81_TARGETS[name], "age_at_year": AGE_AT_YEAR,
                 "rb_shift": RB_PRODUCTION_SHIFT,
                 "perf_rules": PERF_RULES if has_47i_career else PREVIOUS_PERF_RULES,
                 "qb_cap_steps": QB_CAP_STEP_YEARS if has_47i_career else PREVIOUS_QB_CAP_STEP_YEARS,
                 "base": NFL_RETIRE_BASE, "steps": RETIRE_OVERALL_STEP, "producing": RETIRE_PRODUCING_STEP,
-                "floor": RETIRE_FLOOR, "damping": False, "specialists": True, "chances": RETIRE_P}
+                "floor": RETIRE_FLOOR if is_cur else PREVIOUS_RETIRE_FLOOR, "damping": False, "specialists": True,
+                "specialist_age": SPECIALIST_FREE_AGENT_AGE + (0 if is_cur else 1), "chances": RETIRE_P}
     if name == "b780":
         return {"shape": PREVIOUS_SHAPE, "target": PREVIOUS_D_TARGET, "age_at_year": PREVIOUS_AGE_AT_YEAR,
                 "rb_shift": PREVIOUS_RB_PRODUCTION_SHIFT,
@@ -1003,7 +1008,7 @@ def retirement_code(version: str = "b81") -> tuple[bytes, dict[str, int]]:
         # contributor's floor and step; everyone else as before
         a("8d48ff" "83f901"); a.j8("77", "rated")   # lea ecx, [eax-1]; cmp ecx, 1; ja rated (not K or P)
         a("8b5718" "c1ea10" "83e203" "2bf2")        # esi -= birth day & 3
-        a("83c6%02x" % ((v["base"][POS["K"]] + 24 - (SPECIALIST_FREE_AGENT_AGE)) & 0xFF))
+        a("83c6%02x" % ((v["base"][POS["K"]] + 24 - v["specialist_age"]) & 0xFF))
         a.j8("eb", "contrib")
         a.label("club")
     else:
@@ -1080,7 +1085,7 @@ def retirement_chance(*, position: int, age: int, overall: float, year: int, clu
     step = 0
     contributor = club and (depth_row < RETIRE_STARTERS[position] or games >= RETIRE_GAMES)
     if v["specialists"] and not club and position in (POS["K"], POS["P"]):
-        over = age - SPECIALIST_FREE_AGENT_AGE - (birth_day & 3)
+        over = age - v["specialist_age"] - (birth_day & 3)
         contributor = True
     if contributor:
         if over < v["floor"]:

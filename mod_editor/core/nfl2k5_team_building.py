@@ -71,9 +71,16 @@ PACE_DAY_ENTRY = 0x1535010       # the pace page's day entry (pace.c's jump tabl
 # candidate must be fully healthy), which moves sections between windows.
 PREVIOUS_TEMPLATE = {"windows_sha256": "a1611916b7997f400cd25974112c209dd47d01b7957481b5eae035c8fdbe5505",
                      "order": 0x3E1A20, "wish": 0x256660, "day": FA_DAY_VA, "page": False}
+# b81 stream-franchise (FIX-FIRST): "page" is False (no page) or the sha256 of the pace allocation as that template
+# filled it (page code + zero day state). #45's page lasted until stream-franchise's I42 (tb_qb_age joined the page).
+PREVIOUS_PAGE_SHA256 = "e0ece9266566e869a4ea989f5cfe00d97fb296eb8e7362df79b020d2b80a503e"
 PREVIOUS_TEMPLATE_45 = {"windows_sha256": "47c72a573667f74cff76dc4975209473bde2c7457bec117992648b21c8eff4ed",
-                        "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": True}
-PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45)
+                        "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": PREVIOUS_PAGE_SHA256}
+# b81 stream-franchise (FIX-FIRST): the template of #49 through integration 9ae8a19c9 (the 12/02 streamed preview) and
+# 61f7f7008, before I42 (the delegated club's draft order and the 40-year-old free-agent QB).
+PREVIOUS_TEMPLATE_49 = {"windows_sha256": "bc6e2a98dc41eef3ed15d920272ada786d732108aa7b4944e1731fb72e36b461",
+                        "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": PREVIOUS_PAGE_SHA256}
+PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45, PREVIOUS_TEMPLATE_49)
 HOLE = tn.SCALE // 4
 MARGIN = 3
 PREMIUM_KEY = 171                # x/256: premium positions 3:2
@@ -178,6 +185,17 @@ def _page_state(payload: bytes) -> tuple[str, dict | None]:
     return ("empty" if page == b"\xcc" * row["size"] else "foreign"), row
 
 
+def _page_sha256(payload: bytes) -> str | None:
+    """sha256 of the pace allocation's bytes, or None when it is absent or foreign in shape."""
+    try:
+        state, row = _page_state(payload)
+    except (TeamBuildingError, ValueError, KeyError, IndexError):
+        return None
+    if row is None or state == "absent":
+        return None
+    return hashlib.sha256(payload[row["raw"]:row["raw"] + row["size"]]).hexdigest()
+
+
 def _previous(payload: bytes) -> bool:
     """A previous template's windows, branches, day calls and page (PREVIOUS_TEMPLATES): before #45 the retail day call
     and no page code; #45's the page's day calls and its page as this template fills it (unchanged since)."""
@@ -185,14 +203,16 @@ def _previous(payload: bytes) -> bool:
     try:
         windows = b"".join(payload[_offset(payload, va): _offset(payload, va) + len(code.WINDOWS[va])]
                            for va in sorted(code.WINDOWS))
-        digest, page = hashlib.sha256(windows).hexdigest(), None
+        digest = hashlib.sha256(windows).hexdigest()
         for template in PREVIOUS_TEMPLATES:
             if (digest == template["windows_sha256"]
                     and _rel(payload, HEAD_CALL_VA, 0xE8) == template["order"]
                     and _rel(payload, WISH_JUMP_VA, 0xE9) == template["wish"]
                     and all(_rel(payload, va, 0xE8) == template["day"] for va in DAY_CALL_SITES)):
-                page = page or _page_state(payload)[0]
-                if page in (("applied",) if template["page"] else ("absent", "empty")):
+                if not template["page"]:
+                    if _page_state(payload)[0] in ("absent", "empty"):
+                        return True
+                elif _page_sha256(payload) == template["page"]:
                     return True
         return False
     except (TeamBuildingError, ValueError, struct.error, KeyError, IndexError):
@@ -317,7 +337,12 @@ def reserved(payload: bytes) -> bytes:
 
 def _with_page(payload: bytes) -> bytes:
     """b81 #45: the pace page reserved and filled."""
-    payload, _ = _space().install_code(reserved(payload), _space().TEAM_BUILDING_PACE_OWNER, _page_content())
+    payload = reserved(payload)
+    previous = None
+    if _page_sha256(payload) == PREVIOUS_PAGE_SHA256:      # an earlier template's page, upgraded in place
+        _state, row = _page_state(payload)
+        previous = payload[row["raw"]:row["raw"] + row["size"]]
+    payload, _ = _space().install_code(payload, _space().TEAM_BUILDING_PACE_OWNER, _page_content(), previous=previous)
     return payload
 
 

@@ -40,7 +40,7 @@ class StaticTests(unittest.TestCase):
     def test_the_cave_fits_and_has_all_four_paths(self):
         self.assertLessEqual(len(delegation._build(0)[0]), delegation.CODE_SIZE)
         labels = delegation._build(0)[1]
-        self.assertEqual(set(labels), {"sign", "fa", "fa_set0", "fa_restore"})
+        self.assertEqual(set(labels), {"sign", "sign_no", "fa", "fa_set0", "fa_restore", "ledger"})
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
@@ -79,7 +79,8 @@ class GameTests(unittest.TestCase):
         return m, noted
 
     def test_resigning_yes_and_no_restore_auto_sign(self):
-        for site, esi in ((0x24CEC4, 1), (0x24CED6, 0)):
+        # ESI is 1 at both sites in the game (retail sets it at 0x24CE65 and the menu call keeps it).
+        for site, esi in ((0x24CEC4, 1), (0x24CED6, 1)):
             with self.subTest(site=hex(site)):
                 m, _ = self.invoke(site, esi=esi, sign=3, fa=5)
                 self.assertEqual(m.get(delegation.FLAG_SIGN), 3)
@@ -94,6 +95,16 @@ class GameTests(unittest.TestCase):
         # Saying no is the user turning Auto Sign and Cut off; retail's 0 is intentional.
         m, _ = self.invoke(0x24CF62, esi=0, sign=3, fa=5)
         self.assertEqual((m.get(delegation.FLAG_SIGN), m.get(delegation.FLAG_FA)), (3, 0))
+
+    def test_declining_resigning_delegation_never_auto_signs_during_the_stage(self):
+        # FIX-FIRST review I18: the "no" branch shared the "yes" cave, which stores ESI (1 in the game), so declining
+        # turned Auto Sign ON for the stage advance itself. Retail's value there is 0; the old value comes back after.
+        for old in (0, 1):
+            with self.subTest(old=old):
+                m, noted = self.invoke(0x24CED6, esi=1, sign=old, fa=5,
+                                       probe=lambda machine: machine.get(delegation.FLAG_SIGN))
+                self.assertEqual(noted, [0])
+                self.assertEqual(m.get(delegation.FLAG_SIGN), old)
 
     def test_the_flag_is_changed_during_the_stage_advance(self):
         m, noted = self.invoke(0x24CEC4, esi=1, sign=3, fa=5,

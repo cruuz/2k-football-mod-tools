@@ -147,7 +147,7 @@ class WeeklyPrepPin(unittest.TestCase):
         span = bytearray(XbeImage(retail).read(0x2A82F0, 16994))
         window = code.WINDOWS[0x2A8CA0]
         span[0x2A8CA0 - 0x2A82F0:0x2A8CA0 - 0x2A82F0 + len(window)] = window
-        self.assertEqual(weekly_prep.TEAM_BUILDING_GUARDS[0x2A82F0]["applied"], hashlib.sha256(span).hexdigest())
+        self.assertEqual(weekly_prep.TEAM_BUILDING_GUARDS[0x2A82F0]["applied"], (hashlib.sha256(span).hexdigest(),))
 
 
 class Install(unittest.TestCase):

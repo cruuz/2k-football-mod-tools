@@ -825,20 +825,34 @@ class Image(_ImageBase):
             self.assertEqual(m.uc.mem_read(x + 85 + 17 * 64, 1)[0], int(v.olb), club)
 
     def test_native_order_equals_the_oracle_for_every_cpu_club(self):
+        # b81 stream-franchise I42 (FIX-FIRST review F5): tb_order reads the Front Office "Auto Sign and Cut" flag
+        # (0xE6013C) live; a person's club with it on drafts in the CPU order. The kept image has it on, so the
+        # oracle is asked with the same flag, and both settings are run: off, a person's club keeps the retail order.
         tb, decline = self.tb, self.tb.decline_after()
-        holes_first = 0
-        for club in range(32):
-            human = club in self.user
-            v = tb.view(self.league, club)
-            for rnd in (0, 1, 3, 6):
-                retail = self._native_order(0x31DEA0, club, rnd)
-                ours = self._native_order(self.code.SYMBOLS["tb_order"], club, rnd)
-                self.assertEqual(ours, tb.order(retail, v, rnd, decline, human=human), (club, rnd))
-                if human:
-                    self.assertEqual(ours, retail, club)
-                elif ours[0] != retail[0]:
-                    holes_first += 1
+        holes_first, delegated_moved = 0, 0
+        kept = self.m.get(0xE6013C)
+        try:
+            for flag in (0, 1):
+                self.m.put(0xE6013C, flag)
+                for club in range(32):
+                    human = club in self.user
+                    v = tb.view(self.league, club)
+                    for rnd in (0, 1, 3, 6):
+                        retail = self._native_order(0x31DEA0, club, rnd)
+                        ours = self._native_order(self.code.SYMBOLS["tb_order"], club, rnd)
+                        self.assertEqual(ours, tb.order(retail, v, rnd, decline, human=human, delegated=flag == 1),
+                                         (flag, club, rnd))
+                        if human and flag == 0:
+                            self.assertEqual(ours, retail, club)
+                        elif human:
+                            delegated_moved += ours != retail
+                        elif ours[0] != retail[0]:
+                            holes_first += 1
+        finally:
+            self.m.put(0xE6013C, kept)
         self.assertGreater(holes_first, 0)     # fails on the retail need (it never puts a hole first by quality)
+        if self.user:
+            self.assertGreater(delegated_moved, 0)   # a delegated person's club no longer drafts in the retail order
 
     def test_hole_first_where_the_retail_need_had_it_lower(self):
         tb, decline = self.tb, self.tb.decline_after()

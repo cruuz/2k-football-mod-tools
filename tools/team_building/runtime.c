@@ -270,7 +270,8 @@ SECTION(".tb_x") u32 tb_fits(u8 *o, u32 pos, u32 floor, i32 room) {
 
 /* b81 #42: a 40-year-old quarterback (13 or more years pro) is the wish only when no younger man is close. Keep him
    when every younger free agent is 8 points worse, hurt, asking more than `room`, or at another position; otherwise
-   return the best such younger man. This is the QB kept-position choice, not a second wish: the draft AI's score and
+   return the FIRST such younger man in the free-agent list's order (not the best of them: the list is the native
+   one the draft AI's own scan walks, and the old man's own points set the floor). This is the QB kept-position choice, not a second wish: the draft AI's score and
    the offer gate still decide whether anybody is signed. */
 #define QB_OLD_YEARS 13u
 #define QB_SLACK 8u

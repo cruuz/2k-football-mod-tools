@@ -663,11 +663,27 @@ def allocation(payload: bytes) -> dict | None:
     return rows[0]
 
 
+def _companion_sites(payload: bytes) -> list[tuple[int, bytes, bytes]]:
+    """(va, retail, installed) of other owners' exact edits inside our guarded retail code. b81 stream-franchise I12:
+    the Front Office owner's ledger jump at the writer's first instruction (0x2BFDF0), recognised only as that owner's
+    own jump into its own allocation."""
+    try:
+        from . import nfl2k5_front_office_delegation as front_office
+    except ImportError:
+        return []
+    site = front_office.ledger_site(payload)
+    return [site] if site is not None else []
+
+
 def _guards(payload: bytes) -> None:
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
+    companions = _companion_sites(payload)
     for va, size, digest in GUARDS:
         blob = bytearray(image.read(va, size))
+        for site, retail, installed in companions:
+            if va <= site and site + len(retail) <= va + size and bytes(blob[site - va:site - va + len(retail)]) == installed:
+                blob[site - va:site - va + len(retail)] = retail      # judge the writer with retail's first instruction
         for site, retail in ALL_SITES:
             if va <= site and site + len(retail) <= va + size and bytes(blob[site - va:site - va + len(retail)]) != retail:
                 blob[site - va:site - va + len(retail)] = retail      # judge the retail code around our own sites

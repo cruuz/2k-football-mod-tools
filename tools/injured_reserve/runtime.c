@@ -324,31 +324,6 @@ static u32 why_not(u32 c, u32 i, i32 now) {
     return OK;
 }
 
-/* b81 stream-franchise I07: a returner who is clearly better than the man holding his position's locked rank-0 row
-   takes the job at once. The weekly sort refuses to move a locked starter, so Achane (B+) stayed behind Gordon (D+)
-   after his IR return. Compare native overalls (0x246D80, unboosted) and only move a 3-point-or-more gap; the same
-   threshold as roster_refresh.CLEAR_STARTER_GAP. */
-static void promote_returner(u8 *club, u8 *p) {
-    typedef float (FC *rate_fn)(u8 *, u32);
-    rate_fn rate = (rate_fn)0x00246D80u;
-    u8 **list = (u8 **)club;
-    u32 n = count_of(club), pos = p[0x35];
-    u16 *mine = (u16 *)(p + 0x28);
-    if ((*mine & 7) != 7) return;                     /* only the overflow row: a charted returner keeps his row */
-    for (u32 j = 0; j < n; j++) {
-        u8 *q = list[j];
-        if (q == p || q[0x35] != pos) continue;
-        u16 *his = (u16 *)(q + 0x28);
-        if ((*his & 7) != 0 || !(q[0x52] & 1)) continue;   /* the locked rank-0 starter */
-        if (rate(p, 0) - rate(q, 0) < 0.03f) return;
-        *his = (u16)((*his & 0xFFC0u) | 7u | (7u << 3));
-        *mine = (u16)((*mine & 0xFFC0u) | 0u);
-        q[0x52] &= (u8)~3u;                            /* both locks go: the sort may seat them by rating later */
-        p[0x52] &= (u8)~3u;
-        return;
-    }
-}
-
 static u32 activate(u32 c, u32 i, u8 *club, u32 how) {
     struct club *k = &S->c[c];
     u8 *p = k->e[i].p;
@@ -364,7 +339,6 @@ static u32 activate(u32 c, u32 i, u8 *club, u32 how) {
         return NOT_ADDED;
     }
     restore_number(club, p);                                          /* b81: he wears his own number again */
-    promote_returner(club, p);                                        /* b81 I07: a clearly better returner starts */
     k->returns++;
     RECOUNT(club);
     if (how == HOW_CPU) S->back_cpu++; else S->back_user++;

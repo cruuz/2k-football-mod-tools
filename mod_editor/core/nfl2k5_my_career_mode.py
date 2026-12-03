@@ -532,6 +532,10 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
     at = reserve("menu_template", len(encoded), align=2)
     out[at:at + len(encoded)] = encoded
     labels["menu_bytes"] = len(menu)
+    # b81 stream-franchise (FIX-FIRST): an earlier MyCareer runtime was linked against the Auto Save runtime of its own
+    # release (v0.9 .. 9ae8a19c9: nfl2k5_franchise_autosave_code_b81_pre_sf), so its blob is rebuilt with that distance.
+    if previous:
+        from . import nfl2k5_franchise_autosave_code_b81_pre_sf as autosave_code
     symbols = {"code": code_va, "state": data_va, "m3": EXTRA_VA, "": 0,
                "autosave_completion_delta": autosave_code.LABELS["career_complete"] - autosave_code.LABELS["desk"],
                **labels}
@@ -704,8 +708,7 @@ def check_context(payload, edits, *, installed=False, real=None):
                              rookie_faces.NUMBER_PATCHED))
     allocated = any(a["owner"] == autosave.OWNER for a in space.layout(payload)["allocations"])
     if allocated:
-        owned = autosave.allocations(payload)
-        camera_edits += autosave.sites(owned["code"]["va"], owned["read_only"]["va"])
+        camera_edits += autosave.installed_sites(payload)   # b81 stream-franchise: v0.9's Auto Save reads previous
     from . import nfl2k5_overtime as overtime, nfl2k5_kick_rules as kicks
     # Independently sealed owners change other branches of these functions.
     for module, sentinel, pin, selected in (

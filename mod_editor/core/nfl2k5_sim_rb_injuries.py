@@ -159,6 +159,7 @@ PLAYER_POSITION = 0x35            # 7 = HB
 INJURY_WORD = 0x20
 STATUS_WORD = 0x24
 INJURED = 0x80000000
+DIAGNOSED = 0x40000000           # +0x20 bit 30, "evaluated": the Injuries screen names the injury (b81 I06)
 WEEKS_MASK = 0x3FC00000
 STATUS_MASK = 0x70000000
 STATUS_OUT = 0x40000000
@@ -202,9 +203,11 @@ def require(ok, message):
         raise SimRbInjuriesError(message)
 
 
-def _weekly(a, post_va, *, mix_diag=True):
+def _weekly(a, post_va, *, mix_diag=True, diagnosed=False):
     """The once-a-week roll. Entry replays the three pops the hook displaced; a roll injury goes on to the diagnosis +
-    news stub."""
+    news stub. ``diagnosed`` (b81 stream-franchise I06): the roll also sets +0x20 bit 30, the "evaluated" bit retail's
+    own injuries get (0xE6680, 0x1027F0). Without it the Injuries screen's name line (0xE66F0) said "Being looked at by
+    the training staff" for every rolled back although _news_row writes his diagnosis."""
     a.b("5f")                                          # pop edi
     a.b("5e")                                          # pop esi
     a.b("5b")                                          # pop ebx
@@ -258,7 +261,7 @@ def _weekly(a, post_va, *, mix_diag=True):
     a.label("set_injury")
     a.b("8b4e20")                                      # mov ecx, [esi+0x20]
     a.b("81e1" + struct.pack("<I", 0x003FFFFF).hex())  # and ecx, 0x003fffff
-    a.b("81c9" + struct.pack("<I", INJURED).hex())     # or ecx, 0x80000000
+    a.b("81c9" + struct.pack("<I", INJURED | (DIAGNOSED if diagnosed else 0)).hex())  # or ecx, 0x80000000 (| bit 30)
     a.b("c1e016")                                      # shl eax, 0x16
     a.b("09c1")                                        # or ecx, eax
     a.b("894e20")                                      # mov [esi+0x20], ecx
@@ -406,10 +409,15 @@ def _code_for_b81_news(code_va):
     return ((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub).ljust(CODE_SIZE, b"\xcc")
 
 
-def code_for(code_va):
+def _code_for_b81_econ2(code_va):
+    """Frozen b81 economy2 .. 9ae8a19c9 / 61f7f7008 cave (8% rotation, diagnosis word set, bit 30 left clear)."""
+    return code_for(code_va, diagnosed=False)
+
+
+def code_for(code_va, *, diagnosed=True):
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
-    _weekly(a, code_va + POST_OFFSET, mix_diag=True)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=True, diagnosed=diagnosed)
     body = a.assemble()
     require(len(body) <= SUB_OFFSET, f"weekly RB injury cave is {len(body)} bytes, guard offset {SUB_OFFSET}")
     b = _Asm(code_va + SUB_OFFSET)
@@ -462,6 +470,7 @@ def _code_for_b81_sn2(code_va):
 def _previous_revisions(code_va):
     """Earlier installs this release upgrades in place, newest first: (name, cave bytes, site list).
 
+    b81_econ2: beta 81 from economy2 to 9ae8a19c9 (the 12/02 preview) and 61f7f7008 (before I06's diagnosed bit).
     b81_sn2: beta-81 round-1 integration (diagnosis table + 2% carry rotation, before economy2).
     b81_news: beta-81 SportsCenter preview with 8% rotation (posts kind-10 row, leaves diagnosis word at (0,0)).
     b81: beta 81 from the news row to cb688cea9 (2% carry rotation, leaves diagnosis word at (0,0)).
@@ -470,7 +479,8 @@ def _previous_revisions(code_va):
     from . import nfl2k5_sim_rb_injuries_b779 as b779
     from . import nfl2k5_sim_rb_injuries_b780 as b780
     from . import nfl2k5_sim_rb_injuries_b81 as b81
-    return (("b81_sn2", _code_for_b81_sn2(code_va), sites(code_va)),
+    return (("b81_econ2", _code_for_b81_econ2(code_va), sites(code_va)),
+            ("b81_sn2", _code_for_b81_sn2(code_va), sites(code_va)),
             ("b81_news", _code_for_b81_news(code_va), sites(code_va)),
             ("b81", b81.code_for(code_va), b81.sites(code_va)),
             ("b780", b780.code_for(code_va), b780.sites(code_va)),

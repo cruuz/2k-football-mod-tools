@@ -2,7 +2,7 @@
    ir_config is the Studio-filled table at the end of the blob (nfl2k5_injured_reserve.CONFIG_FIELDS). */
     .intel_syntax noprefix
     .text
-    .globl ir_save_stub, ir_load_stub, ir_config, ir_ring_evict
+    .globl ir_save_stub, ir_load_stub, ir_config
 
 /* 0x2D09FD in the franchise front-office writer, right after its injured reserve loop: "mov esi, 0xE3CC40", 5 bytes,
    replaced by "call ir_save_stub". ebp is the front-office buffer. */
@@ -29,46 +29,6 @@ ir_load_stub:
     popfd
     mov DWORD PTR [esp + 0x14], 0
     ret
-
-/* 0x2BFE56, the transaction ring's wrap in 0x2BFDF0. Retail zeroes the cursor, so the next transaction overwrites
-   row 0; if row 0 is a trade (kind 7) it is lost. Preserve the trade by copying row 0 to the first non-trade row, then
-   clear the cursor so the next write overwrites row 0. The ring stays at 600 rows and the cursor stays in bounds.
-   All registers and flags are preserved; the cave's ret 0x10 replaces the fall-through ret at 0x2BFE60. */
-ir_ring_evict:
-    pushfd
-    pushad
-    mov edx, [0x00E3F070]              /* row 0's packed word */
-    and edx, 0x1f
-    cmp edx, 7                         /* TRADE_TXN */
-    jne .Lring_zero
-    mov ecx, 1
-.Lring_scan:
-    lea eax, [ecx + ecx*2]
-    mov eax, [eax*4 + 0x00E3F070]
-    and eax, 0x1f
-    cmp eax, 7
-    jne .Lring_copy
-    inc ecx
-    cmp ecx, 600
-    jb .Lring_scan
-.Lring_zero:
-    xor eax, eax
-    jmp .Lring_store
-.Lring_copy:
-    lea eax, [ecx + ecx*2]
-    lea edx, [eax*4 + 0x00E3F070]
-    mov eax, [0x00E3F070]
-    mov [edx], eax
-    mov eax, [0x00E3F074]
-    mov [edx + 4], eax
-    mov eax, [0x00E3F078]
-    mov [edx + 8], eax
-    xor eax, eax
-.Lring_store:
-    mov [0x00E3F06C], eax
-    popad
-    popfd
-    ret 0x10
 
     .balign 16
 ir_config:

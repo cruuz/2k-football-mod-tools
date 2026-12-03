@@ -106,8 +106,11 @@ def sites(code_va=0):
 # b81 #45 (sim speed): team building's template changed (its pace page), so the window's bytes did too: the span's digest
 # with the current window is accepted while team building reads applied, and with the previous template's window while
 # it reads "previous" (an image built before #45, which team building's apply upgrades in place).
-TEAM_BUILDING_GUARDS = {0x2A82F0: {"applied": "0c791a3f704245c0b34409bae73a35c5ac66814600d1978d715db3a99ae6a6fb",
-                                   "previous": "c87926c1d77d335005a9fb28d415caaaf7f0874b5b11bb28223b29c579516c43"}}
+# b81 stream-franchise (FIX-FIRST): I42 changed the template again, so "previous" has two windows now: the one before
+# #45 and the one of #45 .. 9ae8a19c9 (the 12/02 preview; team building reads both "previous" and upgrades them).
+TEAM_BUILDING_GUARDS = {0x2A82F0: {"applied": ("bdf131794c4b75f9d87440100cf39c5f2d2f73701fa69263415fb3a0aeac5d8f",),
+                                   "previous": ("c87926c1d77d335005a9fb28d415caaaf7f0874b5b11bb28223b29c579516c43",
+                                                "0c791a3f704245c0b34409bae73a35c5ac66814600d1978d715db3a99ae6a6fb")}}
 
 
 def _recognize(payload):
@@ -138,7 +141,7 @@ def _recognize(payload):
             if va <= at and at + len(before) <= va + size:
                 raw[at-va:at-va+len(before)] = before
         actual = hashlib.sha256(raw).hexdigest()
-        accepted = {state for state, pinned in TEAM_BUILDING_GUARDS.get(va, {}).items() if pinned == actual}
+        accepted = {state for state, pinned in TEAM_BUILDING_GUARDS.get(va, {}).items() if actual in pinned}
         if actual != digest and accepted:
             from . import nfl2k5_team_building as team_building
             require(team_building.status(payload) in accepted, f"foreign weekly prep prerequisite at {va:#x}")

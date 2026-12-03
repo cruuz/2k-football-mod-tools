@@ -7,10 +7,20 @@ handle Re-signing (stage 2, ``0x24CEC4``/``0x24CED6``) or Free Agency (stage 3, 
 restore ``[0xE60134]``. So one delegation in 2027 permanently left Auto Sign and Cut ON for the rest of 2027 and into
 2028 (stream 12/2, 2:27:15; also the root cause of the CPU cutting and signing the user's players in I42).
 
-This owner wraps the two accepted-delegation branches in small caves that push the old flag, run the retail stage
-advance, and pop the old flag back before the common tail ``0x24D0F7``. The Free Agency "no" branch sets 0 and then
-loops over the league before its call; that 0 is the user's choice, so its cave keeps the retail value. No save layout
-changes.
+This owner wraps the delegation branches in small caves that push the old flag, run the retail stage advance with
+retail's value (1 for "let the Front Office handle it", 0 for "no"), and pop the old flag back before the common tail
+``0x24D0F7``. The Re-signing "no" branch has its own cave (b81 FIX-FIRST, review I18): it shared the "yes" cave, which
+stores ESI, and ESI is still 1 there (retail set it at 0x24CE65), so declining delegation auto-signed during the stage
+advance. The Free Agency menu only opens while [0xE6013C] is 0 (0x24CEEC), so its "no" branch keeps retail's 0, which is
+the value it found. No save layout changes.
+
+b81 FIX-FIRST (review I12): the same late owner also keeps this league year's trades in the Transactions ledger. The
+ledger writer's first instruction (0x2BFDF0) jumps to ``ledger`` (docs/mod_editor/nfl2k5_front_office_ledger.S, bytes
+embedded below): when the oldest row is a current-year trade, the rows up to the oldest non-trade row move up one and
+that non-trade row is overwritten instead; older years' trades are overwritten as retail does, so the CPU trade owner's
+ledger limits keep looking back about one league year. 16 bytes of RW state live in the owner's data allocation. The
+SportsCenter news owner, which pins the retail writer 0x2BFDF0..0x2BFE62, recognises exactly this jump
+(``ledger_site``) and judges the writer with retail's first instruction. The ring stays 600 rows; no save change.
 """
 from __future__ import annotations
 
@@ -18,26 +28,43 @@ import hashlib
 import struct
 
 OWNER = "nfl2k5_front_office_delegation"
-CODE_SIZE = 128
-REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
-BUILD_CAPTION = "Offseason Front Office delegation restores Auto Sign flags (experimental)"
+CODE_SIZE = 448
+DATA_SIZE = 16
+REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16))
+BUILD_CAPTION = "Front Office fixes: delegation keeps Auto Sign flags, Transactions keep the year's trades (experimental)"
 HELP_TEXT = ("Retail permanently turns Auto Sign / Auto Sign and Cut on (or off) when you let the Front Office handle "
-             "Re-signing or Free Agency. This restores your previous setting after the stage advance.")
+             "Re-signing or Free Agency. This restores your previous setting after the stage advance. The Transactions "
+             "list also keeps every trade of the current league year: older injury, cut and signing rows make room.")
 STAGE_ADVANCE = 0x002480B0
 COMMON_TAIL = 0x0024D0F7
 FA_LOOP = 0x0024CF71
 FLAG_SIGN, FLAG_FA = 0x00E60138, 0x00E6013C
 TEAM_BASE = 0x00E3C600
+LEDGER_WRITER = 0x002BFDF0           # mov eax, [0xE3F06C]: the ledger writer's first instruction (5 bytes)
+LEDGER_RESUME = 0x002BFDF5
+LEDGER_RETAIL = bytes.fromhex("a16cf0e300")
+LEDGER_DATA_PLACEHOLDER = 0x0BADDA7A
+# docs/mod_editor/nfl2k5_front_office_ledger.S, assembled by GNU as 2.42 (--32; objcopy -O binary -j .text). The test
+# reassembles the source and compares. Position independent; the data address is patched at install.
+LEDGER_CAVE = bytes.fromhex(
+    "9c60bb7adaad0ba16cf0e3008b15b876e5003b430475283b13742a891331c9be70f0e3008b3e83e71f83ff0775014183c60c81fe900ce400"
+    "72ea894b08eb068913836308003d580200000f83d00000008d34408b0cb570f0e30083e11f83f9070f85ad000000837b08007408ff4b08e9"
+    "9f00000089c7b9570200004781ff58020000720231ff8d147f8b149570f0e30083e21f83fa077504e2e1eb775789fa4f7905bf5702000"
+    "08d347f8d34b570f0e3008d14528d149570f0e3008b0e890a8b4e04894a048b4e08894a0839c775ce5f29c7790681c758020000be64f0e3"
+    "008b1681fa58020000731f29c2790681c258020000741339fa770f8b164281fa58020000720231d2891683c60481fe6cf0e30072cc403d58"
+    "020000720231c0894304619da16cf0e300")
 
 # label, site, the retail bytes displaced. A label names the cave entry the site jumps to.
 HOOKS = (
     ("resigning_yes", 0x0024CEC4, "8bcd89353801e600e8dfb1ffff", "sign"),
-    ("resigning_no", 0x0024CED6, "8bcdc7053801e60000000000e8c9b1ffff", "sign"),
+    ("resigning_no", 0x0024CED6, "8bcdc7053801e60000000000e8c9b1ffff", "sign_no"),
     ("free_agency_yes", 0x0024CF50, "89353c01e6008bcde853b1ffff", "fa"),
     ("free_agency_no_set", 0x0024CF62, "c7053c01e60000000000", "fa_set0"),
     ("free_agency_no_restore", 0x0024CF91, "8bcde818b1ffff", "fa_restore"),
+    ("ledger_writer", LEDGER_WRITER, LEDGER_RETAIL.hex(), "ledger"),
 )
-GUARDS = ((0x0024CEB0, 0x00F0, "3a2750cf7813846d53cdefdea4d9fcf04cb1c8dcb9e5c41185b5cb27cdfc5740"),)
+GUARDS = ((0x0024CEB0, 0x00F0, "3a2750cf7813846d53cdefdea4d9fcf04cb1c8dcb9e5c41185b5cb27cdfc5740"),
+          (0x002BFDF0, 0x0073, "478f3d0a472078f333ab503f12d7733659d8a678385a41759072d9744c04dd0a"))  # the ledger writer
 _ERRORS = (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, AttributeError)
 
 
@@ -54,7 +81,12 @@ def _push_pop(flag):
     return b"\xff\x35" + struct.pack("<I", flag), b"\x8f\x05" + struct.pack("<I", flag)
 
 
-def _build(code_va=0):
+def _ledger_cave(data_va):
+    at = LEDGER_CAVE.index(struct.pack("<I", LEDGER_DATA_PLACEHOLDER))
+    return LEDGER_CAVE[:at] + struct.pack("<I", data_va) + LEDGER_CAVE[at + 4:]
+
+
+def _build(code_va=0, data_va=0):
     """The caves; returns (bytes, label offsets). Every path is balanced on the stack."""
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
@@ -64,6 +96,14 @@ def _build(code_va=0):
     a.label("sign")
     a.b(push_sign.hex())                                   # push dword [0xE60138]
     a.b("8935" + struct.pack("<I", FLAG_SIGN).hex())       # mov [0xE60138], esi
+    a.b("8bcd")                                            # mov ecx, ebp
+    a.call(STAGE_ADVANCE)
+    a.b(pop_sign.hex())                                    # pop dword [0xE60138]
+    a.jmp_abs(COMMON_TAIL)
+
+    a.label("sign_no")
+    a.b(push_sign.hex())                                   # push dword [0xE60138]
+    a.b("c705" + struct.pack("<I", FLAG_SIGN).hex() + "00000000")  # mov dword [0xE60138], 0 (retail's "no")
     a.b("8bcd")                                            # mov ecx, ebp
     a.call(STAGE_ADVANCE)
     a.b(pop_sign.hex())                                    # pop dword [0xE60138]
@@ -87,11 +127,15 @@ def _build(code_va=0):
     a.b("8bcd")                                            # mov ecx, ebp
     a.call(STAGE_ADVANCE)
     a.jmp_abs(COMMON_TAIL)
+
+    a.label("ledger")
+    a.b(_ledger_cave(data_va).hex())                       # docs/mod_editor/nfl2k5_front_office_ledger.S
+    a.jmp_abs(LEDGER_RESUME)
     return a.assemble(), a.labels
 
 
-def code_for(code_va=0):
-    body, _labels = _build(code_va)
+def code_for(code_va=0, data_va=0):
+    body, _labels = _build(code_va, data_va)
     _require(len(body) <= CODE_SIZE, "Front Office delegation cave exceeds its allocation")
     return body.ljust(CODE_SIZE, b"\xcc")
 
@@ -110,12 +154,34 @@ def sites(code_va=0):
     return out
 
 
-def allocation(payload):
+def allocations(payload):
+    """{"code": row, "data": row} of an installed owner (both, exactly as REQUESTS asks)."""
     from . import nfl2k5_xbe_space as space
     rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == OWNER]
-    _require(len(rows) == 1 and (rows[0]["kind"], rows[0]["size"], rows[0]["align"]) == ("code", CODE_SIZE, 16),
+    by = {r["kind"]: r for r in rows}
+    _require(len(rows) == 2 and set(by) == {"code", "data"}
+             and (by["code"]["size"], by["code"]["align"]) == (CODE_SIZE, 16)
+             and (by["data"]["size"], by["data"]["align"]) == (DATA_SIZE, 16),
              "Missing or foreign Front Office delegation allocation")
-    return rows[0]
+    return by
+
+
+def allocation(payload):
+    return allocations(payload)["code"]
+
+
+def ledger_site(payload):
+    """(va, retail bytes, installed bytes) of the ledger writer's jump when this owner has an allocation, else None.
+    The SportsCenter news owner's guard over 0x2BFDF0 uses it to judge the writer with retail's first instruction."""
+    from . import nfl2k5_xbe_space as space
+    try:
+        if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):
+            return None
+        code_va = allocation(payload)["va"]
+    except _ERRORS:
+        return None
+    _body, labels = _build(0)
+    return LEDGER_WRITER, LEDGER_RETAIL, _cave_jump(LEDGER_WRITER, code_va + labels["ledger"], 5, "ledger_writer")
 
 
 def _recognize(payload):
@@ -123,7 +189,8 @@ def _recognize(payload):
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
     present = any(r["owner"] == OWNER for r in space.layout(payload)["allocations"])
-    owned = allocation(payload) if present else None
+    rows = allocations(payload) if present else None
+    owned = rows["code"] if rows else None
     edits = sites(owned["va"] if owned else 0)
     states = set()
     for _name, va, before, after in edits:
@@ -131,7 +198,8 @@ def _recognize(payload):
         states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
-        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
+        states.add("retail" if raw == b"\xcc" * CODE_SIZE else
+                   "applied" if raw == code_for(owned["va"], rows["data"]["va"]) else "foreign")
     _require(states in ({"retail"}, {"applied"}), "Foreign or mixed Front Office delegation site/code")
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
@@ -168,8 +236,9 @@ def apply(payload):
         else:
             _require(space.is_scaleout(payload), "Front Office delegation needs the scale-out allocator")
             payload, allocation_receipt = space.extend_scaleout(payload, REQUESTS)
-    code_va = allocation(payload)["va"]
-    payload, _ = space.install_code(payload, OWNER, code_for(code_va))
+    rows = allocations(payload)
+    code_va = rows["code"]["va"]
+    payload, _ = space.install_code(payload, OWNER, code_for(code_va, rows["data"]["va"]))
     edits = sites(code_va)
     image = XbeImage(payload)
     buf = bytearray(payload)
@@ -191,5 +260,6 @@ def apply(payload):
                                for name, va, old, new in edits])
 
 
-__all__ = ["OWNER", "REQUESTS", "CODE_SIZE", "HOOKS", "GUARDS", "FLAG_SIGN", "FLAG_FA", "code_for", "sites",
-           "allocation", "status", "apply", "FrontOfficeDelegationError"]
+__all__ = ["OWNER", "REQUESTS", "CODE_SIZE", "DATA_SIZE", "HOOKS", "GUARDS", "FLAG_SIGN", "FLAG_FA", "LEDGER_WRITER",
+           "LEDGER_CAVE", "code_for", "sites", "allocation", "allocations", "ledger_site", "status", "apply",
+           "FrontOfficeDelegationError"]
