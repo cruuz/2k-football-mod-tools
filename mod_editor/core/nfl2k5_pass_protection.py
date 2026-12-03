@@ -45,8 +45,8 @@ pointer), so the jump is the only way past the float. The lever was built at 0.8
 that install simulated bit for bit like the old one) and is fitted to 0.890; the old form reads "legacy" and ``apply``
 updates it in place to this release's centre.
 
-b81 I38 (2026-12-03). Noah, playtest: "the offensive line should block the user better. You know, they should always
-forcibly engage", and the broadcast clips show the tackle's pass set drifting away from a user edge rusher that is
+b81 I38 (2026-12-03). A playtest on the stream said "the offensive line should block the user better. You know, they
+should always forcibly engage", and the broadcast clips show the tackle's pass set drifting away from a user edge rusher that is
 never touched. The start roll at ``0x230320`` decides, on the snap, whether the rusher is already past his man: on a
 pass play the defender wins when ``rand < curve(Pass Rush) + 0.25 - curve(Pass Blocking) + leverage``. The 0.25 at the
 ``fadd`` operand ``0x230398`` (the retail float ``0x4E696C``) is the head start a rusher needs to skip the engagement
@@ -86,6 +86,9 @@ START_HOOK = ("pass_start_bonus", 0x00230398, struct.pack("<I", 0x004E696C), "k_
 START_BONUS = DELAY_MIN
 GUARDS = (
     (0x00233040, 0x206, "14efc366e02646094b8ff89a6138538fae51a4c6025b0675ec441cd9149b14ee"),  # shed decision
+    # b81 I38: the start roll that holds the pass start bonus operand (0x230398). Same span and digest the run-blocking
+    # owner guards, with this owner's own sites and the run-blocking sites masked back to retail.
+    (0x00230320, 0x1C7, "33d3890db9f73eb2b9c12362d71e1506aa7dbe88ad0bba8a70601a6ac8300678"),  # start roll
 )
 # --- b779-pr1: simulated games (in place; 0 code, 0 writable, 0 read-only bytes requested) ---
 SIM_LIST_VA = 0x004F6B0C
@@ -341,8 +344,11 @@ def start_bonus_state(payload):
     from . import nfl2k5_pass_protection_code as assembly
     from .nfl2k5_cave_oracle import XbeImage
     name, va, before, label = START_HOOK
-    after = struct.pack("<I", (allocation(payload)["va"] + assembly.LABELS[label]) & 0xFFFFFFFF)
     raw = XbeImage(payload).read(va, len(before))
+    owned = _owner_va(payload)
+    if owned is None:       # the owner is not installed: the operand can only be retail (or foreign), never applied
+        return "retail" if raw == before else "foreign"
+    after = struct.pack("<I", (owned + assembly.LABELS[label]) & 0xFFFFFFFF)
     return "retail" if raw == before else "applied" if raw == after else "foreign"
 
 

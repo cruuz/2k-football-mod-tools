@@ -112,7 +112,9 @@ class BytesTests(unittest.TestCase):
         self.assertEqual(pp.status(final), "applied")
         self.assertTrue(receipt["simulated_sacks"])
         labels = {e["label"] for e in receipt["edits"]}
-        self.assertEqual(labels, {"pass_delay"} | {name for name, *_ in pp.SIM_EDITS} | {name for name, *_ in pp.SIM_HOOKS})
+        # b81 I38: the played half now also repoints the pass start roll's operand (pass_start_bonus)
+        self.assertEqual(labels, {"pass_delay", "pass_start_bonus"} | {name for name, *_ in pp.SIM_EDITS}
+                         | {name for name, *_ in pp.SIM_HOOKS})
         again, replay = pp.apply(final)
         self.assertEqual(again, final)
         self.assertEqual(replay["status"], "already_applied")

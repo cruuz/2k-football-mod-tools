@@ -129,13 +129,42 @@ class WriterTests(unittest.TestCase):
                                      "shed entry": (0x233041, b"\x90"),
                                      "simulated pass block": (0x108430, b"\x90"),
                                      "simulated sacker draw": (0x103800, b"\x90"),
-                                     "simulated category weights": (0x514E51, b"\x90")}.items():
+                                     "simulated category weights": (0x514E51, b"\x90"),
+                                     # b81 I38: the start roll that holds the pass start operand
+                                     "start roll opcode": (0x230396, b"\x90\x90"),
+                                     "start roll tail": (0x2303C8, b"\x90")}.items():
             bad = repin_edit(self.final, va, content)
             self.assertEqual(pp.status(bad), "foreign", label)
             with self.assertRaises(pp.PassProtectionError):
                 pp.apply(bad)
         half = repin_edit(self.retail, 0x233162, bytes.fromhex("e80000000090909000"))
         self.assertEqual(pp.status(half), "foreign")
+
+    def test_start_roll_is_guarded_on_a_retail_image_too(self):
+        # b81 I38 fail-first: before the guard on 0x230320 an overwritten fadd opcode beside the start operand
+        # still read "retail", so apply() would have built on a foreign start roll.
+        for label, va, content in (("opcode", 0x230396, b"\x90\x90"), ("operand", 0x230398, b"\x00\x00\x00\x00"),
+                                   ("next instruction", 0x23039C, b"\x90")):
+            bad = repin_edit(self.retail, va, content)
+            self.assertEqual(pp.status(bad), "foreign", label)
+            with self.assertRaises(pp.PassProtectionError, msg=label):
+                pp.apply(bad)
+
+    def test_start_bonus_state_on_retail_and_foreign_images(self):
+        # b81 I38 fail-first: the public helper raised "Missing or foreign pass-protection allocation" on retail
+        self.assertEqual(pp.start_bonus_state(self.retail), "retail")
+        self.assertEqual(pp.start_bonus_state(self.final), "applied")
+        self.assertEqual(pp.start_bonus_state(repin_edit(self.retail, 0x230398, b"\x01\x02\x03\x04")), "foreign")
+        self.assertEqual(pp.start_bonus_state(repin_edit(self.final, 0x230398, b"\x01\x02\x03\x04")), "foreign")
+
+    def test_shipped_text_names_no_person_or_scratch_path(self):
+        # the patterns are split so this file does not name the owner or a host path itself
+        banned = ("No" "ah", "/ho" "me/", "/me" "dia/", "/tm" "p/", "B8" "1/")
+        for path in (Path(pp.__file__), ROOT / "tools" / "nfl2k5_pass_protection.S"):
+            if path.exists():
+                text = path.read_text()
+                for needle in banned:
+                    self.assertNotIn(needle, text, (path.name, needle))
 
 
 class PlanTests(unittest.TestCase):
