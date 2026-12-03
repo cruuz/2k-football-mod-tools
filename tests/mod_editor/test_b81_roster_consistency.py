@@ -81,11 +81,13 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # RO2 (numeric 90xx pbp_id synced to jersey on pass 1 so replay is byte-identical), RO8 (all 180 remaining long-tail free
 # agents hand-checked, 38 confirmed retired/coaching dropped -> 170 surviving), RO3 (142 real portraits in 31200..31341),
 # and #48 OverTheCap contract re-fit (in-season movers charged full 2026 figure, Quenton Nelson kept as named exception).
-# Staged in b81/roster-portraits/release/ for the integrator to copy into v10-sources-{128,64} at merge.
+# b81 stream-roster-logic (12/03) adds I21 college repair, I42 ratings/donors, I43 fullbacks/depth_step, I44 RB numbers,
+# W6 Cam Newton, W7 Hunter CB, W9 Mendoza and I35 Bowman; staged in b81/stream-roster-logic/release/ for the integrator
+# to copy into v10-sources-{128,64} at merge.
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261125.json",
-                         "c6b94cec862288da3ce37e79eaf395ae7361bb75c10857cf1a3cd49d6c2926ca"),
+                         "5779d2b4794d2f8277839d894e98d844e9188dccc9e90658a1705d61ef31f9e4"),
                    64: ("roster-edits-b81-refresh-20261125-retail-capacity-64mb.json",
-                        "d9fd2a2bd0ff23f0dc23ecee0b93b05cbdda9d0b4dc05f6408bf0d9ba4464843")}
+                        "f3df9c3ba998b3b6d9cca08f5617b4529c0bba71f35fca888c49995836d9349a")}
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")

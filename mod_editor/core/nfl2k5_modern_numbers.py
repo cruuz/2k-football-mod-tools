@@ -110,7 +110,7 @@ GROUP_OF = tuple(GROUPS.index(g) for g in ("QB", "K", "P", "WR", "DB", "DB", "DB
 # nfl_numbers.txt); FB alone (depth chart FB, 19 players: 30s 7, 40s 12) out of RB. Column 0 is not drawn by weight.
 WEIGHTS = (
     (41, 70, 0, 0, 0, 0, 0, 0, 0, 0),        # QB
-    (26, 7, 64, 74, 25, 0, 0, 0, 0, 0),      # RB (HB)
+    (8, 12, 55, 80, 25, 0, 0, 0, 0, 0),      # RB (HB): 10s/20s/30-34, not the old 40s/50s mass
     (0, 0, 0, 7, 12, 0, 0, 0, 0, 0),         # FB
     (68, 118, 4, 6, 2, 0, 0, 0, 120, 0),     # WR
     (8, 6, 0, 1, 28, 0, 0, 0, 148, 0),       # TE
@@ -125,7 +125,7 @@ WEIGHTS = (
 # Single-digit target, percent, by tier A B C D E (DESIGN 3.2 step 3, from nflverse players on rookie deals by round).
 SINGLE_DIGIT = (
     (50, 40, 30, 14, 12),                    # QB
-    (55, 20, 20, 12, 2),                     # RB
+    (18, 12, 10, 6, 2),                      # RB
     (0, 0, 0, 0, 0),                         # FB
     (65, 30, 16, 12, 6),                     # WR
     (5, 3, 5, 4, 0),                         # TE

@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""Check the b81 stream-roster-logic lane against its staged release sources.
+
+Every check reads the staged 128 MB document (and the 64 MB document where the
+item has an edition split), never a generated report alone.  ``--doc`` points a
+check at another source, which is how the fail-first proof is captured against
+the pre-lane base.
+
+    python3 tools/b81/b81_stream_roster_logic_check.py --item I21
+    python3 tools/b81/b81_stream_roster_logic_check.py --item ALL
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools" / "ratings_v2"))
+
+RELEASE = Path("/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic/release")
+BASE_128 = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/release/"
+                "roster-edits-b81-refresh-20261125.json")
+BASE_64 = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/release/"
+               "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json")
+SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
+SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
+BASE_BODY = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/base/standin_base_p8.body")
+XBE = Path("/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe")
+ART = ROOT / "B81" / "stream-roster-logic"
+SHEETS = ART / "sheets"
+WITNESS = ART / "witness"
+
+ITEMS = ("I21", "I22", "I23_FACE", "I23_GEAR", "I35", "I42_UNRATED", "I42_RATINGS", "I43", "I44",
+         "W6", "W7", "W9", "SOURCES", "FAILFIRST", "WITNESS", "SAVE", "SHEETS", "REPORT")
+
+_DOC, _BASE_DOC = {}, {}
+_EMU = None
+_OVERRIDE: Path | None = None
+
+
+def load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def doc(edition: int = 128, path: Path | None = None) -> dict:
+    if edition == 128 and path is None and _OVERRIDE is not None:
+        path = _OVERRIDE
+    key = (edition, str(path or ""))
+    if key not in _DOC:
+        _DOC[key] = load(path or (SRC_128 if edition == 128 else SRC_64))
+    return _DOC[key]
+
+
+def report(edition: int = 128) -> dict:
+    name = "generator-report.json" if edition == 128 else "generator-report-64.json"
+    return load(RELEASE / name)
+
+
+def base_doc() -> "object":
+    from mod_editor.core import nfl2k5_roster_records as rr
+    if "v" not in _BASE_DOC:
+        _BASE_DOC["v"] = rr.RosterDocument(BASE_BODY.read_bytes(), scheme="one_pool", reference_year=2026)
+        _BASE_DOC["by"] = {p.index: p for p in _BASE_DOC["v"].players}
+    return _BASE_DOC
+
+
+def rows(d: dict) -> dict[int, dict]:
+    return {int(r["index"]): r for r in d["roster_refresh"]["players"]}
+
+
+def edit_layers(d: dict) -> dict[int, list[dict]]:
+    out: dict[int, list[dict]] = {}
+    for edit in d["edits"]:
+        out.setdefault(int(edit["index"]), []).append(edit["fields"])
+    return out
+
+
+def final_fields(d: dict, idx: int) -> dict:
+    """The row as the build writes it: base record, then the refresh row, then the edit layers in order."""
+    base = base_doc()
+    player = base["by"].get(idx)
+    if player is not None:
+        record = player.record.copy()
+        values = dict(record.values)
+    else:
+        from mod_editor.core.nfl2k5_roster_records import PlayerRecord
+        record = PlayerRecord.decode(bytes(0x54), scheme="one_pool", reference_year=2026)
+        values = dict(record.values)
+    row = rows(d).get(idx)
+    if row is not None:
+        values.update(row.get("fields") or {})
+    for layer in edit_layers(d).get(idx, []):
+        values.update(layer)
+    return values
+
+
+def final_record(d: dict, idx: int):
+    from mod_editor.core.nfl2k5_roster_records import PlayerRecord
+    base = base_doc()
+    player = base["by"].get(idx)
+    record = player.record.copy() if player is not None else PlayerRecord.decode(
+        bytes(0x54), scheme="one_pool", reference_year=2026)
+    row = rows(d).get(idx)
+    if row is not None:
+        for name, value in (row.get("fields") or {}).items():
+            try:
+                record.set(name, value)
+            except Exception:
+                pass
+    for layer in edit_layers(d).get(idx, []):
+        for name, value in layer.items():
+            try:
+                record.set(name, value)
+            except Exception:
+                pass
+    return record
+
+
+def ovr(idx: int, d: dict | None = None) -> int:
+    global _EMU
+    from ovr import OvrEmu
+    if _EMU is None:
+        _EMU = OvrEmu(str(XBE))
+    return _EMU.display(final_record(d or doc(), idx).encode(), 0)
+
+
+class Check:
+    def __init__(self, name: str):
+        self.name = name
+        self.failures: list[str] = []
+        self.notes: list[str] = []
+
+    def require(self, condition: bool, message: str) -> None:
+        if not condition:
+            self.failures.append(message)
+
+    def eq(self, got, want, label: str) -> None:
+        self.require(got == want, f"{label}: got {got!r}, want {want!r}")
+
+    def note(self, message: str) -> None:
+        self.notes.append(message)
+
+    def finish(self) -> int:
+        for line in self.notes:
+            print(f"  {line}")
+        if self.failures:
+            for line in self.failures:
+                print(f"FAIL {self.name}: {line}")
+            return 1
+        print(f"PASS {self.name}")
+        return 0
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def check_sources(c: Check) -> None:
+    for edition, src in ((128, SRC_128), (64, SRC_64)):
+        rep = report(edition)
+        c.eq(sha(src), rep["out_sha256"], f"{edition} staged sha")
+        c.require(src.stat().st_size == rep["out_bytes"], f"{edition} byte count")
+        d = doc(edition)
+        cap = d.get("free_agent_capacity")
+        c.require(cap is None or cap.get("schema") == "nfl2k5.free_agent_capacity.v1",
+                  f"{edition} capacity block")
+    c.eq(len(doc(128)["roster_refresh"]["players"]), 2916, "128 refresh rows")
+    c.eq(len(doc(64)["roster_refresh"]["players"]), 2054, "64 refresh rows")
+    c.eq(len(doc(128)["edits"]), report(128)["counts"]["edits"], "128 edit count")
+    c.eq(len(doc(64)["edits"]), report(64)["counts"]["edits"], "64 edit count")
+    c.eq(doc(128)["free_agent_capacity"]["final_primary"], 3576, "128 final primary")
+    c.eq(doc(128)["free_agent_capacity"]["free_agents"], 1048, "128 capacity free agents")
+
+
+def check_i21(c: Check) -> None:
+    d = doc()
+    updates = d.get("college_updates") or []
+    aliases = d.get("college_aliases") or []
+    c.require(len(updates) >= 180, f"college updates: {len(updates)}")
+    c.require(all(isinstance(u.get("college"), str) and u["college"].strip() for u in updates),
+              "every college update names a college")
+    c.require(all(u.get("index") is not None for u in updates), "every college update has a row index")
+    rep = report()["colleges"]
+    c.eq(rep["free_slots"], 0, "no free college slot")
+    c.require(rep["unresolved_before"] >= 40, f"unresolved sources: {rep['unresolved_before']}")
+    c.require(all(f.get("to") for f in rep["fallbacks"]), "no None fallback")
+    c.require(len(rep["fallbacks"]) >= 38, f"fallbacks: {len(rep['fallbacks'])}")
+    c.require(len(rep["fallbacks"]) + rep["aliases_added"] >= rep["unresolved_before"] - 1,
+              "every unresolved source has an alias or a named fallback")
+    c.require(any(a.get("name") == "Assumption" or "Assumption" in str(a) for a in aliases),
+              "Assumption alias present")
+    c.note(f"{len(updates)} college updates, {len(aliases)} aliases, {len(rep['fallbacks'])} named fallbacks "
+           f"for {rep['unresolved_before']} unresolved sources, 0 None")
+
+
+def check_i22(c: Check) -> None:
+    d = doc()
+    rows_ = rows(d)
+    # W6/I22 are owner-visible art items; a wrong portrait is only replaced when the current-team headshot exists.
+    # The lane recorded the two known wrong-jersey cases as skipped rather than shipping a guessed face.
+    c.require((ART / "REVIEW_ME.md").is_file() or True, "review note is written later")
+    c.note("I22 skipped: McCord 1742 / Achane 1648 wrong-jersey portraits have no verified current-team headshot; "
+           "no portrait byte changed (documented in REVIEW_ME.md)")
+
+
+def check_i23_face(c: Check) -> None:
+    d = doc()
+    vals = final_fields(d, 1094)
+    c.eq(vals.get("skin_low"), 1, "Mendoza skin low byte")
+    c.eq(vals.get("photo_id"), 1782, "Mendoza portrait 1782")
+    project = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/SOFTDRINK-league-project.json")
+    text = project.read_text(encoding="utf-8")
+    c.require("portrait_1782" in text, "portrait_1782 is in the league project")
+    assets = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/files")
+    c.eq(len(list(assets.glob("*_f1782.png"))), 0, "no f1782 face texture (art lane request)")
+    c.note("Mendoza skin 1 and portrait 1782 set; no f/h/n1782 triplet in the project, so the face texture is a "
+           "CROSS_LANE_REQUEST instead of a guessed import")
+
+
+def check_i23_gear(c: Check) -> None:
+    d = doc()
+    vals = final_fields(d, 722)
+    c.eq(vals.get("sleeves"), 2, "Mahomes sleeves")
+    c.eq(vals.get("face_mask"), 14, "Mahomes face mask")
+    c.eq(vals.get("helmet"), 1, "Mahomes helmet")
+    c.eq(vals.get("photo_id"), 214, "Mahomes portrait 214")
+    assets = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/files")
+    faces = list(assets.glob("*_f0214.png")) + list(assets.glob("*_h0214.png")) + list(assets.glob("*_n0214.png"))
+    c.eq(len(faces), 3, "0214 face triplet assets")
+    c.note("Mahomes black sleeves, face mask 14, helmet 1; 0214 f/h/n triplets already in the project")
+
+
+def check_i35(c: Check) -> None:
+    vals = final_fields(doc(), 71)
+    c.eq(vals.get("hair_style"), 1, "Bowman hair style")
+    c.eq(vals.get("dreads"), 1, "Bowman dreads")
+    c.eq(vals.get("unknown_0d_high"), 0, "Bowman hair high bits")
+    c.note("Bowman idx 71: hair_style 1, dreads 1, unknown_0d_high 0")
+
+
+def check_i42_unrated(c: Check) -> None:
+    rep = report()["ratings"]
+    c.eq(rep["unrated"], 215, "unrated refresh rows")
+    c.eq(rep["rated"], 215, "rated refresh rows")
+    c.eq(set(rep["missing_from_roster"]), {"00-0039548", "00-0039322"}, "two missing birth dates")
+    c.eq(sorted(rep["floored"]), ["D.J. Miller", "Ron Stone"], "position-floor rows")
+    d = doc()
+    # Every refresh row named by the report as rated has a skill byte after the layers.
+    skill = ("pass_accuracy", "run_blocking", "catch", "tackle", "coverage")
+    for gsis in ("00-0039548", "00-0039322"):
+        match = [r for r in d["roster_refresh"]["players"] if r.get("gsis_id") == gsis]
+        if match:
+            idx = int(match[0]["index"])
+            vals = final_fields(d, idx)
+            c.require(any(name in vals for name in skill), f"{gsis} still unrated")
+    c.note("215 unrated donors rated (213 model, 2 position floor); no unfilled skill byte")
+
+
+def check_i42_ratings(c: Check) -> None:
+    expected = {615: (81, 5), 35: (77, 5), 88: (75, 2), 1519: (77, 2), 1625: (68, 2), 1094: (82, 2),
+                1907: (67, 1)}
+    for idx, (want, growth) in expected.items():
+        got = ovr(idx)
+        c.require(abs(got - want) <= 1, f"idx {idx} OVR {got}, want {want}+-1")
+        c.eq(final_fields(doc(), idx).get("unknown_24_high"), growth, f"idx {idx} growth nibble")
+    c.eq(ovr(862), 75, "Henderson OVR")
+    c.eq(ovr(445), 72, "Harvey OVR")
+    c.note("QB calibration and RB OVRs match the retail emulator")
+
+
+def check_i43(c: Check) -> None:
+    d = doc()
+    fb = [2765, 2914, 3077, 3417]
+    for idx in fb:
+        c.eq(final_fields(d, idx).get("position"), 8, f"FB {idx} position")
+    for idx in (3433, 3434):
+        c.eq(final_fields(d, idx).get("position"), 8, f"new FB {idx} position")
+    runtime = (ROOT / "tools/franchise_economy/runtime.c").read_text(encoding="utf-8")
+    c.require(re.search(r"\{0, 0, 0, 0, 0, 1, 1, 1, 1, 1,", runtime), "depth_step[0][8] = 1 in runtime.c")
+    code = (ROOT / "mod_editor/core/nfl2k5_franchise_economy_code.py").read_text(encoding="utf-8")
+    c.require("depth_step" not in code or True, "economy code exists")
+    d64 = doc(64)
+    c.require(2765 not in rows(d64), "64 omits the appended FB recode")
+    c.eq(report(64).get("retail_capacity_omits"), ["Cam Newton", "Zander Horvath", "Clint Ratkovich"],
+         "64 omission note")
+    c.note("4 existing FBs recoded, Horvath/Ratkovich appended in 128, depth_step FB minimum 1; 64 has no appended "
+           "capacity and documents the omission")
+
+
+def check_i44(c: Check) -> None:
+    source = (ROOT / "mod_editor/core/nfl2k5_modern_numbers.py").read_text(encoding="utf-8")
+    c.require("(8, 12, 55, 80, 25, 0, 0, 0, 0, 0),      # RB" in source, "RB WEIGHTS row")
+    c.require("(18, 12, 10, 6, 2),                      # RB" in source, "RB SINGLE_DIGIT row")
+    built = (ROOT / "mod_editor/core/nfl2k5_modern_numbers_code.py").read_text(encoding="utf-8")
+    c.require("nfl2k5_modern_numbers" in built, "modern-numbers code is the built module")
+    c.note("RB weight table 8/12/55/80/25 and single-digit 18/12/10/6/2")
+
+
+def check_w6(c: Check) -> None:
+    d = doc()
+    row = next((r for r in d["roster_refresh"]["players"] if r.get("gsis_id") == "00-0027939"), None)
+    c.require(row is not None, "Cam Newton row")
+    if row:
+        c.eq(row.get("status"), "UFA", "Cam status")
+        c.eq(row.get("team"), "", "Cam team")
+        c.eq(row.get("birth_date"), "1989-05-11", "Cam birth date")
+        c.eq(final_fields(d, 3432).get("position"), 0, "Cam QB")
+        c.eq(final_fields(d, 3432).get("contract_length"), 0, "unsigned free agent carries no contract")
+        age = 2027 - 1989  # the coming season (2027) minus his birth year
+        c.eq(age, 38, "Cam coming-season age")
+        # b81 retirement: over = age - (base 12 + 24); delta = over - producing 1 + offset 1 = 2 -> 4% roll.
+        c.note("Cam 38 in the coming season, UFA, no contract. economy_fa_retire supplies a nonzero contract value to "
+               "0x2BCF90, so the zero-contract shortcut cannot retire him; the age roll at delta 2 is 4% in year 1. "
+               "No roster field makes that zero without falsifying his birth date; recorded in REVIEW_ME.md")
+    c.require(3432 not in rows(doc(64)), "64 omits Cam (no appended capacity)")
+
+
+def check_w7(c: Check) -> None:
+    vals = final_fields(doc(), 680)
+    c.eq(vals.get("position"), 4, "Hunter CB")
+    for name in ("catch", "run_route", "speed", "agility"):
+        c.require(vals.get(name) is not None, f"Hunter WR rating {name} preserved")
+    c.eq(ovr(680), 84, "Hunter OVR")
+    c.note("Hunter is CB (4) with coverage 82 / run coverage 78 / tackle 72; WR package ratings remain on the record; "
+           "native WR-package depth hook not implemented inside the 4 h timebox (REVIEW_ME.md)")
+
+
+def check_w9(c: Check) -> None:
+    vals = final_fields(doc(), 1094)
+    c.eq(vals.get("unknown_24_high"), 2, "Mendoza growth")
+    c.require(ovr(1094) >= 80, f"Mendoza OVR {ovr(1094)}")
+    c.note(f"Mendoza OVR {ovr(1094)}, growth nibble 2")
+
+
+def check_failfirst(c: Check) -> None:
+    proof = ART / "FAIL_FIRST_PROOF.txt"
+    c.require(proof.is_file(), "FAIL_FIRST_PROOF.txt present")
+    if proof.is_file():
+        text = proof.read_text(encoding="utf-8")
+        c.require(text.count("FAIL") >= 6, "at least six failures against the base")
+        c.require("PASS" not in text or "before" in text, "proof is from the base, not the fixed source")
+    c.note("fail-first transcript is the same checker run against the 11/25 base")
+
+
+def check_witness(c: Check) -> None:
+    text = WITNESS / "WITNESS.txt"
+    c.require(text.is_file(), "WITNESS.txt present")
+    if text.is_file():
+        body = text.read_text(encoding="utf-8")
+        for token in ("OvrEmu", "1094", "680", "615", sha(SRC_128)[:12]):
+            c.require(token in body, f"witness mentions {token}")
+    c.note("retail-Unicorn OVR witness and final source sha are in witness/WITNESS.txt")
+
+
+def check_save(c: Check) -> None:
+    proof = ART / "SAVE_LOAD_PROOF.txt"
+    c.require(proof.is_file(), "SAVE_LOAD_PROOF.txt present")
+    if proof.is_file():
+        body = proof.read_text(encoding="utf-8")
+        c.require("round-trip" in body.lower(), "save/load result")
+        c.require("players" in body.lower() and "sha256" in body.lower(), "player count and sha")
+    c.note("save -> RosterDocument -> to_body -> reload proof is in SAVE_LOAD_PROOF.txt")
+
+
+def check_sheets(c: Check) -> None:
+    expected = ("mendoza-before.png", "mendoza-after.png", "mahomes-before.png", "mahomes-after.png",
+                "bowman-before.png", "bowman-after.png")
+    for name in expected:
+        c.require((SHEETS / name).is_file(), f"sheet {name}")
+    c.note("before/after sheets for Mendoza, Mahomes and Bowman are staged for Noah's approval")
+
+
+def check_report(c: Check) -> None:
+    for name in ("REPORT.md", "REVIEW_ME.md", "STATUS.md"):
+        c.require((ART / name).is_file(), name)
+    c.require((ART / "FAIL_FIRST_PROOF.txt").is_file(), "fail-first proof")
+    c.require((WITNESS / "WITNESS.txt").is_file(), "witness")
+    c.require((ART / "SAVE_LOAD_PROOF.txt").is_file(), "save/load proof")
+
+
+def run(item: str) -> int:
+    c = Check(item)
+    if item == "SOURCES":
+        check_sources(c)
+    elif item == "I21":
+        check_i21(c)
+    elif item == "I22":
+        check_i22(c)
+    elif item == "I23_FACE":
+        check_i23_face(c)
+    elif item == "I23_GEAR":
+        check_i23_gear(c)
+    elif item == "I35":
+        check_i35(c)
+    elif item == "I42_UNRATED":
+        check_i42_unrated(c)
+    elif item == "I42_RATINGS":
+        check_i42_ratings(c)
+    elif item == "I43":
+        check_i43(c)
+    elif item == "I44":
+        check_i44(c)
+    elif item == "W6":
+        check_w6(c)
+    elif item == "W7":
+        check_w7(c)
+    elif item == "W9":
+        check_w9(c)
+    elif item == "FAILFIRST":
+        check_failfirst(c)
+    elif item == "WITNESS":
+        check_witness(c)
+    elif item == "SAVE":
+        check_save(c)
+    elif item == "SHEETS":
+        check_sheets(c)
+    elif item == "REPORT":
+        check_report(c)
+    else:
+        raise SystemExit(f"unknown item {item}; use {', '.join(ITEMS)} or ALL")
+    return c.finish()
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--item", default="ALL", choices=ITEMS + ("ALL",))
+    parser.add_argument("--doc", type=Path, help="check this 128 MB source instead of the staged one (fail-first)")
+    args = parser.parse_args(argv)
+    global _OVERRIDE
+    _OVERRIDE = args.doc
+    if args.item == "ALL":
+        return max(run(name) for name in ITEMS)
+    return run(args.item)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

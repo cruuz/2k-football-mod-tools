@@ -868,7 +868,7 @@ SECTION(".roster_n_rodata") __attribute__((aligned(1))) const u8 cut_rows[4][17]
  * the clubs with only 2). A keep target of 4 was tried too: the economy2 pilot (3 roots x 2 seasons) carried 3.48, half
  * the clubs with 4, so the keep target stays 3 and the minimum alone lifts the 2s. */
 SECTION(".roster_n_rodata") __attribute__((aligned(1))) const signed char depth_step[2][17] = {
-    {0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0},
     {-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 };
 
