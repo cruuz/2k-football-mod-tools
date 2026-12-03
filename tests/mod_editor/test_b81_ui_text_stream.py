@@ -84,6 +84,19 @@ class WashingtonSpeechTests(unittest.TestCase):
 
 
 
+class BubbleStatusTests(unittest.TestCase):
+    """I24: the status cell clipped retail "Better Luck Next Year" to "Better Luck Next Y"."""
+
+    def test_i24_the_bubble_status_fits_its_retail_allocation(self):
+        from mod_editor.core import nfl2k5_playoff_picture as picture
+
+        site = {s.label: s for s in picture.sites()}["bubble_status_label"]
+        self.assertEqual(site.va, 0xE87E18)
+        self.assertEqual(site.retail, "Better Luck Next Year\0".encode("utf-16le"))
+        self.assertTrue(site.patched.startswith("Missed Playoffs\0".encode("utf-16le")))
+        self.assertEqual(len(site.patched), len(site.retail), "the fixed text allocation must not move")
+
+
 class SaveTextTests(unittest.TestCase):
     """I26: the Auto Save notices and the save-menu link say MyNFL, not Franchise."""
 
