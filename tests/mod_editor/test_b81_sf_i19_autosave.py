@@ -85,6 +85,26 @@ class SimulatedWeekTests(unittest.TestCase):
             self.assertIn("write", m.events)
             self.assertLess(m.events.index("write"), m.events.index("scene"))
 
+    def test_a_crashed_week_n_slot_loads_through_native_dispatch_at_week_n(self):
+        """A slot written at week N survives a crash: a fresh boot's real
+        0x16E540 load dispatch hands the same bytes back and the header reads N."""
+        raw = bytearray(synthetic_franchise())
+        struct.pack_into("<H", raw, fs.SEASON_BLOCK + fs.S_WEEK, 9)
+        with Machine(self.payload) as m:
+            m.native_save_services()
+            m.put(m.state + 12, 1)
+            m.put(0xE576A0, 0)
+            m.uc.mem_write(m.BUFFER, bytes(raw))
+            m.stub(0x16C880, lambda: m.ret(1, pop=12))
+            m.stub(0x16A3D0, lambda: m.ret(1, pop=4))
+            m.stub(0xC5800, lambda: (m.events.append("season_loaded"), m.put(0xE576A0, 2), m.ret()))
+            m.stub(0x2D0CE0, lambda: (m.events.append("front_office_loaded"), m.ret()))
+            m.call(0x16E540, ecx=0, edx=0)
+            self.assertIn("season_loaded", m.events)
+            again = fs.FranchiseSave(bytes(m.uc.mem_read(m.BUFFER, len(raw))), source="reloaded")
+            self.assertEqual(again.header.week, 9)
+            self.assertEqual(again.to_bytes(), bytes(raw))
+
     def test_a_saved_week_n_reloads_at_week_n(self):
         """The save a week N simulation writes carries week N; reopening the
         bytes after a crash reads the same week (the save model is the reader

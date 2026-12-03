@@ -49,6 +49,25 @@ class QbAgeChoiceTests(unittest.TestCase):
         young = man(0, 80, pro=12)
         self.assertIs(tb.qb_age(old, [young], room=20, value=lambda _o: 5), young)
 
+    def test_a_forty_year_old_qb_is_not_signed_when_a_younger_comparable_exists(self):
+        # A 40-year-old entered the league around 2008: 18 years pro, not a 13-year threshold edge.
+        old = man(0, 80, pro=18)
+        younger = man(0, 75, pro=8)
+        self.assertIs(tb.qb_age(old, [old, younger], room=20, value=lambda _o: 5), younger)
+
+    def test_a_forty_year_old_qb_is_signed_when_no_younger_comparable_exists(self):
+        old = man(0, 80, pro=18)
+        worse = man(0, 70, pro=8)
+        self.assertIs(tb.qb_age(old, [old, worse], room=20, value=lambda _o: 5), old)
+
+    def test_kaepernick_stays_in_the_free_agent_pool_when_replaced(self):
+        kaepernick = man(0, 82, pro=16)
+        younger = man(0, 78, pro=5)
+        pool = [kaepernick, younger]
+        chosen = tb.qb_age(kaepernick, pool, room=20, value=lambda _o: 5)
+        self.assertIs(chosen, younger)
+        self.assertIn(kaepernick, pool)
+
     def test_kaepernick_case_keeps_him_when_no_younger_qb_is_available(self):
         kaepernick = man(0, 82, pro=13)
         self.assertIs(tb.qb_age(kaepernick, [], room=20, value=lambda _o: 5), kaepernick)
