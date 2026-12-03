@@ -218,9 +218,14 @@ def _recognize_owner(payload):
     owned = allocation(payload) if present else None
     edits = sites(owned["va"] if owned else 0)
     states = set()
-    for _name, va, before, after in edits:
+    for name, va, before, after in edits:
         raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+        state = "retail" if raw == before else "applied" if owned and raw == after else "foreign"
+        # b81 I38: the pass start bonus is a site of its own, so a disc does not have to have been built from this
+        # release to read as applied; a retail start site on an applied owner is the form apply() upgrades in place.
+        if name == START_HOOK[0] and state == "retail" and owned:
+            continue
+        states.add(state)
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
@@ -331,6 +336,33 @@ def read_settings(payload):
     return out
 
 
+def start_bonus_state(payload):
+    """'retail', 'applied' or 'foreign' for the b81 I38 pass start bonus operand (0x230398)."""
+    from . import nfl2k5_pass_protection_code as assembly
+    from .nfl2k5_cave_oracle import XbeImage
+    name, va, before, label = START_HOOK
+    after = struct.pack("<I", (allocation(payload)["va"] + assembly.LABELS[label]) & 0xFFFFFFFF)
+    raw = XbeImage(payload).read(va, len(before))
+    return "retail" if raw == before else "applied" if raw == after else "foreign"
+
+
+def _write_start_bonus(payload):
+    """Point the pass start roll's fadd operand at this owner's k_min float; only that operand's bytes change."""
+    from . import nfl2k5_pass_protection_code as assembly
+    from .nfl2k5_bump_strength import _sections, section_digest
+    from .nfl2k5_cave_oracle import XbeImage
+    name, va, before, label = START_HOOK
+    after = struct.pack("<I", (allocation(payload)["va"] + assembly.LABELS[label]) & 0xFFFFFFFF)
+    image = XbeImage(payload)
+    off = image.offset(va, len(before))
+    buf = bytearray(payload)
+    require(bytes(buf[off:off + len(before)]) == before, f"Pass-protection start site {va:#x} is not retail")
+    buf[off:off + len(before)] = after
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    return bytes(buf), [(name, va, before, after)]
+
+
 def _apply_owner(payload):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
@@ -411,12 +443,18 @@ def apply(payload):
     except _ERRORS as exc:
         raise PassProtectionError(f"foreign/mixed pass-protection input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
-    if state == "applied":
+    if state == "applied" and start_bonus_state(payload) == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
     before = payload
     allocation_receipt, code_va, labels = {}, None, []
-    if _recognize_owner(payload) == "retail":
+    if state == "retail":
         payload, allocation_receipt, code_va, edits = _apply_owner(payload)
+        labels += [dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits]
+    elif start_bonus_state(payload) == "retail":
+        # b81 I38: an install from before this release (beta 80 and the preview discs) already carries the
+        # played-game hook and the owner's code; only the pass start roll's operand is still retail, so it is
+        # rewritten in place and the rest of the owner keeps its bytes.
+        payload, edits = _write_start_bonus(payload)
         labels += [dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits]
     upgraded_from = None
     sim = _sim_state(payload)
@@ -439,6 +477,7 @@ def apply(payload):
                         reservations=[r for r in space.reservations(result) if r["owner"] == OWNER])
 
 
-__all__ = ["OWNER", "REQUESTS", "GUARDS", "HOOK", "apply", "status", "read_settings", "restore_sim", "sim_centre",
+__all__ = ["OWNER", "REQUESTS", "GUARDS", "HOOK", "START_HOOK", "START_BONUS", "apply", "status", "read_settings",
+           "start_bonus_state", "restore_sim", "sim_centre",
            "allocation", "code_for", "sites", "sim_sites", "sim_hook_sites", "sim_edits", "SIM_HOOKS", "SIM_EDITS",
            "LEGACY_SIM_EDITS", "SIM_CENTRE", "SIM_CENTRE_VA", "LEGACY_CENTRE_VA", "SIM_GUARDS", "DELAY_BASE", "DELAY_SLOPE", "DELAY_MIN", "DELAY_MAX"]

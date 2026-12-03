@@ -95,6 +95,29 @@ class WriterTests(unittest.TestCase):
                 self.assertEqual(set(changed), expected)
             self.assertTrue(changed, name)
 
+    def test_start_bonus_upgrades_an_older_install(self):
+        """b81 I38: an install from before this release (hook + code applied, start operand retail) reads as applied
+        and apply() rewrites only that operand."""
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+        image = XbeImage(self.final)
+        off = image.offset(0x230398, 4)
+        assert image.read(0x230398, 4) != struct.pack("<I", 0x004E696C)
+        buf = bytearray(self.final)
+        buf[off:off + 4] = struct.pack("<I", 0x004E696C)
+        for section in _sections(buf):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+        older = bytes(buf)
+        self.assertEqual(pp.status(older), "applied")
+        self.assertEqual(pp.start_bonus_state(older), "retail")
+        fixed, receipt = pp.apply(older)
+        self.assertEqual(receipt["status"], "applied")
+        self.assertEqual([e["label"] for e in receipt["edits"]], ["pass_start_bonus"])
+        self.assertEqual(receipt["changed_bytes"], 24)
+        self.assertEqual(pp.status(fixed), "applied")
+        self.assertEqual(pp.start_bonus_state(fixed), "applied")
+        self.assertEqual(XbeImage(fixed).read(0x230398, 4), image.read(0x230398, 4))
+        self.assertEqual(pp.apply(fixed)[1]["status"], "already_applied")
+
     def test_replay_and_foreign_refusal_before_mutation(self):
         again, receipt = pp.apply(self.final)
         self.assertEqual(again, self.final)
