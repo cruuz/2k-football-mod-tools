@@ -1035,6 +1035,21 @@ def _awards_at(owner, at, size, align):
     return at
 
 
+# b81 stream-comp-picks (WISH W1): two fixed pages with strict W^X separation: 0x1546000 holds pure RX code +
+# read-only format strings (zero writes), and 0x1547000 holds zero-initialized RW runtime state (zero code). Claimed
+# in coord/PAGES_AND_SEEDS.md after 0x1544000-0x1545FFF (stream-art); every other pool owner steps over both pages
+# whether or not W1 is requested, so install order never moves any allocation.
+COMP_PICKS_OWNER = "s47comp_picks"
+COMP_PICKS_VA = 0x1546000
+COMP_PICKS_SIZE = PAGE
+COMP_PICKS_REQUEST = (COMP_PICKS_OWNER, "code", COMP_PICKS_SIZE, PAGE)
+COMP_PICKS_STATE_OWNER = "s47comp_picks_state"
+COMP_PICKS_STATE_VA = 0x1547000
+COMP_PICKS_STATE_SIZE = PAGE
+COMP_PICKS_STATE_REQUEST = (COMP_PICKS_STATE_OWNER, "data", COMP_PICKS_STATE_SIZE, PAGE)
+LATE_OWNERS += (COMP_PICKS_OWNER, COMP_PICKS_STATE_OWNER)
+FIXED_PAGE_OWNERS += (COMP_PICKS_OWNER, COMP_PICKS_STATE_OWNER)
+
 # b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
 # Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
 # other owner past each page it would overlap, rescanning from the lowest page after every step until it overlaps none, so
@@ -1045,7 +1060,9 @@ POST_SPAN_PAGES = tuple(sorted(((MODERN_NUMBERS_OWNER, MODERN_NUMBERS_VA, MODERN
                                 (CLASSIC_CROWD_OWNER, CLASSIC_CROWD_VA, CLASSIC_CROWD_SIZE),
                                 (SPORTSCENTER_NEWS_OWNER, SPORTSCENTER_NEWS_VA, SPORTSCENTER_NEWS_SIZE),
                                 (SIM_OUTCOMES_OWNER, SIM_OUTCOMES_VA, SIM_OUTCOMES_SIZE),
-                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE)),  # b81 #45
+                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE),  # b81 #45
+                                (COMP_PICKS_OWNER, COMP_PICKS_VA, COMP_PICKS_SIZE),                          # W1 comp picks (RX)
+                                (COMP_PICKS_STATE_OWNER, COMP_PICKS_STATE_VA, COMP_PICKS_STATE_SIZE)),       # W1 comp picks (RW data)
                                key=lambda page: page[1]))
 _require(all(a[1] + a[2] <= b[1] for a, b in zip(POST_SPAN_PAGES, POST_SPAN_PAGES[1:]))
          and POST_SPAN_PAGES[0][1] >= FIXED_SPAN_END
@@ -1161,7 +1178,8 @@ def dormant_union():
             + (TEAM_BUILDING_PACE_REQUEST,)   # b81 #45: team building's pace page, appended last (no earlier slot moves)
             + (CPU_KICK_RANGE_REQUEST,)       # b81 sim kickoff (SC3): the CPU kicker range helper, appended last
             + (CPU_LONG_FG_REQUEST,)          # b81 sim kickoff (SC3b): CPU long field goals decision helper, appended last
-            + (SIM_OUTCOMES_R3_REQUEST,))     # b81 sim kickoff R3-1..R3-3: 256-byte RX helper, appended last
+            + (SIM_OUTCOMES_R3_REQUEST,)      # b81 sim kickoff R3-1..R3-3: 256-byte RX helper, appended last
+            + (COMP_PICKS_REQUEST, COMP_PICKS_STATE_REQUEST))  # b81 W1: compensatory draft picks (RX + RW data pages)
 
 
 def is_scaleout(payload):

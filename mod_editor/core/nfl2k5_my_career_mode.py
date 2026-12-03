@@ -864,7 +864,8 @@ def _player_progress_view(payload, edits):
     # the full Player Progress owner did); read its five sites as the bytes they displaced first. With the host, Player
     # Progress is installed hosted: no footer site of its own, but the same main hooks inside MyCareer's guards.
     from . import nfl2k5_franchise_footer as footer
-    payload = footer.underlying_view(payload)
+    from . import nfl2k5_comp_picks as comp_picks
+    payload = comp_picks.underlying_view(footer.underlying_view(payload))
     from . import nfl2k5_player_progress_screen as progress
     chained = progress.chained_footer_sites(payload)
     if not chained and not progress.installed_main_sites(payload):
@@ -902,7 +903,8 @@ def player_progress_view(payload):
     guards hash MyCareer's footer hooks (franchise Auto Save). Unchanged without that exact composition. b780 j23: the
     franchise footer host's sites read as the bytes they displaced, with or without MyCareer."""
     from . import nfl2k5_franchise_footer as footer
-    payload = footer.underlying_view(payload)
+    from . import nfl2k5_comp_picks as comp_picks
+    payload = comp_picks.underlying_view(footer.underlying_view(payload))
     try:
         found = any(a["owner"] == OWNER for a in space.layout(payload)["allocations"])
         if not found:
