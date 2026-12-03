@@ -398,6 +398,8 @@ REQUIRES_128 = {
     "team_building": "CPU team building keeps its code and its resident tables on seven pages at the top of the extra "
                      "executable sections, which a 64 MB build has no room to map. A 64 MB build keeps the game's own "
                      "CPU drafts and signings.",
+    "franchise_history": "Live franchise history stores its 96 KB record body in the upper 64 MB memory heap and keeps "
+                         "its capture code in the extra executable sections. A 64 MB build has no room for either.",
 }
 
 # A field and the sub-options that only matter with it; a suggestion turns the whole group off.

@@ -1563,10 +1563,12 @@ for _preset in PRESETS.values():
 PRESETS["softdrink_advanced"]["player_progress_visible"] = True
 PRESETS["softdrink_experimental"]["player_progress_visible"] = True
 del _preset
-# b780 j23: franchise history and records (the extension footer): off in every preset until its emulator gates pass;
-# the job report recommends the values (SOFTDRINK recipe: on, with the 128 MB roster heap).
+# b780 j23 / b81 stream-history I08: franchise history and records (the extension footer) are ON in the standard
+# 128 MB preset (softdrink_experimental, which the SOFTDRINK 2K28 recipe uses with the 128 MB roster heap), and OFF
+# in Basic and Advanced.
 for _preset in PRESETS.values():
     _preset["franchise_history"] = False
+PRESETS["softdrink_experimental"]["franchise_history"] = True
 del _preset
 # b778-cr1: the Player Contracts null-college crash guard is a safety fix, not a taste option: on in every preset.
 for _preset in PRESETS.values():
@@ -1820,6 +1822,7 @@ def apply_preset(plan: BuildPlan, name: str) -> BuildPlan:
         values["helmet_side_numbers"] = False  # b81 #43 ruling 2: its fixed page tops the 128 MB scale-out pool
         values["classic_crowd"] = False        # b81 #43 ruling 2: likewise (the two cost 356 KB at 64 MB, NRG s37)
         values["team_building"] = False        # b81 #45 F1: its seven resident pages top the 128 MB scale-out pool
+        values["franchise_history"] = False    # b81 stream-history I08: live history footer needs the 128 MB heap
         values["cpu_trades"] = None  # b81 trades-all: 128 MB standard only
         values["k128_memory"] = False
         values["k128_early"] = False         # b81 relrev M4: both need 128 MB memory
