@@ -1002,9 +1002,16 @@ void FC mode_quit(u32 manager) {
         rollback(); CALL2(0x6e450,manager,0x515660);
     }
     S(0)=S(2580)=S(2672)=S(2560)=S(2564)=S(2568)=M(0)=0;
+    CALL1(0x69e60,0);   /* I27d: the menus follow the profile's club again */
+}
+/* I27d: the front end's menu team (0x69E70) answers the override word that 0x69E60 sets before it falls back to
+ * the profile's favourite team, so the career menus drew the profile's club (Giants). Keep it on the career club. */
+static NI void menu_team(void) {
+    if(S(2588)) { CALL1(0x13ec90,S(2588)); CALL1(0x69e60,S(2588)); }
 }
 u32 FC mode_route(u32 manager,u32 target) {
     if(!owner(manager) || !inline_active()) return target;
+    menu_team();
     if(target==0x522190) {
         if(on_stack(manager,entry_menu)) {
             CALL2(0x6e450,manager,(u32)entry_menu);
@@ -1025,7 +1032,7 @@ u32 FC mode_loaded(u32 manager,u32 target) {
     if(inline_active()) {
         S(2672)=manager;
         M(0)=0;
-        if(S(2588)) CALL1(0x13ec90,S(2588));
+        menu_team();
         if(G(0xE576A4)==4 && S(24)==2) return (u32)m3_prep_menu;
         /* b780 mc1: only a rookie in his own draft resumes the draft screen, picked or not: draft prospects carry
          * years pro 1 (+0x25 bits 0-4) and every year rollover adds one, so a veteran has 2 or more. A veteran

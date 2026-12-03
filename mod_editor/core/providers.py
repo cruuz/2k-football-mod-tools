@@ -681,7 +681,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_arrowhead.py": "0bd6686db5572940b95b0c75211a89ddfb1c8d30aeb278a5ccf6921fca524b17",
         "mod_editor/core/nfl2k5_modern_color.py": "07ba4a7667d28c989cb59d12da91e0e0e8189c68e8c1a971d39289ee0d03617e",
         "mod_editor/core/nfl2k5_bump_strength.py": "79f9264fbe0813db9be66f22e35f8944e35b92ae415132d819eda50920e41bb0",
-        "mod_editor/core/nfl2k5_b81_text_fit.py": "ac249a0daaf72fadede6da6ca9f9cc25f2b9ef174e7eeb6672a626fb7592a044",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
+        "mod_editor/core/nfl2k5_b81_text_fit.py": "736e91516bf99f037dd08a509c8fe2273736b4575d2ad176155ddd47d63f910e",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
         "mod_editor/core/nfl2k5_calendar_engine.py": "3085f0ba5466ead94a3f102cbbdc614aa6f0479cecbc73c5dd1ff9d5a9918859",
         "mod_editor/core/nfl2k5_calendar_engine_code.py": "9b43e835f1df76f85ecb13e7ef593d2eee884a1fa82fe41ea3d813186445ca22",
         "mod_editor/core/nfl2k5_later_schedule.py": "3bcf96d22a24338d02c7f930151d27c1d812612036a38fadfc0797f2a0e446ef",  # b780-season1
@@ -734,7 +734,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_draft_class.py": "9961548abfb4946225b724b6b4ec18b477d9f4db9a5049909c1a3ec7015a9671",  # b780 b1-draft: imported by throw_tuning (the draft fixes)
         "mod_editor/core/nfl2k5_dynamic_kickoff.py": "4c61ac7e4cd39ef48594864b6ffc215ca39fb7beb62ad3575a2e8f45025c8451",
         "mod_editor/core/nfl2k5_dynamic_kickoff_relocated.py": "65965dcc61ca1ebe85b4532be99a6ae64e504bad13f0d438223c9e5193d6261e",
-        "mod_editor/core/nfl2k5_edge_rename.py": "8d07169164719fff6121c36b07f90ac8af0d350ea39cb2dcaee83a3ab4e3fc0d",
+        "mod_editor/core/nfl2k5_edge_rename.py": "30e2d4abd06beb0ad4ec3077e3648a78514bb1aae3551307ab722dce06b27293",
         "mod_editor/core/nfl2k5_elbow_options.py": "cd6921f1d7b2942f81c1415fab45eb18f3c4487e3e0aac1fda3a9dbd82760a1f",
         "mod_editor/core/nfl2k5_espn25_scenarios.py": "6a6d2c000f0f78a4e1330186250e80c030751338e0b568d63bc12042bc4e8e79",
         "mod_editor/core/nfl2k5_modern_coaches.py": "6611224f1c7f4853826d7d1530e2debd0f1bb03647e775a1a7e77014716dab27",
@@ -862,7 +862,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_my_career_events.py": "228a0b59d43b9b9c52e10ac93cc72072e772e694cc864c8e2e037c5d7c772460",
         "mod_editor/core/nfl2k5_my_career_mode.py": "dbdcffdba09e391aebda1697118833bc83b31ed1c87f284b9296377943f7e1d6",
         "mod_editor/core/nfl2k5_rookie_faces.py": "bb961ebfb6afbe51212f18214bb2f03030651d37d938445f8a1846a9b5b9ecb3",  # b780-int (gen1mc): MyCareer's draft-signing context reads its draft-number byte
-        "mod_editor/core/nfl2k5_my_career_mode_code.py": "9b03edca3081915bb7890928f5088556afacd608e9171bc45812f55cd9e88d80",
+        "mod_editor/core/nfl2k5_my_career_mode_code.py": "cacc87e7d843b39d002ff6a881c253e2a37abb729ec616295d7e9c0a22182f2f",
         "mod_editor/core/nfl2k5_my_career_home.py": "852747c8b6ae3b94bc61a3f0d8b7a3060bde155901667e71021a8346c291a0ab",
         "mod_editor/core/nfl2k5_my_career_mode_code_b779.py": "9774a72e254da1609e82a53d2d5b74701e1d2acec484b6588256fc9b256c0355",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_my_career_mode_code_b780.py": "e29173a94e1dd4cea73149f9f0ebfe945c7fb6ebef386e2f3ddf89ec77932ee6",

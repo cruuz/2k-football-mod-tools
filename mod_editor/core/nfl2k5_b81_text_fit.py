@@ -20,6 +20,16 @@ Sites:
   bio box (it cut at "intercepti"); both become short lines of the same
   meaning.
 
+* default.xbe ``.rdata`` Injuries list (I24, stream 2:02:21): the sort bar under the player card shows the sorted
+  column's long title, and the Team column's is "Team Name", which read as an unfilled placeholder.  The pointer at
+  VA 0x540AD0 now names the screen ("Injury Report", the existing string at 0xE7E990).  The League Leaders Team
+  column (0x543A60) and the short title "TEAM" are untouched.
+* pack ``0`` FRANCHISE_SHOW scene (I24, stream 1:46:55 and 2:37:53): the SportsCenter box score's two team-name
+  headers (widgets 0x265971CE left, 0xD2BED25F right) are 190 wide and ellipsize "Commanders" to "COMMANDE...".
+  Their width float (+0x68 of the 0x90-byte widget record) becomes 222.0, one byte each.  The record box starts
+  about 36 units right of the retail limit, so nothing overlaps; the cap only matters to names wider than 190, and
+  keep_washington_redskins needs no gate (the eight-letter Redskins already fits).
+
 The XBE half is patched by unique UTF-16 search inside the ``.string_``
 section, so an executable whose sections moved is still patched; the retail
 file offset is pinned only as a sanity check.  The pack half is written at the
@@ -89,6 +99,24 @@ PACK0_SITES: tuple[tuple[str, int, int, str, str, str], ...] = (
 )
 
 
+# Injuries list: the Team column descriptor 0x540A48 (+0x88 = long title) used by the injuries/IR tab lists
+# 0x52C7D0 and 0x52C944.  (label, pointer VA, retail target, new target)
+INJURIES_TITLE_POINTER = 0x00540AD0
+XBE_POINTER_SITES: tuple[tuple[str, int, int, int], ...] = (
+    ("injuries_bar_title", INJURIES_TITLE_POINTER, 0x00EA5AAC, 0x00E7E990),   # "Team Name" -> "Injury Report"
+)
+
+# FRANCHISE_SHOW.IFF is pack 0 outer entry 18 at pack-0 0xA57000 (sha256 2b21f097...06c7).  The box score's team
+# headers: (label, widget record pack offset, width float pack offset).  Retail 190.0 -> 222.0.
+SCENE_PACK_BASE = 0xA57000
+SCENE_WIDTH_SITES: tuple[tuple[str, int, int], ...] = (
+    ("header_width_265971ce", SCENE_PACK_BASE + 0x2DE10, SCENE_PACK_BASE + 0x2DE10 + 0x68),
+    ("header_width_d2bed25f", SCENE_PACK_BASE + 0x2DD80, SCENE_PACK_BASE + 0x2DD80 + 0x68),
+)
+SCENE_WIDTH_RETAIL = 190.0
+SCENE_WIDTH_NEW = 222.0
+
+
 class TextFitError(ValueError):
     pass
 
@@ -118,6 +146,28 @@ def _string_section(payload: bytes, offset: int):
     return section
 
 
+def _xbe_offset(payload: bytes, va: int) -> int:
+    """File offset of a virtual address (header or section)."""
+
+    import struct
+    header_size = struct.unpack_from("<I", payload, 0x108)[0]
+    if 0x10000 <= va < 0x10000 + header_size:
+        return va - 0x10000
+    for section in _sections(payload):
+        if section.virtual_address <= va < section.virtual_address + section.raw_size:
+            return section.raw_offset + (va - section.virtual_address)
+    raise TextFitError(f"VA 0x{va:x} is in no section")
+
+
+def _pointer_state(payload: bytes) -> str:
+    import struct
+    states = set()
+    for _label, va, old, new in XBE_POINTER_SITES:
+        got = struct.unpack_from("<I", payload, _xbe_offset(payload, va))[0]
+        states.add("retail" if got == old else "applied" if got == new else "foreign")
+    return states.pop() if len(states) == 1 else "foreign"
+
+
 def _site_offset(payload: bytes, label: str, old: str, new: str) -> int:
     old_bytes, new_bytes = _utf16(old), _utf16(new)
     if old_bytes in payload:
@@ -144,8 +194,9 @@ def status(payload: bytes) -> str:
                 states.add("applied")
             else:
                 return "foreign"
+        states.add(_pointer_state(payload))
         return states.pop() if len(states) == 1 else "foreign"
-    except (ValueError, IndexError):
+    except (ValueError, IndexError, TextFitError):
         return "foreign"
 
 
@@ -175,14 +226,60 @@ def apply(payload: bytes) -> tuple[bytes, dict[str, object]]:
         buf[offset:offset + allocation] = replacement
         writes.append({"label": label, "file_offset": f"0x{offset:x}", "allocation": allocation,
                        "before": old, "after": new})
-    section = _string_section(payload, _string_site_offset(payload))
-    digest_at = section.header_offset + 36
-    buf[digest_at:digest_at + 20] = section_digest(bytes(buf), section)
+    import struct
+    touched = {_string_section(payload, _string_site_offset(payload)).index}
+    for label, va, old, new in XBE_POINTER_SITES:
+        offset = _xbe_offset(payload, va)
+        _require(struct.unpack_from("<I", payload, offset)[0] == old, f"{label}: pointer is not the retail target")
+        struct.pack_into("<I", buf, offset, new)
+        touched.add(_section_for_offset(_sections(payload), offset).index)
+        writes.append({"label": label, "file_offset": f"0x{offset:x}", "before": hex(old), "after": hex(new)})
+    for section in _sections(payload):
+        if section.index in touched:
+            digest_at = section.header_offset + 36
+            buf[digest_at:digest_at + 20] = section_digest(bytes(buf), section)
     result = bytes(buf)
     _require(status(result) == "applied", "post-apply text state is not applied")
     changed = sum(1 for a, b in zip(payload, result) if a != b)
     return result, {"schema": SCHEMA, "status": "applied", "already_applied": False,
                     "changed_bytes": changed, "sites": writes}
+
+
+def _scene_site_state(read, site) -> str:
+    """State of one header width; ``read(offset, size)`` returns pack-0 bytes (short or empty = foreign)."""
+
+    import struct
+    label, record_at, width_at = site
+    key, width = read(record_at, 4), read(width_at, 4)
+    if len(key) != 4 or len(width) != 4 or struct.unpack("<I", key)[0] != int(label.rsplit("_", 1)[1], 16):
+        return "foreign"
+    value = struct.unpack("<f", width)[0]
+    return "retail" if value == SCENE_WIDTH_RETAIL else "applied" if value == SCENE_WIDTH_NEW else "foreign"
+
+
+def scene_state(pack: bytes) -> str:
+    """'retail', 'applied' or 'foreign' for the two SportsCenter header widths in a pack-0 image."""
+
+    states = {_scene_site_state(lambda offset, size: bytes(pack[offset:offset + size]), site)
+              for site in SCENE_WIDTH_SITES}
+    return states.pop() if len(states) == 1 else "foreign"
+
+
+def apply_scene(pack: bytes) -> tuple[bytes, dict[str, object]]:
+    """Widen the box-score team headers; one byte each, idempotent, refuses foreign bytes."""
+
+    import struct
+    state = scene_state(pack)
+    _require(state in ("retail", "applied"), f"the SportsCenter header widgets are {state}")
+    out = bytearray(pack)
+    changed = 0
+    if state == "retail":
+        for _label, _record, width_at in SCENE_WIDTH_SITES:
+            struct.pack_into("<f", out, width_at, SCENE_WIDTH_NEW)
+            changed += sum(1 for a, b in zip(pack[width_at:width_at + 4], out[width_at:width_at + 4]) if a != b)
+        _require(scene_state(bytes(out)) == "applied", "scene widths did not read back")
+    return bytes(out), {"schema": SCHEMA, "status": "applied", "changed_bytes": changed,
+                        "sites": [label for label, _r, _w in SCENE_WIDTH_SITES]}
 
 
 def disc_states(read) -> dict[str, list[tuple[str, int, str]]]:
@@ -200,6 +297,13 @@ def disc_states(read) -> dict[str, list[tuple[str, int, str]]]:
         else:
             state = "foreign"
         rows.setdefault(state, []).append((label, offset, _sha(before)))
+    for label, record_at, width_at in SCENE_WIDTH_SITES:
+        record = read(PACK0, record_at, 0x70)
+        if len(record) < 0x70:
+            continue    # a pack too short to hold the scene (a synthetic test image): nothing to fit
+        state = _scene_site_state(lambda offset, size, r=record_at, rec=record: rec[offset - r:offset - r + size],
+                                  (label, record_at, width_at))
+        rows.setdefault(state, []).append((label, width_at, _sha(record)))
     return rows
 
 
@@ -245,6 +349,19 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
         count = pwrite(descriptor, data, absolute)
         _require(count == len(data), f"short write at {label}")
         written.append({"label": label, "offset": f"0x{offset:x}", "allocation": allocation})
+    import struct
+    for label, record_at, width_at in SCENE_WIDTH_SITES:
+        current = read(PACK0, width_at, 4)
+        if len(current) < 4:
+            continue
+        if struct.unpack("<f", current)[0] == SCENE_WIDTH_NEW:
+            continue
+        _require(struct.unpack("<f", current)[0] == SCENE_WIDTH_RETAIL,
+                 f"{label}: scene width matches neither retail nor the fitted patch")
+        data = struct.pack("<f", SCENE_WIDTH_NEW)
+        count = pwrite(descriptor, data, int(entry.byte_offset) + width_at)
+        _require(count == len(data), f"short write at {label}")
+        written.append({"label": label, "offset": f"0x{width_at:x}", "allocation": 1})
     after = summarize_disc(disc_states(read))
     _require(after == "applied", "pack text did not read back as applied")
     return {"schema": SCHEMA, "before": before, "after": after,
@@ -253,5 +370,6 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
 
 __all__ = [
     "OWNER", "PACK0", "PACK0_SITES", "SCHEMA", "TextFitError", "XBE_SITES", "apply", "apply_disc",
-    "disc_states", "disc_status", "status", "summarize_disc",
+    "disc_states", "disc_status", "status", "summarize_disc", "SCENE_WIDTH_SITES", "XBE_POINTER_SITES",
+    "INJURIES_TITLE_POINTER", "apply_scene", "scene_state",
 ]

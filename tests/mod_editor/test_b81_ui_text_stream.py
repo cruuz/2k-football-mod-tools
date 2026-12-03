@@ -256,7 +256,7 @@ class InjuryReasonFitTests(unittest.TestCase):
         patched, receipt = fit.apply(RETAIL_XBE)
         self.assertEqual(receipt["status"], "applied")
         self.assertFalse(receipt["already_applied"])
-        self.assertEqual(len(receipt["sites"]), len(fit.XBE_SITES))
+        self.assertEqual(len(receipt["sites"]), len(fit.XBE_SITES) + len(fit.XBE_POINTER_SITES))
         self.assertEqual(len(patched), len(RETAIL_XBE), "text fitting must not move the executable")
         self.assertEqual(fit.status(patched), "applied")
         for label, old, new, _pinned in fit.XBE_SITES:
@@ -354,6 +354,9 @@ class PackTextFitTests(unittest.TestCase):
         try:
             for _label, offset, allocation, _sha, _old, _new in self._sites():
                 self.platform.pwrite(self.fd, self.platform.pread(source, allocation, offset), offset)
+            from mod_editor.core import nfl2k5_b81_text_fit as fit
+            for _label, record_at, _width_at in fit.SCENE_WIDTH_SITES:      # the SportsCenter header widgets
+                self.platform.pwrite(self.fd, self.platform.pread(source, 0x70, record_at), record_at)
         finally:
             os.close(source)
         self.entries = {"vc_53450030/0": SimpleNamespace(byte_offset=0, size=self.size)}
@@ -369,6 +372,21 @@ class PackTextFitTests(unittest.TestCase):
         from mod_editor.core import nfl2k5_b81_text_fit as fit
 
         return fit.PACK0_SITES
+
+    def test_i24_the_disc_copy_gets_the_wider_box_score_headers(self):
+        import os
+        import struct
+
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        self.assertEqual(fit.disc_status(self.fd, self.entries), "retail")
+        receipt = fit.apply_disc(self.fd, self.entries, os.pwrite)
+        widths = [row for row in receipt["written"] if row["label"].startswith("header_width_")]
+        self.assertEqual(len(widths), 2)
+        for _label, _record, width_at in fit.SCENE_WIDTH_SITES:
+            self.assertEqual(struct.unpack("<f", os.pread(self.fd, 4, width_at))[0], fit.SCENE_WIDTH_NEW)
+        self.assertEqual(fit.disc_status(self.fd, self.entries), "applied")
+        self.assertEqual(fit.apply_disc(self.fd, self.entries, os.pwrite)["written"], [])
 
     def test_i26_the_owner_welcome_email_is_season_agnostic(self):
         from mod_editor.core import nfl2k5_b81_text_fit as fit
@@ -559,3 +577,53 @@ class TextFitWiringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class I27dMenuBackgroundTests(unittest.TestCase):
+    """I27d: MyCareer menus took the profile's favourite team (Giants) for the background instead of the career team.
+
+    The front end asks 0x69E70 for the menu team; it answers the override word 0xA84494 first, and 0x69E60 sets it
+    (every retail team screen does).  MyCareer's navigation hooks now set it to the career team, and leaving clears it.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from tests.nfl2k5_my_career_fixture import XBE, HAVE_UC
+        if not (HAVE_UC and XBE.is_file()):
+            raise unittest.SkipTest("pinned USA XBE and Unicorn required")
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        from tests.mod_editor.test_nfl2k5_my_career_m3_menus import retail_roster
+
+        cls.payload, cls.roster = mode.apply(retail_bytes())[0], retail_roster()
+
+    def _override_calls(self, label):
+        from tests.mod_editor.test_nfl2k5_my_career_m3_menus import Machine
+
+        with Machine(self.payload) as m:
+            m.create(self.roster, preseason=False)
+            team = m.get(m.state + 2588)
+            self.assertGreater(team, 0x10000)
+            seen = []
+            m.replace_stub(0x69E60, lambda: (seen.append(m.reg("ECX")), m.ret()))
+            m.call(label, ecx=m.manager, edx=0x12345678)
+            return team, seen
+
+    def test_i27d_loading_a_career_sets_the_menu_team_to_the_career_team(self):
+        team, seen = self._override_calls("mode_loaded")
+        self.assertEqual(seen, [team])
+
+    def test_i27d_every_career_navigation_push_keeps_the_menu_team(self):
+        team, seen = self._override_calls("mode_route")
+        self.assertEqual(seen, [team])
+
+    def test_i27d_quitting_the_career_clears_the_override(self):
+        from tests.mod_editor.test_nfl2k5_my_career_m3_menus import Machine
+
+        with Machine(self.payload) as m:
+            m.create(self.roster, preseason=False)
+            seen = []
+            m.replace_stub(0x69E60, lambda: (seen.append(m.reg("ECX")), m.ret()))
+            m.replace_stub(0xC8190, lambda: (m.put(0xE576A0, 0), m.ret()))
+            m.call("mode_quit", ecx=m.manager)
+            self.assertEqual(seen, [0])

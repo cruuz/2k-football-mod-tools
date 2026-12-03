@@ -90,6 +90,13 @@ def build_edge_synthetic_xbe() -> bytes:
     for va, text in retired.items():
         raw = _u16(text, (len(text.encode("utf-16le")) + 2 + 3) & ~3)
         buf[off(va): off(va) + len(raw)] = raw
+    # the b81 text-fit step runs after every write_copy: seed its retail strings so the window looks like the real pool
+    from mod_editor.core import nfl2k5_b81_text_fit as fit
+    for _label, ptr_va, old_target, _new_target in fit.XBE_POINTER_SITES:
+        struct.pack_into("<I", buf, off(ptr_va), old_target)
+    for _label, old, _new, file_offset in fit.XBE_SITES:
+        raw = _u16(old, 2 * len(old) + 2)
+        buf[off(file_offset + 0x371320): off(file_offset + 0x371320) + len(raw)] = raw
     for index, (va, raw, size) in layout.items():
         header = table + index * strength.SECTION_HEADER_SIZE
         buf[header + 36: header + 56] = hashlib.sha1(  # nosec B324
@@ -141,7 +148,7 @@ class SyntheticXbeTests(unittest.TestCase):
         patched, receipt = edge.apply(self.payload)
         self.assertEqual(edge.status(patched), "applied")
         self.assertEqual(receipt["sections_repinned"], [12, 13, 14])
-        self.assertEqual(len(receipt["edits"]), 1 + 7 + 4 + 14 + 4)
+        self.assertEqual(len(receipt["edits"]), 1 + 5 + 4 + 14 + 4)
         self.assertEqual(receipt["changed_bytes"], sum(a != b for a, b in zip(self.payload, patched)))
         self.assertEqual(_string_at(patched, edge.EDGE_VA), "EDGE")
         self.assertEqual(_string_at(patched, edge.LEGEND_VA), "|CIRCLE|SWAP EDGE")
@@ -282,7 +289,7 @@ class RetailXbeSmokeTests(unittest.TestCase):
         # the .string_ section no longer carries the long name anywhere
         self.assertNotIn("Defensive End".encode("utf-16le"), patched)
         self.assertNotIn("DEF END".encode("utf-16le"), patched)
-        # every abbreviation table entry resolves to EDGE; the retired "DE" strings are unreferenced
+        # the wide abbreviation tables resolve to EDGE; the two badge tables keep the retail two-letter DE (I24)
         for _label, ptr_va, old, _new in edge.POINTER_SITES:
             self.assertNotIn(struct.pack("<I", old), patched)
         for section in strength._sections(patched):
@@ -292,7 +299,7 @@ class RetailXbeSmokeTests(unittest.TestCase):
         table = edge._offset(patched, 0x004F26D0)
         names = [_string_at(patched, struct.unpack_from("<I", patched, table + 4 * i)[0]) for i in range(17)]
         self.assertEqual(names, ["QB", "K", "P", "WR", "CB", "FS", "SS", "HB", "FB", "TE", "OLB", "ILB",
-                                 "C", "G", "T", "DT", "EDGE"])
+                                 "C", "G", "T", "DT", edge.BADGE_LABEL])
 
     @unittest.skipUnless(RETAIL_PACK_C.is_file() and RETAIL_PACK_0.is_file(), "retail packs not available")
     def test_retail_packs_hold_the_disc_sites(self) -> None:
