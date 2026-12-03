@@ -49,6 +49,15 @@ PLAYCALL_EDITS = ((0x8CA18, bytes.fromhex("0f8421050000"), bytes.fromhex("e92205
 # function as 0x8BEA0 so the bar is not hidden (and the field not squeezed) while play calling; with the mode off the
 # owner calls 0xFC6B0 and returns to 0xACAC3's caller exactly as the retail jmp did. New bytes depend on the owner's VA.
 PLAYCALL_TAIL = (0xACAC3, bytes.fromhex("e9e8fb0400"), "sprite_playcall_hide", "sb play-call hide (0xACAC0)")
+# b81 I16: 0xFB980 is called only from the scorebug's down/distance formatter (0xFC915). It scaled both yard-line
+# endpoints with field-units*0.010936+49.9, truncated, then added 1 whenever a fraction remained: a 11.4-yard gap
+# printed as 12 while the penalty graphic (0x117AD0) rounds to 11. Add 0.5 to the shared field offset and clear both
+# +1 corrections, so the scorebug truncates x+50.4, i.e. rounds to the nearest yard, matching the penalty formatter.
+DISTANCE_ROUND_SITES = (
+    (0xFB9BE, bytes.fromhex("8d5101"), bytes.fromhex("8d5100"), "down distance first-endpoint ceil"),
+    (0xFBA24, bytes.fromhex("8d4101"), bytes.fromhex("8d4100"), "down distance second-endpoint ceil"),
+    (0x4EEAAC, bytes.fromhex("9a994742"), bytes.fromhex("9a994942"), "down distance field offset +0.5"),
+)
 # b780 gc1: beta 76 to beta 80 also turned 0x8C450 off (0x8C465 je -> jmp), taking it for a second play-call bar draw.
 # It is the franchise Gamecast's score panel: its one caller is 0xEC555 in 0xEC550, the draw event of the
 # visualsimulatormenu event table (0x51C3E0 slot 8, named by the menu descriptor at 0x51C460), and it fills the
@@ -671,6 +680,11 @@ def _status(payload, earlier=None):
                 off = scene.layout.sbpos.va_to_off(payload, va)
                 if payload[off:off + 5] != wanted:
                     return "foreign"
+                # b81 I16: this release rounds the down/distance endpoints like the penalty graphic.
+                for va, _old, new, _label in DISTANCE_ROUND_SITES:
+                    off = scene.layout.sbpos.va_to_off(payload, va)
+                    if payload[off:off + len(new)] != new:
+                        return "foreign"
             if not playcall():
                 # A retail-play-calling build keeps both B1 sites retail; a B1 build reads as foreign here.
                 for va, old in [PLAYCALL_HOOK[1:]] + [(va, old) for va, old, _new, _ in PLAYCALL_EDITS]:
@@ -720,6 +734,11 @@ def apply(payload):
     # Build-time descriptor defaults on top of the static layer: the repurposed
     # team-name records, the capsule text colours and the GOAL literal.
     for va, _old, new, label in override_edits():
+        off = scene.layout.sbpos.va_to_off(installed, va)
+        edits.append(dict(label=label, va=hex(va), size=len(new), before=bytes(buf[off:off+len(new)]).hex(), after=new.hex()))
+        buf[off:off+len(new)] = new
+    # b81 I16: round the scorebug's down/distance endpoints to the nearest yard.
+    for va, _old, new, label in DISTANCE_ROUND_SITES:
         off = scene.layout.sbpos.va_to_off(installed, va)
         edits.append(dict(label=label, va=hex(va), size=len(new), before=bytes(buf[off:off+len(new)]).hex(), after=new.hex()))
         buf[off:off+len(new)] = new
