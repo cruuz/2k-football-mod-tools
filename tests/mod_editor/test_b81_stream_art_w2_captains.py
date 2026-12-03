@@ -1,6 +1,7 @@
 """Fail-first and verification tests for b81 W2 per-player NFL Captain patches."""
 from __future__ import annotations
 
+import json
 import os
 import struct
 import unittest
@@ -20,6 +21,26 @@ except ImportError:
 
 RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", ""))
 HAVE_RETAIL = RETAIL_XISO.is_file()
+# The 4,164-player SOFTDRINK 2K28 roster save the captains were resolved against (private; the audit skips without it).
+ROSTER_SAVE = Path("/media/noah/Storage/2K5-project/beta81/isolated-data/FC3-native-roster.zip")
+HAVE_ROSTER = ROSTER_SAVE.is_file()
+
+
+def _captain(first: str, last: str) -> dict:
+    """The captain table entry for a name (the table carries the record's birth date and club)."""
+    rows = [c for c in json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))["captains"]
+            if (c["first"], c["last"]) == (first, last)]
+    assert len(rows) == 1, (first, last, rows)
+    return rows[0]
+
+
+def _birth(first: str, last: str) -> int:
+    return int(_captain(first, last)["birth"], 0)
+
+
+def _has_captain(first: str, last: str) -> bool:
+    return any((c["first"], c["last"]) == (first, last)
+               for c in json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))["captains"])
 
 
 def _retail_xbe() -> bytes:
@@ -90,16 +111,96 @@ class CaptainPatchDataTests(unittest.TestCase):
         # Strictly ascending unique hashes
         hashes = [h for h, _t in rows]
         self.assertEqual(hashes, sorted(set(hashes)))
-        # Key 2026 captains present
+        # Key 2026 captains present (the key is name + birth date of the intended record)
         by_hash = dict(rows)
-        self.assertEqual(by_hash[cap.name_hash("Patrick", "Mahomes")], 5)
-        self.assertEqual(by_hash[cap.name_hash("Josh", "Allen")], 5)
-        self.assertEqual(by_hash[cap.name_hash("Malik", "Willis")], 1)
-        self.assertEqual(by_hash[cap.name_hash("Justin", "Jefferson")], 4)
-        self.assertEqual(by_hash[cap.name_hash("Brock", "Purdy")], 3)
-        self.assertEqual(by_hash[cap.name_hash("Ja'Marr", "Chase")], 2)
+
+        def key(first, last):
+            return cap.name_hash(first, last, _birth(first, last))
+        self.assertEqual(by_hash[key("Patrick", "Mahomes")], 5)
+        self.assertEqual(by_hash[key("Josh", "Allen")], 5)
+        self.assertEqual(by_hash[key("Malik", "Willis")], 1)
+        self.assertEqual(by_hash[key("Justin", "Jefferson")], 4)
+        self.assertEqual(by_hash[key("Brock", "Purdy")], 3)
+        self.assertEqual(by_hash[key("Ja'Marr", "Chase")], 2)
         # Case-insensitive
-        self.assertEqual(cap.name_hash("PATRICK", "mahomes"), cap.name_hash("Patrick", "Mahomes"))
+        self.assertEqual(cap.name_hash("PATRICK", "mahomes", _birth("Patrick", "Mahomes")), key("Patrick", "Mahomes"))
+        # The bare name no longer identifies a captain: no table key equals a name-only hash
+        for first, last in (("Patrick", "Mahomes"), ("Justin", "Jefferson"), ("Lamar", "Jackson")):
+            self.assertNotIn(cap.name_hash(first, last), by_hash)
+            self.assertNotEqual(cap.name_hash(first, last), key(first, last))
+
+    def test_every_captain_has_a_birth_date_and_a_club(self):
+        doc = json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(doc["schema"], cap.CAPTAINS_SCHEMA)
+        self.assertEqual(doc["count"], len(doc["captains"]))
+        for c in doc["captains"]:
+            birth = int(c["birth"], 0)
+            self.assertTrue(birth and birth & ~cap.BIRTH_MASK == 0, c)
+            self.assertTrue(c["club"], c)
+            self.assertEqual(int(c["hash"], 0), cap.name_hash(c["first"], c["last"], birth), c)
+        # the two names two roster records share are pinned to their clubs
+        self.assertEqual(_captain("Justin", "Jefferson")["club"], "MIN")
+        self.assertEqual(_captain("Lamar", "Jackson")["club"], "BAL")
+
+
+@unittest.skipUnless(HAVE_ROSTER, "private 4,164-player roster save required")
+class CaptainRosterAuditTests(unittest.TestCase):
+    """The 12/3 review: name-only keys gave a Browns linebacker named Justin Jefferson the Vikings star's 4-star C and a
+    free agent named Lamar Jackson the Ravens star's gold C.  Every roster record the cave would give a patch must be
+    the intended captain, not merely a matching name."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import nfl2k5_roster_records as rr
+        cls.doc = rr.load_save(ROSTER_SAVE, detect=True)
+        cls.table = dict(cap.load_captains())
+        cls.entries = {int(c["hash"], 0): c for c in json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))["captains"]}
+
+    def _matches(self):
+        out = []
+        for p in self.doc.players:
+            h = cap.name_hash(p.first, p.last, cap.birth_bits(p.record.encode()))
+            if h in self.table:
+                out.append((p, h))
+        return out
+
+    def test_roster_size_is_the_cited_audit_population(self):
+        self.assertEqual(len(self.doc.players), 4164)
+
+    def test_every_match_is_the_intended_captain(self):
+        matches = self._matches()
+        for p, h in matches:
+            want = self.entries[h]
+            club = self.doc.club_of(p)
+            code = self.doc.teams[club].abbreviation.upper() if club is not None else "FA"
+            self.assertEqual((p.first, p.last), (want["first"], want["last"]))
+            self.assertEqual(code, want["club"], f"{p.first} {p.last} is on {code}, the captain is on {want['club']}")
+            self.assertEqual(self.table[h], want["tier"])
+        # one record per captain, no record twice
+        self.assertEqual(len({h for _p, h in matches}), len(matches))
+        self.assertEqual(len(matches), len(self.entries))
+        self.assertEqual(len(matches), 238)
+
+    def test_namesakes_of_captains_get_no_patch(self):
+        matched = {(p.first, p.last, self.doc.club_of(p)) for p, _h in self._matches()}
+        jeffersons = [p for p in self.doc.players if (p.first, p.last) == ("Justin", "Jefferson")]
+        jacksons = [p for p in self.doc.players if (p.first, p.last) == ("Lamar", "Jackson")]
+        self.assertEqual(len(jeffersons), 2)
+        self.assertEqual(len(jacksons), 2)
+        for p in jeffersons + jacksons:
+            club = self.doc.club_of(p)
+            is_star = club is not None and self.doc.teams[club].abbreviation.upper() in ("MIN", "BAL")
+            self.assertEqual((p.first, p.last, club) in matched, is_star,
+                             f"{p.first} {p.last} club={club}")
+
+    def test_no_non_captain_name_collides_with_a_captain_name(self):
+        """Every roster record whose NAME is a captain's name but who is not that captain is left bare."""
+        names = {(c["first"].lower(), c["last"].lower()) for c in self.entries.values()}
+        matched = {p.offset for p, _h in self._matches()}
+        bare_namesakes = [p for p in self.doc.players
+                          if (p.first.lower(), p.last.lower()) in names and p.offset not in matched]
+        self.assertEqual(sorted((p.first, p.last) for p in bare_namesakes),
+                         [("Justin", "Jefferson"), ("Lamar", "Jackson")])
 
     def test_code_page_fits_and_has_no_self_writes_statically(self):
         page = cap.code_for(cap.PAGE_VA)
@@ -213,7 +314,7 @@ class CaptainPatchSceneAndXbeTests(unittest.TestCase):
 
         def run_case(xbe_bytes: bytes, stack_top: int, first: str, last: str,
                      row: int, mat_count: int, last_mat_name: str,
-                     hair_style: int = 0, cap_override: int = 0) -> tuple[list[tuple[int, int]], int]:
+                     hair_style: int = 0, cap_override: int = 0, birth: int | None = None) -> tuple[list[tuple[int, int]], int]:
             mu = Uc(UC_ARCH_X86, UC_MODE_32)
             _map_xbe(mu, xbe_bytes)
             for at in (REC, INST, MATS, STRS):
@@ -247,6 +348,10 @@ class CaptainPatchSceneAndXbeTests(unittest.TestCase):
             rec[0x0D] = (hair_style & 0x0F) | ((cap_override & 0x0F) << 4)
             struct.pack_into("<II", rec, 0x10, fn_va, ln_va)
             struct.pack_into("<I", rec, 0x1C, 0x12345678)
+            if birth is None:
+                birth = _birth(first, last) if _has_captain(first, last) else 0
+            # the dword at +0x18 also holds unrelated bits (skin and neighbours, not the dreads bit): they must not matter
+            struct.pack_into("<I", rec, 0x18, birth | 0x80 | 0x0F00)
             mu.mem_write(REC, bytes(rec))
 
             mats = bytearray(0x80 * mat_count)
@@ -293,6 +398,23 @@ class CaptainPatchSceneAndXbeTests(unittest.TestCase):
             self.assertEqual(shown, [(175, 0x9001)])
             self.assertEqual(writes, 0)
 
+            # Namesakes (12/3 review): same first/last name as a captain but another birth date -> HIDDEN, on both bodies.
+            # The Browns linebacker Justin Jefferson (not the Vikings star, tier 4) and a free-agent Lamar Jackson.
+            for first, last, other_birth in (("Justin", "Jefferson", 0x09A8D000 & cap.BIRTH_MASK),
+                                             ("Lamar", "Jackson", 0x0B123000 & cap.BIRTH_MASK),
+                                             ("Patrick", "Mahomes", 0)):
+                self.assertNotEqual(other_birth, _birth(first, last))
+                for row, mats in ((1, 176), (0, 214)):
+                    shown, writes = run_case(self.both_xbe, stack_top, first, last, row, mats, "CAPTAIN_patch",
+                                             birth=other_birth)
+                    self.assertEqual(shown, [], f"{first} {last} row {row} with a different birth date got a patch")
+                    self.assertEqual(writes, 0)
+            # ... and the real Vikings Justin Jefferson / Ravens Lamar Jackson still get their tier
+            shown, _ = run_case(self.both_xbe, stack_top, "Justin", "Jefferson", 1, 176, "CAPTAIN_patch")
+            self.assertEqual(shown, [(175, 0x9004)])
+            shown, _ = run_case(self.both_xbe, stack_top, "Lamar", "Jackson", 0, 214, "CAPTAIN_patch")
+            self.assertEqual(shown, [(213, 0x9005)])
+
             # Non-captain on hi_body (row 1) -> HIDDEN! (strictly per-player, NOT team-wide)
             shown, writes = run_case(self.both_xbe, stack_top, "John", "Backup", 1, 176, "CAPTAIN_patch")
             self.assertEqual(shown, [])
@@ -316,6 +438,88 @@ class CaptainPatchSceneAndXbeTests(unittest.TestCase):
             # Non-grown scene (last mat != CAPTAIN_patch) never touches any material
             shown, _ = run_case(self.both_xbe, stack_top, "Patrick", "Mahomes", 1, 175, "PLAYERNAME_long")
             self.assertEqual(shown, [])
+
+
+@unittest.skipUnless(HAVE_RETAIL and HAVE_ROSTER and HAVE_UC, "retail XISO, the private roster save and unicorn required")
+class CaptainCaveRosterAuditTests(unittest.TestCase):
+    """The cave ITSELF (retail 0x8F5B9 hair hook then 0x8F5E6 captain hook, under Unicorn) on every one of the 4,164
+    real roster records: it must show a patch on exactly the 238 intended captains and on nobody else."""
+
+    def test_cave_shows_a_patch_on_exactly_the_intended_captains(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
+        from unicorn.x86_const import (
+            UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EBX, UC_X86_REG_EDI,
+            UC_X86_REG_EIP, UC_X86_REG_ESI, UC_X86_REG_ESP,
+        )
+        from mod_editor.core import nfl2k5_roster_records as rr
+
+        both, _ = cap.apply_xbe(hair.apply(_retail_xbe())[0])
+        doc = rr.load_save(ROSTER_SAVE, detect=True)
+        entries = {int(c["hash"], 0): c
+                   for c in json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))["captains"]}
+        REC, INST, MATS, STRS, FRAME, STACK = 0x03000000, 0x03100000, 0x03200000, 0x03300000, 0x03380000, 0x03400000
+        mu = Uc(UC_ARCH_X86, UC_MODE_32)
+        _map_xbe(mu, both)
+        for at in (REC, INST, MATS, STRS):
+            mu.mem_map(at, 0x40000)
+        mu.mem_map(FRAME, 0x10000)
+        mu.mem_map(STACK - 0x20000, 0x30000)
+        textures = {**{hair.texture_name(k): 0x7000 + i for i, k in enumerate(hair.TEXTURES)},
+                    **{f"captain_c_{t}": 0x9000 + t for t in cap.TEXTURE_TIERS}}
+
+        def lookup(uc, _address, _size, _user):
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            ret, name_va = struct.unpack("<II", uc.mem_read(esp, 8))
+            text = bytes(uc.mem_read(name_va, 80)).decode("utf-16le").split("\0")[0]
+            uc.reg_write(UC_X86_REG_EAX, textures.get(text, 0))
+            uc.reg_write(UC_X86_REG_ESP, esp + 8)
+            uc.reg_write(UC_X86_REG_EIP, ret)
+        mu.hook_add(UC_HOOK_CODE, lookup, begin=cap.FIND_RESOURCE_VA, end=cap.FIND_RESOURCE_VA)
+
+        fn_va, ln_va, mn_va, other_va = STRS, STRS + 0x100, STRS + 0x200, STRS + 0x300
+        mu.mem_write(mn_va, "CAPTAIN_patch\0".encode("utf-16le"))
+        mu.mem_write(other_va, "UNIF_jersey\0".encode("utf-16le"))
+        count = 176
+        mats = bytearray(0x80 * count)
+        for i in range(count):
+            struct.pack_into("<I", mats, 0x80 * i, mn_va if i == count - 1 else other_va)
+            struct.pack_into("<I", mats, 0x80 * i + 8, 0xFFFF0001)
+            struct.pack_into("<I", mats, 0x80 * i + 0x30, 0x1111)
+        mu.mem_write(MATS, bytes(mats))
+        mu.mem_write(INST + 0x1C, struct.pack("<II", count, MATS))
+        mu.mem_write(FRAME + 8, struct.pack("<I", 1))
+        mu.mem_write(FRAME + 0x10, struct.pack("<I", 0xCAFEBABE))
+
+        shown_names = []
+        wrong = []
+        for player in doc.players:
+            mu.mem_write(fn_va, (player.first + "\0").encode("utf-16le"))
+            mu.mem_write(ln_va, (player.last + "\0").encode("utf-16le"))
+            raw = bytearray(player.record.encode())
+            struct.pack_into("<II", raw, 0x10, fn_va, ln_va)
+            raw[0x0D] = 0                      # no hair style and no roster captain override
+            raw[0x18] &= 0xFE                  # not the dreads bit (it sends the hair hook down another path)
+            raw[0x1C:0x20] = bytes.fromhex("78563412")
+            mu.mem_write(REC, bytes(raw))
+            mu.mem_write(MATS + 0x80 * (count - 1) + 8, struct.pack("<I", 0xFFFF0001))
+            mu.mem_write(MATS + 0x80 * (count - 1) + 0x30, struct.pack("<I", 0x1111))
+            for reg, val in ((UC_X86_REG_EBX, REC), (UC_X86_REG_EDI, INST), (UC_X86_REG_EBP, FRAME),
+                             (UC_X86_REG_ESI, 0), (UC_X86_REG_ESP, STACK)):
+                mu.reg_write(reg, val)
+            mu.emu_start(hair.HOOK_VA, cap.RESUME_VA, count=200_000)
+            self.assertEqual(mu.reg_read(UC_X86_REG_ESP), STACK)
+            flags, tex = struct.unpack("<II", bytes(mu.mem_read(MATS + 0x80 * (count - 1) + 8, 4))
+                                       + bytes(mu.mem_read(MATS + 0x80 * (count - 1) + 0x30, 4)))
+            shown = (flags, tex) != (0xFFFF0001, 0x1111)
+            want = entries.get(cap.name_hash(player.first, player.last, cap.birth_bits(player.record.encode())))
+            if shown:
+                shown_names.append((player.first, player.last))
+            if shown != (want is not None) or (shown and tex != 0x9000 + want["tier"]):
+                wrong.append((player.first, player.last, shown, hex(tex)))
+        self.assertEqual(len(doc.players), 4164)
+        self.assertEqual(wrong, [])
+        self.assertEqual(len(shown_names), 238)
+        self.assertEqual(set(shown_names), {(c["first"], c["last"]) for c in entries.values()})
 
 
 if __name__ == "__main__":

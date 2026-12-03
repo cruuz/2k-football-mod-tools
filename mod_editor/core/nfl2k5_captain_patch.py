@@ -20,8 +20,11 @@ How it works:
      - First, an explicit per-player roster override in ROST ``[ebx + 0x0D]`` bits 4..7 (``1..5`` = force 1..5 year
        captain patch, ``15`` = force off, ``0`` = use the built-in 2026 captains table);
      - Otherwise, computes a case-insensitive 32-bit FNV-1a hash of the live UTF-16LE ``first_name + "|" +
-       last_name`` pointers (``[ebx + 0x10]`` / ``[ebx + 0x14]``) and binary-searches the read-only sorted captain
-       table in ``0x1545000`` (~242 real 2026 NFL captains across all 32 teams).
+       last_name`` pointers (``[ebx + 0x10]`` / ``[ebx + 0x14]``), folds the record's birth-date bits (``[ebx + 0x18]``
+       masked with ``BIRTH_MASK``) into it as one more FNV step, and binary-searches the read-only sorted captain
+       table in ``0x1545000`` (238 real 2026 NFL captains across all 32 teams).  The birth date is what tells two
+       players of the same name apart (review of 12/3: a Browns linebacker named Justin Jefferson must not get the
+       Vikings star's patch, and a free agent named Lamar Jackson must not get the Ravens star's gold C).
      - On a match, it looks up ``captain_c_<tier>`` via ``0x449E0`` and unhides/binds ``CAPTAIN_patch`` via retail's
        ``0x8E3F0``. Non-captains stay hidden because ``0x8F8EC -> 0x2E120`` resets every instance from the hidden
        template before each player build.
@@ -55,7 +58,7 @@ ART_DIR = DATA_DIR / "art"
 SCHEMA = "nfl2k5_captain_patch/v1"
 GEOMETRY_SCHEMA = "nfl2k5_captain_patch/geometry/v1"
 POINTERS_SCHEMA = "nfl2k5_captain_patch/pointer_fields/v1"
-CAPTAINS_SCHEMA = "nfl2k5_captain_patch/captains/v1"
+CAPTAINS_SCHEMA = "nfl2k5_captain_patch/captains/v2"
 
 OWNER = "s47art_captain_patch"
 BUILD_CAPTION = "Per-player NFL captain patches"
@@ -93,10 +96,17 @@ FIND_RESOURCE_VA = 0x449E0  # (ecx = 0, edx = 'TXTR', [esp+4] = utf16_name) ret 
 TXTR_TAG = 0x52545854
 
 # Page layout (all strictly read-only after build)
-NAME_PTRS_OFFSET = 0x180    # 5 dwords (20 B): pointers to UTF-16LE L"captain_c_1" .. L"captain_c_5"
-NAMES_OFFSET = 0x1A0        # 5 * 24 B = 120 B (0x1A0..0x218)
-COUNT_OFFSET = 0x240        # uint32 count of sorted captain hash records
-TABLE_OFFSET = 0x248        # count * 8 B: (uint32 fnv1a_hash, uint32 tier) sorted ascending by hash
+NAME_PTRS_OFFSET = 0x1A0    # 5 dwords (20 B): pointers to UTF-16LE L"captain_c_1" .. L"captain_c_5"
+NAMES_OFFSET = 0x1C0        # 5 * 24 B = 120 B (0x1C0..0x238)
+COUNT_OFFSET = 0x240        # uint32 count of sorted captain key records
+TABLE_OFFSET = 0x248        # count * 8 B: (uint32 key hash, uint32 tier) sorted ascending by key hash
+# Which roster record is the captain: the key hash folds the player's birth date (month, day, year bits of the record
+# at +0x19..+0x1B) into the name hash.  A record carries no team field, and years_pro / position / jersey change during
+# a franchise; the birth date never does.  Two namesakes (a Browns linebacker and the Vikings star both named Justin
+# Jefferson) therefore never share a key.
+BIRTH_OFFSET = 0x18         # dword at record +0x18; only the birth bits of it are used
+BIRTH_MASK = 0x0FFFF000     # +0x19 high nibble (month), +0x1A (day + year bits 0-2), +0x1B low nibble (year bits 3-6)
+FNV_PRIME = 0x01000193
 MAX_CAPTAINS = (CODE_SIZE - TABLE_OFFSET) // 8  # 439
 
 GUARDS = (
@@ -118,8 +128,17 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def name_hash(first: str, last: str) -> int:
-    """Case-insensitive 32-bit FNV-1a over ASCII-low-byte UTF-16LE ``first + '|' + last`` (max 32 chars each)."""
+def birth_bits(record: bytes) -> int:
+    """The birth-date bits the cave folds into a captain's key, from the 0x54 raw ROST record."""
+    require(len(record) >= BIRTH_OFFSET + 4, "roster record too short for the birth bits")
+    return struct.unpack_from("<I", record, BIRTH_OFFSET)[0] & BIRTH_MASK
+
+
+def name_hash(first: str, last: str, birth: int | None = None) -> int:
+    """Case-insensitive 32-bit FNV-1a over ASCII-low-byte UTF-16LE ``first + '|' + last`` (max 32 chars each).
+
+    With ``birth`` (``birth_bits`` of the record) the result is the captain KEY the cave looks up: one more FNV-1a step
+    over the whole masked birth dword.  Without it, the plain name hash (used only for display and tests)."""
     h = 0x811C9DC5
     for part, sep in ((first, True), (last, False)):
         for ch in part[:32]:
@@ -129,6 +148,8 @@ def name_hash(first: str, last: str) -> int:
             h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
         if sep:
             h = ((h ^ 0x7C) * 0x01000193) & 0xFFFFFFFF
+    if birth is not None:
+        h = ((h ^ (birth & BIRTH_MASK)) * FNV_PRIME) & 0xFFFFFFFF
     return h
 
 
@@ -157,11 +178,13 @@ def load_pointer_fields(path: Path | None = None) -> dict[str, list[int]]:
 
 
 def load_captains(path: Path | None = None) -> list[tuple[int, int]]:
-    """Sorted list of ``(fnv1a_hash, tier)`` pairs for the XBE lookup table."""
+    """Sorted list of ``(key_hash, tier)`` pairs for the XBE lookup table (key = name + birth date)."""
     doc = _load_json(CAPTAINS_PATH if path is None else Path(path), CAPTAINS_SCHEMA)
     rows = []
     for item in doc["captains"]:
-        h = name_hash(item["first"], item["last"])
+        birth = int(str(item["birth"]), 0)
+        require(birth & ~BIRTH_MASK == 0 and birth != 0, f"invalid birth bits for captain {item}")
+        h = name_hash(item["first"], item["last"], birth)
         tier = int(item["tier"])
         require(1 <= tier <= 5, f"invalid captain tier {tier} for {item}")
         rows.append((h, tier))
@@ -721,6 +744,9 @@ def code_for(code_va: int = PAGE_VA, captains: Sequence[tuple[int, int]] | None 
     a.b("8b4314")                                  # mov eax, [ebx+0x14] (last_name_pointer)
     a.b("3d00000100")                              # cmp eax, 0x10000 (unsigned)
     a.j32("0f82", "done")
+    a.b("8b4b18")                                  # mov ecx, [ebx+0x18] (birth month/day/year bits live in +0x19..+0x1B)
+    a.b("81e1" + _imm(BIRTH_MASK))                 # and ecx, BIRTH_MASK
+    a.b("51")                                      # push birth bits on stack
     a.b("50")                                      # push last_name_pointer on stack
     a.b("b8" + _imm(0x811C9DC5))                   # mov eax, 0x811C9DC5 (FNV-1a offset basis)
     a.b("b920000000")                              # mov ecx, 32 (max chars)
@@ -762,6 +788,9 @@ def code_for(code_va: int = PAGE_VA, captains: Sequence[tuple[int, int]] | None 
     a.b("49")
     a.j8("75", "ln_loop")
     a.label("ln_done")
+    a.b("5a")                                      # pop edx (birth bits)
+    a.b("31d0")                                    # xor eax, edx
+    a.b("69c0" + _imm(FNV_PRIME))                  # imul eax, eax, 0x01000193  (key = name hash + birth date)
 
     # Unsigned binary search over sorted (hash, tier) table at table_va, count at [count_va]
     a.b("31c9")                                    # xor ecx, ecx (lo = 0)

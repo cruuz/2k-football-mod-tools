@@ -12,7 +12,10 @@ Offline generator tool (never runs during a Studio build). Reads a USA retail di
      1-4 gold stars with silver-white 'C' on a dark bordered shield, plus the iconic all-gold 'C' + 4 gold stars for
      5+ year captains) into ``data/nfl2k5_captain_patch/art/``.
   4. Write ``data/nfl2k5_captain_patch/captains_2026.json`` containing real 2026 NFL team captains across all 32 teams
-     with their authentic captaincy year tiers (1..5), verified collision-free under 32-bit FNV-1a.
+     with their authentic captaincy year tiers (1..5).  Each captain is resolved to ONE record of the SOFTDRINK 2K28
+     roster save (``--roster``) and keyed by name + that record's birth date, so a namesake never inherits the patch
+     (12/3 review).  Captains who are not on the roster are listed and left out: they could not show anyway.
+     ``--captains-only`` regenerates just this file (no retail disc, no art, no geometry).
 """
 from __future__ import annotations
 
@@ -34,9 +37,11 @@ for p in (ROOT, ROOT / "tools"):
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
+from mod_editor.core import nfl2k5_captain_patch as cap  # noqa: E402
 from mod_editor.core import nfl2k5_hair_styles as hair  # noqa: E402
 from mod_editor.core import nfl2k5_models as models  # noqa: E402
 from mod_editor.core import nfl2k5_music_archive as archive  # noqa: E402
+from mod_editor.core import nfl2k5_roster_records as rr  # noqa: E402
 from tools import nfl_txtr as tx  # noqa: E402
 from tools.nfl2k5_hair_styles_generate import Scene  # noqa: E402
 from tools.nfl2k5_helmet_side_numbers_generate import outer_hit  # noqa: E402
@@ -184,6 +189,54 @@ CAPTAINS_2026: list[tuple[str, str, int]] = [
     ("Frankie", "Luvu", 2), ("Daron", "Payne", 3), ("Sam", "Cosmi", 2),
     ("Dorance", "Armstrong", 2), ("Deebo", "Samuel", 3), ("Marshon", "Lattimore", 3),
 ]
+
+
+# Names that two roster records share: the captain is the one on this club (roster team abbreviation).  Any other
+# duplicated captain name stops the generator, so a new namesake can never slip in.
+CAPTAIN_CLUB_FOR_DUPLICATE_NAMES = {("justin", "jefferson"): "MIN", ("lamar", "jackson"): "BAL"}
+
+
+def resolve_captains(roster_path: Path) -> tuple[list[dict], list[tuple[str, str, int]]]:
+    """Resolve every CAPTAINS_2026 name to one roster record; return (entries sorted by key, not-on-roster list)."""
+    doc = rr.load_save(roster_path, detect=True)
+    by_name: dict[tuple[str, str], list] = {}
+    for player in doc.players:
+        by_name.setdefault((player.first.lower(), player.last.lower()), []).append(player)
+    entries: dict[int, dict] = {}
+    missing: list[tuple[str, str, int]] = []
+    for first, last, tier in CAPTAINS_2026:
+        assert 1 <= tier <= 5
+        key = (first.lower(), last.lower())
+        found = by_name.get(key, [])
+        if not found:
+            missing.append((first, last, tier))
+            continue
+        club_code = None
+        if len(found) > 1:
+            want = CAPTAIN_CLUB_FOR_DUPLICATE_NAMES.get(key)
+            assert want, f"{first} {last}: {len(found)} roster records share the name and no club is configured"
+            found = [p for p in found
+                     if doc.club_of(p) is not None and doc.teams[doc.club_of(p)].abbreviation.upper() == want]
+            assert len(found) == 1, f"{first} {last}: club {want} does not pick exactly one record ({len(found)})"
+        player = found[0]
+        club = doc.club_of(player)
+        club_code = doc.teams[club].abbreviation.upper() if club is not None else "FA"
+        birth = cap.birth_bits(player.record.encode())
+        assert birth, f"{first} {last}: empty birth bits"
+        h = cap.name_hash(first, last, birth)
+        assert h not in entries, f"key collision between {entries[h]} and {(first, last, tier)}"
+        entries[h] = {"first": first, "last": last, "tier": tier, "birth": f"0x{birth:08x}",
+                      "club": club_code, "hash": f"0x{h:08x}"}
+    return [entries[h] for h in sorted(entries)], missing
+
+
+def write_captains(out: Path, roster_path: Path) -> int:
+    entries, missing = resolve_captains(roster_path)
+    cap_doc = {"schema": cap.CAPTAINS_SCHEMA, "count": len(entries), "captains": entries}
+    (out / "captains_2026.json").write_text(json.dumps(cap_doc, indent=1) + "\n", encoding="utf-8")
+    for first, last, tier in missing:
+        print(f"captain not on the roster, left out: {first} {last} (tier {tier})")
+    return len(entries)
 
 
 def unit(v: np.ndarray) -> np.ndarray:
@@ -479,7 +532,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--disc", type=Path, default=Path(os.environ.get("NFL2K5_RETAIL_XISO", "")))
     ap.add_argument("--out", type=Path, default=OUT_DIR)
+    ap.add_argument("--roster", type=Path, default=Path(os.environ.get("NFL2K5_CAPTAIN_ROSTER_SAVE", "")),
+                    help="SOFTDRINK 2K28 roster save the captains are resolved against "
+                         "(or set NFL2K5_CAPTAIN_ROSTER_SAVE)")
+    ap.add_argument("--captains-only", action="store_true",
+                    help="regenerate captains_2026.json only (no retail disc, geometry or art)")
     args = ap.parse_args()
+    assert args.roster.is_file(), f"roster save not found: {args.roster}"
+    if args.captains_only:
+        args.out.mkdir(parents=True, exist_ok=True)
+        print(f"Wrote {write_captains(args.out, args.roster)} captains to {args.out}")
+        return 0
     assert args.disc.is_file(), f"retail disc not found: {args.disc}"
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -513,19 +576,7 @@ def main() -> int:
     }
     (args.out / "geometry.json").write_text(json.dumps(geom_doc, indent=1) + "\n", encoding="utf-8")
 
-    # Deduplicate and sort captains by 32-bit FNV-1a hash
-    seen_hashes: dict[int, tuple[str, str, int]] = {}
-    for fn, ln, tier in CAPTAINS_2026:
-        assert 1 <= tier <= 5
-        h = name_hash(fn, ln)
-        assert h not in seen_hashes, f"hash collision between {seen_hashes[h]} and {(fn, ln, tier)}"
-        seen_hashes[h] = (fn, ln, tier)
-    entries = [
-        {"first": fn, "last": ln, "tier": tier, "hash": f"0x{h:08x}"}
-        for h, (fn, ln, tier) in sorted(seen_hashes.items())
-    ]
-    cap_doc = {"schema": "nfl2k5_captain_patch/captains/v1", "count": len(entries), "captains": entries}
-    (args.out / "captains_2026.json").write_text(json.dumps(cap_doc, indent=1) + "\n", encoding="utf-8")
+    entries = write_captains(args.out, args.roster)
 
     art_hashes = {}
     for tier in range(1, 6):
@@ -535,7 +586,7 @@ def main() -> int:
         art_hashes[f"captain_c_{tier}"] = hashlib.sha256(p.read_bytes()).hexdigest()
 
     print(f"Wrote o3c114 pointer fields ({len(fields114)}), geometry (o3c114 + o3c113), "
-          f"{len(entries)} captains, and 5 art PNGs to {args.out}")
+          f"{entries} captains, and 5 art PNGs to {args.out}")
     return 0
 
 

@@ -1,1458 +1,1910 @@
 {
- "schema": "nfl2k5_captain_patch/captains/v1",
- "count": 242,
+ "schema": "nfl2k5_captain_patch/captains/v2",
+ "count": 238,
  "captains": [
   {
-   "first": "Isaac",
-   "last": "Seumalo",
-   "tier": 3,
-   "hash": "0x00b1a728"
-  },
-  {
-   "first": "Tony",
-   "last": "Pollard",
+   "first": "Breece",
+   "last": "Hall",
    "tier": 2,
-   "hash": "0x01eee2c7"
-  },
-  {
-   "first": "Xavier",
-   "last": "McKinney",
-   "tier": 2,
-   "hash": "0x03915daa"
-  },
-  {
-   "first": "Aaron",
-   "last": "Brewer",
-   "tier": 2,
-   "hash": "0x05d567bd"
-  },
-  {
-   "first": "Kenny",
-   "last": "Clark",
-   "tier": 5,
-   "hash": "0x0805a0a1"
-  },
-  {
-   "first": "Harrison",
-   "last": "Smith",
-   "tier": 5,
-   "hash": "0x0b4c9058"
-  },
-  {
-   "first": "Rashawn",
-   "last": "Slater",
-   "tier": 3,
-   "hash": "0x0c0f5164"
-  },
-  {
-   "first": "Andrew",
-   "last": "Thomas",
-   "tier": 4,
-   "hash": "0x0c6d63a4"
-  },
-  {
-   "first": "Jordan",
-   "last": "Mailata",
-   "tier": 3,
-   "hash": "0x0c8d50a2"
-  },
-  {
-   "first": "Pat",
-   "last": "Freiermuth",
-   "tier": 2,
-   "hash": "0x0d730611"
-  },
-  {
-   "first": "Mark",
-   "last": "Andrews",
-   "tier": 4,
-   "hash": "0x0e60e852"
-  },
-  {
-   "first": "Orlando",
-   "last": "Brown",
-   "tier": 3,
-   "hash": "0x10520b2e"
-  },
-  {
-   "first": "Alex",
-   "last": "Highsmith",
-   "tier": 2,
-   "hash": "0x10660672"
-  },
-  {
-   "first": "Frankie",
-   "last": "Luvu",
-   "tier": 2,
-   "hash": "0x120e4441"
-  },
-  {
-   "first": "Micah",
-   "last": "Parsons",
-   "tier": 3,
-   "hash": "0x1355b97f"
-  },
-  {
-   "first": "Marlon",
-   "last": "Humphrey",
-   "tier": 4,
-   "hash": "0x1361ba32"
+   "birth": "0x003f5000",
+   "club": "NYJ",
+   "hash": "0x002319ae"
   },
   {
    "first": "Chris",
    "last": "Jones",
    "tier": 5,
-   "hash": "0x138e7dbf"
-  },
-  {
-   "first": "Breece",
-   "last": "Hall",
-   "tier": 2,
-   "hash": "0x1425945a"
-  },
-  {
-   "first": "Josh",
-   "last": "Jacobs",
-   "tier": 4,
-   "hash": "0x153e514f"
-  },
-  {
-   "first": "Trey",
-   "last": "Smith",
-   "tier": 2,
-   "hash": "0x19eab572"
-  },
-  {
-   "first": "Kyle",
-   "last": "Juszczyk",
-   "tier": 5,
-   "hash": "0x1a18e053"
-  },
-  {
-   "first": "Greg",
-   "last": "Rousseau",
-   "tier": 1,
-   "hash": "0x1ab55b4d"
-  },
-  {
-   "first": "Jeffery",
-   "last": "Simmons",
-   "tier": 5,
-   "hash": "0x1b5fd16e"
-  },
-  {
-   "first": "Dak",
-   "last": "Prescott",
-   "tier": 5,
-   "hash": "0x1c3373bd"
-  },
-  {
-   "first": "Dexter",
-   "last": "Lawrence",
-   "tier": 4,
-   "hash": "0x1c7bd652"
-  },
-  {
-   "first": "Trevor",
-   "last": "Lawrence",
-   "tier": 5,
-   "hash": "0x1e4aaa4a"
-  },
-  {
-   "first": "Trevon",
-   "last": "Diggs",
-   "tier": 2,
-   "hash": "0x1e787813"
-  },
-  {
-   "first": "C.J.",
-   "last": "Stroud",
-   "tier": 3,
-   "hash": "0x1fc0ffd1"
-  },
-  {
-   "first": "Jared",
-   "last": "Goff",
-   "tier": 5,
-   "hash": "0x21e6777b"
-  },
-  {
-   "first": "L'Jarius",
-   "last": "Sneed",
-   "tier": 2,
-   "hash": "0x226a5a29"
-  },
-  {
-   "first": "Daniel",
-   "last": "Jones",
-   "tier": 4,
-   "hash": "0x22ad0a2d"
-  },
-  {
-   "first": "Dion",
-   "last": "Dawkins",
-   "tier": 4,
-   "hash": "0x23b4b608"
-  },
-  {
-   "first": "Kyzir",
-   "last": "White",
-   "tier": 2,
-   "hash": "0x244f0c0b"
-  },
-  {
-   "first": "Josh",
-   "last": "Hines-Allen",
-   "tier": 4,
-   "hash": "0x25323357"
-  },
-  {
-   "first": "Josh",
-   "last": "Allen",
-   "tier": 5,
-   "hash": "0x2556898d"
-  },
-  {
-   "first": "DK",
-   "last": "Metcalf",
-   "tier": 3,
-   "hash": "0x25ec0e68"
-  },
-  {
-   "first": "Kenny",
-   "last": "Moore",
-   "tier": 4,
-   "hash": "0x27e70248"
-  },
-  {
-   "first": "Joe",
-   "last": "Thuney",
-   "tier": 4,
-   "hash": "0x28beb1a6"
-  },
-  {
-   "first": "Lane",
-   "last": "Johnson",
-   "tier": 5,
-   "hash": "0x2a41f324"
-  },
-  {
-   "first": "Ronnie",
-   "last": "Stanley",
-   "tier": 4,
-   "hash": "0x2a6efde2"
-  },
-  {
-   "first": "Quinn",
-   "last": "Meinerz",
-   "tier": 2,
-   "hash": "0x2baa987a"
-  },
-  {
-   "first": "Roquan",
-   "last": "Smith",
-   "tier": 3,
-   "hash": "0x2bd2911c"
-  },
-  {
-   "first": "Budda",
-   "last": "Baker",
-   "tier": 5,
-   "hash": "0x2ca65006"
+   "birth": "0x0bc37000",
+   "club": "KC",
+   "hash": "0x004ca3ad"
   },
   {
    "first": "Travis",
    "last": "Etienne",
    "tier": 2,
-   "hash": "0x2e2276f2"
-  },
-  {
-   "first": "Robert",
-   "last": "Hunt",
-   "tier": 2,
-   "hash": "0x33c5daee"
-  },
-  {
-   "first": "Deshaun",
-   "last": "Watson",
-   "tier": 4,
-   "hash": "0x36031c91"
-  },
-  {
-   "first": "DJ",
-   "last": "Moore",
-   "tier": 3,
-   "hash": "0x36db3743"
-  },
-  {
-   "first": "Julian",
-   "last": "Love",
-   "tier": 3,
-   "hash": "0x38c097b0"
-  },
-  {
-   "first": "Deebo",
-   "last": "Samuel",
-   "tier": 3,
-   "hash": "0x38f66779"
-  },
-  {
-   "first": "Joe",
-   "last": "Mixon",
-   "tier": 4,
-   "hash": "0x3a1e07ba"
-  },
-  {
-   "first": "Khalil",
-   "last": "Shakir",
-   "tier": 1,
-   "hash": "0x3a99de42"
-  },
-  {
-   "first": "Foye",
-   "last": "Oluokun",
-   "tier": 4,
-   "hash": "0x3b082937"
-  },
-  {
-   "first": "Matt",
-   "last": "Milano",
-   "tier": 3,
-   "hash": "0x3b7bba63"
-  },
-  {
-   "first": "Patrick",
-   "last": "Queen",
-   "tier": 2,
-   "hash": "0x3bb684c3"
-  },
-  {
-   "first": "Sam",
-   "last": "Darnold",
-   "tier": 4,
-   "hash": "0x3bc03ed4"
-  },
-  {
-   "first": "Garrett",
-   "last": "Wilson",
-   "tier": 2,
-   "hash": "0x3cab97c8"
-  },
-  {
-   "first": "Saquon",
-   "last": "Barkley",
-   "tier": 5,
-   "hash": "0x3f5fc4be"
-  },
-  {
-   "first": "Kenneth",
-   "last": "Walker",
-   "tier": 2,
-   "hash": "0x3feb7cba"
-  },
-  {
-   "first": "A.J.",
-   "last": "Brown",
-   "tier": 4,
-   "hash": "0x3feff912"
-  },
-  {
-   "first": "Sauce",
-   "last": "Gardner",
-   "tier": 2,
-   "hash": "0x41e43c97"
-  },
-  {
-   "first": "Chris",
-   "last": "Lindstrom",
-   "tier": 3,
-   "hash": "0x44334e98"
-  },
-  {
-   "first": "Alvin",
-   "last": "Kamara",
-   "tier": 5,
-   "hash": "0x445e5150"
-  },
-  {
-   "first": "DeVonta",
-   "last": "Smith",
-   "tier": 2,
-   "hash": "0x480c0ae1"
-  },
-  {
-   "first": "JC",
-   "last": "Latham",
-   "tier": 1,
-   "hash": "0x4891b553"
-  },
-  {
-   "first": "Fred",
-   "last": "Warner",
-   "tier": 5,
-   "hash": "0x4917f6af"
-  },
-  {
-   "first": "Quentin",
-   "last": "Lake",
-   "tier": 2,
-   "hash": "0x4a798d8a"
-  },
-  {
-   "first": "Kolton",
-   "last": "Miller",
-   "tier": 5,
-   "hash": "0x4bbdc77b"
-  },
-  {
-   "first": "Myles",
-   "last": "Garrett",
-   "tier": 5,
-   "hash": "0x4df82ed2"
-  },
-  {
-   "first": "Derrick",
-   "last": "Henry",
-   "tier": 5,
-   "hash": "0x4e42b45d"
-  },
-  {
-   "first": "Devon",
-   "last": "Witherspoon",
-   "tier": 2,
-   "hash": "0x4e5008e5"
-  },
-  {
-   "first": "Tristan",
-   "last": "Wirfs",
-   "tier": 4,
-   "hash": "0x4eaa66db"
-  },
-  {
-   "first": "Kevin",
-   "last": "Byard",
-   "tier": 5,
-   "hash": "0x4f15cd98"
-  },
-  {
-   "first": "Maxx",
-   "last": "Crosby",
-   "tier": 5,
-   "hash": "0x506780eb"
-  },
-  {
-   "first": "Jessie",
-   "last": "Bates",
-   "tier": 3,
-   "hash": "0x54922ac7"
-  },
-  {
-   "first": "Derek",
-   "last": "Carr",
-   "tier": 5,
-   "hash": "0x54e62884"
-  },
-  {
-   "first": "Christian",
-   "last": "McCaffrey",
-   "tier": 4,
-   "hash": "0x54ede404"
-  },
-  {
-   "first": "Jake",
-   "last": "Matthews",
-   "tier": 5,
-   "hash": "0x54eeb967"
-  },
-  {
-   "first": "Jaylen",
-   "last": "Waddle",
-   "tier": 2,
-   "hash": "0x58278af9"
-  },
-  {
-   "first": "Marshon",
-   "last": "Lattimore",
-   "tier": 3,
-   "hash": "0x5a5f879e"
-  },
-  {
-   "first": "Derwin",
-   "last": "James",
-   "tier": 5,
-   "hash": "0x5ba56fce"
-  },
-  {
-   "first": "Joe",
-   "last": "Burrow",
-   "tier": 5,
-   "hash": "0x5bb0edd8"
-  },
-  {
-   "first": "Aaron",
-   "last": "Rodgers",
-   "tier": 5,
-   "hash": "0x5bcdd150"
-  },
-  {
-   "first": "Denzel",
-   "last": "Ward",
-   "tier": 4,
-   "hash": "0x5d45e04b"
-  },
-  {
-   "first": "Trent",
-   "last": "McDuffie",
-   "tier": 2,
-   "hash": "0x5d8c3ba9"
-  },
-  {
-   "first": "Christian",
-   "last": "Gonzalez",
-   "tier": 2,
-   "hash": "0x5e6e6b7c"
-  },
-  {
-   "first": "Daron",
-   "last": "Payne",
-   "tier": 3,
-   "hash": "0x5eb866fe"
-  },
-  {
-   "first": "Wyatt",
-   "last": "Teller",
-   "tier": 3,
-   "hash": "0x5fd70f18"
-  },
-  {
-   "first": "Kyler",
-   "last": "Murray",
-   "tier": 5,
-   "hash": "0x619c3910"
-  },
-  {
-   "first": "Danielle",
-   "last": "Hunter",
-   "tier": 4,
-   "hash": "0x63319809"
-  },
-  {
-   "first": "Rashan",
-   "last": "Gary",
-   "tier": 3,
-   "hash": "0x638de769"
-  },
-  {
-   "first": "Jakobi",
-   "last": "Meyers",
-   "tier": 2,
-   "hash": "0x63dd2da6"
-  },
-  {
-   "first": "Matthew",
-   "last": "Stafford",
-   "tier": 5,
-   "hash": "0x682a77ca"
+   "birth": "0x0c7a1000",
+   "club": "NO",
+   "hash": "0x032a0ef6"
   },
   {
    "first": "Drake",
    "last": "Maye",
    "tier": 2,
-   "hash": "0x6920bcf2"
+   "birth": "0x005e8000",
+   "club": "NE",
+   "hash": "0x03b9f0f6"
   },
   {
-   "first": "Jamien",
-   "last": "Sherwood",
-   "tier": 2,
-   "hash": "0x6b6fc3a6"
-  },
-  {
-   "first": "Nico",
-   "last": "Collins",
-   "tier": 2,
-   "hash": "0x6e431880"
-  },
-  {
-   "first": "Will",
-   "last": "Anderson",
-   "tier": 2,
-   "hash": "0x6ed6a199"
-  },
-  {
-   "first": "Brock",
-   "last": "Purdy",
+   "first": "C.J.",
+   "last": "Stroud",
    "tier": 3,
-   "hash": "0x6faec7e8"
+   "birth": "0x0023a000",
+   "club": "HOU",
+   "hash": "0x03efd603"
   },
   {
-   "first": "Brian",
-   "last": "Burns",
-   "tier": 3,
-   "hash": "0x6fd8e089"
-  },
-  {
-   "first": "Tremaine",
-   "last": "Edmunds",
+   "first": "Joe",
+   "last": "Thuney",
    "tier": 4,
-   "hash": "0x7015d7bc"
+   "birth": "0x0b92b000",
+   "club": "CHI",
+   "hash": "0x04469852"
   },
   {
-   "first": "Peter",
-   "last": "Skoronski",
-   "tier": 2,
-   "hash": "0x7104b446"
-  },
-  {
-   "first": "Cam",
-   "last": "Ward",
-   "tier": 1,
-   "hash": "0x728f81fa"
-  },
-  {
-   "first": "Antoine",
-   "last": "Winfield",
-   "tier": 3,
-   "hash": "0x72927f8f"
-  },
-  {
-   "first": "Kirk",
-   "last": "Cousins",
-   "tier": 5,
-   "hash": "0x72f9fd48"
-  },
-  {
-   "first": "Christian",
-   "last": "Darrisaw",
-   "tier": 2,
-   "hash": "0x735c8697"
-  },
-  {
-   "first": "Trent",
-   "last": "Williams",
-   "tier": 5,
-   "hash": "0x74785df6"
-  },
-  {
-   "first": "Anthony",
-   "last": "Richardson",
-   "tier": 2,
-   "hash": "0x765153a7"
-  },
-  {
-   "first": "Chris",
-   "last": "Godwin",
+   "first": "Mark",
+   "last": "Andrews",
    "tier": 4,
-   "hash": "0x7664a8c8"
-  },
-  {
-   "first": "Nnamdi",
-   "last": "Madubuike",
-   "tier": 2,
-   "hash": "0x777d1c8f"
-  },
-  {
-   "first": "Penei",
-   "last": "Sewell",
-   "tier": 3,
-   "hash": "0x78cd3266"
-  },
-  {
-   "first": "Milton",
-   "last": "Williams",
-   "tier": 1,
-   "hash": "0x79123c98"
-  },
-  {
-   "first": "Geno",
-   "last": "Smith",
-   "tier": 4,
-   "hash": "0x79de8e69"
-  },
-  {
-   "first": "Chris",
-   "last": "Olave",
-   "tier": 2,
-   "hash": "0x7b9412ef"
-  },
-  {
-   "first": "Trey",
-   "last": "Hendrickson",
-   "tier": 3,
-   "hash": "0x7c89ce87"
-  },
-  {
-   "first": "Tee",
-   "last": "Higgins",
-   "tier": 2,
-   "hash": "0x7cd90c3e"
-  },
-  {
-   "first": "Grant",
-   "last": "Delpit",
-   "tier": 2,
-   "hash": "0x7d7a9a41"
-  },
-  {
-   "first": "Calvin",
-   "last": "Ridley",
-   "tier": 2,
-   "hash": "0x805d1a8f"
-  },
-  {
-   "first": "Minkah",
-   "last": "Fitzpatrick",
-   "tier": 5,
-   "hash": "0x807d738a"
-  },
-  {
-   "first": "Creed",
-   "last": "Humphrey",
-   "tier": 3,
-   "hash": "0x80fca718"
-  },
-  {
-   "first": "Sam",
-   "last": "Cosmi",
-   "tier": 2,
-   "hash": "0x81155c39"
-  },
-  {
-   "first": "Jaxson",
-   "last": "Dart",
-   "tier": 1,
-   "hash": "0x82b72cd5"
-  },
-  {
-   "first": "Trey",
-   "last": "McBride",
-   "tier": 1,
-   "hash": "0x82c8a93d"
-  },
-  {
-   "first": "Amani",
-   "last": "Hooker",
-   "tier": 3,
-   "hash": "0x82df3c55"
-  },
-  {
-   "first": "Jaylon",
-   "last": "Johnson",
-   "tier": 3,
-   "hash": "0x837ceca3"
-  },
-  {
-   "first": "Malik",
-   "last": "Willis",
-   "tier": 1,
-   "hash": "0x83c55093"
-  },
-  {
-   "first": "Aaron",
-   "last": "Jones",
-   "tier": 4,
-   "hash": "0x83f9f99d"
-  },
-  {
-   "first": "Cameron",
-   "last": "Heyward",
-   "tier": 5,
-   "hash": "0x84f2dfde"
-  },
-  {
-   "first": "Leonard",
-   "last": "Williams",
-   "tier": 4,
-   "hash": "0x86a124ce"
-  },
-  {
-   "first": "Courtland",
-   "last": "Sutton",
-   "tier": 5,
-   "hash": "0x86d4b99a"
-  },
-  {
-   "first": "Bobby",
-   "last": "Wagner",
-   "tier": 5,
-   "hash": "0x8728a1d1"
-  },
-  {
-   "first": "Charles",
-   "last": "Cross",
-   "tier": 2,
-   "hash": "0x885f74f3"
-  },
-  {
-   "first": "Bijan",
-   "last": "Robinson",
-   "tier": 1,
-   "hash": "0x8a9c42a3"
-  },
-  {
-   "first": "Terrel",
-   "last": "Bernard",
-   "tier": 2,
-   "hash": "0x8ba3bb51"
-  },
-  {
-   "first": "Amon-Ra",
-   "last": "St. Brown",
-   "tier": 3,
-   "hash": "0x8f21e4af"
-  },
-  {
-   "first": "Brock",
-   "last": "Bowers",
-   "tier": 1,
-   "hash": "0x9122c1b8"
-  },
-  {
-   "first": "Elgton",
-   "last": "Jenkins",
-   "tier": 3,
-   "hash": "0x92a4fb6c"
-  },
-  {
-   "first": "Christian",
-   "last": "Barmore",
-   "tier": 2,
-   "hash": "0x93055c2c"
-  },
-  {
-   "first": "Tuli",
-   "last": "Tuipulotu",
-   "tier": 1,
-   "hash": "0x94aa5136"
-  },
-  {
-   "first": "Jalen",
-   "last": "Hurts",
-   "tier": 5,
-   "hash": "0x96481c31"
-  },
-  {
-   "first": "J.J.",
-   "last": "McCarthy",
-   "tier": 1,
-   "hash": "0x96f03faa"
-  },
-  {
-   "first": "Davante",
-   "last": "Adams",
-   "tier": 5,
-   "hash": "0x98b3afb8"
-  },
-  {
-   "first": "Aidan",
-   "last": "Hutchinson",
-   "tier": 2,
-   "hash": "0x9a4ac751"
-  },
-  {
-   "first": "Cameron",
-   "last": "Jordan",
-   "tier": 5,
-   "hash": "0x9b1f33bc"
-  },
-  {
-   "first": "Justin",
-   "last": "Herbert",
-   "tier": 5,
-   "hash": "0x9c9b6810"
-  },
-  {
-   "first": "Garett",
-   "last": "Bolles",
-   "tier": 4,
-   "hash": "0x9ed976f7"
-  },
-  {
-   "first": "Bobby",
-   "last": "Okereke",
-   "tier": 3,
-   "hash": "0x9edd2abd"
-  },
-  {
-   "first": "Zach",
-   "last": "Allen",
-   "tier": 2,
-   "hash": "0xa36e26db"
-  },
-  {
-   "first": "Osa",
-   "last": "Odighizuwa",
-   "tier": 1,
-   "hash": "0xa3930f13"
-  },
-  {
-   "first": "Ed",
-   "last": "Oliver",
-   "tier": 2,
-   "hash": "0xa432e85f"
-  },
-  {
-   "first": "Derrick",
-   "last": "Brown",
-   "tier": 3,
-   "hash": "0xa57fedc7"
-  },
-  {
-   "first": "Joey",
-   "last": "Porter",
-   "tier": 1,
-   "hash": "0xa6065904"
-  },
-  {
-   "first": "Kobie",
-   "last": "Turner",
-   "tier": 2,
-   "hash": "0xa67d1d8f"
-  },
-  {
-   "first": "Baker",
-   "last": "Mayfield",
-   "tier": 5,
-   "hash": "0xa6c1808d"
-  },
-  {
-   "first": "Nick",
-   "last": "Bosa",
-   "tier": 5,
-   "hash": "0xa70cd87d"
-  },
-  {
-   "first": "DeForest",
-   "last": "Buckner",
-   "tier": 5,
-   "hash": "0xa7b17b1f"
-  },
-  {
-   "first": "Ernest",
-   "last": "Jones",
-   "tier": 2,
-   "hash": "0xa7c2a30b"
-  },
-  {
-   "first": "T.J.",
-   "last": "Watt",
-   "tier": 5,
-   "hash": "0xa92e61f5"
-  },
-  {
-   "first": "Zach",
-   "last": "Sieler",
-   "tier": 3,
-   "hash": "0xa9a621fb"
-  },
-  {
-   "first": "Jonathan",
-   "last": "Taylor",
-   "tier": 4,
-   "hash": "0xa9b3a83f"
-  },
-  {
-   "first": "Dorance",
-   "last": "Armstrong",
-   "tier": 2,
-   "hash": "0xaa5d4ba4"
-  },
-  {
-   "first": "Fernando",
-   "last": "Mendoza",
-   "tier": 1,
-   "hash": "0xaa8a7e86"
-  },
-  {
-   "first": "Nik",
-   "last": "Bonitto",
-   "tier": 1,
-   "hash": "0xab2cfc3a"
-  },
-  {
-   "first": "Deommodore",
-   "last": "Lenoir",
-   "tier": 2,
-   "hash": "0xac0e35ad"
-  },
-  {
-   "first": "Hunter",
-   "last": "Henry",
-   "tier": 4,
-   "hash": "0xae130ccd"
-  },
-  {
-   "first": "Patrick",
-   "last": "Mahomes",
-   "tier": 5,
-   "hash": "0xaee1747f"
-  },
-  {
-   "first": "Brian",
-   "last": "Branch",
-   "tier": 1,
-   "hash": "0xafe90c9d"
-  },
-  {
-   "first": "Kaden",
-   "last": "Elliss",
-   "tier": 2,
-   "hash": "0xb175e5dc"
-  },
-  {
-   "first": "Travon",
-   "last": "Walker",
-   "tier": 2,
-   "hash": "0xb2238a4d"
-  },
-  {
-   "first": "Alex",
-   "last": "Anzalone",
-   "tier": 5,
-   "hash": "0xb36c4c21"
-  },
-  {
-   "first": "Jahmyr",
-   "last": "Gibbs",
-   "tier": 1,
-   "hash": "0xb381ed19"
-  },
-  {
-   "first": "De'Von",
-   "last": "Achane",
-   "tier": 1,
-   "hash": "0xb391f42c"
-  },
-  {
-   "first": "David",
-   "last": "Njoku",
-   "tier": 3,
-   "hash": "0xba2b3144"
-  },
-  {
-   "first": "Malik",
-   "last": "Nabers",
-   "tier": 1,
-   "hash": "0xbb45e48c"
-  },
-  {
-   "first": "Grady",
-   "last": "Jarrett",
-   "tier": 5,
-   "hash": "0xbb637034"
-  },
-  {
-   "first": "Reed",
-   "last": "Blankenship",
-   "tier": 2,
-   "hash": "0xbb68f326"
-  },
-  {
-   "first": "Robert",
-   "last": "Spillane",
-   "tier": 2,
-   "hash": "0xbc454d07"
-  },
-  {
-   "first": "Rhamondre",
-   "last": "Stevenson",
-   "tier": 2,
-   "hash": "0xbe916ba4"
-  },
-  {
-   "first": "DeMarcus",
-   "last": "Lawrence",
-   "tier": 5,
-   "hash": "0xbf15bf00"
-  },
-  {
-   "first": "Ladd",
-   "last": "McConkey",
-   "tier": 1,
-   "hash": "0xbf3e5e61"
-  },
-  {
-   "first": "Vita",
-   "last": "Vea",
-   "tier": 4,
-   "hash": "0xbf9ebea3"
-  },
-  {
-   "first": "Jayden",
-   "last": "Daniels",
-   "tier": 2,
-   "hash": "0xc2664536"
-  },
-  {
-   "first": "Brian",
-   "last": "O'Neill",
-   "tier": 5,
-   "hash": "0xc2dd93ed"
-  },
-  {
-   "first": "Alijah",
-   "last": "Vera-Tucker",
-   "tier": 2,
-   "hash": "0xc31d618b"
-  },
-  {
-   "first": "Kerby",
-   "last": "Joseph",
-   "tier": 1,
-   "hash": "0xc6cbb4ff"
-  },
-  {
-   "first": "Ted",
-   "last": "Karras",
-   "tier": 4,
-   "hash": "0xc6f85c06"
-  },
-  {
-   "first": "Cole",
-   "last": "Kmet",
-   "tier": 3,
-   "hash": "0xc7faa5b5"
-  },
-  {
-   "first": "Jabrill",
-   "last": "Peppers",
-   "tier": 3,
-   "hash": "0xc8e45d9e"
-  },
-  {
-   "first": "Bucky",
-   "last": "Irving",
-   "tier": 1,
-   "hash": "0xc943ceba"
-  },
-  {
-   "first": "Kayvon",
-   "last": "Thibodeaux",
-   "tier": 2,
-   "hash": "0xca2b7fe6"
-  },
-  {
-   "first": "Michael",
-   "last": "Penix",
-   "tier": 1,
-   "hash": "0xcbc1f20c"
-  },
-  {
-   "first": "Demario",
-   "last": "Davis",
-   "tier": 5,
-   "hash": "0xcbe61d0d"
-  },
-  {
-   "first": "Jalen",
-   "last": "Ramsey",
-   "tier": 5,
-   "hash": "0xccd963a2"
-  },
-  {
-   "first": "Paris",
-   "last": "Johnson",
-   "tier": 1,
-   "hash": "0xce82a49f"
-  },
-  {
-   "first": "Carl",
-   "last": "Granderson",
-   "tier": 2,
-   "hash": "0xd053981e"
-  },
-  {
-   "first": "Quenton",
-   "last": "Nelson",
-   "tier": 5,
-   "hash": "0xd05963fe"
-  },
-  {
-   "first": "Puka",
-   "last": "Nacua",
-   "tier": 2,
-   "hash": "0xd27ab7e6"
-  },
-  {
-   "first": "Justin",
-   "last": "Jefferson",
-   "tier": 4,
-   "hash": "0xd83e0396"
+   "birth": "0x0be69000",
+   "club": "BAL",
+   "hash": "0x04af6916"
   },
   {
    "first": "Mike",
    "last": "Evans",
    "tier": 5,
-   "hash": "0xd9d3d9ce"
+   "birth": "0x0bb58000",
+   "club": "SF",
+   "hash": "0x051f5f4a"
   },
   {
-   "first": "Caleb",
-   "last": "Williams",
-   "tier": 2,
-   "hash": "0xd9ec546a"
-  },
-  {
-   "first": "Taron",
-   "last": "Johnson",
-   "tier": 2,
-   "hash": "0xdb419372"
-  },
-  {
-   "first": "Jaycee",
-   "last": "Horn",
-   "tier": 2,
-   "hash": "0xdb464ca7"
-  },
-  {
-   "first": "Tyreek",
-   "last": "Hill",
-   "tier": 4,
-   "hash": "0xdbb2fa4a"
-  },
-  {
-   "first": "Tua",
-   "last": "Tagovailoa",
-   "tier": 4,
-   "hash": "0xdc2f3526"
-  },
-  {
-   "first": "Zack",
-   "last": "Baun",
-   "tier": 2,
-   "hash": "0xdf3b6c14"
-  },
-  {
-   "first": "A.J.",
-   "last": "Terrell",
-   "tier": 2,
-   "hash": "0xdf4b561c"
-  },
-  {
-   "first": "Kyle",
-   "last": "Hamilton",
-   "tier": 2,
-   "hash": "0xdf8d9c8a"
-  },
-  {
-   "first": "Jerry",
-   "last": "Jeudy",
-   "tier": 1,
-   "hash": "0xdfa8199c"
-  },
-  {
-   "first": "Alex",
-   "last": "Singleton",
-   "tier": 3,
-   "hash": "0xe1a164c0"
-  },
-  {
-   "first": "CeeDee",
-   "last": "Lamb",
-   "tier": 2,
-   "hash": "0xe1d887d2"
-  },
-  {
-   "first": "George",
-   "last": "Kittle",
-   "tier": 5,
-   "hash": "0xe1dae8e7"
-  },
-  {
-   "first": "Terry",
-   "last": "McLaurin",
-   "tier": 5,
-   "hash": "0xe1decd28"
-  },
-  {
-   "first": "Justin",
-   "last": "Fields",
-   "tier": 3,
-   "hash": "0xe24aec15"
-  },
-  {
-   "first": "Michael",
-   "last": "Pittman",
-   "tier": 3,
-   "hash": "0xe2f3298f"
-  },
-  {
-   "first": "Andrew",
-   "last": "Van Ginkel",
-   "tier": 2,
-   "hash": "0xe31599d5"
-  },
-  {
-   "first": "Azeez",
-   "last": "Al-Shaair",
-   "tier": 3,
-   "hash": "0xe50f4a44"
-  },
-  {
-   "first": "Jordan",
-   "last": "Love",
-   "tier": 3,
-   "hash": "0xe5be0635"
-  },
-  {
-   "first": "Zaire",
-   "last": "Franklin",
-   "tier": 4,
-   "hash": "0xe5d754c9"
-  },
-  {
-   "first": "Bo",
-   "last": "Nix",
-   "tier": 2,
-   "hash": "0xe6c53a01"
-  },
-  {
-   "first": "Derek",
-   "last": "Stingley",
-   "tier": 2,
-   "hash": "0xe7109b5d"
-  },
-  {
-   "first": "Kyren",
-   "last": "Williams",
-   "tier": 2,
-   "hash": "0xe76ccf78"
-  },
-  {
-   "first": "Jalen",
-   "last": "Carter",
-   "tier": 2,
-   "hash": "0xe786c864"
-  },
-  {
-   "first": "Lamar",
-   "last": "Jackson",
-   "tier": 5,
-   "hash": "0xe7d9ea53"
-  },
-  {
-   "first": "Nick",
-   "last": "Bolton",
-   "tier": 3,
-   "hash": "0xe897315c"
-  },
-  {
-   "first": "Josh",
-   "last": "Metellus",
-   "tier": 3,
-   "hash": "0xea7d9fc2"
-  },
-  {
-   "first": "Tyler",
+   "first": "Harrison",
    "last": "Smith",
-   "tier": 2,
-   "hash": "0xeb086192"
-  },
-  {
-   "first": "Chuba",
-   "last": "Hubbard",
-   "tier": 2,
-   "hash": "0xeb8f5d20"
-  },
-  {
-   "first": "Daiyan",
-   "last": "Henley",
-   "tier": 1,
-   "hash": "0xebad58a6"
-  },
-  {
-   "first": "Pat",
-   "last": "Surtain",
-   "tier": 3,
-   "hash": "0xec8e3ecc"
-  },
-  {
-   "first": "Khalil",
-   "last": "Mack",
    "tier": 5,
-   "hash": "0xee2bb026"
+   "birth": "0x0b222000",
+   "club": "MIN",
+   "hash": "0x063f9a88"
   },
   {
-   "first": "George",
-   "last": "Karlaftis",
-   "tier": 1,
-   "hash": "0xee900db7"
-  },
-  {
-   "first": "Brian",
-   "last": "Thomas",
-   "tier": 1,
-   "hash": "0xefc7d545"
-  },
-  {
-   "first": "Jaxon",
-   "last": "Smith-Njigba",
+   "first": "Ed",
+   "last": "Oliver",
    "tier": 2,
-   "hash": "0xf1c293f0"
-  },
-  {
-   "first": "Erik",
-   "last": "McCoy",
-   "tier": 4,
-   "hash": "0xf292c787"
-  },
-  {
-   "first": "Arik",
-   "last": "Armstead",
-   "tier": 5,
-   "hash": "0xf2d80a63"
-  },
-  {
-   "first": "Jordyn",
-   "last": "Brooks",
-   "tier": 2,
-   "hash": "0xf2f43f0d"
-  },
-  {
-   "first": "Ja'Marr",
-   "last": "Chase",
-   "tier": 2,
-   "hash": "0xfa784389"
+   "birth": "0x0c2cc000",
+   "club": "BUF",
+   "hash": "0x06798d8d"
   },
   {
    "first": "Christian",
    "last": "Wilkins",
    "tier": 3,
-   "hash": "0xfb1edcc7"
+   "birth": "0x0bf4c000",
+   "club": "FA",
+   "hash": "0x078b4d45"
+  },
+  {
+   "first": "Chris",
+   "last": "Lindstrom",
+   "tier": 3,
+   "birth": "0x0c3c2000",
+   "club": "ATL",
+   "hash": "0x084b1948"
+  },
+  {
+   "first": "Jalen",
+   "last": "Carter",
+   "tier": 2,
+   "birth": "0x00244000",
+   "club": "PHI",
+   "hash": "0x08dcb56c"
+  },
+  {
+   "first": "Justin",
+   "last": "Herbert",
+   "tier": 5,
+   "birth": "0x0c4a3000",
+   "club": "LAC",
+   "hash": "0x098da130"
+  },
+  {
+   "first": "Justin",
+   "last": "Fields",
+   "tier": 3,
+   "birth": "0x0c653000",
+   "club": "KC",
+   "hash": "0x0a57750f"
+  },
+  {
+   "first": "Dexter",
+   "last": "Lawrence",
+   "tier": 4,
+   "birth": "0x0c2cb000",
+   "club": "CIN",
+   "hash": "0x0b961316"
+  },
+  {
+   "first": "Nick",
+   "last": "Bosa",
+   "tier": 5,
+   "birth": "0x0c37a000",
+   "club": "SF",
+   "hash": "0x0b9eacc7"
+  },
+  {
+   "first": "Roquan",
+   "last": "Smith",
+   "tier": 3,
+   "birth": "0x0c284000",
+   "club": "BAL",
+   "hash": "0x0bd72f14"
+  },
+  {
+   "first": "Terrel",
+   "last": "Bernard",
+   "tier": 2,
+   "birth": "0x0c675000",
+   "club": "BUF",
+   "hash": "0x0bfe7083"
+  },
+  {
+   "first": "Tristan",
+   "last": "Wirfs",
+   "tier": 4,
+   "birth": "0x0c781000",
+   "club": "TB",
+   "hash": "0x0c511ac1"
+  },
+  {
+   "first": "Jerry",
+   "last": "Jeudy",
+   "tier": 1,
+   "birth": "0x0c784000",
+   "club": "CLE",
+   "hash": "0x0cfd1094"
+  },
+  {
+   "first": "Deshaun",
+   "last": "Watson",
+   "tier": 4,
+   "birth": "0x0bee9000",
+   "club": "CLE",
+   "hash": "0x0df44843"
+  },
+  {
+   "first": "Brock",
+   "last": "Purdy",
+   "tier": 3,
+   "birth": "0x0c7bc000",
+   "club": "SF",
+   "hash": "0x105b7238"
+  },
+  {
+   "first": "Nico",
+   "last": "Collins",
+   "tier": 2,
+   "birth": "0x0c733000",
+   "club": "HOU",
+   "hash": "0x11cfc180"
+  },
+  {
+   "first": "Alijah",
+   "last": "Vera-Tucker",
+   "tier": 2,
+   "birth": "0x0c716000",
+   "club": "NE",
+   "hash": "0x12066dd1"
+  },
+  {
+   "first": "Rhamondre",
+   "last": "Stevenson",
+   "tier": 2,
+   "birth": "0x0c572000",
+   "club": "NE",
+   "hash": "0x1229132c"
+  },
+  {
+   "first": "Aaron",
+   "last": "Jones",
+   "tier": 4,
+   "birth": "0x0bc2c000",
+   "club": "MIN",
+   "hash": "0x123bb227"
+  },
+  {
+   "first": "Bijan",
+   "last": "Robinson",
+   "tier": 1,
+   "birth": "0x005e1000",
+   "club": "ATL",
+   "hash": "0x12e81699"
+  },
+  {
+   "first": "Josh",
+   "last": "Hines-Allen",
+   "tier": 4,
+   "birth": "0x0c2d7000",
+   "club": "JAX",
+   "hash": "0x133701f5"
+  },
+  {
+   "first": "DJ",
+   "last": "Moore",
+   "tier": 3,
+   "birth": "0x0c2e4000",
+   "club": "BUF",
+   "hash": "0x136abe79"
+  },
+  {
+   "first": "Josh",
+   "last": "Metellus",
+   "tier": 3,
+   "birth": "0x0c551000",
+   "club": "MIN",
+   "hash": "0x13da4e66"
   },
   {
    "first": "Montez",
    "last": "Sweat",
    "tier": 2,
-   "hash": "0xfb7e9a80"
+   "birth": "0x0c049000",
+   "club": "CHI",
+   "hash": "0x151e8780"
+  },
+  {
+   "first": "Jordyn",
+   "last": "Brooks",
+   "tier": 2,
+   "birth": "0x0c35a000",
+   "club": "MIA",
+   "hash": "0x17cd6177"
+  },
+  {
+   "first": "Pat",
+   "last": "Surtain",
+   "tier": 3,
+   "birth": "0x000e4000",
+   "club": "DEN",
+   "hash": "0x1a479b24"
+  },
+  {
+   "first": "Arik",
+   "last": "Armstead",
+   "tier": 5,
+   "birth": "0x0bafb000",
+   "club": "JAX",
+   "hash": "0x1a7a69d9"
+  },
+  {
+   "first": "Antoine",
+   "last": "Winfield",
+   "tier": 3,
+   "birth": "0x0c508000",
+   "club": "TB",
+   "hash": "0x1bf84e1d"
+  },
+  {
+   "first": "Rashawn",
+   "last": "Slater",
+   "tier": 3,
+   "birth": "0x0c7a3000",
+   "club": "LAC",
+   "hash": "0x1cc8506c"
+  },
+  {
+   "first": "De'Von",
+   "last": "Achane",
+   "tier": 1,
+   "birth": "0x002da000",
+   "club": "MIA",
+   "hash": "0x1d788144"
+  },
+  {
+   "first": "Kayvon",
+   "last": "Thibodeaux",
+   "tier": 2,
+   "birth": "0x000fc000",
+   "club": "NYG",
+   "hash": "0x1dda1712"
+  },
+  {
+   "first": "Derrick",
+   "last": "Brown",
+   "tier": 3,
+   "birth": "0x0c4f4000",
+   "club": "CAR",
+   "hash": "0x1ea19045"
+  },
+  {
+   "first": "DK",
+   "last": "Metcalf",
+   "tier": 3,
+   "birth": "0x0c2ec000",
+   "club": "PIT",
+   "hash": "0x25aaedb8"
+  },
+  {
+   "first": "Lane",
+   "last": "Johnson",
+   "tier": 5,
+   "birth": "0x0b485000",
+   "club": "PHI",
+   "hash": "0x262bd1ac"
+  },
+  {
+   "first": "Alex",
+   "last": "Singleton",
+   "tier": 3,
+   "birth": "0x0ba7c000",
+   "club": "DEN",
+   "hash": "0x28755a40"
+  },
+  {
+   "first": "Aidan",
+   "last": "Hutchinson",
+   "tier": 2,
+   "birth": "0x00098000",
+   "club": "DET",
+   "hash": "0x28e94483"
+  },
+  {
+   "first": "L'Jarius",
+   "last": "Sneed",
+   "tier": 2,
+   "birth": "0x0c351000",
+   "club": "KC",
+   "hash": "0x2901be8b"
+  },
+  {
+   "first": "Cole",
+   "last": "Kmet",
+   "tier": 3,
+   "birth": "0x0c6a3000",
+   "club": "CHI",
+   "hash": "0x299babef"
+  },
+  {
+   "first": "Robert",
+   "last": "Spillane",
+   "tier": 2,
+   "birth": "0x0beec000",
+   "club": "NE",
+   "hash": "0x2a0f0205"
+  },
+  {
+   "first": "Chuba",
+   "last": "Hubbard",
+   "tier": 2,
+   "birth": "0x0c6b6000",
+   "club": "CAR",
+   "hash": "0x2c4c3960"
   },
   {
    "first": "Jonathan",
-   "last": "Greenard",
-   "tier": 2,
-   "hash": "0xfbbfc8d8"
-  },
-  {
-   "first": "Quinnen",
-   "last": "Williams",
+   "last": "Taylor",
    "tier": 4,
-   "hash": "0xfc490151"
+   "birth": "0x0c731000",
+   "club": "IND",
+   "hash": "0x2d620b2d"
   },
   {
-   "first": "Bryce",
-   "last": "Young",
+   "first": "Baker",
+   "last": "Mayfield",
+   "tier": 5,
+   "birth": "0x0bee4000",
+   "club": "TB",
+   "hash": "0x2f2c1df7"
+  },
+  {
+   "first": "Jaxon",
+   "last": "Smith-Njigba",
+   "tier": 2,
+   "birth": "0x004e2000",
+   "club": "SEA",
+   "hash": "0x307f42d0"
+  },
+  {
+   "first": "Ladd",
+   "last": "McConkey",
+   "tier": 1,
+   "birth": "0x002bb000",
+   "club": "LAC",
+   "hash": "0x308642b3"
+  },
+  {
+   "first": "Deommodore",
+   "last": "Lenoir",
+   "tier": 2,
+   "birth": "0x0c66a000",
+   "club": "SF",
+   "hash": "0x31a39f57"
+  },
+  {
+   "first": "Jahmyr",
+   "last": "Gibbs",
+   "tier": 1,
+   "birth": "0x00543000",
+   "club": "DET",
+   "hash": "0x32ab0e5b"
+  },
+  {
+   "first": "JC",
+   "last": "Latham",
+   "tier": 1,
+   "birth": "0x00682000",
+   "club": "TEN",
+   "hash": "0x33e611a9"
+  },
+  {
+   "first": "Kirk",
+   "last": "Cousins",
+   "tier": 5,
+   "birth": "0x0b138000",
+   "club": "LV",
+   "hash": "0x34233858"
+  },
+  {
+   "first": "Danielle",
+   "last": "Hunter",
+   "tier": 4,
+   "birth": "0x0bdda000",
+   "club": "HOU",
+   "hash": "0x34dc362b"
+  },
+  {
+   "first": "DeMarcus",
+   "last": "Lawrence",
+   "tier": 5,
+   "birth": "0x0b9c4000",
+   "club": "SEA",
+   "hash": "0x353c6d00"
+  },
+  {
+   "first": "Christian",
+   "last": "Barmore",
+   "tier": 2,
+   "birth": "0x0c7c7000",
+   "club": "NE",
+   "hash": "0x37c08944"
+  },
+  {
+   "first": "Rashan",
+   "last": "Gary",
    "tier": 3,
-   "hash": "0xfd517e64"
+   "birth": "0x0c23c000",
+   "club": "DAL",
+   "hash": "0x38280a4b"
+  },
+  {
+   "first": "Khalil",
+   "last": "Mack",
+   "tier": 5,
+   "birth": "0x0b762000",
+   "club": "LAC",
+   "hash": "0x3849ebd2"
+  },
+  {
+   "first": "Foye",
+   "last": "Oluokun",
+   "tier": 4,
+   "birth": "0x0be28000",
+   "club": "JAX",
+   "hash": "0x38686195"
+  },
+  {
+   "first": "Kobie",
+   "last": "Turner",
+   "tier": 2,
+   "birth": "0x0c7a4000",
+   "club": "LAR",
+   "hash": "0x3898481d"
+  },
+  {
+   "first": "Calvin",
+   "last": "Ridley",
+   "tier": 2,
+   "birth": "0x0bd4c000",
+   "club": "TEN",
+   "hash": "0x39030f1d"
+  },
+  {
+   "first": "Derek",
+   "last": "Stingley",
+   "tier": 2,
+   "birth": "0x00346000",
+   "club": "HOU",
+   "hash": "0x3c37b367"
+  },
+  {
+   "first": "Maxx",
+   "last": "Crosby",
+   "tier": 5,
+   "birth": "0x0c368000",
+   "club": "LV",
+   "hash": "0x3e8471f1"
+  },
+  {
+   "first": "Bucky",
+   "last": "Irving",
+   "tier": 1,
+   "birth": "0x00538000",
+   "club": "TB",
+   "hash": "0x3eabeece"
+  },
+  {
+   "first": "Devon",
+   "last": "Witherspoon",
+   "tier": 2,
+   "birth": "0x000bc000",
+   "club": "SEA",
+   "hash": "0x3f7d407f"
+  },
+  {
+   "first": "Jeffery",
+   "last": "Simmons",
+   "tier": 5,
+   "birth": "0x0c3c7000",
+   "club": "CHI",
+   "hash": "0x3fd7202a"
+  },
+  {
+   "first": "Tua",
+   "last": "Tagovailoa",
+   "tier": 4,
+   "birth": "0x0c423000",
+   "club": "ATL",
+   "hash": "0x419f1ad2"
+  },
+  {
+   "first": "Will",
+   "last": "Anderson",
+   "tier": 2,
+   "birth": "0x00229000",
+   "club": "HOU",
+   "hash": "0x436a13db"
+  },
+  {
+   "first": "Sauce",
+   "last": "Gardner",
+   "tier": 2,
+   "birth": "0x003f8000",
+   "club": "IND",
+   "hash": "0x43e9e1b5"
+  },
+  {
+   "first": "Brian",
+   "last": "Burns",
+   "tier": 3,
+   "birth": "0x0c574000",
+   "club": "NYG",
+   "hash": "0x4419b7ab"
+  },
+  {
+   "first": "Ted",
+   "last": "Karras",
+   "tier": 4,
+   "birth": "0x0baf3000",
+   "club": "CIN",
+   "hash": "0x469f0d72"
+  },
+  {
+   "first": "Creed",
+   "last": "Humphrey",
+   "tier": 3,
+   "birth": "0x0c7c6000",
+   "club": "KC",
+   "hash": "0x46b96ac8"
+  },
+  {
+   "first": "Malik",
+   "last": "Nabers",
+   "tier": 1,
+   "birth": "0x007c7000",
+   "club": "NYG",
+   "hash": "0x47a4d864"
+  },
+  {
+   "first": "Quinn",
+   "last": "Meinerz",
+   "tier": 2,
+   "birth": "0x0c4fb000",
+   "club": "DEN",
+   "hash": "0x47beb80e"
+  },
+  {
+   "first": "Cameron",
+   "last": "Heyward",
+   "tier": 5,
+   "birth": "0x0b265000",
+   "club": "PIT",
+   "hash": "0x499e7a7a"
+  },
+  {
+   "first": "Reed",
+   "last": "Blankenship",
+   "tier": 2,
+   "birth": "0x0c623000",
+   "club": "HOU",
+   "hash": "0x4bf134d2"
   },
   {
    "first": "Travis",
    "last": "Kelce",
    "tier": 5,
-   "hash": "0xfe037760"
+   "birth": "0x0b25a000",
+   "club": "KC",
+   "hash": "0x4c250c20"
+  },
+  {
+   "first": "Bryce",
+   "last": "Young",
+   "tier": 3,
+   "birth": "0x00397000",
+   "club": "CAR",
+   "hash": "0x4ecea76c"
+  },
+  {
+   "first": "Greg",
+   "last": "Rousseau",
+   "tier": 1,
+   "birth": "0x00054000",
+   "club": "BUF",
+   "hash": "0x503afa37"
+  },
+  {
+   "first": "Jayden",
+   "last": "Daniels",
+   "tier": 2,
+   "birth": "0x0012c000",
+   "club": "WAS",
+   "hash": "0x536db402"
+  },
+  {
+   "first": "Trey",
+   "last": "Hendrickson",
+   "tier": 3,
+   "birth": "0x0bc5c000",
+   "club": "BAL",
+   "hash": "0x53bade85"
+  },
+  {
+   "first": "Azeez",
+   "last": "Al-Shaair",
+   "tier": 3,
+   "birth": "0x0c248000",
+   "club": "HOU",
+   "hash": "0x53ef690c"
+  },
+  {
+   "first": "Fred",
+   "last": "Warner",
+   "tier": 5,
+   "birth": "0x0c13b000",
+   "club": "SF",
+   "hash": "0x54bb457d"
   },
   {
    "first": "Jared",
    "last": "Verse",
    "tier": 1,
-   "hash": "0xff7dbc2a"
+   "birth": "0x0004b000",
+   "club": "CLE",
+   "hash": "0x558e261e"
+  },
+  {
+   "first": "DeVonta",
+   "last": "Smith",
+   "tier": 2,
+   "birth": "0x0c4eb000",
+   "club": "PHI",
+   "hash": "0x560c3033"
+  },
+  {
+   "first": "Ernest",
+   "last": "Jones",
+   "tier": 2,
+   "birth": "0x0c76b000",
+   "club": "SEA",
+   "hash": "0x5779fa51"
+  },
+  {
+   "first": "Jessie",
+   "last": "Bates",
+   "tier": 3,
+   "birth": "0x0c3a2000",
+   "club": "ATL",
+   "hash": "0x5788f745"
+  },
+  {
+   "first": "Aaron",
+   "last": "Brewer",
+   "tier": 2,
+   "birth": "0x0c3ca000",
+   "club": "MIA",
+   "hash": "0x58056e87"
+  },
+  {
+   "first": "Wyatt",
+   "last": "Teller",
+   "tier": 3,
+   "birth": "0x0bd5b000",
+   "club": "HOU",
+   "hash": "0x5852d2c8"
+  },
+  {
+   "first": "Patrick",
+   "last": "Mahomes",
+   "tier": 5,
+   "birth": "0x0bf19000",
+   "club": "KC",
+   "hash": "0x5897b3ed"
+  },
+  {
+   "first": "Josh",
+   "last": "Jacobs",
+   "tier": 4,
+   "birth": "0x0c4b2000",
+   "club": "GB",
+   "hash": "0x62e15f5d"
+  },
+  {
+   "first": "Brian",
+   "last": "Thomas",
+   "tier": 1,
+   "birth": "0x0048a000",
+   "club": "JAX",
+   "hash": "0x63d59b9f"
+  },
+  {
+   "first": "Caleb",
+   "last": "Williams",
+   "tier": 2,
+   "birth": "0x0032b000",
+   "club": "CHI",
+   "hash": "0x63e192de"
+  },
+  {
+   "first": "T.J.",
+   "last": "Watt",
+   "tier": 5,
+   "birth": "0x0bcba000",
+   "club": "PIT",
+   "hash": "0x64b054af"
+  },
+  {
+   "first": "Davante",
+   "last": "Adams",
+   "tier": 5,
+   "birth": "0x0b98c000",
+   "club": "LAR",
+   "hash": "0x6560dea8"
+  },
+  {
+   "first": "Garrett",
+   "last": "Wilson",
+   "tier": 2,
+   "birth": "0x00167000",
+   "club": "NYJ",
+   "hash": "0x66f3dfd8"
+  },
+  {
+   "first": "Zach",
+   "last": "Sieler",
+   "tier": 3,
+   "birth": "0x0be79000",
+   "club": "MIA",
+   "hash": "0x686b2e21"
+  },
+  {
+   "first": "Erik",
+   "last": "McCoy",
+   "tier": 4,
+   "birth": "0x0c3b8000",
+   "club": "NO",
+   "hash": "0x6b7b9985"
+  },
+  {
+   "first": "Grant",
+   "last": "Delpit",
+   "tier": 2,
+   "birth": "0x0c549000",
+   "club": "CLE",
+   "hash": "0x6c7a2453"
+  },
+  {
+   "first": "Bo",
+   "last": "Nix",
+   "tier": 2,
+   "birth": "0x00192000",
+   "club": "DEN",
+   "hash": "0x6d7cef93"
+  },
+  {
+   "first": "Tyreek",
+   "last": "Hill",
+   "tier": 4,
+   "birth": "0x0bc13000",
+   "club": "FA",
+   "hash": "0x7047727e"
+  },
+  {
+   "first": "Chris",
+   "last": "Olave",
+   "tier": 2,
+   "birth": "0x001b6000",
+   "club": "NO",
+   "hash": "0x71d1ee3d"
+  },
+  {
+   "first": "A.J.",
+   "last": "Terrell",
+   "tier": 2,
+   "birth": "0x0c579000",
+   "club": "ATL",
+   "hash": "0x724bde14"
+  },
+  {
+   "first": "Anthony",
+   "last": "Richardson",
+   "tier": 2,
+   "birth": "0x00565000",
+   "club": "IND",
+   "hash": "0x740abfe5"
+  },
+  {
+   "first": "Julian",
+   "last": "Love",
+   "tier": 3,
+   "birth": "0x0c533000",
+   "club": "SEA",
+   "hash": "0x7470fa10"
+  },
+  {
+   "first": "Amon-Ra",
+   "last": "St. Brown",
+   "tier": 3,
+   "birth": "0x0c78a000",
+   "club": "DET",
+   "hash": "0x74871f7d"
+  },
+  {
+   "first": "Trey",
+   "last": "Smith",
+   "tier": 2,
+   "birth": "0x0c706000",
+   "club": "KC",
+   "hash": "0x74be0276"
+  },
+  {
+   "first": "Budda",
+   "last": "Baker",
+   "tier": 5,
+   "birth": "0x0c0a1000",
+   "club": "ARI",
+   "hash": "0x7528c972"
+  },
+  {
+   "first": "Robert",
+   "last": "Hunt",
+   "tier": 2,
+   "birth": "0x0c198000",
+   "club": "CAR",
+   "hash": "0x75e324aa"
+  },
+  {
+   "first": "Taron",
+   "last": "Johnson",
+   "tier": 2,
+   "birth": "0x0c1b7000",
+   "club": "LV",
+   "hash": "0x76140c76"
+  },
+  {
+   "first": "Marshon",
+   "last": "Lattimore",
+   "tier": 3,
+   "birth": "0x0c145000",
+   "club": "FA",
+   "hash": "0x77646dba"
+  },
+  {
+   "first": "Zack",
+   "last": "Baun",
+   "tier": 2,
+   "birth": "0x0c1ec000",
+   "club": "PHI",
+   "hash": "0x784de37c"
+  },
+  {
+   "first": "Kenneth",
+   "last": "Walker",
+   "tier": 2,
+   "birth": "0x0014a000",
+   "club": "KC",
+   "hash": "0x79c878ce"
+  },
+  {
+   "first": "Tremaine",
+   "last": "Edmunds",
+   "tier": 4,
+   "birth": "0x0c425000",
+   "club": "NYG",
+   "hash": "0x79caacf4"
+  },
+  {
+   "first": "Brian",
+   "last": "Branch",
+   "tier": 1,
+   "birth": "0x0036a000",
+   "club": "DET",
+   "hash": "0x7a1cbb27"
+  },
+  {
+   "first": "Charles",
+   "last": "Cross",
+   "tier": 2,
+   "birth": "0x0019b000",
+   "club": "SEA",
+   "hash": "0x7a680a89"
+  },
+  {
+   "first": "DeForest",
+   "last": "Buckner",
+   "tier": 5,
+   "birth": "0x0bd13000",
+   "club": "SF",
+   "hash": "0x7a9641cd"
+  },
+  {
+   "first": "George",
+   "last": "Karlaftis",
+   "tier": 1,
+   "birth": "0x00234000",
+   "club": "KC",
+   "hash": "0x7b435715"
+  },
+  {
+   "first": "Jaycee",
+   "last": "Horn",
+   "tier": 2,
+   "birth": "0x0c7ab000",
+   "club": "CAR",
+   "hash": "0x7c01bae5"
+  },
+  {
+   "first": "Leonard",
+   "last": "Williams",
+   "tier": 4,
+   "birth": "0x0bd46000",
+   "club": "SEA",
+   "hash": "0x7d9b504a"
+  },
+  {
+   "first": "Milton",
+   "last": "Williams",
+   "tier": 1,
+   "birth": "0x0c664000",
+   "club": "NE",
+   "hash": "0x7e602348"
+  },
+  {
+   "first": "Jonathan",
+   "last": "Greenard",
+   "tier": 2,
+   "birth": "0x0c395000",
+   "club": "PHI",
+   "hash": "0x80e29c08"
+  },
+  {
+   "first": "Joey",
+   "last": "Porter",
+   "tier": 1,
+   "birth": "0x001a7000",
+   "club": "DAL",
+   "hash": "0x8254914c"
+  },
+  {
+   "first": "Josh",
+   "last": "Allen",
+   "tier": 5,
+   "birth": "0x0c155000",
+   "club": "BUF",
+   "hash": "0x82cf78f7"
+  },
+  {
+   "first": "Penei",
+   "last": "Sewell",
+   "tier": 3,
+   "birth": "0x0009a000",
+   "club": "DET",
+   "hash": "0x83727692"
+  },
+  {
+   "first": "Daniel",
+   "last": "Jones",
+   "tier": 4,
+   "birth": "0x0c3b5000",
+   "club": "IND",
+   "hash": "0x83aff4d7"
+  },
+  {
+   "first": "Khalil",
+   "last": "Shakir",
+   "tier": 1,
+   "birth": "0x00032000",
+   "club": "BUF",
+   "hash": "0x83fe41e6"
+  },
+  {
+   "first": "Tony",
+   "last": "Pollard",
+   "tier": 2,
+   "birth": "0x0c3e4000",
+   "club": "TEN",
+   "hash": "0x86703f45"
+  },
+  {
+   "first": "Peter",
+   "last": "Skoronski",
+   "tier": 2,
+   "birth": "0x003f7000",
+   "club": "TEN",
+   "hash": "0x8715fa32"
+  },
+  {
+   "first": "Michael",
+   "last": "Pittman",
+   "tier": 3,
+   "birth": "0x0c25a000",
+   "club": "PIT",
+   "hash": "0x8aba8c1d"
+  },
+  {
+   "first": "Nick",
+   "last": "Bolton",
+   "tier": 3,
+   "birth": "0x000a3000",
+   "club": "KC",
+   "hash": "0x8b2923d4"
+  },
+  {
+   "first": "Trent",
+   "last": "Williams",
+   "tier": 5,
+   "birth": "0x0b137000",
+   "club": "SF",
+   "hash": "0x8bb95a42"
+  },
+  {
+   "first": "Isaac",
+   "last": "Seumalo",
+   "tier": 3,
+   "birth": "0x0bbda000",
+   "club": "ARI",
+   "hash": "0x8bef43f8"
+  },
+  {
+   "first": "Kyzir",
+   "last": "White",
+   "tier": 2,
+   "birth": "0x0c183000",
+   "club": "FA",
+   "hash": "0x8c538551"
+  },
+  {
+   "first": "Denzel",
+   "last": "Ward",
+   "tier": 4,
+   "birth": "0x0c3c4000",
+   "club": "CLE",
+   "hash": "0x8d775611"
+  },
+  {
+   "first": "Jordan",
+   "last": "Love",
+   "tier": 3,
+   "birth": "0x0c42b000",
+   "club": "GB",
+   "hash": "0x8dd2d56f"
+  },
+  {
+   "first": "Andrew",
+   "last": "Van Ginkel",
+   "tier": 2,
+   "birth": "0x0be17000",
+   "club": "MIN",
+   "hash": "0x8e8c1a4f"
+  },
+  {
+   "first": "Demario",
+   "last": "Davis",
+   "tier": 5,
+   "birth": "0x0b2b1000",
+   "club": "NYJ",
+   "hash": "0x8fcb8b77"
+  },
+  {
+   "first": "Jake",
+   "last": "Matthews",
+   "tier": 5,
+   "birth": "0x0b8b2000",
+   "club": "ATL",
+   "hash": "0x93f07d25"
+  },
+  {
+   "first": "Fernando",
+   "last": "Mendoza",
+   "tier": 1,
+   "birth": "0x0061a000",
+   "club": "LV",
+   "hash": "0x974f4cf2"
+  },
+  {
+   "first": "Jabrill",
+   "last": "Peppers",
+   "tier": 3,
+   "birth": "0x0be4a000",
+   "club": "FA",
+   "hash": "0x988f3fba"
+  },
+  {
+   "first": "Minkah",
+   "last": "Fitzpatrick",
+   "tier": 5,
+   "birth": "0x0c11b000",
+   "club": "NYJ",
+   "hash": "0x9937d23e"
+  },
+  {
+   "first": "Tee",
+   "last": "Higgins",
+   "tier": 2,
+   "birth": "0x0c721000",
+   "club": "CIN",
+   "hash": "0x9b5d759a"
+  },
+  {
+   "first": "J.J.",
+   "last": "McCarthy",
+   "tier": 1,
+   "birth": "0x00741000",
+   "club": "NYG",
+   "hash": "0x9c17089e"
+  },
+  {
+   "first": "Chris",
+   "last": "Godwin",
+   "tier": 4,
+   "birth": "0x0c1b2000",
+   "club": "TB",
+   "hash": "0x9ec452d8"
+  },
+  {
+   "first": "Tuli",
+   "last": "Tuipulotu",
+   "tier": 1,
+   "birth": "0x00439000",
+   "club": "LAC",
+   "hash": "0xa1fb2802"
+  },
+  {
+   "first": "Grady",
+   "last": "Jarrett",
+   "tier": 5,
+   "birth": "0x0bbc4000",
+   "club": "CHI",
+   "hash": "0xa358e1dc"
+  },
+  {
+   "first": "A.J.",
+   "last": "Brown",
+   "tier": 4,
+   "birth": "0x0c3e6000",
+   "club": "NE",
+   "hash": "0xa4f3f756"
+  },
+  {
+   "first": "Kaden",
+   "last": "Elliss",
+   "tier": 2,
+   "birth": "0x0bea6000",
+   "club": "NO",
+   "hash": "0xa51fb954"
+  },
+  {
+   "first": "Marlon",
+   "last": "Humphrey",
+   "tier": 4,
+   "birth": "0x0c087000",
+   "club": "BAL",
+   "hash": "0xa5894cb6"
+  },
+  {
+   "first": "Kenny",
+   "last": "Moore",
+   "tier": 4,
+   "birth": "0x0bf78000",
+   "club": "PHI",
+   "hash": "0xa5fd1758"
+  },
+  {
+   "first": "Kevin",
+   "last": "Byard",
+   "tier": 5,
+   "birth": "0x0bb18000",
+   "club": "NE",
+   "hash": "0xa6a62648"
+  },
+  {
+   "first": "Brian",
+   "last": "O'Neill",
+   "tier": 5,
+   "birth": "0x0bef9000",
+   "club": "MIN",
+   "hash": "0xa6bc2e17"
+  },
+  {
+   "first": "Nik",
+   "last": "Bonitto",
+   "tier": 1,
+   "birth": "0x0c7a9000",
+   "club": "DEN",
+   "hash": "0xa70c5f4e"
+  },
+  {
+   "first": "Nnamdi",
+   "last": "Madubuike",
+   "tier": 2,
+   "birth": "0x0c31b000",
+   "club": "BAL",
+   "hash": "0xa8b3a51d"
+  },
+  {
+   "first": "Brock",
+   "last": "Bowers",
+   "tier": 1,
+   "birth": "0x004dc000",
+   "club": "LV",
+   "hash": "0xa9bfb4a8"
+  },
+  {
+   "first": "Frankie",
+   "last": "Luvu",
+   "tier": 2,
+   "birth": "0x0c139000",
+   "club": "WAS",
+   "hash": "0xa9f52253"
+  },
+  {
+   "first": "Daiyan",
+   "last": "Henley",
+   "tier": 1,
+   "birth": "0x0c72b000",
+   "club": "LAC",
+   "hash": "0xab7b3d52"
+  },
+  {
+   "first": "Dion",
+   "last": "Dawkins",
+   "tier": 4,
+   "birth": "0x0bda4000",
+   "club": "BUF",
+   "hash": "0xaead4e98"
+  },
+  {
+   "first": "Trevon",
+   "last": "Diggs",
+   "tier": 2,
+   "birth": "0x0c549000",
+   "club": "SEA",
+   "hash": "0xafb155e9"
+  },
+  {
+   "first": "Patrick",
+   "last": "Queen",
+   "tier": 2,
+   "birth": "0x0c6d8000",
+   "club": "PIT",
+   "hash": "0xb0c87ef9"
+  },
+  {
+   "first": "Dorance",
+   "last": "Armstrong",
+   "tier": 2,
+   "birth": "0x0c2a6000",
+   "club": "WAS",
+   "hash": "0xb199b32c"
+  },
+  {
+   "first": "Jakobi",
+   "last": "Meyers",
+   "tier": 2,
+   "birth": "0x0c09b000",
+   "club": "JAX",
+   "hash": "0xb1b42c52"
+  },
+  {
+   "first": "Alvin",
+   "last": "Kamara",
+   "tier": 5,
+   "birth": "0x0bf97000",
+   "club": "NO",
+   "hash": "0xb41970f0"
+  },
+  {
+   "first": "Jamien",
+   "last": "Sherwood",
+   "tier": 2,
+   "birth": "0x000c1000",
+   "club": "NYJ",
+   "hash": "0xb4262e52"
+  },
+  {
+   "first": "Jalen",
+   "last": "Hurts",
+   "tier": 5,
+   "birth": "0x0c478000",
+   "club": "PHI",
+   "hash": "0xb792e123"
+  },
+  {
+   "first": "Jordan",
+   "last": "Mailata",
+   "tier": 3,
+   "birth": "0x0c3f3000",
+   "club": "PHI",
+   "hash": "0xbace1f06"
+  },
+  {
+   "first": "Kenny",
+   "last": "Clark",
+   "tier": 5,
+   "birth": "0x0be4a000",
+   "club": "DAL",
+   "hash": "0xbc33fd73"
+  },
+  {
+   "first": "Cameron",
+   "last": "Jordan",
+   "tier": 5,
+   "birth": "0x0b2a7000",
+   "club": "NO",
+   "hash": "0xbfd9a0f4"
+  },
+  {
+   "first": "Kolton",
+   "last": "Miller",
+   "tier": 5,
+   "birth": "0x0be9a000",
+   "club": "LV",
+   "hash": "0xbfdee6a1"
+  },
+  {
+   "first": "Orlando",
+   "last": "Brown",
+   "tier": 3,
+   "birth": "0x0c025000",
+   "club": "CIN",
+   "hash": "0xc07f896a"
+  },
+  {
+   "first": "Kyle",
+   "last": "Hamilton",
+   "tier": 2,
+   "birth": "0x00303000",
+   "club": "BAL",
+   "hash": "0xc1969d3e"
+  },
+  {
+   "first": "Vita",
+   "last": "Vea",
+   "tier": 4,
+   "birth": "0x0be52000",
+   "club": "TB",
+   "hash": "0xc19aba99"
+  },
+  {
+   "first": "Bobby",
+   "last": "Okereke",
+   "tier": 3,
+   "birth": "0x0c1d7000",
+   "club": "CAR",
+   "hash": "0xc1ced787"
+  },
+  {
+   "first": "Saquon",
+   "last": "Barkley",
+   "tier": 5,
+   "birth": "0x0c292000",
+   "club": "PHI",
+   "hash": "0xc22a171a"
+  },
+  {
+   "first": "Cam",
+   "last": "Ward",
+   "tier": 1,
+   "birth": "0x00595000",
+   "club": "TEN",
+   "hash": "0xc22c8c8e"
+  },
+  {
+   "first": "Quentin",
+   "last": "Lake",
+   "tier": 2,
+   "birth": "0x0c7d1000",
+   "club": "LAR",
+   "hash": "0xc344003e"
+  },
+  {
+   "first": "Amani",
+   "last": "Hooker",
+   "tier": 3,
+   "birth": "0x0c4e6000",
+   "club": "TEN",
+   "hash": "0xc3d459cf"
+  },
+  {
+   "first": "Christian",
+   "last": "Gonzalez",
+   "tier": 2,
+   "birth": "0x005c6000",
+   "club": "NE",
+   "hash": "0xc4c81434"
+  },
+  {
+   "first": "Kyle",
+   "last": "Juszczyk",
+   "tier": 5,
+   "birth": "0x0b774000",
+   "club": "SF",
+   "hash": "0xc5b962a9"
+  },
+  {
+   "first": "Joe",
+   "last": "Mixon",
+   "tier": 4,
+   "birth": "0x0c187000",
+   "club": "FA",
+   "hash": "0xc62e79ce"
+  },
+  {
+   "first": "Tyler",
+   "last": "Smith",
+   "tier": 2,
+   "birth": "0x00234000",
+   "club": "DAL",
+   "hash": "0xc6e5d8d6"
+  },
+  {
+   "first": "Quenton",
+   "last": "Nelson",
+   "tier": 5,
+   "birth": "0x0c133000",
+   "club": "SEA",
+   "hash": "0xc70238da"
+  },
+  {
+   "first": "Geno",
+   "last": "Smith",
+   "tier": 4,
+   "birth": "0x0b4aa000",
+   "club": "NYJ",
+   "hash": "0xc8450f4b"
+  },
+  {
+   "first": "Derwin",
+   "last": "James",
+   "tier": 5,
+   "birth": "0x0c038000",
+   "club": "LAC",
+   "hash": "0xc9cb814a"
+  },
+  {
+   "first": "Justin",
+   "last": "Jefferson",
+   "tier": 4,
+   "birth": "0x0c706000",
+   "club": "MIN",
+   "hash": "0xcd66c522"
+  },
+  {
+   "first": "Kyler",
+   "last": "Murray",
+   "tier": 5,
+   "birth": "0x0c278000",
+   "club": "MIN",
+   "hash": "0xce845430"
+  },
+  {
+   "first": "Xavier",
+   "last": "McKinney",
+   "tier": 2,
+   "birth": "0x0c698000",
+   "club": "GB",
+   "hash": "0xcec4f29e"
+  },
+  {
+   "first": "Andrew",
+   "last": "Thomas",
+   "tier": 4,
+   "birth": "0x0c761000",
+   "club": "NYG",
+   "hash": "0xcf370b2c"
+  },
+  {
+   "first": "Sam",
+   "last": "Cosmi",
+   "tier": 2,
+   "birth": "0x0c702000",
+   "club": "WAS",
+   "hash": "0xcfc28dbb"
+  },
+  {
+   "first": "Derrick",
+   "last": "Henry",
+   "tier": 5,
+   "birth": "0x0bc41000",
+   "club": "BAL",
+   "hash": "0xcff4be67"
+  },
+  {
+   "first": "Travon",
+   "last": "Walker",
+   "tier": 2,
+   "birth": "0x0012c000",
+   "club": "JAX",
+   "hash": "0xd097f737"
+  },
+  {
+   "first": "Dak",
+   "last": "Prescott",
+   "tier": 5,
+   "birth": "0x0bbd7000",
+   "club": "DAL",
+   "hash": "0xd18fe287"
+  },
+  {
+   "first": "Sam",
+   "last": "Darnold",
+   "tier": 4,
+   "birth": "0x0c256000",
+   "club": "SEA",
+   "hash": "0xd21447bc"
+  },
+  {
+   "first": "Jaxson",
+   "last": "Dart",
+   "tier": 1,
+   "birth": "0x006d5000",
+   "club": "NYG",
+   "hash": "0xd2f2834f"
+  },
+  {
+   "first": "Terry",
+   "last": "McLaurin",
+   "tier": 5,
+   "birth": "0x0bef9000",
+   "club": "WAS",
+   "hash": "0xd3b5a5f8"
+  },
+  {
+   "first": "Lamar",
+   "last": "Jackson",
+   "tier": 5,
+   "birth": "0x0c271000",
+   "club": "BAL",
+   "hash": "0xd56410a9"
+  },
+  {
+   "first": "Ja'Marr",
+   "last": "Chase",
+   "tier": 2,
+   "birth": "0x00013000",
+   "club": "CIN",
+   "hash": "0xd630e0ab"
+  },
+  {
+   "first": "Kyren",
+   "last": "Williams",
+   "tier": 2,
+   "birth": "0x001a8000",
+   "club": "LAR",
+   "hash": "0xd73f19e8"
+  },
+  {
+   "first": "Malik",
+   "last": "Willis",
+   "tier": 1,
+   "birth": "0x0c795000",
+   "club": "MIA",
+   "hash": "0xd7f4e769"
+  },
+  {
+   "first": "Jaylon",
+   "last": "Johnson",
+   "tier": 3,
+   "birth": "0x0c734000",
+   "club": "CHI",
+   "hash": "0xd8acc499"
+  },
+  {
+   "first": "Carl",
+   "last": "Granderson",
+   "tier": 2,
+   "birth": "0x0c12c000",
+   "club": "NO",
+   "hash": "0xd8ddb73a"
+  },
+  {
+   "first": "Jared",
+   "last": "Goff",
+   "tier": 5,
+   "birth": "0x0bcea000",
+   "club": "DET",
+   "hash": "0xd94b36a1"
+  },
+  {
+   "first": "Michael",
+   "last": "Penix",
+   "tier": 1,
+   "birth": "0x00085000",
+   "club": "ATL",
+   "hash": "0xda6a18e4"
+  },
+  {
+   "first": "Hunter",
+   "last": "Henry",
+   "tier": 4,
+   "birth": "0x0bc7c000",
+   "club": "NE",
+   "hash": "0xdafe66b7"
+  },
+  {
+   "first": "Elgton",
+   "last": "Jenkins",
+   "tier": 3,
+   "birth": "0x0bfac000",
+   "club": "CLE",
+   "hash": "0xdb578b04"
+  },
+  {
+   "first": "Trent",
+   "last": "McDuffie",
+   "tier": 2,
+   "birth": "0x000d9000",
+   "club": "LAR",
+   "hash": "0xdc213b0b"
+  },
+  {
+   "first": "Deebo",
+   "last": "Samuel",
+   "tier": 3,
+   "birth": "0x0c0f1000",
+   "club": "SF",
+   "hash": "0xddb7137b"
+  },
+  {
+   "first": "Daron",
+   "last": "Payne",
+   "tier": 3,
+   "birth": "0x0c3b5000",
+   "club": "WAS",
+   "hash": "0xe28f91da"
+  },
+  {
+   "first": "Zaire",
+   "last": "Franklin",
+   "tier": 4,
+   "birth": "0x0c027000",
+   "club": "GB",
+   "hash": "0xe388e86b"
+  },
+  {
+   "first": "Trevor",
+   "last": "Lawrence",
+   "tier": 5,
+   "birth": "0x0c66a000",
+   "club": "JAX",
+   "hash": "0xe554327e"
+  },
+  {
+   "first": "Quinnen",
+   "last": "Williams",
+   "tier": 4,
+   "birth": "0x0c35c000",
+   "club": "DAL",
+   "hash": "0xe5645283"
+  },
+  {
+   "first": "Aaron",
+   "last": "Rodgers",
+   "tier": 5,
+   "birth": "0x0a62c000",
+   "club": "PIT",
+   "hash": "0xe69840f0"
+  },
+  {
+   "first": "Zach",
+   "last": "Allen",
+   "tier": 2,
+   "birth": "0x0c348000",
+   "club": "DEN",
+   "hash": "0xe6b4aac1"
+  },
+  {
+   "first": "Christian",
+   "last": "Darrisaw",
+   "tier": 2,
+   "birth": "0x0c626000",
+   "club": "MIN",
+   "hash": "0xe704ffb5"
+  },
+  {
+   "first": "Pat",
+   "last": "Freiermuth",
+   "tier": 2,
+   "birth": "0x0c59a000",
+   "club": "PIT",
+   "hash": "0xe7236cc3"
+  },
+  {
+   "first": "Paris",
+   "last": "Johnson",
+   "tier": 1,
+   "birth": "0x00237000",
+   "club": "ARI",
+   "hash": "0xe7c1b64d"
+  },
+  {
+   "first": "Jalen",
+   "last": "Ramsey",
+   "tier": 5,
+   "birth": "0x0bd8a000",
+   "club": "PIT",
+   "hash": "0xe9c6f806"
+  },
+  {
+   "first": "Matthew",
+   "last": "Stafford",
+   "tier": 5,
+   "birth": "0x0b072000",
+   "club": "LAR",
+   "hash": "0xea6132fe"
+  },
+  {
+   "first": "Bobby",
+   "last": "Wagner",
+   "tier": 5,
+   "birth": "0x0b5b6000",
+   "club": "FA",
+   "hash": "0xeb3a1c03"
+  },
+  {
+   "first": "Alex",
+   "last": "Highsmith",
+   "tier": 2,
+   "birth": "0x0c278000",
+   "club": "PIT",
+   "hash": "0xed26a576"
+  },
+  {
+   "first": "Puka",
+   "last": "Nacua",
+   "tier": 2,
+   "birth": "0x003d5000",
+   "club": "LAR",
+   "hash": "0xed320f12"
+  },
+  {
+   "first": "Garett",
+   "last": "Bolles",
+   "tier": 4,
+   "birth": "0x0b9b5000",
+   "club": "DEN",
+   "hash": "0xee2356d5"
+  },
+  {
+   "first": "Osa",
+   "last": "Odighizuwa",
+   "tier": 1,
+   "birth": "0x0c4d8000",
+   "club": "SF",
+   "hash": "0xee5b3ae9"
+  },
+  {
+   "first": "Alex",
+   "last": "Anzalone",
+   "tier": 5,
+   "birth": "0x0bd69000",
+   "club": "TB",
+   "hash": "0xef2887f3"
+  },
+  {
+   "first": "Joe",
+   "last": "Burrow",
+   "tier": 5,
+   "birth": "0x0c0ac000",
+   "club": "CIN",
+   "hash": "0xf2162b08"
+  },
+  {
+   "first": "Trey",
+   "last": "McBride",
+   "tier": 1,
+   "birth": "0x0c76b000",
+   "club": "ARI",
+   "hash": "0xf241bb07"
+  },
+  {
+   "first": "Courtland",
+   "last": "Sutton",
+   "tier": 5,
+   "birth": "0x0beaa000",
+   "club": "DEN",
+   "hash": "0xf2c24d6e"
+  },
+  {
+   "first": "David",
+   "last": "Njoku",
+   "tier": 3,
+   "birth": "0x0c0a7000",
+   "club": "LAC",
+   "hash": "0xfa59be0c"
+  },
+  {
+   "first": "George",
+   "last": "Kittle",
+   "tier": 5,
+   "birth": "0x0ba9a000",
+   "club": "SF",
+   "hash": "0xfa7bc3a5"
+  },
+  {
+   "first": "Matt",
+   "last": "Milano",
+   "tier": 3,
+   "birth": "0x0bdc7000",
+   "club": "FA",
+   "hash": "0xfb2399d9"
+  },
+  {
+   "first": "Jaylen",
+   "last": "Waddle",
+   "tier": 2,
+   "birth": "0x0c59b000",
+   "club": "DEN",
+   "hash": "0xfbb6d5fb"
+  },
+  {
+   "first": "Christian",
+   "last": "McCaffrey",
+   "tier": 4,
+   "birth": "0x0c076000",
+   "club": "SF",
+   "hash": "0xfd2dd24c"
+  },
+  {
+   "first": "Ronnie",
+   "last": "Stanley",
+   "tier": 4,
+   "birth": "0x0bd23000",
+   "club": "BAL",
+   "hash": "0xfe381ac6"
+  },
+  {
+   "first": "CeeDee",
+   "last": "Lamb",
+   "tier": 2,
+   "birth": "0x0c684000",
+   "club": "DAL",
+   "hash": "0xff4a8f96"
   }
  ]
 }

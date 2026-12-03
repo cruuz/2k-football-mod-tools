@@ -812,7 +812,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_champions_code_b779.py": "c9a7e5bffface03b6ad23a030c652ef4398f8ac2ed26c249b8e815c2056c4407",  # b780 n6: frozen beta-79 runtime
         "mod_editor/core/nfl2k5_champions_code_b780.py": "c4f68380fa68902511e4502340d6b0e55228e04e6756dd3fde1eaef40db8ae7d",
         "mod_editor/core/nfl2k5_hair_styles.py": "b7e120a586c594c8cdbe028f9132f9d9fa162f629a534d177609b32a829b4374",
-        "mod_editor/core/nfl2k5_captain_patch.py": "3e0832b40842d467f63636ac35c82a9976859f8f23d9a816f591d003bd154f2d",  # b81 stream-art W2: imported by nfl2k5_hair_styles.collection_status for outer-3 commutation
+        "mod_editor/core/nfl2k5_captain_patch.py": "3e4b7327fb6a1662f6ee1684594ffacf4f0df896b218c7450d619cb5fa481ce0",  # b81 stream-art W2: imported by nfl2k5_hair_styles.collection_status for outer-3 commutation
         "mod_editor/core/nfl2k5_play_art_routes.py": "b2e652809e1a030608fcd3811bce6346903b3af3f06b5e737250d091b98681cf",
         "mod_editor/core/nfl2k5_team_number_scale.py": "1be5d406dfa34e809488f9c5efbcbdc23e012c697c118fa7ac665c8a4cc49269",
         "mod_editor/core/nfl2k5_run_blocking.py": "96251a09e80032838fc0cf9fa8ca187063fc2d7a60c823b7b4a3daca41e54d7f",
