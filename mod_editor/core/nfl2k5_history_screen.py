@@ -293,10 +293,13 @@ def _year(value) -> int:
 
 
 def _row_value(row: Mapping, category: str) -> int:
-    """A row's value in the footer's units: rows from j5b-leaders carry them already (``units: footer``, half sacks)."""
+    """A row's value in the footer's units: rows from j5b-leaders carry them already (``units: footer``, half sacks),
+    and seed records tagged ``unit: half sacks`` are already in half sacks."""
 
-    if row.get("units") == "footer":
-        return int(row.get("value") or 0)
+    if row.get("units") == "footer" or (
+        category == "sacks_half" and str(row.get("unit") or "").strip().lower() == "half sacks"
+    ):
+        return int(round(float(row.get("value") or 0)))
     return category_value(category, row.get("value", 0))
 
 
@@ -379,7 +382,7 @@ def _seed_tables(seed: Mapping | None):
         # The first eligible holder represents the record if a franchise mark later replaces the tie.
         for i, (year, holder) in enumerate(sorted(dated, key=lambda pair: pair[0])):
             book.append(dict(category=BOOK_CATEGORIES.index(category), kind=KINDS.index(kind), coholder=bool(i),
-                             name=holder.get("name", ""), value=category_value(category, row.get("value", 0)),
+                             name=holder.get("name", ""), value=_row_value(row, category),
                              year=year, club=club_key(holder.get("club") or row.get("club")),
                              pos=position_code(holder.get("position") or row.get("position"))))
     book.sort(key=lambda r: (r["category"], r["kind"]))

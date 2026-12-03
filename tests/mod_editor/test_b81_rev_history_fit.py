@@ -109,6 +109,18 @@ class HistoryCellsFitTests(j4.NativeTests):
         self.assertGreaterEqual(len({row[0] for row in career}), 14)
         self.assertEqual([row for row in career if len(row) != 4], [])
 
+    def test_record_book_sacks_display_actual_records_not_doubled(self):
+        # I11: Record Book sack rows from the real 2026 seed must show 7 (game), 23 (season), 200 (career).
+        m = self.machine()
+        seen = {}
+        for scroll in range(0, 60, 5):
+            for row in self.draw_rows(m, page=3, scroll=scroll).values():
+                if row and row[0] == "SACKS":
+                    seen[row[1]] = (row[2], row[3])
+        self.assertEqual(seen.get("GAME"), ("7", "D. THOMAS"))
+        self.assertEqual(seen.get("SEASON"), ("23", "M. GARRETT (CLE)"))
+        self.assertEqual(seen.get("CAREER"), ("200", "B. SMITH"))
+
     def test_quoted_nicknames_do_not_cut_the_surname(self):
         self.assertEqual(hist.short_name('Dick "Night Train" Lane'), "D. LANE")
         self.assertEqual(hist.short_name('Harold "Red" Grange'), "H. GRANGE")

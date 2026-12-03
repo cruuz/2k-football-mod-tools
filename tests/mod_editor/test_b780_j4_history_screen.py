@@ -323,6 +323,19 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(dropped, [])
         self.assertEqual(hist.ro_field(ro, "book_count"), 55)
 
+    def test_real_seed_record_book_sacks_are_not_doubled(self):
+        """I11: data/nfl2k5_history_2026.json stores nfl_records sacks_half in half sacks ('unit': 'half sacks').
+        _seed_tables must keep 14 / 46 / 400 half-sacks (displayed as 7 / 23 / 200), not double them to 28 / 92 / 800."""
+        seed = hist.load_seed()
+        if seed is None:
+            self.skipTest("real-history seed is unavailable")
+        _s, _a, book, _h, _r, _l = hist._seed_tables(seed)
+        sacks_cat = hist.BOOK_CATEGORIES.index("sacks_half")
+        sack_rows = {(r["kind"], r["name"]): r["value"] for r in book if r["category"] == sacks_cat}
+        self.assertEqual(sack_rows[(0, "Derrick Thomas")], 14)
+        self.assertEqual(sack_rows[(1, "Myles Garrett")], 46)
+        self.assertEqual(sack_rows[(2, "Bruce Smith")], 400)
+
     def test_j5b_leaders_document(self):
         """j5b-leaders' document (nfl2k5_franchise_leaders/v1): career top three, the season and game record holders,
         values already in the footer's units (half sacks), clubs by today's code (LAR = the Rams); its lists replace the
