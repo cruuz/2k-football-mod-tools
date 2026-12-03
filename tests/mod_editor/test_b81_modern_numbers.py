@@ -847,18 +847,22 @@ class OwnerStates(unittest.TestCase):
             self.assertEqual(mn.status(bad), "foreign")
 
     def test_previous_revisions_upgrade_in_place(self):
-        """No revision has shipped (PREVIOUS_TEMPLATES is empty); the state machine is proved with a stand-in one."""
-        old = bytearray(mn.code_for(PAGE))
-        old[mn_code.CODE_BYTES - 1] ^= 0x55
-        stand_in = self._patched(self, self.applied, PAGE, bytes(old))
-        self.assertEqual(mn.status(stand_in), "foreign")
-        with patch.object(mn, "PREVIOUS_TEMPLATES", (bytes(old),)):
-            from mod_editor.core import nfl2k5_xbe_space as sp
-            sealed = sp.install_code(self.applied, mn.OWNER, bytes(old), previous=mn.code_for(PAGE))[0]
-            self.assertEqual(mn.status(sealed), "previous")
-            upgraded, receipt = mn.apply(sealed)
-            self.assertEqual((mn.status(upgraded), receipt["upgraded_from"]), ("applied", "previous"))
-            self.assertEqual(upgraded, self.applied)
+        """The pre-I44 page (head 61f7f7008, sha256 abb890d9...) is frozen in PREVIOUS_TEMPLATES: a preview disc built
+        from that head reads ``previous`` and upgrades in place. Fails on 297292451 (PREVIOUS_TEMPLATES empty, the old
+        page foreign)."""
+        old = mn._previous_page(PAGE)
+        self.assertEqual(hashlib.sha256(old).hexdigest(),
+                         "abb890d9fac6882de12d16b851a6b360069273f3f382d1d824d4858a9f6ff23c")
+        self.assertEqual(len(old), len(mn.code_for(PAGE)))
+        sealed = space.install_code(self.applied, mn.OWNER, old, previous=mn.code_for(PAGE))[0]
+        self.assertEqual(mn.status(sealed), "previous")
+        upgraded, receipt = mn.apply(sealed)
+        self.assertEqual((mn.status(upgraded), receipt["upgraded_from"]), ("applied", "previous"))
+        self.assertEqual(upgraded, self.applied)
+        # a hand-edited page is still foreign
+        broken = bytearray(old)
+        broken[0x200] ^= 0x55
+        self.assertEqual(mn.status(self._patched(self, self.applied, PAGE, bytes(broken))), "foreign")
 
     def test_in_place_on_a_built_executable(self):
         _need(KEPT_XBE, KEPT_XBE_SHA)

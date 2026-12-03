@@ -22,6 +22,7 @@ import argparse
 import csv
 import datetime as dt
 import gzip
+import copy
 import json
 import re
 import sys
@@ -34,8 +35,11 @@ sys.path.insert(0, str(ROOT / "tools" / "b780"))
 sys.path.insert(0, str(ROOT / "tools" / "ratings_v2"))
 
 from mod_editor.core import nfl2k5_roster_records as rr  # noqa: E402
+from tools.franchise_economy import release_contracts as rc
 from b81_stream_roster_logic_paths import (  # noqa: E402
-    BASE_128, MODEL_INPUTS, NFLVERSE, RELEASE, ROSTER)
+    BASE_128, BASE_BODY, CONTRACTS, MODEL_INPUTS, NFLVERSE, RELEASE, ROSTER)
+
+DEPTH_KEY = "fa3_priority"                             # nfl2k5_roster_retail_fit.DEPTH_KEY (a dated depth free agent)
 
 OUT_DIR = RELEASE
 CHARTS = ROSTER.with_name("depth_charts_2026.csv")
@@ -73,8 +77,15 @@ QB_FIX = {
            "Shedeur Sanders: 47 OVR donor to 66, young backup with starter growth inputs"),
     1094: ({"pass_accuracy": 82, "pass_read_coverage": 78, "composure": 72,
             "consistency": 62, "leadership": 68, "pass_arm_strength": 84, "speed": 82,
-            "agility": 80, "scramble": 70, "unknown_24_high": 2, "skin_low": 1},
-           "Fernando Mendoza: 72 OVR and sub-5 bottom archetype to 82, top growth; skin byte 1"),
+            "agility": 80, "scramble": 70, "unknown_24_high": 2, "skin_low": 0},
+           "Fernando Mendoza: 72 OVR and sub-5 bottom archetype to 82, top growth; skin tone 0 (skin_high 8, "
+           "skin_low 0 = the fair-skin key the stream-faces f1782/h1782/n1782 triplet is built for)"),
+    299: ({"unknown_24_high": 2},
+          "I42/W9 audit: Caleb Williams inherited the (prof 0, sub 4) archetype (consistency -4); the top QB growth "
+          "archetype (sub 2, yr0-6 +34, consistency +26) instead"),
+    987: ({"unknown_24_high": 2},
+          "I42/W9 audit: Jaxson Dart inherited the (prof 0, sub 5) bottom archetype (the one Mendoza was rescued from); "
+          "sub 2 instead"),
     722: ({"sleeves": 2, "face_mask": 14, "helmet": 1},
           "I23 Patrick Mahomes: black arm sleeves and the existing 0214 face triplet"),
     1907: ({"pass_accuracy": 70, "pass_read_coverage": 60, "composure": 52,
@@ -101,13 +112,17 @@ FB_RECODE = {
                                "catch": 60, "break_tackle": 55, "speed": 74, "jersey": 87}),
 }
 
+NEW_FREE_AGENTS_NAMES = ("Cam Newton", "Zander Horvath", "Clint Ratkovich")
+
 NEW_FREE_AGENTS = [
     ("00-0027939", "Cam", "Newton", 0, "Auburn", "1989-05-11", 77, 245, 1, 15,
      {"kind": "owner_named_default_free_agent", "last_nfl_season": 2021, "last_club": "CAR"}),
+    # I43: the two real fullbacks are their own evidence kind, not the RO8 long-tail set (which stays at 170 men with
+    # 2023+ snaps; these are 2022-23 H-backs the lane signs because the 2026 class has none on a club)
     ("00-0037331", "Zander", "Horvath", 8, "Purdue", "1998-12-10", 75, 230, 34, 4,
-     {"kind": "long_tail_unsigned_veteran", "last_nfl_season": 2023, "last_club": "LAC"}),
+     {"kind": "b81_i43_fullback", "last_nfl_season": 2023, "last_club": "LAC"}),
     ("00-0038156", "Clint", "Ratkovich", 8, "Northern Illinois", "1997-09-16", 73, 220, 32, 2,
-     {"kind": "long_tail_unsigned_veteran", "last_nfl_season": 2022, "last_club": "SF"}),
+     {"kind": "b81_i43_fullback", "last_nfl_season": 2022, "last_club": "SF"}),
 ]
 
 FREE_SLOT_NAMES = {"Assumption", "Charleston", "Fayetteville State", "Stony Brook",
@@ -410,6 +425,7 @@ def append_new_free_agents(doc: dict, extras: dict) -> list[dict]:
     need = cap["final_primary"] - start
     if need < len(NEW_FREE_AGENTS):
         raise SystemExit(f"only {need} vacant primary slots, need {len(NEW_FREE_AGENTS)}")
+    priority = max((int(row[DEPTH_KEY]) for row in rows if DEPTH_KEY in row), default=0)
     made = []
     for offset, fa in enumerate(NEW_FREE_AGENTS):
         gsis, first, last, pos, college, birth, height, weight, jersey, years, evidence = fa
@@ -446,7 +462,10 @@ def append_new_free_agents(doc: dict, extras: dict) -> list[dict]:
                "status": "UFA", "team": "",
                "evidence": {**evidence, "checked_as_of": AS_OF.isoformat()},
                "rating_basis": {"model": "r1-ratings-v2.4", "tier": "backup",
-                                "age": got["age"], "years": got["years"]}}
+                                "age": got["age"], "years": got["years"]},
+               # I43 (b81 review F5): a dated depth free agent, priorities 1..n like the 712 the 11/25 base carries, so
+               # the retail fit may leave him out and follows him with a new index instead of pinning an appended record
+               DEPTH_KEY: priority + offset + 1}
         rows.append(row)
         doc["roster_refresh"]["free_agents"].append(idx)
         have.add(idx)
@@ -468,8 +487,14 @@ def apply_fixed_edits(doc: dict) -> dict:
         row = rows.get(idx)
         if row is None:
             continue
-        upsert_edit(doc, idx, row["first"], row["last"], fields,
-                    f"I43 {name}: recode H-back/tight end body to fullback")
+        if row.get("new"):
+            # I43 (b81 review F5): the row this refresh created carries its own full field set, so the recode belongs in
+            # it. An edit layer on an appended record pins that record (nfl2k5_roster_retail_fit.pinned_depth refuses it),
+            # which is what broke the 128 MB source's retail fit.
+            row["fields"].update(fields)
+        else:
+            upsert_edit(doc, idx, row["first"], row["last"], fields,
+                        f"I43 {name}: recode H-back/tight end body to fullback")
         counts["fb"] += 1
     return dict(counts)
 
@@ -502,47 +527,76 @@ def trim_for_retail(doc: dict, max_index: int = 2572) -> dict:
     out.pop("free_agent_capacity", None)
     out["owner_named_free_agents"]["added"] = [n for n in out["owner_named_free_agents"]["added"]
                                                if n not in ("Cam Newton", "Zander Horvath", "Clint Ratkovich")]
-    rebase_contract_receipt(out)
+    from tools.franchise_economy import release_contracts as rc
+    out = rc.strip(out)   # the trimmed source is not a shipped edition: it carries no contract import
     return out
 
 
-def rebase_contract_receipt(doc: dict) -> None:
-    """Re-record the contract import's pre-import hash after this lane's edits.
+def reimport_contracts(doc: dict, edition: int) -> tuple[dict, dict]:
+    """Re-run the #48 OverTheCap contract import on the edited document (b81 review F4).
 
-    The receipt identifies its layer by position and requires the rest of the
-    document to hash to the state the import ran on.  Our college/rating/roster
-    edits are that state now, so the guard has to move with them or the 64 MB
-    fit refuses to strip the layer.
+    The receipt records the hashes of the written roster body (written_body_before_sha256 / written_body_sha256) and of
+    the document it ran on; this lane's college, ratings and roster edits change all three, so moving the receipt's
+    hashes by hand leaves a layer the retail fit's check_after_fit rejects (it re-runs the import and compares). apply()
+    strips the old layer first, so the run replaces the import instead of stacking it.
     """
-    import copy
-    import hashlib
-    receipt = doc.get("b81_contract_refresh")
-    if not receipt:
-        return
-    layer = receipt["layer"]
-    out = copy.deepcopy(doc)
-    out.pop("b81_contract_refresh")
-    if layer.get("appended_edits"):
-        out["edits"] = out["edits"][:-int(layer["appended_edits"])]
-    plan = out["roster_refresh"]
-    corrections = plan.get("contract_corrections", [])
-    if layer.get("added_corrections"):
-        corrections = corrections[:-int(layer["added_corrections"])]
-    before = {c["index"]: c for c in layer.get("replaced_corrections", ())}
-    corrections = [before.get(c["index"], c) for c in corrections]
-    if corrections or layer.get("had_corrections"):
-        plan["contract_corrections"] = corrections
-    else:
-        plan.pop("contract_corrections", None)
-    before = {c["index"]: c for c in layer.get("replaced_initializers", ())}
-    plan["contract_initializations"] = [before.get(c["index"], c)
-                                        for c in plan.get("contract_initializations", [])]
-    parts = {"edits": out.get("edits"), "contract_corrections": plan.get("contract_corrections"),
-             "contract_initializations": plan.get("contract_initializations")}
-    receipt["contracts_before_sha256"] = hashlib.sha256(
-        json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
-    receipt["document_before_sha256"] = hashlib.sha256(
-        json.dumps(out, sort_keys=True).encode("utf-8")).hexdigest()
+    from tools.franchise_economy import release_contracts as rc
+    meta, rows = rc.load_contracts(CONTRACTS)
+    data = json.loads((ROOT / "data/nfl2k5_franchise_economy.json").read_text(encoding="utf-8"))
+    return rc.apply(doc, edition, meta, rows, data)
+
+
+def fit_64_edition(source_path: Path, out_path: Path | None) -> int:
+    """The 64 MB edition is the retail fit of the finished 128 MB document (b81 review F5).
+
+    The release gate's validate fits the 128 document and compares the variant with the shipped 64 one (every other
+    refresh row the source's, the capacity route's clubs, the import floor plus margin), so the 64 cannot be built from
+    the older 64 base: it must be the fit's own output. The fit leaves the contract import out; run it here afterwards
+    for edition 64, which is what check_after_fit re-runs.
+    """
+    from tools import nfl2k5_roster_retail_fit as fit
+    doc = rc.strip(load(source_path))
+    raw = rc.dumps(doc).encode("utf-8")
+    # Fit on the base the release gate validates on: the body the build makes from this source before the dated refresh
+    # (release_contracts.users_dump_base), not the authoring stand-in the 128 MB document records. The two differ by
+    # exactly one import vacancy, and the fit's count is a cliff (one fewer row puts a pinned club player, Jordan Mason,
+    # past the count and drop_club_players releases him), so the base must be the gate's. The variant's own receipt then
+    # names that base; the source's pin is dropped for this run only (the pin is the 128's, and a pin that disagrees
+    # with the base is refused).
+    base = rc.users_dump_base(doc)
+    doc = copy.deepcopy(doc)
+    for key in ("fa3_free_agent_depth", "free_agent_capacity"):
+        if isinstance(doc.get(key), dict):
+            doc[key] = {k: v for k, v in doc[key].items() if k != "base_sha256"}
+    # the 64 MB edition is retail capacity: the XBE scale-out tables (draft-pick ownership, H-back roles) are not part
+    # of it, exactly as the release gate validates (drop_xbe_sections)
+    variant, receipt = fit.retail_variant(doc, base, drop_xbe_sections=True,
+                                          source_sha256=__import__("hashlib").sha256(raw).hexdigest())
+    variant, contract = reimport_contracts(variant, 64)
+    report = {"fit": "retail capacity from " + str(source_path), "source_sha256_raw": __import__("hashlib").sha256(
+        raw).hexdigest(), "fit_receipt": receipt,
+        "contracts": {"changed": contract["summary"]["changed"],
+                      "term_changed": contract["summary"]["term_changed"],
+                      "in_season_moves": contract["summary"]["in_season_moves"],
+                      "document_before_sha256": variant["b81_contract_refresh"]["document_before_sha256"]}}
+    rows = {int(r["index"]): r for r in variant["roster_refresh"]["players"]}
+    kept = {r.get("source_name") for r in rows.values()}
+    report["new_free_agents"] = [{"name": name} for name in NEW_FREE_AGENTS_NAMES if name in kept]
+    report["retail_capacity_omits"] = [name for name in NEW_FREE_AGENTS_NAMES if name not in kept]
+    report["retail_capacity_omits_records"] = missing_fb_recodes(variant)
+    report["counts"] = {"edits": len(variant["edits"]), "players": len(rows),
+                        "free_agents": len(variant["roster_refresh"]["free_agents"]),
+                        "capacity_free_agents": None, "final_primary": None}
+    out = out_path or (OUT_DIR / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(rc.dumps(variant), encoding="utf-8")
+    report["out"] = str(out)
+    report["out_sha256"] = __import__("hashlib").sha256(out.read_bytes()).hexdigest()
+    report["out_bytes"] = out.stat().st_size
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUT_DIR / "generator-report-64.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({k: v for k, v in report.items() if k != "fit_receipt"}, indent=2))
+    return 0
 
 
 def main(argv=None) -> int:
@@ -554,15 +608,19 @@ def main(argv=None) -> int:
                         help="also write a 64 MB retail-capacity source (drops appended-only rows)")
     parser.add_argument("--retail-capacity", action="store_true",
                         help="the base is the existing 64 MB document: no new records, FB recode only where present")
+    parser.add_argument("--fit-64", type=Path, metavar="SOURCE_128",
+                        help="write the 64 MB edition as the retail fit of this finished 128 MB document "
+                             "(tools/nfl2k5_roster_retail_fit.py) and run the contract import on it")
     args = parser.parse_args(argv)
+    if args.fit_64:
+        return fit_64_edition(args.fit_64, args.out)
     doc = load(args.base)
+    # The base carries the release's #48 contract import. Take it off before this lane appends anything (the receipt
+    # counts the edits at the tail of the list) and re-run it on the finished document at the end (F4).
+    had_receipt = "b81_contract_refresh" in doc
+    doc = rc.strip(doc)
     report = {"base": str(args.base), "base_sha256": __import__("hashlib").sha256(
-        args.base.read_bytes()).hexdigest()}
-    layer = (doc.get("b81_contract_refresh") or {}).get("layer") or {}
-    tail = int(layer.get("appended_edits") or 0)
-    contract_tail = doc["edits"][-tail:] if tail else []
-    if tail:
-        doc["edits"] = doc["edits"][:-tail]
+        args.base.read_bytes()).hexdigest(), "base_contract_receipt_stripped": had_receipt}
     report["colleges"] = college_pass(doc)
     report["ratings"] = {"unrated": 0, "rated": 0, "skipped": True} if args.no_ratings else rating_pass(doc)
     if args.retail_capacity:
@@ -574,9 +632,11 @@ def main(argv=None) -> int:
     report["edits"] = apply_fixed_edits(doc)
     if args.retail_capacity:
         report["retail_capacity_omits_records"] = missing_fb_recodes(doc)
-    if contract_tail:
-        doc["edits"].extend(contract_tail)
-    rebase_contract_receipt(doc)
+    doc, contract = reimport_contracts(doc, 64 if args.retail_capacity else 128)
+    report["contracts"] = {"changed": contract["summary"]["changed"],
+                           "term_changed": contract["summary"]["term_changed"],
+                           "in_season_moves": contract["summary"]["in_season_moves"],
+                           "document_before_sha256": doc["b81_contract_refresh"]["document_before_sha256"]}
     capacity = doc.get("free_agent_capacity") or {}
     report["counts"] = {"edits": len(doc["edits"]), "players": len(doc["roster_refresh"]["players"]),
                         "free_agents": len(doc["roster_refresh"]["free_agents"]),
@@ -584,12 +644,14 @@ def main(argv=None) -> int:
                         "final_primary": capacity.get("final_primary")}
     out = args.out or (OUT_DIR / args.base.name)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+    # rc.dumps (indent 1, insertion order): the receipt's document_before_sha256 is this serialization of the
+    # document the import ran on, so the staged file must round-trip to the same bytes (F4; a sorted/compact write
+    # reorders the keys and no longer reproduces the pin).
+    out.write_text(rc.dumps(doc), encoding="utf-8")
     if args.retail_source:
         trimmed = trim_for_retail(doc)
         args.retail_source.parent.mkdir(parents=True, exist_ok=True)
-        args.retail_source.write_text(json.dumps(trimmed, separators=(",", ":"), sort_keys=True) + "\n",
-                                      encoding="utf-8")
+        args.retail_source.write_text(rc.dumps(trimmed), encoding="utf-8")
         report["retail_source"] = str(args.retail_source)
         report["retail_source_sha256"] = __import__("hashlib").sha256(
             args.retail_source.read_bytes()).hexdigest()

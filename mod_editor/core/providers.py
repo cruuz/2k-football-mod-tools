@@ -925,7 +925,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
         "mod_editor/core/nfl2k5_franchise_economy.py": "37614f5035307927ea2a37de24d1661a5c6912442a03c658d70fad4825e6ba89",
-        "mod_editor/core/nfl2k5_franchise_economy_code.py": "ac25b5c05fb03a7393843427fbfe1fbe773522ba7755da06cd4330f2b4e3709e",
+        "mod_editor/core/nfl2k5_franchise_economy_code.py": "a989e1c37a0b0d01e7b80ca3d701ee9f0ace0f24d23a2ee21e8487a430bf6fb0",
         "mod_editor/core/nfl2k5_progression.py": "bf97fb06ec657ea275c97b3a51ed3108b972026823737d111950cb2e3f5363a6",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
@@ -999,8 +999,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_coach_career_fix.py": "7dea3f42075289b257c8b81e9591d35d6d19530d450ecb5469764925e6bd90ba",  # b780 c1 (wired at b780-int)
         "mod_editor/core/nfl2k5_history_pool.py": "502404e91b391afe44a28ad851ec2d7c8671f3fafeb2a4219df6556115e81466",  # b780 hist1
         "mod_editor/core/nfl2k5_history_pool_code.py": "75b2128ab74ee418e5d44a7735f68490f8bace5252c288cbc00ab7f8f2526934",  # b780 hist1: its generated runtime
-        "mod_editor/core/nfl2k5_modern_numbers.py": "a09dce10e64039fe0d978076266bd7262f88fc0f23bbee8471c752df406e3d6d",  # b81 modern numbers: mod_build loads it by name
-        "mod_editor/core/nfl2k5_modern_numbers_code.py": "1b75d1793b752ff662ae4dfa39df43f742b3389cb0c929dadb2bfd1b0e4a6afd",  # b81 modern numbers: its generated page template
+        "mod_editor/core/nfl2k5_modern_numbers.py": "75a47c317e1ec8857d7f045e167e1013d140b10afe61b9c056eb8faf3e5ee7b7",  # b81 modern numbers: mod_build loads it by name
+        "mod_editor/core/nfl2k5_modern_numbers_code.py": "95cfa0d4c9e337ed35ef7559d023978911d073f8a8db75689e14089d4745585c",  # b81 modern numbers: its generated page template
         "mod_editor/core/nfl2k5_load_user_team_guard.py": "70b3e0d9196a55d093870651173d83e305545f15118acd6224a9fb9f02ca7e86",  # b780 mc1
         "mod_editor/core/nfl2k5_save_list_type_guard.py": "64fcd510de0aa6b3595bfeb94e5f1555e96fb723595cc9d0390f9bf969368f40",  # b780 mc1
         "mod_editor/core/nfl2k5_show_block_guard.py": "89c78cbd7d59c00614935783387a20e2b94a91c188242c81cb1df4b456825424",  # b81 ot-crash

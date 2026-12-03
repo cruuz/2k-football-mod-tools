@@ -7,7 +7,7 @@ JSON file (``B81/stream-roster-logic/paths.local.json``) or in environment
 variables, and load them here.
 
 Keys: release, base_128, base_64, base_body, xbe, roster, model_inputs,
-nflverse, assets, project.
+nflverse, assets, project, contracts.
 """
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ def _load() -> dict:
     else:
         data = {}
     for key in ("release", "base_128", "base_64", "base_body", "xbe", "roster",
-                "model_inputs", "nflverse", "assets", "project"):
+                "model_inputs", "nflverse", "assets", "project", "contracts"):
         value = os.environ.get(f"B81_STREAM_{key.upper()}") or data.get(key)
         if value:
             data[key] = Path(value)
     missing = [key for key in ("release", "base_128", "base_64", "base_body", "xbe", "roster",
-                               "model_inputs", "nflverse", "assets", "project") if key not in data]
+                               "model_inputs", "nflverse", "assets", "project", "contracts") if key not in data]
     if missing:
         raise SystemExit(f"{CONFIG}: define {', '.join(missing)} or set B81_STREAM_<KEY>")
     return data
@@ -47,3 +47,4 @@ MODEL_INPUTS = PATH["model_inputs"]
 NFLVERSE = PATH["nflverse"]
 ASSETS = PATH["assets"]
 PROJECT = PATH["project"]
+CONTRACTS = PATH["contracts"]

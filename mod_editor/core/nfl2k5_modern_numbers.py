@@ -110,7 +110,9 @@ GROUP_OF = tuple(GROUPS.index(g) for g in ("QB", "K", "P", "WR", "DB", "DB", "DB
 # nfl_numbers.txt); FB alone (depth chart FB, 19 players: 30s 7, 40s 12) out of RB. Column 0 is not drawn by weight.
 WEIGHTS = (
     (41, 70, 0, 0, 0, 0, 0, 0, 0, 0),        # QB
-    (8, 12, 55, 80, 25, 0, 0, 0, 0, 0),      # RB (HB): 10s/20s/30-34, not the old 40s/50s mass
+    (0, 12, 75, 30, 9, 0, 0, 0, 0, 0),       # RB (HB): nflverse 2026 drafted halfbacks (20s 58%, 30s 30%, 40s 9%, 10s 3%
+                                             # by the 85 drafted ACT backs); the all-roster table's 30s/40s weight was
+                                             # practice-squad and camp backs the draft never gives a 30-49
     (0, 0, 0, 7, 12, 0, 0, 0, 0, 0),         # FB
     (68, 118, 4, 6, 2, 0, 0, 0, 120, 0),     # WR
     (8, 6, 0, 1, 28, 0, 0, 0, 148, 0),       # TE
@@ -125,7 +127,8 @@ WEIGHTS = (
 # Single-digit target, percent, by tier A B C D E (DESIGN 3.2 step 3, from nflverse players on rookie deals by round).
 SINGLE_DIGIT = (
     (50, 40, 30, 14, 12),                    # QB
-    (18, 12, 10, 6, 2),                      # RB
+    (65, 25, 20, 18, 2),                     # RB: 2026 drafted ACT halfbacks by round, single digits: R1 7/9,
+                                             # R2 3/12, R3 1/8, R4-R7 10/56 (tier A 65 keeps the R1 subtest in range)
     (0, 0, 0, 0, 0),                         # FB
     (65, 30, 16, 12, 6),                     # WR
     (5, 3, 5, 4, 0),                         # TE
@@ -206,7 +209,30 @@ GUARDS = (
 )
 ROOKIE_FACES_SPANS = ((0x2BD2F7, bytes.fromhex("8bb0901b5200"), bytes.fromhex("e9b19be2ff90")),
                       (0x325B61, bytes.fromhex("6a00"), bytes.fromhex("6a01")))
-PREVIOUS_TEMPLATES: tuple[bytes, ...] = ()           # no earlier revision has shipped (beta 81 is the first)
+_RB_GROUP = GROUPS.index("RB")
+# The pre-I44 halfback rows the beta-81 heads up to 61f7f7008 shipped: the all-roster decade weights (30s weighted above
+# the 20s) and the low single-digit targets. A preview disc built from that head carries this page, so it must upgrade in
+# place (review F8); the page's code is unchanged between then and now, only these two rows moved.
+_PREVIOUS_RB_WEIGHTS = (26, 7, 64, 74, 25, 0, 0, 0, 0, 0)
+_PREVIOUS_RB_SINGLE_DIGIT = (55, 20, 20, 12, 2)
+
+
+def _previous_page(page_va: int) -> bytes:
+    """The beta-81 pre-lane page (head 61f7f7008, sha256 abb890d9...): this page with the old RB rows."""
+    page = code_for(page_va)
+    for name, table, row, before in (
+            ("weights", b"".join(struct.pack("<10H", *r) for r in WEIGHTS),
+             struct.pack("<10H", *WEIGHTS[_RB_GROUP]), struct.pack("<10H", *_PREVIOUS_RB_WEIGHTS)),
+            ("single digits", b"".join(bytes(r) for r in SINGLE_DIGIT),
+             bytes(SINGLE_DIGIT[_RB_GROUP]), bytes(_PREVIOUS_RB_SINGLE_DIGIT))):
+        at = page.find(table)
+        _require(at >= 0 and page.count(table) == 1, f"the rules {name} table is in the page once")
+        page = page[:at] + table[:_RB_GROUP * len(row)] + before + table[(_RB_GROUP + 1) * len(row):] + \
+            page[at + len(table):]
+    return page
+
+
+PREVIOUS_TEMPLATES: tuple = (_previous_page,)            # the pre-I44 page an earlier beta-81 head shipped
 
 _FAILURES = (ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError)
 

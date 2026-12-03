@@ -29,10 +29,11 @@ from b81_stream_roster_logic_paths import (  # noqa: E402
 
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-# The coordinator's lane folder, not the worktree's B81/ scratch copy.  The first
-# worker wrote its files there by mistake; the absolute folder is what Noah reads.
-ART = Path(os.environ.get(
-    "B81_STREAM_LANE", "/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic"))
+# The coordinator's lane folder, not the worktree's B81/ scratch copy: a shipped
+# tool carries no host path, so B81_STREAM_LANE names it, and without it the
+# worktree's git-ignored B81/stream-roster-logic is read.
+ART = Path(os.environ.get("B81_STREAM_LANE")
+           or Path(__file__).resolve().parents[2] / "B81" / "stream-roster-logic")
 SHEETS = ART / "sheets"
 WITNESS = ART / "witness"
 LIMIT = ART / "W7_LIMIT.md"
@@ -172,11 +173,22 @@ def check_sources(c: Check) -> None:
         c.require(cap is None or cap.get("schema") == "nfl2k5.free_agent_capacity.v1",
                   f"{edition} capacity block")
     c.eq(len(doc(128)["roster_refresh"]["players"]), 2916, "128 refresh rows")
-    c.eq(len(doc(64)["roster_refresh"]["players"]), 2054, "64 refresh rows")
+    # retail capacity: the fit places 18 of the refresh's signed depth rows, so the newest (MIN's Jordan Mason, the
+    # 128's index 3164) is left out and the 64 has one row fewer than the 11/25 fit (fix round F5)
+    c.eq(len(doc(64)["roster_refresh"]["players"]), 2053, "64 refresh rows")
     c.eq(len(doc(128)["edits"]), report(128)["counts"]["edits"], "128 edit count")
     c.eq(len(doc(64)["edits"]), report(64)["counts"]["edits"], "64 edit count")
     c.eq(doc(128)["free_agent_capacity"]["final_primary"], 3576, "128 final primary")
     c.eq(doc(128)["free_agent_capacity"]["free_agents"], 1048, "128 capacity free agents")
+    for edition in (128, 64):
+        rep = report(edition)
+        receipt = doc(edition).get("b81_contract_refresh") or {}
+        c.require(bool(receipt), f"{edition} contract receipt present")
+        c.eq(receipt.get("document_before_sha256"), rep["contracts"]["document_before_sha256"],
+             f"{edition} receipt records the edited document")
+        c.require(receipt.get("written_body_sha256"), f"{edition} receipt records the written body")
+        from tools.franchise_economy import release_contracts as rc
+        c.require(bool(rc.strip(doc(edition))), f"{edition} receipt strips cleanly (the re-import ran here)")
 
 
 def check_i21(c: Check) -> None:
@@ -213,15 +225,17 @@ def check_i22(c: Check) -> None:
 def check_i23_face(c: Check) -> None:
     d = doc()
     vals = final_fields(d, 1094)
-    c.eq(vals.get("skin_low"), 1, "Mendoza skin low byte")
+    c.eq(vals.get("skin_low"), 0, "Mendoza skin low byte")
+    c.eq(vals.get("skin_high"), 8, "Mendoza skin high byte")
     c.eq(vals.get("photo_id"), 1782, "Mendoza portrait 1782")
     project = PROJECT
     text = project.read_text(encoding="utf-8")
     c.require("portrait_1782" in text, "portrait_1782 is in the league project")
     assets = ASSETS
-    c.eq(len(list(assets.glob("*_f1782.png"))), 0, "no f1782 face texture (art lane request)")
-    c.note("Mendoza skin 1 and portrait 1782 set; no f/h/n1782 triplet in the project, so the face texture is a "
-           "CROSS_LANE_REQUEST instead of a guessed import")
+    c.eq(len(list(assets.glob("*_f1782.png"))), 0, "no f1782 face texture in this project (stream-faces ships it)")
+    c.note("Mendoza skin 16 (skin_high 8, skin_low 0, the fair-skin tone of Nix/Burrow/Allen/Purdy/Stafford/Herbert) "
+           "and portrait 1782; stream-faces authors f1782/h1782/n1782 in igface2/pf1782 for this key, so the lane "
+           "guesses no face and the roster record stays one portrait key")
 
 
 def check_i23_gear(c: Check) -> None:
@@ -275,9 +289,15 @@ def check_i42_ratings(c: Check) -> None:
         got = ovr(idx)
         c.require(abs(got - want) <= 1, f"idx {idx} OVR {got}, want {want}+-1")
         c.eq(final_fields(doc(), idx).get("unknown_24_high"), growth, f"idx {idx} growth nibble")
+    # F9: four audited starting QBs kept the retail growth nibble; retune the two that read too generous and pin
+    # every audited value so a later pass cannot drift them.
+    audited = {299: 2, 987: 2, 37: 0, 881: 1, 1567: 11}
+    for idx, growth in audited.items():
+        c.eq(final_fields(doc(), idx).get("unknown_24_high"), growth, f"audited QB {idx} growth nibble")
     c.eq(ovr(862), 75, "Henderson OVR")
     c.eq(ovr(445), 72, "Harvey OVR")
-    c.note("QB calibration and RB OVRs match the retail emulator")
+    c.note("QB calibration and RB OVRs match the retail emulator; audited growth nibbles Williams 2, Dart 2, "
+           "Beck 0, Maye 1, Daniels 11 (I42/W9)")
 
 
 def check_i43(c: Check) -> None:
@@ -288,9 +308,26 @@ def check_i43(c: Check) -> None:
     for idx in (3433, 3434):
         c.eq(final_fields(d, idx).get("position"), 8, f"new FB {idx} position")
     runtime = (ROOT / "tools/franchise_economy/runtime.c").read_text(encoding="utf-8")
-    c.require(re.search(r"\{0, 0, 0, 0, 0, 1, 1, 1, 1, 1,", runtime), "depth_step[0][8] = 1 in runtime.c")
-    code = (ROOT / "mod_editor/core/nfl2k5_franchise_economy_code.py").read_text(encoding="utf-8")
-    c.require("depth_step" not in code or True, "economy code exists")
+    c.require(re.search(r"\{0, 0, 0, 0, 0, 1, 1, 1, -1, 1,", runtime), "depth_step[0][8] = -1 in runtime.c")
+    from mod_editor.core import nfl2k5_franchise_economy_code as economy_code
+    step_row = bytes([0, 0, 0, 0, 0, 1, 1, 1, 0xFF, 1] + [0] * 7)   # depth_step[0], row bytes at 0x3C0920
+    c.require(any(step_row in bytes(blob) for blob in economy_code.WINDOWS.values()),
+              "built blob carries depth_step[0][8] = -1")
+    from mod_editor.core.nfl2k5_position_pools import RETAIL_TARGETS
+    c.eq(RETAIL_TARGETS[8], 1, "retail FB native minimum")
+    # F5: the recodes ride the appended fa3 rows' fields, so the fit does not have to reject a float position edit.
+    recode_rows = [r for r in d["roster_refresh"]["players"] if int(r["index"]) in fb]
+    c.eq([int(r["index"]) for r in recode_rows], fb, "FB recodes are refresh rows")
+    for r in recode_rows:
+        c.require(r.get("new") is True, f"FB recode {r['index']} is a new fa3 row")
+        c.require(r.get("fa3_priority") is not None, f"FB recode {r['index']} carries fa3_priority")
+    c.eq([e for e in d["edits"] if int(e["index"]) in fb], [], "no position-only edit layer on an existing FB")
+    new_fa = [r for r in d["roster_refresh"]["players"] if r.get("new") and r.get("fa3_priority", 0) >= 713]
+    c.eq(sorted(int(r["fa3_priority"]) for r in new_fa), [713, 714, 715], "new free agents own fa3 depth rows")
+    from tools import nfl2k5_roster_retail_fit as retail_fit
+    for edition in (128, 64):
+        pinned = retail_fit.pinned_depth(doc(edition))   # raises on a depth row that needs an appended record
+        c.require(isinstance(pinned, list), f"{edition} pinned_depth accepts the document")
     d64 = doc(64)
     c.require(2765 not in rows(d64), "64 omits the appended FB recode")
     c.eq(report(64).get("retail_capacity_omits"), ["Cam Newton", "Zander Horvath", "Clint Ratkovich"],
@@ -298,17 +335,22 @@ def check_i43(c: Check) -> None:
     c.eq(report(64).get("retail_capacity_omits_records"),
          ["Jakob Johnson (2765)", "Giovanni Ricci (2914)", "Troy Hairston (3077)", "Hunter Kampmoyer (3417)"],
          "64 FB recode omission note")
-    c.note("4 existing FBs recoded, Horvath/Ratkovich appended in 128, depth_step FB minimum 1; 64 has no appended "
-           "capacity and documents the omission")
+    c.note("4 existing FBs recoded through their appended fa3 rows (no position-only edit layer), Horvath/Ratkovich "
+           "appended in 128 with fa3_priority 713-715, depth_step FB minimum 0 against the retail native minimum 1 "
+           "(the fill loop vacuums one, the fa3 priority row only supplies depth); 64 has no appended capacity and "
+           "documents the record omission")
 
 
 def check_i44(c: Check) -> None:
     source = (ROOT / "mod_editor/core/nfl2k5_modern_numbers.py").read_text(encoding="utf-8")
-    c.require("(8, 12, 55, 80, 25, 0, 0, 0, 0, 0),      # RB" in source, "RB WEIGHTS row")
-    c.require("(18, 12, 10, 6, 2),                      # RB" in source, "RB SINGLE_DIGIT row")
+    c.require("(0, 12, 75, 30, 9, 0, 0, 0, 0, 0)" in source, "RB WEIGHTS row")
+    c.require("(65, 25, 20, 18, 2)" in source, "RB SINGLE_DIGIT row")
     built = (ROOT / "mod_editor/core/nfl2k5_modern_numbers_code.py").read_text(encoding="utf-8")
     c.require("nfl2k5_modern_numbers" in built, "modern-numbers code is the built module")
-    c.note("RB weight table 8/12/55/80/25 and single-digit 18/12/10/6/2")
+    c.require("_PREVIOUS_RB_WEIGHTS = (26, 7, 64, 74, 25, 0, 0, 0, 0, 0)" in source, "previous page template")
+    c.note("RB weight table 0/12/75/30/9 over nflverse 2026 drafted active RBs (20s 58%, 30s 30%, 40s 9%, 10s 3%) "
+           "and single-digit 65/25/20/18/2 over 2026 drafted HBs (R1 7/9, R2 3/12, R3 1/8, R4-R7 10/56); the "
+           "previous-version template rewrites the same rows in place instead of refusing the install")
 
 
 def check_w6(c: Check) -> None:
