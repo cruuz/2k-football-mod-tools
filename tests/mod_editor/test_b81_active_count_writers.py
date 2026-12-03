@@ -67,6 +67,10 @@ UNREFERENCED = (0x0BECC0, 0x241870, 0x34A390, 0x34A3A0)
 
 #: native source statements that write the count: (path, statement) -> the bound
 NATIVE = {
+    ("tools/cpu_trades/trades.c", "B(team + 0x11C) -= victim != 0;"):
+        "accept (TR5): temporarily decrements a club's count (checked <= 65 at entry, >= 1 when victim != 0) by 1 for read-only evaluate()",
+    ("tools/cpu_trades/trades.c", "B(team + 0x11C) += victim != 0;"):
+        "accept (TR5): restores the exact count decremented two lines above (never exceeds prior count <= 65)",
     ("tools/franchise_ownership/load.h", "--club[0x11C];"):
         "load_remove_slot: removes an active slot below the count (decrement)",
     ("tools/nfl2k5_historic_teams_quick_game.S", "mov byte ptr [ebx+ACTIVE], 0"):
@@ -93,13 +97,6 @@ NATIVE = {
         "arena_stage: n is capped at 65",
     ("tools/roster_arena/runtime.c", "put_slot(t,a,(u32)p); ++B(t,ACTIVE);"):
         "arena insert: refuses at a >= 65",
-    ("tools/roster_arena/runtime.c",
-     "for(j=0;j<n;j++) { active[j]=B(teams[j],ACTIVE); B(teams[j],ACTIVE)+=reserves[j]; metadata(teams[j],saved[j],0); }"):
-        "DEAD: the arena's own ps_export could reach 70 on a 70-slot club; nothing calls it (ArenaExportIsDead)",
-    ("tools/roster_arena/runtime.c", "B(teams[j],ACTIVE)=active[j]; metadata(teams[j],saved[j],1);"):
-        "dead ps_export: restores the value read before",
-    ("tools/roster_arena/runtime.c", "B(dest,ACTIVE)=active[j]; metadata(dest,saved[j],1); }"):
-        "dead ps_export: the export's copy",
     ("tools/roster_arena/runtime.c", "B(team,ACTIVE)=n; metadata(team,meta,0);"):
         "arena ps_import: n > 65 refused (arena_import splits a larger club into batches of at most 65)",
     ("tools/roster_arena/runtime.c", "B(team,ACTIVE)=active; metadata(team,meta,1);"):
@@ -122,6 +119,10 @@ _REMOVE = "RETAIL_REMOVE / PATCHED_REMOVE"
 #: mod_editor/core modules whose constants hold a byte write to [reg + 0x11C] (scan: ``core_writes``):
 #: module -> ({(mnemonic, operands): how many}, why the count stays within 65)
 CORE_WRITERS = {
+    "nfl2k5_cpu_trades_code.py": (
+        {("mov", "byte ptr [ebx + 0x11c], dl"): 1, ("mov", "byte ptr [ebx + 0x11c], al"): 1},
+        "compiled tools/cpu_trades/trades.c accept() (TR5): temporarily subtracts (victim != 0) before read-only "
+        "evaluate() and immediately adds it back; club count was checked <= 65 before entry"),
     "nfl2k5_depth_locks.py": (
         {("mov", "byte ptr [eax + 0x11c], dl"): 1, ("dec", "byte ptr [eax + 0x11c]"): 1},
         f"{_REMOVE}: the retail remove 0xC3A90's own bytes (kept to recognise it; retail site 0xC3AB1) and the same "
@@ -160,16 +161,16 @@ CORE_WRITERS = {
         "decode artifact: the bytes are 'mov eax, [esp+8]; add eax, 0x11C' (an address, not a store); absolute"),
     "nfl2k5_qb_room_code_b81_383.py": ({("or", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
     "nfl2k5_qb_room_code_b81_d1d2.py": ({("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
+    "nfl2k5_qb_room_code_b81_f1.py": ({("or", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision (qb2)"),
     "nfl2k5_qb_room_code_b81_floor.py": ({("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
     "nfl2k5_qb_room_code_b81_floor_review.py": (
         {("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
     "nfl2k5_roster_arena_code.py": (
-        {("inc", "byte ptr [ebx + 0x11c]"): 2, ("mov", "byte ptr [eax + 0x11c], dl"): 2,
-         ("mov", "byte ptr [eax + 0x11c], cl"): 4, ("mov", "byte ptr [esi + 0x11c], al"): 6,
+        {("inc", "byte ptr [ebx + 0x11c]"): 2, ("mov", "byte ptr [esi + 0x11c], al"): 6,
          ("mov", "byte ptr [ecx + 0x11c], al"): 4, ("mov", "byte ptr [edi + 0x11c], bl"): 2,
          ("mov", "byte ptr [ebx + 0x11c], al"): 4},
-        "compiled tools/roster_arena, twice (CODE and CAPACITY_CODE, 12 stores each): the arena statements in NATIVE "
-        "(the dead ps_export's stores included; ArenaExportIsDead)"),
+        "compiled tools/roster_arena, twice (CODE and CAPACITY_CODE, 9 stores each; dead ps_export was deleted by "
+        "job/b81-squads): the arena statements in NATIVE"),
     "nfl2k5_roster_arena_code_b78.py": (
         {("inc", "byte ptr [ebx + 0x11c]"): 1, ("mov", "byte ptr [eax + 0x11c], dl"): 1,
          ("mov", "byte ptr [eax + 0x11c], cl"): 2, ("mov", "byte ptr [esi + 0x11c], al"): 3,
@@ -333,6 +334,9 @@ class NativeSources(unittest.TestCase):
         self.assertIn("if(reserves>0) { r=(u32)reserves; n=a+r; if(n>65) n=65; }", lifecycle)
         storage = (ROOT / "tools/roster_arena/storage.h").read_text(encoding="utf-8")
         self.assertIn("if(n>65) return -1;", storage)                             # the arena's reserve_count
+        trades = (ROOT / "tools/cpu_trades/trades.c").read_text(encoding="utf-8")
+        self.assertIn("if (!x->team || B(x->team + 0x11C) > SLOTS)", trades)
+        self.assertIn("B(team + 0x11C) -= victim != 0;\n    ok = evaluate(offer);\n    B(team + 0x11C) += victim != 0;", trades)
 
 
 class CoreModules(unittest.TestCase):
@@ -404,11 +408,11 @@ class ArenaExportIsDead(unittest.TestCase):
                 self.assertNotRegex(text, r"\bcall\s+ps_export\b|\bjmp\s+ps_export\b", path.name)
         users = sorted(path.name for path in CORE.glob("*.py")
                        if re.search(r"['\"]ps_export['\"]", path.read_text(encoding="utf-8", errors="replace")))
-        # the symbol tables of the two compiled codes, the practice squad's own branch and the growth bridge; with
-        # job/b81-squads merged also its frozen copy of the pre-squads arena (a symbol table only, checked below)
+        # the symbol tables of the frozen compiled codes, the practice squad's own branch and the growth bridge (job/b81-squads
+        # deleted the dead ps_export from the live arena tools/roster_arena/runtime.c / nfl2k5_roster_arena_code.py)
         frozen = [name for name in LATER_MODULES if (CORE / name).is_file()]
         self.assertEqual(users, sorted(["nfl2k5_practice_squad.py", "nfl2k5_practice_squad_runtime.py",
-                                        "nfl2k5_roster_arena_code.py", "nfl2k5_roster_arena_code_b78.py",
+                                        "nfl2k5_roster_arena_code_b78.py",
                                         "nfl2k5_roster_arena_growth.py", *frozen]))
         for name in frozen:
             tree = ast.parse((CORE / name).read_text(encoding="utf-8"))
@@ -466,9 +470,9 @@ class StandardBuild(unittest.TestCase):
     #: historic teams quick game, franchise ownership, and depth locks (the retail remove rewritten, still count - 1
     #: after the index check). The 11/27 standard build (kp-cover image A) has 23 such sites: 7, 12, 2, 1 and 1.
     #: Free Practice staging (practice_reserves) is live only in builds without the arena growth: none in image A.
-    OWNERS = ("nfl2k5_practice_squad_runtime.py", "nfl2k5_roster_arena_code.py",
+    OWNERS = ("nfl2k5_practice_squad_runtime.py", "nfl2k5_roster_arena_code.py", "nfl2k5_roster_arena_code_b81.py",
               "nfl2k5_historic_teams_quick_game_code.py", "nfl2k5_franchise_ownership_code.py", "nfl2k5_depth_locks.py",
-              "nfl2k5_practice_reserves.py")
+              "nfl2k5_practice_reserves.py", "nfl2k5_cpu_trades_code.py")
 
     def test_a_standard_build(self):
         value = os.environ.get("NFL2K5_B81_COUNT_WRITERS_XBE") or os.environ.get("NFL2K5_B81_KP_IMAGE_XBE", "")

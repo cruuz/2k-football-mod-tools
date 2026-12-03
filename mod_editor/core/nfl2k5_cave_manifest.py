@@ -159,7 +159,7 @@ class Recorder:
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
             from . import nfl2k5_xbe_space as space
             for reservation in space.reservations(after):
-                if reservation["owner"] == owner:
+                if reservation["owner"] == owner and not reservation["basis"].startswith("named "):
                     self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
         if owner == "nfl2k5_cpu_long_fg":  # b81 sim kickoff (SC3b): fourth-down range routine site and late pool helper
             from . import nfl2k5_cpu_long_fg as long_fg
@@ -167,7 +167,7 @@ class Recorder:
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
             from . import nfl2k5_xbe_space as space
             for reservation in space.reservations(after):
-                if reservation["owner"] == owner:
+                if reservation["owner"] == owner and not reservation["basis"].startswith("named "):
                     self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
         if owner == "nfl2k5_modern_numbers":  # b81 modern numbers: the jersey routine's entry (6 bytes)
             from . import nfl2k5_modern_numbers as numbers
@@ -183,7 +183,7 @@ class Recorder:
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
             from . import nfl2k5_xbe_space as space
             for reservation in space.reservations(after):
-                if reservation["owner"] == owner:
+                if reservation["owner"] == owner and not reservation["basis"].startswith("named "):
                     self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
         if owner == "nfl2k5_qb_room":  # b81 qb34: whole weekly-advance calls, every stage's site
             from . import nfl2k5_qb_room_code as room_runtime

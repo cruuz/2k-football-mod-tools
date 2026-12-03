@@ -878,6 +878,26 @@ class RetailExecutionTests(unittest.TestCase):
             self.assertEqual(m.readf(transform + 0x30), 300)
             self.assertEqual(m.readf(transform + 0x38), direction * 1000)
 
+    def test_retune_cpu_relocated_with_and_without_retired_legacy_cave(self):
+        """b81 round2-fixes: retune_cpu updates the relocated copy AND, when the retired legacy cave holds the old
+        kickoff code (legacy -> relocated build order), updates its two immediates too so relocated._installed stays valid."""
+        from mod_editor.core import nfl2k5_dynamic_kickoff_relocated as relocated, nfl2k5_xbe_space as space
+        # Case 1: relocated directly over retail cave (legacy cave stays retail untouched)
+        alloc_retail, _ = space.apply(self.retail, relocated.REQUESTS)
+        rel_90, _ = relocated.apply(alloc_retail, cpu_landing_probability=90, cpu_touchback_probability=90)
+        rel_72, _ = relocated.apply(alloc_retail, cpu_landing_probability=72, cpu_touchback_probability=65)
+        retuned_retail, _ = dk.retune_cpu(rel_90, cpu_landing_probability=72, cpu_touchback_probability=65)
+        self.assertEqual(retuned_retail, rel_72)
+        self.assertEqual(dk.retune_cpu(retuned_retail, cpu_landing_probability=90, cpu_touchback_probability=90)[0], rel_90)
+        # Case 2: legacy cave applied first, then relocated (retired legacy cave carries the old settings)
+        leg_90, _ = dk.apply(self.retail, cpu_landing_probability=90, cpu_touchback_probability=90)
+        both_90, _ = relocated.apply(space.apply(leg_90, relocated.REQUESTS)[0])
+        leg_72, _ = dk.apply(self.retail, cpu_landing_probability=72, cpu_touchback_probability=65)
+        both_72, _ = relocated.apply(space.apply(leg_72, relocated.REQUESTS)[0])
+        retuned_both, _ = dk.retune_cpu(both_90, cpu_landing_probability=72, cpu_touchback_probability=65)
+        self.assertEqual(retuned_both, both_72)
+        self.assertEqual(dk.retune_cpu(retuned_both, cpu_landing_probability=90, cpu_touchback_probability=90)[0], both_90)
+
 
 if __name__ == "__main__":
     unittest.main()

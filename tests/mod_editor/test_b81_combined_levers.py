@@ -51,9 +51,10 @@ REALISTIC_XBE = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19a6eb9669c
 # byte for byte through the frozen revision 4 module (revision_4_install); the Studio now writes these, and a revision 4
 # install upgraded in place equals them.
 # b81 scoring2: simulated scoring revision 3 (the unclassed-drive gate) re-pinned these two from qb.apply on the base
-# (was 569d0065 / 46ce6b20 with revision 1, then d0d81882 / 660da3a0 with revision 2).
-LEVER_FREE_V5_XBE = "6ce4cee134c5a826dfd5244a7ff7a3729f467f1c6eac6b807e486fc4eaab20fb"
-REALISTIC_V5_XBE = "61caf5899d2f51f0bd91ab395c6bcf62aff38c36f5805b1d7db8e7a7c829fee7"
+# (was 569d0065 / 46ce6b20 with revision 1, then d0d81882 / 660da3a0 with revision 2, then 6ce4cee1 / 61caf589 before
+# b81 round2-fixes added the 0x106480 outcomes-installed guard to rz_gate/catch_gate).
+LEVER_FREE_V5_XBE = "d2c61a770c9b06f030a4fcddb3b46bd6c50e87040aa660c1618e41be5930e43e"
+REALISTIC_V5_XBE = "699c55e685c0d92792b76ccaae2c9eac01b2010373234de234ca15d41cb0a424"
 LEGACY_INSTALLS = (("NFL2K5_B81_STABILITY_FIXTURES", "default.xbe", BASE_XBE),
                    ("NFL2K5_V08_XBE", None, "5f987568"),
                    ("NFL2K5_V09_XBE", None, "1a476d94"))
@@ -448,6 +449,7 @@ class StudioRoutes(unittest.TestCase):
                 self.assertIsNotNone(history)
                 self.assertTrue(update["history_pool_upgraded"])
                 expected = mod_build._squads_upgrade(expected)[0]   # b81 squads: 16-man practice squads, before ot-crash
+                expected = mod_build._sim_rb_injuries_upgrade(expected)[0]   # b81 economy2 (LA8): 8% carry rotation
                 expected = mod_build._overtime_crash_fix_upgrade(expected)[0]   # b81 ot-crash review D3
                 self.assertEqual(update["result_sha256"], _sha(expected))
                 self.assertEqual(pp.status(expected), "applied" if upgrade else "legacy")

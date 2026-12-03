@@ -760,36 +760,43 @@ def retune_cpu(payload: bytes, *, cpu_landing_probability: int, cpu_touchback_pr
     dynamic kickoff in place (only their two immediate bytes, in the legacy cave and, when present, in the relocated
     copy), so a disc built with other values reaches the current ones without a rebuild. Everything else is kept and
     checked: the result must read back as applied with exactly the requested settings."""
-    from . import nfl2k5_dynamic_kickoff_relocated as relocated
+    from . import nfl2k5_dynamic_kickoff_relocated as relocated, nfl2k5_xbe_space as space
     state = status(payload)
     _require(state == "applied", f"dynamic kickoff is {state}, not applied")
     have = _decode_settings(payload)
     want = _settings(have["touchback_yard"], cpu_landing_probability, have["cpu_target_yards"], cpu_touchback_probability)
     if have == want:
         return payload, {"status": "already_applied", "changed_bytes": 0, **want}
-    buf = bytearray(payload)
+    current = payload
     edits = []
-    if _legacy_status(payload) == "applied":
-        labels = cave_labels()
-        for key, value in (("aim_prob", cpu_landing_probability), ("tb_prob", cpu_touchback_probability)):
-            off = _offset(payload, labels["config_" + key], 1)
-            edits.append({"label": "config_" + key, "va": hex(labels["config_" + key]), "before": buf[off], "after": value})
-            buf[off] = value
-    if relocated.status(payload) == "applied":
+    rel_applied = relocated.status(payload) == "applied"
+    legacy_applied = _legacy_status(payload) == "applied"
+    if rel_applied:
         code, data = relocated._sites(payload)
-        _, rlabels = relocated.code_for(have, code["va"], data["va"])
+        old_rel = payload[code["raw"]:code["raw"] + code["size"]]
+        new_rel, rlabels = relocated.code_for(want, code["va"], data["va"])
         for key, value in (("aim_prob", cpu_landing_probability), ("tb_prob", cpu_touchback_probability)):
             off = code["raw"] + rlabels["config_" + key] - code["va"]
-            edits.append({"label": "relocated_config_" + key, "va": hex(rlabels["config_" + key]), "before": buf[off],
-                          "after": value})
+            edits.append({"label": "relocated_config_" + key, "va": hex(rlabels["config_" + key]),
+                          "before": payload[off], "after": value})
+        current, _ = space.install_code(current, relocated.OWNER, new_rel, previous=old_rel)
+    old_off = _offset(payload, CAVE_VA, CAVE_SIZE)
+    old_cave = payload[old_off:old_off + CAVE_SIZE]
+    if legacy_applied or (rel_applied and old_cave in (cave_bytes(**have), previous_cave_bytes(**have))):
+        buf = bytearray(current)
+        labels = cave_labels()
+        for key, value in (("aim_prob", cpu_landing_probability), ("tb_prob", cpu_touchback_probability)):
+            off = _offset(current, labels["config_" + key], 1)
+            edits.append({"label": "config_" + key, "va": hex(labels["config_" + key]), "before": buf[off], "after": value})
             buf[off] = value
+        sections = _sections(current)
+        touched = {_section_for_offset(sections, i).index for i, (a, b) in enumerate(zip(current, buf)) if a != b}
+        for section in sections:                    # as apply(): only the sections that changed are re-digested
+            if section.index in touched:
+                buf[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(buf), section)
+        current = bytes(buf)
     _require(edits, "no dynamic kickoff settings bytes found")
-    sections = _sections(payload)
-    touched = {_section_for_offset(sections, i).index for i, (a, b) in enumerate(zip(payload, buf)) if a != b}
-    for section in sections:                    # as apply(): only the sections that changed are re-digested
-        if section.index in touched:
-            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(buf), section)
-    result = bytes(buf)
+    result = current
     _require(status(result) == "applied" and _decode_settings(result) == want, "dynamic kickoff retune postcondition failed")
     return result, {"status": "applied", "retuned_from": {k: have[k] for k in ("cpu_landing_probability",
                                                                                 "cpu_touchback_probability")},
