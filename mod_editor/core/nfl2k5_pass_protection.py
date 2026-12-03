@@ -44,6 +44,19 @@ NOPs. No branch in the executable targets the site's interior (a scan of every r
 pointer), so the jump is the only way past the float. The lever was built at 0.866 (the float32 bits at ``0x4E73E4``, so
 that install simulated bit for bit like the old one) and is fitted to 0.890; the old form reads "legacy" and ``apply``
 updates it in place to this release's centre.
+
+b81 I38 (2026-12-03). Noah, playtest: "the offensive line should block the user better. You know, they should always
+forcibly engage", and the broadcast clips show the tackle's pass set drifting away from a user edge rusher that is
+never touched. The start roll at ``0x230320`` decides, on the snap, whether the rusher is already past his man: on a
+pass play the defender wins when ``rand < curve(Pass Rush) + 0.25 - curve(Pass Blocking) + leverage``. The 0.25 at the
+``fadd`` operand ``0x230398`` (the retail float ``0x4E696C``) is the head start a rusher needs to skip the engagement
+altogether, and it is why a high-rated edge rusher is unblocked on a large share of snaps whatever the tackle's
+Pass Blocking. For passes the operand now reads this owner's ``k_min`` float, ``START_BONUS = DELAY_MIN`` (0.10,
+``assembly.LABELS["k_min"]``): a rusher must beat the tackle on the ratings and his leverage alone, so the blocker
+engages first and the shed-delay above then decides how long he holds. The gauge is one in-place 4-byte operand, and
+the owner needed no new constant because its 352-byte allocation has none to spare (see above); read with the same
+criteria as the delay, ``START_BONUS`` is the knob. Run plays keep ``0x23034F`` and the run-blocking owner's own
+constant; the retail float at ``0x4E696C`` is left as it is because the simulated-game normaliser reads it.
 """
 from __future__ import annotations
 
@@ -67,6 +80,10 @@ DELAY_BASE, DELAY_SLOPE, DELAY_MIN, DELAY_MAX = 0.60, 1.40, 0.10, 1.80
 TAPER_K, TAPER_START = 0.055, 8   # simulated sacker weight / (1 + TAPER_K * max(0, season half-sacks - TAPER_START))
 DELAY_SPREAD = 0.45      # each engagement draws its hold in mean * (1 - spread .. 1 + spread) from a per-play hash
 RETAIL_DELAY = 0.0       # 0x233162 stores zero; the run constant at 0x23317A is skipped on passes
+# b81 I38: the snap head start the pass start roll (0x230320) gives the rusher. Retail 0.25 at the float 0x4E696C, read
+# by the fadd operand at 0x230398; borrowed from this owner's k_min so it costs no new cave byte (the allocation is full).
+START_HOOK = ("pass_start_bonus", 0x00230398, struct.pack("<I", 0x004E696C), "k_min")
+START_BONUS = DELAY_MIN
 GUARDS = (
     (0x00233040, 0x206, "14efc366e02646094b8ff89a6138538fae51a4c6025b0675ec441cd9149b14ee"),  # shed decision
 )
@@ -188,7 +205,9 @@ def sites(code_va=0):
     from . import nfl2k5_pass_protection_code as assembly
     name, va, before, label = HOOK
     call = b"\xe8" + struct.pack("<i", code_va + assembly.LABELS[label] - va - 5)
-    return [(name, va, before, call.ljust(len(before), b"\x90"))]
+    start, start_va, start_before, start_label = START_HOOK
+    return [(name, va, before, call.ljust(len(before), b"\x90")),
+            (start, start_va, start_before, struct.pack("<I", (code_va + assembly.LABELS[start_label]) & 0xFFFFFFFF))]
 
 
 def _recognize_owner(payload):

@@ -64,13 +64,17 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(image.read(code, pp.CODE_SIZE), pp.code_for(code))
         for _name, at, _before, after in pp.sites(code):
             self.assertEqual(image.read(at, len(after)), after)
-        # the pass start roll and the run shed constant keep every retail byte
-        self.assertEqual(image.read(0x230396, 6), bytes.fromhex("d8056c694e00"))
+        # the pass start roll reads this owner's k_min now (b81 I38); the run shed constant keeps every retail byte
+        self.assertEqual(image.read(0x230396, 2), bytes.fromhex("d805"))
+        self.assertEqual(struct.unpack("<I", image.read(0x230398, 4))[0], code + assembly.LABELS["k_min"])
+        self.assertAlmostEqual(struct.unpack_from("<f", pp.code_for(code), assembly.LABELS["k_min"])[0],
+                               pp.START_BONUS, places=6)
         self.assertEqual(image.read(0x23317A, 8), bytes.fromhex("c7442418cdcc4c3d"))
         self.assertEqual(image.read(0x4E696C, 4), struct.pack("<f", 0.25))
         self.assertEqual(self.receipt["runtime_witnessed"], False)
         self.assertEqual({e["label"] for e in self.receipt["edits"]},
-                         {"pass_delay"} | {name for name, *_ in pp.SIM_EDITS} | {name for name, *_ in pp.SIM_HOOKS})
+                         {"pass_delay", "pass_start_bonus"} | {name for name, *_ in pp.SIM_EDITS}
+                         | {name for name, *_ in pp.SIM_HOOKS})
         self.assertEqual(space.status(self.final), "applied")
 
     def test_only_owned_bytes_change_in_text_and_rdata(self):
