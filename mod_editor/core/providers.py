@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "d9d8984247582b4991957cacf803033cc21bf10230fc8fe6f13bba8b47fe7dda",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "ee84a0136522e796efca8fa368950dd1ad43d7a306864e30e0780ae3eb344bda",
+        "mod_editor/core/mod_build.py": "de6d4a2bc5d9365e8df147f0eaa5c726f0253c1cf4acdca6bf62dcda75e91cb3",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -799,7 +799,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_honors_code.py": "e4a4554f1ac6df9ae267f47ec5095f84cd80015fb68f640a78f76d27263f9202",
         "mod_editor/core/nfl2k5_honors_code_b779.py": "94dda893841e3d46989aa77ebc77b50cfa08206adb38c66f6176ef4b09d06c30",  # b81 sb-ir-honors: the earlier runtime
         "mod_editor/core/nfl2k5_champions.py": "f0291e02e9794d2421b588150e294a5898bc20d5e621eceeed0ed7eec3dcc682",
-        "mod_editor/core/nfl2k5_awards.py": "007691343a1feeeefa3d11e744ec8dbaca1b1620c596d5ef3dd40a7f5521ea06",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
+        "mod_editor/core/nfl2k5_awards.py": "43c8209763b4ed9d50766718d1b42a3a990b2f6594f425a9ceb051d9bee2492e",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
         "mod_editor/core/nfl2k5_awards_code.py": "227e9ed4a7f9d2b89eee984ea183491c68fb71b38074ccfcb2db7b6708c99408",  # b81 awards: its generated page
         "mod_editor/core/nfl2k5_awards_code_b81v1.py": "995c1395ca33aaa1185f5ee87cbdcf186c811ff1ec93e761303bca102167c81d",  # b81 def-credit: the frozen vote-only page (revision 1, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v2.py": "db26052d3cc450da96df379a0a48bfa4d40b29bfca78fb6e9a6613dd00eef575",  # b81 def-credit: the frozen first credit page (revision 2, "previous")
@@ -818,10 +818,11 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_run_blocking_code.py": "622c8683badbb73ad0997e96d68a9d116317c5916d92a70be2758b05914e244b",
         "mod_editor/core/nfl2k5_pass_protection.py": "47927d1bec09e75e536093564d8874d9c236237840758750d0bd291cc58b0508",
         "mod_editor/core/nfl2k5_pass_protection_code.py": "a9d8e2bfb43cab4c95d2e5c909a47a5d84fbf3b927ce51f97da619728b49e8de",
-        "mod_editor/core/nfl2k5_pass_rush_stats.py": "bf6db89e8e248bdda1cf7051932cb1a87699ef93be6d4f67d9d7c6b8ed139e37",
-        "mod_editor/core/nfl2k5_pass_rush_stats_b779.py": "aa5d0ca54ff78cce5e95e1cecd3c1848484792218465602afc6b91f2064f8281",  # b780 n6: frozen beta-79 revision
-        "mod_editor/core/nfl2k5_pass_rush_stats_b780.py": "ef2efea90ac371bc1fbe89fd52e897f1b767b580e00513dd8a8ec3d922bcb2d3",
-        "mod_editor/core/nfl2k5_pass_rush_stats_code.py": "7ae1f6b16903831cc76db878ac0447386e99e40b0df94c7c93c45eee0f86adbb",
+        "mod_editor/core/nfl2k5_pass_rush_stats.py": "b033f563384da0a644ef3ba73ac5ca4a7856ae134ea04adf3304bb6cca06900e",
+        "mod_editor/core/nfl2k5_pass_rush_stats_b779.py": "fbcb4f833109c64e8c5a159c010e68691203ae5147e8557842ca3212bd7b2554",  # b780 n6: frozen beta-79 revision
+        "mod_editor/core/nfl2k5_pass_rush_stats_b780.py": "becddf9d5730af4804d732ccdd7bb5bb139e57585fc217a74fb76e83b1112d98",
+        "mod_editor/core/nfl2k5_pass_rush_stats_code.py": "110fd056f8653f5384107f1a3b9de5856bf57595e1815fa12e2f28174f5539ca",
+        "mod_editor/core/nfl2k5_pass_rush_stats_code_b81prev.py": "7ae1f6b16903831cc76db878ac0447386e99e40b0df94c7c93c45eee0f86adbb",  # b81 stream-career: frozen 9ae8a19c9 preview revision
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b779.py": "1aaa9727867ef483c1bc53696ab98efefe1440381cdb1771cba1d05f31413c9d",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b780.py": "1f15e31239b14696c9167851dea4f907b720c07c5d0dce3ca3b0ce4329a0d5fc",
         "mod_editor/core/nfl2k5_cpu_passer_iq.py": "b20345c8645b637e4fa619d811e50786bca501259ba16a6fa7a5b7c48b195b27",  # b780 a-passer
@@ -926,7 +927,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
         "mod_editor/core/nfl2k5_franchise_economy.py": "37614f5035307927ea2a37de24d1661a5c6912442a03c658d70fad4825e6ba89",
         "mod_editor/core/nfl2k5_franchise_economy_code.py": "2554e1eee99a9408190106778bb8d02d17e3008312e743d11c436feaeaf123f2",
-        "mod_editor/core/nfl2k5_progression.py": "bf97fb06ec657ea275c97b3a51ed3108b972026823737d111950cb2e3f5363a6",
+        "mod_editor/core/nfl2k5_progression.py": "27ade5b5cb60ad5b5df17fab4d3d6974c52d9995c3bb428c2d25a9a652894f20",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
         "mod_editor/core/nfl2k5_qb_spy_runtime_code.py": "759ee92ee3bac1d79d80ac6d6ae539ea6f0e3cef658dc945548a8c7db35c468f",
@@ -975,7 +976,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_catch_snap_limit.py": "949c360348a42ef86f14ea338a7fe5493ad3061deeccd7068febff351cee711b",  # b780-cv4
         "mod_editor/core/nfl2k5_speed_threshold.py": "73f076c6af05daebe5f54a661fc5cb4fc2daf4bdbc627e797a42851872f1b08b",  # b780-cv5
         "mod_editor/core/nfl2k5_speed_threshold_code.py": "7578a910fadc5852901edaeca84d983f1a20e2e90ab227f00a678a08554d3e90",  # b780-cv5
-        "mod_editor/core/nfl2k5_star_career.py": "d6ea8be5969e91d483c7f9a9a7df999242b39e9653692f80494ac0f9df376bf9",  # b778-st2
+        "mod_editor/core/nfl2k5_star_career.py": "7566d95c90278fcb87d6e525edcc802fe4d4d4a939877843a1a8cd059cd78d8b",  # b778-st2
         "mod_editor/core/nfl2k5_star_career_code.py": "47b34490a21113803ba97a985378dcec237c39d53fed8fd6e9f498b82ec39098",  # b778-st2
         "mod_editor/core/nfl2k5_star_career_code_b780.py": "57d5a6f2d463ed83494aefe1aea813fcb5a09232309a83942cb3b04c33cb97cf",  # b81 league-aging: frozen previous revision
         "mod_editor/core/nfl2k5_sportscenter_lineup.py": "d7901a39e3d80149441eb2b88ce71d49b5cdf6a47a27397ae3947d40f7c29023",  # b778-sc2
@@ -997,8 +998,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_history_code_b780.py": "7677da0a95a58b89dd5e5b46c6bd74f8d69fd11b73678daa74c4d55d7464c0a5",  # b81 HP1b: frozen pre-HP1b revision
         "mod_editor/core/nfl2k5_contract_college_guard.py": "4bf8deeb95c3718380e8dc248ec2a2f0c81116f304d1a93723e277cc4bd32fe6",  # b778-cr1
         "mod_editor/core/nfl2k5_coach_career_fix.py": "7dea3f42075289b257c8b81e9591d35d6d19530d450ecb5469764925e6bd90ba",  # b780 c1 (wired at b780-int)
-        "mod_editor/core/nfl2k5_history_pool.py": "502404e91b391afe44a28ad851ec2d7c8671f3fafeb2a4219df6556115e81466",  # b780 hist1
-        "mod_editor/core/nfl2k5_history_pool_code.py": "75b2128ab74ee418e5d44a7735f68490f8bace5252c288cbc00ab7f8f2526934",  # b780 hist1: its generated runtime
+        "mod_editor/core/nfl2k5_history_pool.py": "5c773d81e5423cb80871b93d408c23000c5a9b0299983b687a8b6fe2d62e4609",  # b780 hist1
+        "mod_editor/core/nfl2k5_history_pool_code.py": "995183d82614a6d9207fcca2a5e43653e222b32117371e2cc40a7f035abaa578",  # b780 hist1: its generated runtime
         "mod_editor/core/nfl2k5_modern_numbers.py": "82db15e182e2032ddd3a9e74429c8c2e9847bf534487c379bfaf4b9050c0ca13",  # b81 modern numbers: mod_build loads it by name
         "mod_editor/core/nfl2k5_modern_numbers_code.py": "5fae3a1d924d665491d74711886ccca9d34866285d6aff3c1ae345e09fe4e2fe",  # b81 modern numbers: its generated page template
         "mod_editor/core/nfl2k5_load_user_team_guard.py": "70b3e0d9196a55d093870651173d83e305545f15118acd6224a9fb9f02ca7e86",  # b780 mc1
@@ -1147,7 +1148,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_weekly_prep_save.py": "aedb0576c3a19a3a6574362729f83d3dfac5bc4aae7eb203388403c721a83720",
         "mod_editor/core/nfl2k5_widescreen.py": "98e3fd35f5c45a35143e678055872fe405447a735b211cd2897119d3ed801b4c",
         "mod_editor/core/nfl2k5_widescreen_menus.py": "a72a4d2387e023c0552c9bfb6c5b3330a689bbe00ed5619853260a7c13012701",
-        "mod_editor/core/nfl2k5_xbe_space.py": "4de3e2a8c931d9c030e6eaf087a5a5b5339e203cd1e5d361a5f07ac90abca2c9",
+        "mod_editor/core/nfl2k5_xbe_space.py": "f45f32725c353071123f7ec0a88c6f8ce8b1287e60f187df224c854723d548cb",
         "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
         "mod_editor/core/nfl_audio.py": "31193529647bd5fc35a2c25d38bccb83d20b16d46358169c26ced120c6c8e05c",
         "mod_editor/core/platform_compat.py": "b63521c9b17119b87558aff36a5a914d0c3fdd42e96240cf7de20065ead644d7",

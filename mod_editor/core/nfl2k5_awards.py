@@ -224,6 +224,7 @@ def credit_site_edit(payload: bytes) -> list[tuple[int, bytes, bytes]]:
 
 
 def _masked(image: XbeImage, va: int, size: int) -> bytes:
+    from . import nfl2k5_history_pool as history_pool
     content = bytearray(image.read(va, size))
     for _label, address, before, _after in sites():
         if va <= address and address + len(before) <= va + size:
@@ -231,6 +232,10 @@ def _masked(image: XbeImage, va: int, size: int) -> bytes:
     for address, before in ALWAYS_RETAIL:
         if va <= address and address + len(before) <= va + size:
             content[address - va:address - va + len(before)] = before
+    for _label, address, before, _after in history_pool.applied_sites(image):
+        lo, hi = max(va, address), min(va + size, address + len(before))
+        if lo < hi:
+            content[lo - va:hi - va] = before[lo - address:hi - address]
     return bytes(content)
 
 

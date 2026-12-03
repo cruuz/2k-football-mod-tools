@@ -1904,10 +1904,11 @@ def _install_scaleout(payload, owner, content, kind, *, previous=None):
                         **({"upgraded_from_previous": True} if previous is not None and old == previous != content else {}))
 
 
-def install_read_only(payload: bytes, owner: str, content: bytes) -> tuple[bytes, dict]:
+def install_read_only(payload: bytes, owner: str, content: bytes, *, previous: bytes | None = None) -> tuple[bytes, dict]:
     """Install an exact immutable general RO request, including all its spans."""
+    _require(previous is None or len(previous) == len(content), "an in-place upgrade keeps the owner's size")
     _require(is_scaleout(payload), "read-only requests require scale-out")
-    return _install_scaleout(payload, owner, content, "read_only")
+    return _install_scaleout(payload, owner, content, "read_only", previous=previous)
 
 
 def uninstall_read_only(payload: bytes, owner: str) -> tuple[bytes, dict]:

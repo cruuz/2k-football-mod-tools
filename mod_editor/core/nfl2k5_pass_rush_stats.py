@@ -233,23 +233,23 @@ def _require(ok, message):
         raise PassRushStatsError(message)
 
 
-def labels(code_va):
-    return {name: code_va + off for name, off in runtime.LABELS.items()}
+def labels(code_va, rt=runtime):
+    return {name: code_va + off for name, off in rt.LABELS.items()}
 
 
-def code_for(code_va, data_va, read_only_va):
+def code_for(code_va, data_va, read_only_va, rt=runtime):
     symbols = {"code": code_va, "state": data_va}
-    out = bytearray(runtime.CODE)
-    for off, kind, symbol, value in runtime.RELOCATIONS:
+    out = bytearray(rt.CODE)
+    for off, kind, symbol, value in rt.RELOCATIONS:
         target = symbols[symbol] + value + struct.unpack_from("<i", out, off)[0]
         if kind == 2:
             target -= code_va + off
         struct.pack_into("<I", out, off, target & 0xFFFFFFFF)
     for label, value in TUNING:
-        struct.pack_into("<f", out, runtime.LABELS[label], value)
+        struct.pack_into("<f", out, rt.LABELS[label], value)
     lay = read_only_layout(read_only_va)
     for key in ("rb", "wr", "def", "ol"):
-        struct.pack_into("<I", out, runtime.LABELS["prs_list_" + key], lay["list_" + key])
+        struct.pack_into("<I", out, rt.LABELS["prs_list_" + key], lay["list_" + key])
     _require(len(out) <= CODE_SIZE, "the pass rush runtime exceeds its fixed budget")
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
@@ -368,7 +368,7 @@ def source_lists(payload):
     return {k: image.read(va, LIST_POINTERS_OFF + 4 * LIST_SLOTS) for k, va in vas.items()}
 
 
-def read_only_bytes(image, code_va, read_only_va, source_lists):
+def read_only_bytes(image, code_va, read_only_va, source_lists, rt=runtime):
     """The read-only block: strings, the six column descriptors and the four spliced column lists."""
     lay = read_only_layout(read_only_va)
     buf = bytearray(READ_ONLY_SIZE)
@@ -381,7 +381,8 @@ def read_only_bytes(image, code_va, read_only_va, source_lists):
         put(lay["s_" + key], _utf16(abbr))
         put(lay["l_" + key], _utf16(long_name))
     template = image.read(REC, DESCRIPTOR_SIZE)
-    getter = labels(code_va)["prs_card_text"]
+    at = labels(code_va, rt)
+    getter = at["prs_card_text"]
     for key, _abbr, _long, sid in COLUMNS:
         # b780 b5-sim: text columns (type 8, the card's Yr / TEAM kind) through prs_card_text, so a season from before
         # the franchise began shows blank instead of 0; same cookie 0x200B3 (row index, stat id)
@@ -395,7 +396,7 @@ def read_only_bytes(image, code_va, read_only_va, source_lists):
     put(lay["list_ol"], _list_copy(lists["def"], _ol_pointers(def_pointers, lay)))
     leader_template = image.read(FBK, DESCRIPTOR_SIZE)
     _require(struct.unpack_from("<I", leader_template, 0x08)[0] == LEADER_GETTER, "the FBK leaders column is not retail")
-    leader = labels(code_va)["prs_leader_value"]
+    leader = at["prs_leader_value"]
     field_of = {"prs": "pressures", "qbh": "qb_hits", "sa": "sacks_allowed", "pa": "pressures_allowed",
                 "ha": "qb_hits_allowed"}
     for key in LEADER_KEYS + OL_LEADER_KEYS:
@@ -403,7 +404,7 @@ def read_only_bytes(image, code_va, read_only_va, source_lists):
                                        FIELDS[field_of[key]], cookie=0x307BA))
         if key in ("pa", "ha", "sa"):
             for event in (0x20, 0x38):
-                struct.pack_into("<I", column, event, labels(code_va)["prs_sort_allowed"])
+                struct.pack_into("<I", column, event, at["prs_sort_allowed"])
         put(lay["ld_" + key], column)
     for va, data in league_leader_tabs(image, lay):
         put(va, data)
@@ -439,9 +440,9 @@ def league_leader_tabs(image, lay):
     return result
 
 
-def sites(code_va):
+def sites(code_va, rt=runtime):
     """Every code edit as (label, VA, retail bytes, patched bytes)."""
-    at = labels(code_va)
+    at = labels(code_va, rt)
     out = []
     for label, va, before, entry, kind in SITE_TABLE:
         op = b"\xe9" if kind == "jmp" else b"\xe8"
@@ -451,9 +452,9 @@ def sites(code_va):
     return out
 
 
-def data_edits(code_va, read_only_va=0):
+def data_edits(code_va, read_only_va=0, rt=runtime):
     """The table edits: the card jump table and screen bytes (.text), the League Leaders slots (.rdata)."""
-    at = labels(code_va)
+    at = labels(code_va, rt)
     lay = read_only_layout(read_only_va) if read_only_va else None
     out = [(label, va, struct.pack("<I", retail), struct.pack("<I", at[stub])) for label, va, retail, stub in CARD_JUMPS]
     out.append(("card_ol_screens", CARD_POSITION_TABLE + OL_POSITIONS[0], bytes([6, 6, 6]), bytes([4, 4, 4])))
@@ -484,6 +485,7 @@ def allocations(payload):
 
 
 def _guard_digest(image, va, size):
+    from . import nfl2k5_history_pool as history_pool
     content = bytearray(image.read(va, size))
     # mask this owner's own edits back to retail
     for label, sva, before, _e, _k in SITE_TABLE:
@@ -498,6 +500,10 @@ def _guard_digest(image, va, size):
         a = CARD_POSITION_TABLE + pos
         if va <= a < va + size:
             content[a - va] = 6
+    for _label, sva, before, _after in history_pool.applied_sites(image):
+        lo, hi = max(va, sva), min(va + size, sva + len(before))
+        if lo < hi:
+            content[lo - va:hi - va] = before[lo - sva:hi - sva]
     return hashlib.sha256(bytes(content)).hexdigest()
 
 
@@ -512,7 +518,7 @@ def _check_guards(image):
         _require(_guard_digest(image, va, size) == GUARD_SHA256_PINNED[label], f"pass rush dependency changed: {label}")
 
 
-def _recognize(payload):
+def _recognize(payload, rt=runtime):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
@@ -522,21 +528,34 @@ def _recognize(payload):
     code_va = rows["code"]["va"] if rows else 0
     ro_va = rows["read_only"]["va"] if rows else 0
     states = set()
-    for _l, va, before, after in sites(code_va):
+    for _l, va, before, after in sites(code_va, rt):
         got = image.read(va, len(before))
         states.add("retail" if got == before else "applied" if rows and got == after else "foreign")
-    for _l, va, before, after in data_edits(code_va, ro_va):
+    for _l, va, before, after in data_edits(code_va, ro_va, rt):
         got = image.read(va, len(before))
         states.add("retail" if got == before else "applied" if rows and got == after else "foreign")
     if rows:
         code = image.read(code_va, CODE_SIZE)
         states.add("retail" if code == b"\xcc" * CODE_SIZE else
-                   "applied" if code == code_for(code_va, rows["data"]["va"], ro_va) else "foreign")
+                   "applied" if code == code_for(code_va, rows["data"]["va"], ro_va, rt) else "foreign")
         ro = image.read(ro_va, READ_ONLY_SIZE)
         if ro != bytes(READ_ONLY_SIZE):
-            states.add("applied" if ro == read_only_bytes(image, code_va, ro_va, source_lists(payload)) else "foreign")
+            states.add("applied" if ro == read_only_bytes(image, code_va, ro_va, source_lists(payload), rt) else "foreign")
     _require(states in ({"retail"}, {"applied"}), "foreign or mixed pass rush stats bytes")
     return next(iter(states))
+
+
+def _is_b81prev(payload):
+    try:
+        from . import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        return _recognize(payload, b81prev) == "applied"
+    except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
+        return False
+
+
+def can_upgrade_in_place(payload):
+    """True when the executable carries the same-size beta-81 preview pass-rush revision (upgradeable in place)."""
+    return _is_b81prev(payload)
 
 
 # Both older layouts have smaller allocations. Their frozen templates verify code, tables and sites before a rebuild is suggested.
@@ -550,6 +569,8 @@ def status(payload):
         return _recognize(payload)
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
         pass
+    if _is_b81prev(payload):
+        return "previous"
     try:
         from . import nfl2k5_pass_rush_stats_b780 as beta80
         if beta80._recognize(payload) == "applied":
@@ -564,13 +585,15 @@ def status(payload):
 
 
 def apply(payload):
-    """Install, or replay an identical installation. Needs a sealed scale-out image or retail."""
+    """Install, upgrade in place from beta-81 preview, or replay an identical installation."""
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
     from .nfl2k5_cave_oracle import XbeImage
     state = status(payload)
     _require(state != "foreign", "the source executable is not retail or pass rush stats")
-    _require(state != "previous", PREVIOUS_REFUSAL)   # b780 n6
+    upgrading = state == "previous" and _is_b81prev(payload)
+    if state == "previous" and not upgrading:
+        _require(False, PREVIOUS_REFUSAL)   # b780 n6
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False, fields=dict(FIELDS),
                   targets_field=TARGETS_FIELD)
     if state == "applied":
@@ -586,17 +609,26 @@ def apply(payload):
     rows = allocations(payload)
     code_va, ro_va, data_va = rows["code"]["va"], rows["read_only"]["va"], rows["data"]["va"]
     image = XbeImage(payload)
-    ro = read_only_bytes(image, code_va, ro_va, source_lists(payload))
-    payload, _ = space.install_code(payload, OWNER, code_for(code_va, data_va, ro_va))
-    payload, _ = space.install_read_only(payload, OWNER, ro)
+    lists = source_lists(payload)
+    ro = read_only_bytes(image, code_va, ro_va, lists)
+    prev_code = prev_ro = None
+    prev_map = {}
+    if upgrading:
+        from . import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        prev_code = code_for(code_va, data_va, ro_va, b81prev)
+        prev_ro = read_only_bytes(image, code_va, ro_va, lists, b81prev)
+        prev_map = {va: after for _l, va, _old, after in sites(code_va, b81prev) + data_edits(code_va, ro_va, b81prev)}
+    payload, _ = space.install_code(payload, OWNER, code_for(code_va, data_va, ro_va), previous=prev_code)
+    payload, _ = space.install_read_only(payload, OWNER, ro, previous=prev_ro)
     image = XbeImage(payload)
     buf = bytearray(payload)
     edits = []
     for label, va, old, new in sites(code_va) + data_edits(code_va, ro_va):
-        off = image.offset(va, len(old))
-        _require(bytes(buf[off:off + len(old)]) == old, f"pass rush site {va:#x} is not retail")
+        expected = prev_map.get(va, old) if upgrading else old
+        off = image.offset(va, len(expected))
+        _require(bytes(buf[off:off + len(expected)]) == expected, f"pass rush site {va:#x} is not expected")
         buf[off:off + len(new)] = new
-        edits.append(dict(label=label, va=hex(va), before=old.hex(), after=new.hex()))
+        edits.append(dict(label=label, va=hex(va), before=expected.hex(), after=new.hex()))
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
     result = bytes(buf)
@@ -607,7 +639,8 @@ def apply(payload):
                         after_sha256=hashlib.sha256(result).hexdigest(),
                         changed_bytes=space.count_differing_bytes(before, result),
                         file_growth=len(result) - len(before), allocation=allocation_receipt, edits=edits,
-                        reservations=[r for r in space.reservations(result) if r["owner"] == OWNER])
+                        reservations=[r for r in space.reservations(result) if r["owner"] == OWNER],
+                        **({"upgraded_from": "b81prev"} if upgrading else {}))
 
 
 

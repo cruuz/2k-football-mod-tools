@@ -318,6 +318,7 @@ def _guard_view(payload: bytes, va: int, raw: bytes) -> bytes:
     byte in the guarded spans, or a different call there, still reads foreign. (RC build try 8 stopped here:
     'the star-career sites are foreign' with economy revision 4 and this owner in one build.)"""
     from . import nfl2k5_franchise_economy as economy
+    from . import nfl2k5_history_pool as history_pool
     out = bytearray(raw)
     for site in economy.sites():
         if site.va != economy.CLASS_POSITION or not va <= site.va < site.va + len(site.patched) <= va + len(raw):
@@ -325,6 +326,10 @@ def _guard_view(payload: bytes, va: int, raw: bytes) -> bytes:
         at = site.va - va
         if bytes(out[at:at + len(site.patched)]) == site.patched:
             out[at:at + len(site.patched)] = _ECONOMY_CLASS_POSITION_RETAIL
+    for address, before in history_pool.compatible_edits(payload):
+        lo, hi = max(va, address), min(va + len(raw), address + len(before))
+        if lo < hi:
+            out[lo - va:hi - va] = before[lo - address:hi - address]
     return bytes(out)
 
 
