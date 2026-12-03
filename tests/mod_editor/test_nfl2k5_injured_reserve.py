@@ -455,6 +455,25 @@ class GameTests(unittest.TestCase):
         m.call(0x2D0790, ecx=buf, budget=400_000_000)
         return buf, bytes(m.uc.mem_read(buf, OFFICE))
 
+    def test_a_modern_load_repairs_a_missing_injury_diagnosis(self):
+        m = self.boot(human=0)
+        c = 14
+        p = self.roster(m, c)[0]
+        m.put(p + 0x20, (m.get(p + 0x20) & ~(0xFF << 22) & ~0x40000000 & 0xFFFFFFFF) | 0x80000000 | (9 << 22))
+        m.put(p + 0x24, (m.get(p + 0x24) & ~0x70000000 & 0xFFFFFFFF) | 0x40000000)
+        m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))  # no diagnosis, as nflverse rows had
+        self.week(m)
+        self.play(m, c, 2)
+        self.assertEqual(self.store(m, c)[0], 1)
+        buf, _office = self.office(m)
+        m.uc.mem_write(self.store_va + STORE_HEAD, bytes(32 * CLUB_STRIDE))
+        m.uc.mem_write(0xE421E0, bytes(640))
+        m.put(p + 0x20, m.get(p + 0x20) & ~0x40000000 & 0xFFFFFFFF)
+        m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))
+        m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+        self.assertTrue(m.get(p + 0x20) & 0x40000000, "bit 30: the Injuries screen no longer says 'being looked at'")
+        self.assertNotEqual(m.get(p + 0x28) & 0x3FF, 0, "a real 2K5 diagnosis, not Healthy")
+
     def test_save_and_load_round_trip_and_what_an_older_build_reads(self):
         m = self.boot(human=0)
         c = 14
