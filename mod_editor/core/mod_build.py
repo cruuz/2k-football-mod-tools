@@ -9659,7 +9659,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             progress("Showing the seven-seed playoff picture and previews", 0, 0)
             xbe, picture_receipt = picture.apply(xbe)
             _write_xbe_bytes(target, xbe)
-            if picture.status(_xbe_bytes(target)) != "applied":
+            pstate_xbe = picture.status(_xbe_bytes(target))
+            if pstate_xbe != "applied":
                 raise ValueError("the seven-seed playoff presentation failed its read-back")
         elif pstate_xbe == "applied":
             picture_receipt = {"already_applied": True}

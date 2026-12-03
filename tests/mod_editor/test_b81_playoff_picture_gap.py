@@ -79,6 +79,9 @@ class GapSiteTests(unittest.TestCase):
         self.assertIn("picture.gap_status(pack)", source)
         self.assertIn("picture.apply_gap(pack)", source)
         self.assertIn("picture.GAP_PACK_OFFSET", source)
+        # the fresh-build case applies the seven-seed picture in this step, so the gate must
+        # be re-read from the written executable, not the pre-apply status.
+        self.assertIn("pstate_xbe = picture.status(_xbe_bytes(target))", source)
 
     @unittest.skipUnless(RETAIL_PACK0, "no retail pack 0 in the 2K5 source cache")
     def test_the_retail_resource_has_one_outlier_and_the_fix_removes_it(self):
