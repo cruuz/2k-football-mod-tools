@@ -275,5 +275,79 @@ class NoCodePageWritesGate(unittest.TestCase):
         self.assertEqual(hits, [], f"nfl2k5_gadget_proof writes to code page: {hits[:10]}")
 
 
+# Pages inside multi-page code allocations that hold no code after the stream-yards fix (d1a6cfc07): the QB injury bank's
+# page 2, the QB room's page 2 (its .text.mid/.text.tail moved to the tail page) and team building's scratch pages.
+FIXED_PURE_DATA_PAGES = frozenset({0x1526000, 0x152B000, 0x1536000, 0x1537000, 0x1538000, 0x1539000, 0x153A000, 0x153B000})
+
+
+def branch_targets_into(payload: bytes, pages) -> list[tuple[str, int, int]]:
+    """Direct call/jmp/jcc in any code allocation whose target lies in one of ``pages`` (outside its own page)."""
+    img = XbeImage(payload)
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    found = []
+    for a in space.layout(payload)["allocations"]:
+        if a["kind"] != "code":
+            continue
+        skips = [(p, p + PAGE) for p in pages if a["va"] <= p < a["va"] + a["size"]]
+        blob = img.read(a["va"], a["size"])
+        off = 0
+        while off < len(blob):
+            va = a["va"] + off
+            skip = next((b for lo, b in skips if lo <= va < b), None)
+            if skip is not None:
+                off = skip - a["va"]
+                continue
+            end = min([lo - a["va"] for lo, _ in skips if lo > va] + [len(blob)])
+            insns = list(md.disasm(blob[off:end], va))
+            if not insns:
+                off += 1
+                continue
+            for ins in insns:
+                off = ins.address - a["va"] + ins.size
+                if (ins.mnemonic == "call" or ins.mnemonic.startswith("j")) and ins.operands \
+                        and ins.operands[0].type == capstone.x86.X86_OP_IMM:
+                    t = ins.operands[0].imm & 0xFFFFFFFF
+                    # a target on zero bytes is data decoded as a branch (e.g. a table inside nfl2k5_my_career), not an entry
+                    if (t & ~0xFFF) in pages and (t & ~0xFFF) != (ins.address & ~0xFFF) and img.read(t, 2) != b"\0\0":
+                        found.append((a["owner"], ins.address, t))
+    return found
+
+
+class WholeExecutableGate(unittest.TestCase):
+    """stream-yards (claude-opus-5.5, 12/3): the gate over a whole executable, every code allocation of every owner.
+
+    NFL2K5_B81_PREVIEW_DISC = the beta 81 PREVIEW disc 9ae8a19c9 (default.xbe 88c0e059). Its executable must FAIL the scan
+    (fail-first), and the same executable after this branch's in-place owners must scan clean with only the pages named in
+    FIXED_PURE_DATA_PAGES treated as data, none of which any code allocation branches into. NFL2K5_V09_RELEASED_XBE (v0.9,
+    d78088f9) must scan clean with no exemption at all."""
+
+    def test_v09_released_executable_has_no_code_page_writes(self):
+        path = os.environ.get("NFL2K5_V09_RELEASED_XBE")
+        if not path or not Path(path).is_file():
+            self.skipTest("NFL2K5_V09_RELEASED_XBE not loaded (source b81/env.sh)")
+        self.assertEqual(scan_xbe(Path(path).read_bytes()), {})
+
+    def test_preview_fails_and_this_branch_in_place_passes(self):
+        disc = os.environ.get("NFL2K5_B81_PREVIEW_DISC")
+        if not disc or not Path(disc).is_file():
+            self.skipTest("NFL2K5_B81_PREVIEW_DISC not set (the 9ae8a19c9 PREVIEW disc)")
+        from mod_editor.core import (mod_build, nfl2k5_cpu_trades as cpu_trades, nfl2k5_gadget_play as gadget,
+                                     nfl2k5_qb_room as qb_room, nfl2k5_sim_qb_injuries as qb_injuries,
+                                     nfl2k5_team_building as team_building)
+        preview = mod_build._xbe_bytes(Path(disc))
+        before = scan_xbe(preview)
+        self.assertGreaterEqual(set(before), {"nfl2k5_sim_outcomes", "nfl2k5_sim_qb_injuries", "nfl2k5_qb_room",
+                                              "nfl2k5_cpu_trades", "nfl2k5_helmet_side_numbers", "nfl2k5_gadget_proof",
+                                              "nfl2k5_team_building_pace"}, before.keys())
+        resources = mod_build._gadget_resources(Path(disc))
+        cur = preview
+        for step in (team_building.apply, sim_outcomes.apply, sim_outcomes_r3.apply, helmet_sides.apply,
+                     lambda p: gadget.apply(p, resources), cpu_trades.apply, qb_room.apply, qb_injuries.apply):
+            cur, _ = step(cur)
+        self.assertEqual(scan_xbe(cur, pure_data_pages=set(FIXED_PURE_DATA_PAGES)), {})
+        self.assertEqual(branch_targets_into(cur, FIXED_PURE_DATA_PAGES), [])
+
+
 if __name__ == "__main__":
     unittest.main()
