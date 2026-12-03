@@ -190,6 +190,14 @@ def _owned(payload):
     return zone, tiers, recheck, (edits if recheck else [])
 
 
+def _legacy_curves(payload):
+    """(zone, tiers) True where the disc carries this lane's earlier curve revision (v0.8 / beta 81 preview)."""
+    from .nfl2k5_cave_oracle import XbeImage
+    image = XbeImage(payload)
+    return (image.read(ZONE_CURVE_VA, len(LEGACY_ZONE_CURVE)) == LEGACY_ZONE_CURVE,
+            image.read(THRESHOLD_CURVE_VA, len(LEGACY_TIER_THRESHOLD_CURVE)) == LEGACY_TIER_THRESHOLD_CURVE)
+
+
 def normalized_sites(payload):
     """For neighbor recognizers: this owner's verified hook sites, or [] when they are retail."""
     from .nfl2k5_cave_oracle import XbeImage
@@ -258,13 +266,39 @@ def apply(payload, *, zone_windows=False, recheck=False, tiers=False):
     require(zone_windows or not tiers, "CPU QB skill tiers need the zone-defender option")
     try:
         installed = _recognize(payload)
+        legacy = _legacy_curves(payload)
     except _ERRORS as exc:
         raise CpuQbReadsError(f"foreign/mixed CPU QB reads input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False,
                   zone_windows=zone_windows, recheck=recheck, tiers=tiers)
-    if installed == (zone_windows, recheck, tiers):
+    upgrade = installed == (zone_windows, recheck, tiers) and (legacy[0] and zone_windows or legacy[1] and tiers)
+    if installed == (zone_windows, recheck, tiers) and not upgrade:
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
-    require(installed == (False, False, False), "Different CPU QB reads options are installed; rebuild from a clean base")
+    require(installed == (False, False, False) or upgrade,
+            "Different CPU QB reads options are installed; rebuild from a clean base")
+    if upgrade:
+        from .nfl2k5_bump_strength import _sections, section_digest
+        from .nfl2k5_cave_oracle import XbeImage
+        before = payload
+        image = XbeImage(payload)
+        buf = bytearray(payload)
+        edits = ([ZONE_SITE] if zone_windows and legacy[0] else []) + ([TIER_SITE] if tiers and legacy[1] else [])
+        for name, va, old, new in edits:
+            off = image.offset(va, len(old))
+            legacy = {"covered_window_curve": LEGACY_ZONE_CURVE, "pass_threshold_curve": LEGACY_TIER_THRESHOLD_CURVE}[name]
+            require(bytes(buf[off:off + len(old)]) == legacy, f"CPU QB reads site {va:#x} is not the earlier curve")
+            buf[off:off + len(old)] = new
+        for section in _sections(buf):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+        result = bytes(buf)
+        require(_recognize(result) == (zone_windows, recheck, tiers), "CPU QB reads postcondition failed")
+        return result, dict(common, status="applied", upgraded=True,
+                            before_sha256=hashlib.sha256(before).hexdigest(),
+                            after_sha256=hashlib.sha256(result).hexdigest(),
+                            changed_bytes=space.count_differing_bytes(before, result), file_growth=0,
+                            allocation={},
+                            edits=[dict(label=name, va=hex(va), before=old.hex(), after=new.hex())
+                                   for name, va, old, new in edits])
     before = payload
     allocation_receipt = {}
     edits = []
@@ -285,9 +319,11 @@ def apply(payload, *, zone_windows=False, recheck=False, tiers=False):
         edits.append(TIER_SITE)
     image = XbeImage(payload)
     buf = bytearray(payload)
-    for _, va, old, new in edits:
+    legacy_bytes = {"covered_window_curve": LEGACY_ZONE_CURVE, "pass_threshold_curve": LEGACY_TIER_THRESHOLD_CURVE}
+    for name, va, old, new in edits:
         off = image.offset(va, len(old))
-        require(bytes(buf[off:off + len(old)]) == old, f"CPU QB reads site {va:#x} is not retail")
+        require(bytes(buf[off:off + len(old)]) in (old, legacy_bytes.get(name)),
+                f"CPU QB reads site {va:#x} is not retail")
         buf[off:off + len(old)] = new
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)

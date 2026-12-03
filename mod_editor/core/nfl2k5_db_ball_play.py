@@ -77,6 +77,14 @@ def code_for(code_va):
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
 
+LEGACY_THROTTLE_IMM = 0x3F800000     # b81 I37: 1.0, the throttle this cave shipped with on v0.8 / the preview base
+
+
+def legacy_code_for(code_va):
+    """The earlier cave: same code with the 1.0 throttle immediate."""
+    return code_for(code_va).replace(struct.pack("<I", 0x3F6B851F), struct.pack("<I", LEGACY_THROTTLE_IMM))
+
+
 def sites(code_va=0):
     from . import nfl2k5_db_ball_play_code as assembly
     result = []
@@ -96,23 +104,27 @@ def _recognize(payload):
     states = set()
     for _name, va, before, after in edits:
         raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+        # The earlier revision wrote the 5-byte call without the retail padding after it.
+        states.add("retail" if raw == before else "applied" if owned and (raw == after or raw[:5] == after[:5])
+                   else "foreign")
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
-        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
-    require(states in ({"retail"}, {"applied"}), "Foreign or mixed defender ball-play sites/code")
+        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"])
+                   else "previous" if raw == legacy_code_for(owned["va"]) else "foreign")
+    require(states in ({"retail"}, {"applied"}, {"previous"}, {"applied", "previous"}),
+            "Foreign or mixed defender ball-play sites/code")
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
         for _, at, before, _ in edits:
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before
         require(hashlib.sha256(content).hexdigest() == digest, f"Foreign defender ball-play prerequisite at {va:#x}")
-    return next(iter(states))
+    return "previous" if "previous" in states else next(iter(states))
 
 
 def status(payload):
     try:
-        return _recognize(payload)
+        return "applied" if _recognize(payload) == "previous" else _recognize(payload)
     except _ERRORS:
         return "foreign"
 
@@ -133,6 +145,15 @@ def apply(payload):
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
     if state == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    if state == "previous":
+        before = payload
+        owned = allocation(payload)
+        old = XbeImage(payload).read(owned["va"], CODE_SIZE)
+        result, code = space.install_code(payload, OWNER, code_for(owned["va"]), previous=old)
+        require(_recognize(result) == "applied", "Defender ball-play upgrade postcondition failed")
+        return result, dict(common, status="applied", upgraded=True, edits=code["edits"],
+                            changed_bytes=space.count_differing_bytes(before, result), file_growth=0,
+                            allocation={})
     before = payload
     allocation_receipt = {}
     if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):

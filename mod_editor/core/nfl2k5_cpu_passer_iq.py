@@ -71,7 +71,11 @@ DWELL_CURVE_VA = 0x0050C548
 DWELL_X = (0.0, 0.3, 0.5, 0.9, 1.0)
 RETAIL_DWELL_Y = (2.0, 1.0, 0.5, 0.4, 0.2)
 DWELL_Y = (1.0, 0.6, 0.4, 0.25, 0.16)
+# b81 I37: the curve every disc before this lane carries (v0.8, the beta 81 preview base). Recognized so those discs
+# still read applied and the QB reads / scrambles neighbors accept them; apply rewrites it to DWELL_Y.
+PRE_I37_DWELL_Y = (1.0, 0.8, 0.6, 0.35, 0.25)
 RETAIL_DWELL_CURVE = _curve(DWELL_X, RETAIL_DWELL_Y)
+PRE_I37_DWELL_CURVE = _curve(DWELL_X, PRE_I37_DWELL_Y)
 DWELL_CURVE = _curve(DWELL_X, DWELL_Y)
 EDITS = (
     ("pump_holdoff_target", 0x0019BFD1, struct.pack("<I", RETAIL_HOLDOFF_VA), struct.pack("<I", HOLDOFF_VA)),
@@ -147,7 +151,8 @@ def _owned(payload):
     states = set()
     for _name, va, before, after in edits:
         raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+        accepted = (after, PRE_I37_DWELL_CURVE) if _name == "read_dwell_curve" else (after,)
+        states.add("retail" if raw == before else "applied" if owned and raw in accepted else "foreign")
     if owned:
         c, d = owned["code"]["va"], owned["data"]["va"]
         require(image.read(d, DATA_SIZE) == bytes(DATA_SIZE), "Foreign initialized CPU passer state")
@@ -210,8 +215,27 @@ def apply(payload):
     except _ERRORS as exc:
         raise CpuPasserIqError(f"foreign/mixed CPU passer input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
-    if state == "applied":
+    from .nfl2k5_cave_oracle import XbeImage as _Image
+    legacy = _Image(payload).read(DWELL_CURVE_VA, len(PRE_I37_DWELL_CURVE)) == PRE_I37_DWELL_CURVE
+    if state == "applied" and not legacy:
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    if state == "applied" and legacy:
+        before = payload
+        image = _Image(payload)
+        buf = bytearray(payload)
+        off = image.offset(DWELL_CURVE_VA, len(PRE_I37_DWELL_CURVE))
+        require(bytes(buf[off:off + len(PRE_I37_DWELL_CURVE)]) == PRE_I37_DWELL_CURVE,
+                "CPU passer dwell curve is not the earlier revision")
+        buf[off:off + len(DWELL_CURVE)] = DWELL_CURVE
+        for section in _sections(buf):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+        result = bytes(buf)
+        require(_recognize(result) == "applied", "CPU passer postcondition failed")
+        return result, dict(common, status="applied", upgraded=True,
+                            before_sha256=hashlib.sha256(before).hexdigest(),
+                            after_sha256=hashlib.sha256(result).hexdigest(),
+                            changed_bytes=space.count_differing_bytes(before, result), file_growth=0,
+                            allocation={})
     before = payload
     allocation_receipt = {}
     if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):
@@ -226,9 +250,10 @@ def apply(payload):
     edits = sites(c)
     image = XbeImage(payload)
     buf = bytearray(payload)
-    for _, va, old, new in edits:
+    for name, va, old, new in edits:
         off = image.offset(va, len(old))
-        require(bytes(buf[off:off + len(old)]) == old, f"CPU passer site {va:#x} is not retail")
+        earlier = (PRE_I37_DWELL_CURVE,) if name == "read_dwell_curve" else ()
+        require(bytes(buf[off:off + len(old)]) in (old,) + earlier, f"CPU passer site {va:#x} is not retail")
         buf[off:off + len(old)] = new
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
