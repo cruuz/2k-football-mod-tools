@@ -113,6 +113,16 @@ class GameTests(unittest.TestCase):
         self.assertEqual(m.get(delegation.FLAG_SIGN), 3)
 
 
+class SettingsTests(unittest.TestCase):
+    def test_a_saved_project_with_the_owner_restores(self):
+        # FIX-FIRST (final run): BuildPlan grew front_office_delegation but the Build settings schema did not, so
+        # from_plan(to_plan(...)) raised "Unsupported Build settings" when the Studio restored a project.
+        from mod_editor.core import nfl2k5_build_settings as settings
+        self.assertIn("front_office_delegation", settings.FEATURE_KEYS)
+        choices = settings.from_plan(settings.to_plan({}, "", ""))
+        self.assertIn("front_office_delegation", choices)
+
+
 class ProviderBundleTests(unittest.TestCase):
     """FIX-FIRST review I18 (2): mod_build loads this owner by name (_core_module) and every preset turns it on, but it
     was neither pinned nor in the provider import closure, so the isolated provider bundle a release build runs from
