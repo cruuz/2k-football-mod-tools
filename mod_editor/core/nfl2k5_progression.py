@@ -941,7 +941,7 @@ PREVIOUS_RETIRE_OVERALL_STEP = (-5, -4, -2, 1, 2, 3)
 # SPECIALIST_FREE_AGENT_AGE plus 0-3 years of their own (their birth day & 3), the same chances as everyone after it.
 RETIRE_PRODUCING_STEP = 1
 RETIRE_OVERALL_STEP = (-3, -2, 0, 1, 2, 3)
-RETIRE_FLOOR = -1              # a contributor never retires while over < this
+RETIRE_FLOOR = 0               # I42: a contributor never retires before his position's age (Noah's age-29 B+ starter)
 RETIRE_P = (0.0, 0.02, 0.04, 0.07, 0.10, 0.14, 0.19, 0.24, 0.30, 0.38, 0.50)  # 0xACEDB0, delta -5..5
 SPECIALIST_FREE_AGENT_AGE = 29  # a free-agent K or P never retires before this + his 0-3 hold years
 FN_INJURY_RETIRES, FN_CONTRACT_VALUE, FN_RATING, FN_STAT_NOW, FN_DRAW = 0x13E3A0, 0xE5FE0, 0x246D80, 0x14EF00, 0x48B90
@@ -1003,7 +1003,7 @@ def retirement_code(version: str = "b81") -> tuple[bytes, dict[str, int]]:
         # contributor's floor and step; everyone else as before
         a("8d48ff" "83f901"); a.j8("77", "rated")   # lea ecx, [eax-1]; cmp ecx, 1; ja rated (not K or P)
         a("8b5718" "c1ea10" "83e203" "2bf2")        # esi -= birth day & 3
-        a("83c6%02x" % ((v["base"][POS["K"]] + 24 - (SPECIALIST_FREE_AGENT_AGE + 1)) & 0xFF))
+        a("83c6%02x" % ((v["base"][POS["K"]] + 24 - (SPECIALIST_FREE_AGENT_AGE)) & 0xFF))
         a.j8("eb", "contrib")
         a.label("club")
     else:
@@ -1080,7 +1080,7 @@ def retirement_chance(*, position: int, age: int, overall: float, year: int, clu
     step = 0
     contributor = club and (depth_row < RETIRE_STARTERS[position] or games >= RETIRE_GAMES)
     if v["specialists"] and not club and position in (POS["K"], POS["P"]):
-        over = age - (SPECIALIST_FREE_AGENT_AGE + 1) - (birth_day & 3)
+        over = age - SPECIALIST_FREE_AGENT_AGE - (birth_day & 3)
         contributor = True
     if contributor:
         if over < v["floor"]:
