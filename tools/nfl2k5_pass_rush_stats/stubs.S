@@ -166,9 +166,9 @@ prs_hurry_mm2:     .float 33445.09       /* (182.88 cm = 2 yd)^2: a defender thi
 prs_hit_mm2:       .float 8361.27        /* (91.44 cm = 1 yd)^2: this close at the release hit the passer */
 prs_rush_share:    .float 1.2            /* simulated: non-sack pressures per unit of the curve (PFF level) */
 prs_hit_share:     .float 0.33           /* simulated: QB hits per non-sack pressure (keeps official QB hits) */
-prs_ol_per_game:   .float 6.8            /* simulated: non-sack pressures charged to the line a game */
+prs_ol_per_game:   .float 10.0           /* simulated: non-sack pressures charged to the line a game */
 prs_ol_hit_share:  .float 0.33           /* simulated: share of those that are QB hits */
-prs_ol_sack_share: .float 0.40           /* simulated: share of the team's sacks charged to a lineman */
+prs_ol_sack_share: .float 0.50           /* simulated: share of the team's sacks charged to a lineman */
 prs_list_rb:       .long 0               /* the column lists (filled by the owner): HB/FB */
 prs_list_wr:       .long 0               /* WR/TE */
 prs_list_def:      .long 0               /* defense */

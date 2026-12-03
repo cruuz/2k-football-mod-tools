@@ -75,6 +75,7 @@ typedef struct {
     u16 text[8];                         /* b780 b5-sim: the Player Card cell text (one cell, drawn before the next) */
     u32 view_key;                        /* qualifying linemen: the view whose busiest lineman is cached */
     u32 view_games;                      /* completed grid games (low 16) and his games (high 16) */
+    u32 ol_desc;                         /* League Leaders OL shortlist direction: 0 lowest 40, 1 highest 40 */
 } State;
 
 extern volatile State prs_state;
@@ -242,8 +243,8 @@ static u32 binomial(u32 n, float mean) {
    100, 2024 Garrett and Hendrickson 83, Greenard 80, Verse 77, tenth about 63) through prs_rush_share, and raised the
    interior line (PFF's best interior rushers reach 60-70 a season) from 0.15 + 1.80 to 0.20 + 2.40. Index by position
    code 0..16. */
-static const float rush_base[17] = {0, 0, 0, 0, 0.02f, 0.05f, 0.06f, 0, 0, 0, 0.25f, 0.10f, 0, 0, 0, 0.20f, 0.25f};
-static const float rush_scale[17] = {0, 0, 0, 0, 0.15f, 0.35f, 0.45f, 0, 0, 0, 2.80f, 1.10f, 0, 0, 0, 2.40f, 2.80f};
+static const u8 rush_base_100[17] = {0, 0, 0, 0, 2, 5, 6, 0, 0, 0, 25, 10, 0, 0, 0, 20, 25};
+static const u8 rush_scale_20[17] = {0, 0, 0, 0, 3, 7, 9, 0, 0, 0, 56, 22, 0, 0, 0, 48, 56};
 extern volatile float prs_rush_share, prs_hit_share, prs_ol_per_game, prs_ol_hit_share, prs_ol_sack_share;
 
 static float rush_curve(u32 rating) {
@@ -337,10 +338,9 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
         if (pos >= 12 && pos <= 14) {           /* C, G, T: share the line's charge below */
             if (ol_n < MAXOL) {
                 u32 pbk = GB(player + 0x46);
-                u32 w = pbk >= 115 ? 1 : 115 - pbk;
-                w = w * w / 16 + 1;           /* (115 - pbk)^2 / 16: weaker blockers are charged more */
+                u32 w = pbk >= 125 ? 1 : 125 - pbk;
                 w = w * (pos == 14 ? 27u : pos == 13 ? 19u : 16u) / 20;   /* tackles face the edges (PFF: T > G > C) */
-                u32 starter = depth_rank(player) <= 1;
+                u32 starter = depth_rank(player) < (pos == 12 ? 1u : 2u);
                 if (!starter)
                     w = w / 5 + 1;
                 else {
@@ -354,9 +354,9 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
             }
             continue;
         }
-        if (rush_scale[pos] == 0.0f)
+        if (!rush_scale_20[pos])
             continue;
-        float e = rush_base[pos] + rush_scale[pos] * rush_curve(GB(player + 0x48));
+        float e = (float)rush_base_100[pos] * 0.01f + (float)rush_scale_20[pos] * 0.05f * rush_curve(GB(player + 0x48));
         if (depth_rank(player) >= 2)
             e *= 0.45f;
         u32 sacks = (game_half_sacks(rec) + 1) / 2;   /* whole sacks credited by the engine this game */
@@ -372,16 +372,16 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
         /* the line's charged pressures this game, scaled by the starters' average Pass Blocking */
         float f = 1.0f;
         if (ol_starters) {
-            f = 1.0f + (70.0f - (float)(ol_pbk / ol_starters)) / 25.0f;
-            if (f < 0.5f)
-                f = 0.5f;
-            if (f > 1.6f)
-                f = 1.6f;
+            f = 1.0f + (73.0f - (float)(ol_pbk / ol_starters)) / 35.0f;
+            if (f < 0.65f)
+                f = 0.65f;
+            if (f > 1.45f)
+                f = 1.45f;
         }
         u32 pa[MAXOL], ha[MAXOL], sa[MAXOL];
         for (u32 i = 0; i < ol_n; i++)
             pa[i] = ha[i] = sa[i] = 0;
-        u32 charged = binomial(16, prs_ol_per_game * f);
+        u32 charged = binomial(24, prs_ol_per_game * f);
         u32 sacks_charged = 0;
         for (u32 k = 0; k < team_sacked && k < 16; k++)
             sacks_charged += chance(prs_ol_sack_share);
@@ -479,8 +479,10 @@ float FC prs_leader_value(u32 player, u32 field, u32 bank) {
 #define SHEET_HAS_STAT ((float (FC *)(u32, u32, u32))0x003216A0)
 #define SHEET_SORT_KEY ((float (FC *)(u32, u32, u32))0x003216C0)
 float FC prs_shortlist_value(u32 player, u32 field, u32 bank) {
-    if (field >= FIELD0 + S_PA && field <= FIELD0 + S_SA)
-        return -(float)bank_int(player, field, bank);
+    if (field >= FIELD0 + S_PA && field <= FIELD0 + S_SA) {
+        i32 v = bank_int(player, field, bank);
+        return prs_state.ol_desc ? (float)v : -(float)v;
+    }
     return SHEET_SORT_KEY(player, field, bank);
 }
 
@@ -559,7 +561,7 @@ static u32 games_floor(u32 player, u32 bank) {
     } else {
         possible = most_lineman_games(bank);
     }
-    return possible > 1 ? (possible + 1) / 2 : 1;
+    return possible > 1 ? (possible * 4 + 4) / 5 : 1;
 }
 
 float FC prs_shortlist_eligible(u32 player, u32 field, u32 bank) {
@@ -576,13 +578,18 @@ float FC prs_shortlist_eligible(u32 player, u32 field, u32 bank) {
 }
 
 /* The retail button toggles an already-selected sort, but defaults each new column to descending.
-   A new allowed-stat selection starts with the lowest displayed counts. */
+   A new allowed-stat selection starts with the lowest displayed counts; on League Leaders (tab+0x30 == 0x322250),
+   rebuild the 40-player shortlist in the requested direction before sorting so descending shows the 40 highest. */
 #define SORT_COLUMN ((void (FC *)(u32, u32, u32))0x00170320)
-#define TOGGLE_SORT ((void (FC *)(u32))0x00170380)
+#define REFRESH_SHEET ((void (FC *)(u32))0x00174C70)
 void FC prs_sort_allowed(u32 sheet) {
     u32 selected = G(sheet + 0xC0);
-    if (selected == G(sheet + 0xD4))
-        TOGGLE_SORT(sheet);
-    else
-        SORT_COLUMN(sheet, selected, 0);
+    u32 dir = selected == G(sheet + 0xD4) ? (G(sheet + 0xD8) == 0u ? 1u : 0u) : 0u;
+    u32 tab_slot = G(sheet + 0x5C);
+    if (tab_slot && G(tab_slot) && G(G(tab_slot) + 0x30) == 0x00322250u) {
+        prs_state.ol_desc = dir;
+        REFRESH_SHEET(sheet);
+        prs_state.ol_desc = 0;
+    }
+    SORT_COLUMN(sheet, selected, dir);
 }

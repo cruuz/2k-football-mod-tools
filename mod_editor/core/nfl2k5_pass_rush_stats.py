@@ -91,16 +91,18 @@ TARGETS_FIELD = 50
 STATE_COUNTERS_OFF = 0x24         # u8 cnt[136][5], index = play-log player code (0xBBAA0), order PRS QBH PA HA SA
 STATE_DIAGNOSTICS = ("live", "throws", "sacks", "sheds", "credits", "last_defenders", "last_min_mm", "commits", "rng")
 NCODE, NSTAT = 136, 5
-STATE_SIZE = 4 * len(STATE_DIAGNOSTICS) + NCODE * NSTAT + NCODE + 2 * NCODE + 16 + 8   # + the card cell text (b780 b5-sim), the qualifying-lineman view cache
+STATE_SIZE = 4 * len(STATE_DIAGNOSTICS) + NCODE * NSTAT + NCODE + 2 * NCODE + 16 + 8 + 4   # + card text, view cache, ol_desc
 
 # Tunables: (label, value). The template holds the same values; code_for() writes these.
 # Positions are in centimetres (91.44 a yard: 210 uses of 91.44 in the retail XBE; xemu RAM of prsA2/prsA3).
 # b780 b5-sim: simulated draws at PFF's level (2023 Hutchinson 101, Parsons and Bosa over 100; 2024 Garrett and
 # Hendrickson 83, Greenard 80, Verse 77, tenth about 63), QB hits at the official level (nflverse def_qb_hits leaders
 # 36-47); calibrated on two simulated seasons (sim/calib_prs.py, calib_ol.py in the b5-sim scratch).
+# I10: prs_ol_per_game 6.8 -> 10.0 and prs_ol_sack_share 0.40 -> 0.50 with linear PBK weighting bring starter PA
+# totals into the PFF range (~28-40 mean, 45-65 worst, 10-14 worst sacks allowed) instead of ~14.5 mean.
 TUNING = (("prs_hurry_mm2", 182.88 ** 2), ("prs_hit_mm2", 91.44 ** 2), ("prs_rush_share", 1.2),
-          ("prs_hit_share", 0.33), ("prs_ol_per_game", 6.8), ("prs_ol_hit_share", 0.33),
-          ("prs_ol_sack_share", 0.40))
+          ("prs_hit_share", 0.33), ("prs_ol_per_game", 10.0), ("prs_ol_hit_share", 0.33),
+          ("prs_ol_sack_share", 0.50))
 
 # (label, VA, retail bytes, entry label, kind) - kind "call" = call rel32, "jmp" = jmp rel32 + NOP padding
 SITE_TABLE = (
@@ -163,6 +165,12 @@ OL_TAB_TITLE = "Offensive Line"
 # Each native spreadsheet ends its tab array with two zero words. Retain its own team and rookie row callbacks.
 # key, first tab pointer, Special Teams template
 OL_STATS_TABS = (("player", 0x00549F0C, 0x00549080), ("rookie", 0x0054A024, 0x00547E40))
+# I14: Rookie Watch Passing (0x547918) and Player Stats Passing (0x548B58) end with the shared 2PT column
+# (0x544848, selector 82 -> field 72 = all 2PT conversions scored), which admits 0-attempt rookie RBs who scored
+# a rushing 2PT. Zero-terminating col[12] matches League Leaders Passing (0x547F10) without touching rushing/receiving 2PT.
+PASSING_2PT_COL = 0x00544848
+PASSING_2PT_SLOTS = (("rookie_passing_drop_2pt", 0x005479E4, PASSING_2PT_COL),
+                     ("player_passing_drop_2pt", 0x00548C24, PASSING_2PT_COL))
 OL_LEADER_KEYS = ("pa", "ha")     # SA's leader column already exists (LEADER_KEYS)
 # new columns: (key, abbreviation, long name, stat id)
 COLUMNS = (("tgt", "TGT", "Targets", TARGETS_SELECTOR),
@@ -423,6 +431,10 @@ def league_leader_tabs(image, lay):
     _require(struct.unpack_from("<3I", header, TAB_FILTER_OFF - 8) == (0x0027CCD0, 0x10000, 6),
              "the League Leaders special teams tab is not retail")
     struct.pack_into("<I", header, TAB_TITLE_OFF, lay["t_ol"])
+    # I10: clear the retail pre-click rebuild (0x321820 at +0x64/+0x7C) on tab_ol so prs_sort_allowed rebuilds the
+    # 40-row shortlist AFTER deciding the new column and sort direction (ascending = 40 lowest, descending = 40 highest).
+    struct.pack_into("<II", header, 0x64, 0, 0)
+    struct.pack_into("<II", header, 0x7C, 0, 0)
     struct.pack_into("<II", header, TAB_SORT_OFF, lay["sort_ol"], 0)
     tab_ol = bytes(header) + struct.pack("<7I", JERSEY, NAME_COLUMN, TEAM_NAME, lay["ld_pa"], lay["ld_ha"], lay["ld_sa"], 0)
     result = [(lay["t_ol"], _utf16(OL_TAB_TITLE)), (lay["sort_ol"], struct.pack("<2i", 3, -999)),
@@ -466,6 +478,8 @@ def data_edits(code_va, read_only_va=0):
     for key, tabs, _template in OL_STATS_TABS:
         out.append((key + "_offensive_line_tab", tabs + 7 * 4, bytes(4),
                     struct.pack("<I", lay["tab_" + key + "_ol"] if lay else 0)))
+    for label, va, retail in PASSING_2PT_SLOTS:
+        out.append((label, va, struct.pack("<I", retail), bytes(4)))
     return out
 
 
