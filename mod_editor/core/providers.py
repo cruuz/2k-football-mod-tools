@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "6860b7e1e1ab35d55cfc8b562768e7d631ad768155243be94cc7ce9b1571205d",
+        "mod_editor/core/mod_build.py": "9510568a455a8d8ce5aa64a0027888a6e1825e931c428029c38d786913cba27b",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -944,7 +944,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_arena_image.py": "bc438e13c6aed320ee3cbc45682210f7db36ab657d921dd2c79d6bb603ed9814",
         "mod_editor/core/nfl2k5_draft_picks.py": "3a2d018fa44df1100b512b01db97b2306ddc5d9ac585a596569b9a525268bdd5",
         "mod_editor/core/nfl2k5_hback.py": "7d82d304cfb2f39d4a435d522e9b536974a40ba7cb6b7a1ede57a2c1a7efb94d",
-        "mod_editor/core/nfl2k5_roster_refresh.py": "878dbf4f96a73b63c2a4a107b1908c0471e3ddd570b6345242ae6a068d5fdaa2",
+        "mod_editor/core/nfl2k5_roster_refresh.py": "2252d14b0d01aee5daa4b7b88cbc194bc577019c9d236570245ca61b7edbd4dd",
         "mod_editor/core/nfl2k5_third_down_back.py": "316d3681d1b9952fa6851c4c31b091cb36f026b8b4ed572ab9735cba3b9befbd",
         "mod_editor/core/nfl2k5_equipment_fit.py": "245cc3ff765426fdad097475b5f181b1a6fed023528f950b362ff4a4c037ee11",
         "mod_editor/core/nfl2k5_created_appearance.py": "39ba94915df17b5cf869b005f6a772328cd59c69154a538665770db9049a30aa",
@@ -1060,7 +1060,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_lineup_roles.py": "084f75f1f872ebab56b930bd47d8eb72a68dfea2cfe8796e0a6c9835e950de26",  # b780 sub1: the SPECIAL third-down back + FB fallback (late owner)
         "mod_editor/core/nfl2k5_intro_autoskip.py": "a836a0f77a6cdf1402a1d4ec0c66ebe0ac0b5d973c36dcc007b6434dce0b6d95",  # b780-mem1: imported by throw_tuning for the build union
         "mod_editor/core/nfl2k5_injured_reserve.py": "7d00fb59f5eaf64200c32a89c438d52508008e2dc9f10ae410268fcf42b473d0",  # b780 IR1: modern injured reserve (late owner, imported by throw_tuning)
-        "mod_editor/core/nfl2k5_injured_reserve_code.py": "61f9490a15f655feada50e9a58ab492a0b1a2e24e5b66a097aff69b8556f17e8",  # b780 IR1: its generated runtime template
+        "mod_editor/core/nfl2k5_injured_reserve_code.py": "7c9e9bf4d97389c8522b814ab3ac3d3ddb60552756e096cecb90bcc152c92ad5",  # b780 IR1: its generated runtime template
         "mod_editor/core/nfl2k5_franchise_ownership.py": "13ed403c379cdc31a835721deb2882f6ba6ad76fafb6d5243114ac2e34bd4967",
         "mod_editor/core/nfl2k5_franchise_ownership_code.py": "3ea12d0bb2f9abab63b1b53191478b799ae263de934658210bd2462e0a3e6993",
         "mod_editor/core/nfl2k5_franchise_ownership_code_b81_prev.py": "8d15de32686ddef3052c7321f1ae8ff4f00a8c7150145d4561ac71094f4b1dde",  # b81 trades lane: frozen previous ownership page (refused listings stayed)
@@ -1147,7 +1147,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_weekly_prep_save.py": "aedb0576c3a19a3a6574362729f83d3dfac5bc4aae7eb203388403c721a83720",
         "mod_editor/core/nfl2k5_widescreen.py": "98e3fd35f5c45a35143e678055872fe405447a735b211cd2897119d3ed801b4c",
         "mod_editor/core/nfl2k5_widescreen_menus.py": "a72a4d2387e023c0552c9bfb6c5b3330a689bbe00ed5619853260a7c13012701",
-        "mod_editor/core/nfl2k5_xbe_space.py": "4de3e2a8c931d9c030e6eaf087a5a5b5339e203cd1e5d361a5f07ac90abca2c9",
+        "mod_editor/core/nfl2k5_xbe_space.py": "371377ac4e4c4c0dbb017822082c87a2a72b02878a7e68b96239fae0d14a2e01",
         "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
         "mod_editor/core/nfl_audio.py": "31193529647bd5fc35a2c25d38bccb83d20b16d46358169c26ced120c6c8e05c",
         "mod_editor/core/platform_compat.py": "b63521c9b17119b87558aff36a5a914d0c3fdd42e96240cf7de20065ead644d7",
