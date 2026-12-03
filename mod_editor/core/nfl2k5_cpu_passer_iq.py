@@ -70,7 +70,7 @@ def _curve(xs, ys):
 DWELL_CURVE_VA = 0x0050C548
 DWELL_X = (0.0, 0.3, 0.5, 0.9, 1.0)
 RETAIL_DWELL_Y = (2.0, 1.0, 0.5, 0.4, 0.2)
-DWELL_Y = (1.0, 0.8, 0.6, 0.35, 0.25)
+DWELL_Y = (1.0, 0.6, 0.4, 0.25, 0.16)
 RETAIL_DWELL_CURVE = _curve(DWELL_X, RETAIL_DWELL_Y)
 DWELL_CURVE = _curve(DWELL_X, DWELL_Y)
 EDITS = (

@@ -4,8 +4,9 @@ At 0x19C36C in the passing AI 0x19BB60, the timer-gated pressure branch
 uses 0.25 * effective Scramble as its escape probability. The game reaches that lottery only when its own threat
 value is between 0.8125 and 0.925 and an earlier lottery passed (0x19C09D, 0x19C12F, 0x19C352). Modern then reads the
 game's smoothed pocket pressure (0xBE47C0): below 0.70 in the first 2.5 seconds after the snap, while that reading is
-still building, there is no escape lottery; at 0.70 or more the factor is 0.3125; below 0.70 after 2.5 seconds it is
-the original 0.25. It is not a clean-pocket rule. This is not calibrated to NFL game averages.
+still building, there is no escape lottery; at 0.70 or more the factor is 0.3125; below 0.70 after 2.5 seconds the
+pocket is clean and the factor is 0.50 (b81 I46: after the reads are exhausted, take the open lane instead of standing
+in a clean pocket). This is not calibrated to NFL game averages.
 Neither the roster parity bit nor the slow-QB acceleration owner is changed.
 """
 from __future__ import annotations

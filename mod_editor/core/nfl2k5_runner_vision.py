@@ -26,7 +26,8 @@ the retail routine; no game code ships with the Studio), its nine calls are relo
   stride for stride behind him pushes nothing, and a man coming straight on still gets the full retail sidestep (a
   first version that also took the strength from the closest approach let incoming tacklers look beside or behind
   the runner: 43% of runs tackled against 31% for v0.8 in the random-scene check).
-- Defenders use ``DEFENDER_BEARING`` (less push from men beside and behind the runner).
+- Defenders use ``DEFENDER_BEARING``: no push from a man dead ahead (that was the backwards juke), the full sidestep
+  from a man 45 degrees off, less from men beside and behind the runner.
 - Teammates (blockers) keep the retail look-ahead, bearing and table byte for byte, so blocking lanes work as retail.
 - Distances, player weights, the blocker and "one-sided pursuit" rules are retail.
 
@@ -65,7 +66,11 @@ REFERENCE_SITES = ((0x0EB, bytes.fromhex("d8642448"), bytes.fromhex("d864247c"))
 RETAIL_LOOKAHEAD, RETAIL_TABLE, OFFENSE = 0x004E41A0, 0x0050C7CC, 0x00E60280
 URGENCY_HALF = 0x3F000000         # 0.5f: a positive float above it compares greater as a signed integer
 LOOKAHEAD = 0.35                  # seconds
-DEFENDER_BEARING = (1.1, 1.0, 0.3, 0.0, 0.0)   # 0, 45, 90, 135, 180 degrees from straight upfield (retail .6 / .1)
+# 0, 45, 90, 135, 180 degrees from straight upfield. b81 I46: the retail table's strongest weight is DEAD AHEAD (1.1),
+# so a defender coming straight at the carrier pushed him straight backwards and he turned and juked backwards. A man
+# dead ahead now contributes no push; the 45-degree weight (1.0) still makes him sidestep a defender slightly off
+# centre, and the one-sided-pursuit rule still keeps him off the sideline.
+DEFENDER_BEARING = (0.0, 1.0, 0.3, 0.0, 0.0)
 BEARING_POINTS = (0, 8192, 16384, 24576, 32768)
 GUARDS = (
     (PUSH_VA, PUSH_SIZE, PUSH_SHA256),                                                          # the push routine

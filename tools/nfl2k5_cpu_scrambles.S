@@ -33,9 +33,12 @@ threshold:
     test eax, eax
     jz retail
     cmp dword ptr [eax+0x10], 0x40200000  /* clean pocket, at least 2.5 seconds */
-    jae retail
+    jae clean_late
     fstp st(0)                        /* stay on the reads in an early clean pocket */
     fldz
+    jmp done
+clean_late:
+    fmul dword ptr [clean_factor]      /* b81 I46: late clean pocket, take the open lane */
     jmp done
 pressured:
     .endif
@@ -47,3 +50,6 @@ done:
     pop eax
     popfd
     ret
+.align 4
+clean_factor:
+    .float 0.50                       /* twice retail: an open lane after the reads are exhausted */

@@ -64,7 +64,10 @@ HELP_RECHECK = ("EXPERIMENTAL / UNWITNESSED. Off in every preset. The CPU quarte
 ZONE_CURVE_VA = 0x0050C51C
 ZONE_X = (-0.5, -0.2, -0.1, 0.0, 0.5)
 RETAIL_ZONE_Y = (0.05, 0.0, -0.05, -0.10, -0.20)
-ZONE_Y = (0.05, 0.0, -0.05, -0.50, -0.80)
+ZONE_Y = (0.05, 0.0, -0.05, -0.28, -0.45)
+# Beta 80/81 preview discs carry the first tuning (-0.50/-0.80); still recognized so a preview disc or an old save
+# can be rebuilt from, and so neighbor owners accept it. New installs write ZONE_Y.
+LEGACY_ZONE_Y = (0.05, 0.0, -0.05, -0.50, -0.80)
 
 
 def _curve(xs, ys):
@@ -73,14 +76,17 @@ def _curve(xs, ys):
 
 RETAIL_ZONE_CURVE = _curve(ZONE_X, RETAIL_ZONE_Y)
 ZONE_CURVE = _curve(ZONE_X, ZONE_Y)
+LEGACY_ZONE_CURVE = _curve(ZONE_X, LEGACY_ZONE_Y)
 ZONE_SITE = ("covered_window_curve", ZONE_CURVE_VA, RETAIL_ZONE_CURVE, ZONE_CURVE)
 
 THRESHOLD_CURVE_VA = 0x0050C394
 THRESHOLD_X = (0.3, 0.5, 0.8, 1.0)
 RETAIL_THRESHOLD_Y = (1.2, 1.1, 1.0, 0.975)
-TIER_THRESHOLD_Y = (0.62, 0.70, 0.92, 1.00)
+TIER_THRESHOLD_Y = (0.58, 0.62, 0.68, 0.70)
+LEGACY_TIER_THRESHOLD_Y = (0.62, 0.70, 0.92, 1.00)
 RETAIL_THRESHOLD_CURVE = _curve(THRESHOLD_X, RETAIL_THRESHOLD_Y)
 TIER_THRESHOLD_CURVE = _curve(THRESHOLD_X, TIER_THRESHOLD_Y)
+LEGACY_TIER_THRESHOLD_CURVE = _curve(THRESHOLD_X, LEGACY_TIER_THRESHOLD_Y)
 TIER_SITE = ("pass_threshold_curve", THRESHOLD_CURVE_VA, RETAIL_THRESHOLD_CURVE, TIER_THRESHOLD_CURVE)
 
 # name, VA, retail bytes, opcode, assembly label. The pick and stamp hooks are native calls;
@@ -160,11 +166,12 @@ def _owned(payload):
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
     curve = image.read(ZONE_CURVE_VA, len(RETAIL_ZONE_CURVE))
-    require(curve in (RETAIL_ZONE_CURVE, ZONE_CURVE), "Foreign covered-window curve at 0x50C51C")
-    zone = curve == ZONE_CURVE
+    require(curve in (RETAIL_ZONE_CURVE, ZONE_CURVE, LEGACY_ZONE_CURVE), "Foreign covered-window curve at 0x50C51C")
+    zone = curve in (ZONE_CURVE, LEGACY_ZONE_CURVE)
     threshold = image.read(THRESHOLD_CURVE_VA, len(RETAIL_THRESHOLD_CURVE))
-    require(threshold in (RETAIL_THRESHOLD_CURVE, TIER_THRESHOLD_CURVE), "Foreign pass threshold curve at 0x50C394")
-    tiers = threshold == TIER_THRESHOLD_CURVE
+    require(threshold in (RETAIL_THRESHOLD_CURVE, TIER_THRESHOLD_CURVE, LEGACY_TIER_THRESHOLD_CURVE),
+            "Foreign pass threshold curve at 0x50C394")
+    tiers = threshold in (TIER_THRESHOLD_CURVE, LEGACY_TIER_THRESHOLD_CURVE)
     require(zone or not tiers, "CPU QB skill tiers need the covered-window curve")
     present = any(r["owner"] == OWNER for r in space.layout(payload)["allocations"])
     owned = allocations(payload) if present else None
