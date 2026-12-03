@@ -46,8 +46,9 @@ REALISTIC_AT_6185AD6C0 = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19
 # b81 game outcomes, revision 5 (the kicker and punter rows): the Studio now writes this; the revision 4 executable above
 # is still produced through the frozen revision 4 module and upgrades in place to it.
 # b81 scoring2: simulated scoring revision 3 (the unclassed-drive gate) re-pinned this from qb.apply on the base
-# (was 46ce6b20 with revision 1, then 660da3a0 with revision 2).
-REALISTIC_V5 = "61caf5899d2f51f0bd91ab395c6bcf62aff38c36f5805b1d7db8e7a7c829fee7"
+# (was 46ce6b20 with revision 1, then 660da3a0 with revision 2, then 61caf589 before b81 round2-fixes added the
+# 0x106480 outcomes-installed guard to rz_gate/catch_gate).
+REALISTIC_V5 = "699c55e685c0d92792b76ccaae2c9eac01b2010373234de234ca15d41cb0a424"
 V09_ROSTER = "8d2b2f50aa19679e4e3a6a783d7137acef96a5975b2ce22bef8ede037c26f42c"
 SHIFT = 10
 # sha256 of repr((STABILITY_REFERENCE, STABILITY_CALIBRATION, STABILITY_CALIBRATION_ROSTER, STABILITY_REFERENCE_ROSTER)).
@@ -428,6 +429,7 @@ class Routes(unittest.TestCase):
                 mod_build._sim_outcomes_with_realism(
                     qb.apply(pressure.apply(realism.apply(xbe)[0])[0], "realistic", reference=reference)[0])[0])[0])[0])[0])[0]
         expected = mod_build._squads_upgrade(expected)[0]   # b81 squads: 16-man practice squads, before ot-crash
+        expected = mod_build._sim_rb_injuries_upgrade(expected)[0]   # b81 economy2 (LA8): 8% carry rotation
         expected = mod_build._overtime_crash_fix_upgrade(expected)[0]   # b81 ot-crash review D3
         update = receipt["sim_qb_source_update"]
         self.assertEqual(update["result_sha256"], _sha(expected))
@@ -590,12 +592,13 @@ class Routes(unittest.TestCase):
         # simulated-game outcomes that ride with the realism owner; b81 league-aging: player development after rookie
         # faces; b81 ot-crash review D3: then the playoff overtime crash fix (the code's order: outcomes, kick aim,
         # rookie faces, league aging, history pool, overtime)
-        self._assert_copy(copy, receipt, mod_build._overtime_crash_fix_upgrade(mod_build._squads_upgrade(
+        self._assert_copy(copy, receipt, mod_build._overtime_crash_fix_upgrade(mod_build._sim_rb_injuries_upgrade(
+            mod_build._squads_upgrade(
             mod_build._history_pool_upgrade(
             mod_build._league_aging_upgrade(  # b81 aging
                 mod_build._rookie_faces_upgrade(  # b81 rookie-faces
                     mod_build._cpu_kick_aim_with_kicking(mod_build._sim_outcomes_with_realism(
-                        pressure.apply(realism.apply(frozen)[0])[0])[0])[0])[0])[0])[0])[0])[0])
+                        pressure.apply(realism.apply(frozen)[0])[0])[0])[0])[0])[0])[0])[0])[0])[0])
         # The sentence once, next to the floor's own notes (practice squad merge: this disc's earlier economy is
         # upgraded in place for the floor, and the report says so).
         floor_notes = receipt["qb_room_source_update"].get("added") or []

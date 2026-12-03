@@ -306,7 +306,8 @@ BREAKAWAY_CHANCE_SCALE = 0.05
 MATCHUP_SCALE = 5.0                                  # pilots: 4.0 -> implied strength SD 4.6, 6.0 -> 7.3 (NFL 5.2)
 DEFENSE = 0x00A971A0
 # b81 scoring2: the red-zone completion model lives on the simulated outcomes page (nfl2k5_sim_outcomes revision 4, fixed
-# page 0x1534000): its mark and its rz_model entry (tests pin both against that module).
+# page 0x1534000): its commit hook (retail-always-mapped), its mark and its rz_model entry (tests pin all three).
+OUTCOMES_COMMIT_SITE = 0x00106480   # nfl2k5_sim_outcomes.COMMIT_SITE: retail 0x8B, 0xE9 jmp when page 0x1534000 is mapped
 OUTCOMES_MARK = 0x01534EC0
 OUTCOMES_RZ = 0x01534E00
 OUTCOMES_EXTEND = 0x01534E71        # the page's catch_extend (the coordinator's (3): completion-length shaping)
@@ -610,6 +611,10 @@ def _program(levers):
     a.raw(_f32(1.0 / (255 * 256)))
     a.label("k_unit")
     a.raw(_f32(1.0 / 32767))
+    a.label("k_goal_line_one")
+    a.raw(_f32(lv["goal_line_one"]))
+    a.label("k_goal_line_five")
+    a.raw(_f32(lv["goal_line_five"]))
     a.at(w[6])
     a.label("t_base")
     a.raw(bytes(round(v * 255) for row in base for v in row))
@@ -625,23 +630,26 @@ def _program(levers):
     a.addr("d80d", "k_breakaway")                   # fmul [breakaway scale] (retail 0.10; b81 scoring2: BREAKAWAY_CHANCE_SCALE)
     a.b("c3")
     # the red-zone gate (called first by the completion block): the simulated outcomes page's revision 4 red-zone model
-    # when that page is installed at revision 4 (its mark "SIMOUT4"), else eax = 0 (the block goes on as before)
+    # when that page is installed at revision 4 (checked via retail-always-mapped 0x106480 == 0xE9 before reading its
+    # mark "SIMOUT4" at 0x1534EC4, so an image without sim_outcomes never faults on unmapped 0x1534000), else eax = 0
     a.label("rz_gate")
-    a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
+    a.j32("e8", "outcomes_r4")                      # ZF = 1 iff outcomes hook is installed and mark == "UT4\0"
     a.j32("0f84", OUTCOMES_RZ)                      # je: the page's rz_model (it returns to the block)
     a.b("31c0c3")                                   # xor eax, eax ; ret
     # the catch gate (called by the completion block in place of the matchup call, before the roll): the page's catch
     # extension when the page is at revision 4, then the matchup scale (which returns to the block)
     a.label("catch_gate")
-    a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
+    a.j32("e8", "outcomes_r4")
     a.j8("75", "catch_gate_out")
     a.j32("e8", OUTCOMES_EXTEND)                    # call the page's catch_extend ([esp+0x1C] there = the gain)
     a.label("catch_gate_out")
     a.j32("e9", "matchup")
-    a.label("k_goal_line_one")
-    a.raw(_f32(lv["goal_line_one"]))
-    a.label("k_goal_line_five")
-    a.raw(_f32(lv["goal_line_five"]))
+    a.label("outcomes_r4")
+    a.b("803d" + struct.pack("<I", OUTCOMES_COMMIT_SITE).hex() + "e9")          # cmp byte [0x106480], 0xe9
+    a.j8("75", "outcomes_r4_ret")                                               # jne: ZF=0, page not mapped
+    a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
+    a.label("outcomes_r4_ret")
+    a.b("c3")
     a.label("k_breakaway")
     a.raw(_f32(lv.get("breakaway_scale", BREAKAWAY_CHANCE_SCALE)))
     a.label("k_stop_at")                            # revision 2: where a stopped breakaway ends (yards to goal)

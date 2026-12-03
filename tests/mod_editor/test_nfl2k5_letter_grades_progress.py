@@ -102,11 +102,12 @@ class AllocatorTests(unittest.TestCase):
             self.assertEqual(new[key], row, f"{key} moved")
         # b780 pres2 (Q51, 9b9d86f38): the 6,336-byte sprite scorebug no longer fits the v3 run, so the planner spills it
         # whole to the v4 pool; cpu_money_downs_late and cpu_third_down (in the pool since p2) pack back into the run.
-        # The progression row sits at 0x14F0E40 after letter_grades, and the five later late owners in the run behind it
-        # follow it by exactly its 16-byte slot (checked above), as before p2.
-        self.assertEqual(sorted(shifted), [("nfl2k5_cpu_money_downs_late", "code"), ("nfl2k5_cpu_third_down", "code"),
+        # b81 sim-kickoff (19664c84b: cpu_kick_range, cpu_long_fg) + R3-1..R3-3 (6f5f447d4: sim_outcomes_r3): three small
+        # late owners appended after this row in LATE_OWNERS also pack into the v3 run tail and shift by exactly 16 B.
+        self.assertEqual(sorted(shifted), [("nfl2k5_cpu_kick_range", "code"), ("nfl2k5_cpu_long_fg", "code"),
+                                           ("nfl2k5_cpu_money_downs_late", "code"), ("nfl2k5_cpu_third_down", "code"),
                                            ("nfl2k5_module_loader", "code"), ("nfl2k5_return_coverage", "code"),
-                                           ("nfl2k5_star_career", "code")])
+                                           ("nfl2k5_sim_outcomes_r3", "code"), ("nfl2k5_star_career", "code")])
         for late in ("nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_third_down"):
             self.assertLess(new[(late, "code")]["va"], RUN_END, late)
         self.assertGreaterEqual(new[("nfl2k5_scorebug_runtime", "code")]["va"], space.POOL_VA)

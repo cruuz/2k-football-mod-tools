@@ -44,10 +44,19 @@ class _Machine:
         for name, va, _, enabled in scoring.edits(**levers):
             self.put(va, enabled)
         # b81 scoring2: the simulated outcomes page (revision 4 carries the red-zone completion model the completion
-        # block's gate enters); outcomes=False leaves the page empty (int3), as on a disc without that revision
+        # block's gate enters). outcomes=False leaves 0x1534000 genuinely unmapped and 0x106480 at its retail byte
+        # (matching an executable with sim_scoring installed without sim_outcomes); outcomes="empty" maps an empty
+        # page with the commit hook present (matching an older r1-r3 outcomes page without "UT4\0").
         from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
-        page = outcomes_page.code_for(outcomes_page.PLACEHOLDER_VA) if outcomes else b"\xcc" * outcomes_page.CODE_SIZE
-        self.put(outcomes_page.PLACEHOLDER_VA, page)
+        commit_hook = dict((name, after) for name, _, _, after in outcomes_page.sites(outcomes_page.PLACEHOLDER_VA))["commit_entry"]
+        if outcomes is True:
+            self.put(outcomes_page.COMMIT_SITE, commit_hook)
+            self.put(outcomes_page.PLACEHOLDER_VA, outcomes_page.code_for(outcomes_page.PLACEHOLDER_VA))
+        elif outcomes == "empty":
+            self.put(outcomes_page.COMMIT_SITE, commit_hook)
+            self.put(outcomes_page.PLACEHOLDER_VA, b"\xcc" * outcomes_page.CODE_SIZE)
+        else:
+            self.put(outcomes_page.COMMIT_SITE, outcomes_page.COMMIT_RETAIL)
         self.u32(scoring.OFFENSE, HOME_SIDE)
         self.u32(scoring.DEFENSE, AWAY_SIDE)
         self.f(HOME_SIDE + 0xAC, 0.70)
@@ -205,8 +214,8 @@ class Completion(unittest.TestCase):
     END = scoring.BREAKAWAY_VA + scoring.BREAKAWAY_SIZE    # 0x10949F
 
     def complete(self, gain, line, u, *, positive=1.0, trait=0.75, code=None, overall=(0.70, 0.70), outcomes=True,
-                 **levers):
-        m = _Machine(0x00200000, outcomes=outcomes, **levers)
+                 stack=0x00200000, **levers):
+        m = _Machine(stack, outcomes=outcomes, **levers)
         m.f(HOME_SIDE + 0xAC, overall[0])
         m.f(AWAY_SIDE + 0xAC, overall[1])
         if code is not None:
@@ -215,7 +224,7 @@ class Completion(unittest.TestCase):
         m.f(U_WORD, u)
         m.f(P_WORD, -1.0)
         m.f(scoring.LINE_TO_GOAL, line)
-        esp = 0x00200000 - 0x100
+        esp = stack - 0x100
         m.reg("ESP", esp)
         m.f(esp + 0x10, gain)
         m.f(esp + 0x18, positive)
@@ -244,10 +253,16 @@ class Completion(unittest.TestCase):
         self.assertEqual(self.complete(9.0, 60.0, 0.03), (f32(60.0 - scoring.REVISION_2_STOP_AT), TRAIT_CHANCE))
 
     def test_without_the_revision_4_page_the_block_goes_on_as_before(self):
-        # an empty outcomes page: the gate answers 0, a short red-zone catch keeps the receiver-trait roll (no score
-        # inside the 20 from that roll now: line + 1, which the commit and any scale leave short or exact)
-        got, chance = self.complete(4.0, 14.0, 0.5, outcomes=False)
-        self.assertEqual((got, chance), (f32(4.0), TRAIT_CHANCE))
+        # an unmapped outcomes page (0x106480 retail, 0x1534000 absent) AND an older outcomes page (0x106480 hooked,
+        # page mapped without "UT4\0"): both rz_gate (inside the 20) and catch_gate (outside the 20) must return
+        # cleanly without faulting on 0x1534EC4, on both the Unicorn stack and the 0xD0 console stack.
+        for outcomes in (False, "empty"):
+            for stack in (0x00200000, 0xD0040000):
+                with self.subTest(outcomes=outcomes, stack=hex(stack)):
+                    got, chance = self.complete(4.0, 14.0, 0.5, outcomes=outcomes, stack=stack)
+                    self.assertEqual((got, chance), (f32(4.0), TRAIT_CHANCE))
+                    got2, chance2 = self.complete(6.0, 60.0, 0.15, outcomes=outcomes, stack=stack)
+                    self.assertEqual((got2, chance2), (f32(6.0), TRAIT_CHANCE))
 
     def test_breakaways_use_the_receiver_trait_score_inside_the_threshold_and_stop_beyond_it(self):
         stop, at = scoring.BREAKAWAY_STOP_BEYOND, scoring.REVISION_2_STOP_AT
@@ -302,6 +317,10 @@ class Completion(unittest.TestCase):
 
     def test_the_gate_names_the_outcomes_pages_mark_and_red_zone_entry(self):
         from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
+        self.assertEqual(scoring.OUTCOMES_COMMIT_SITE, outcomes_page.COMMIT_SITE)
+        self.assertNotEqual(outcomes_page.COMMIT_RETAIL[0], 0xE9)
+        commit_hook = dict((name, after) for name, _, _, after in outcomes_page.sites(outcomes_page.PLACEHOLDER_VA))["commit_entry"]
+        self.assertEqual(commit_hook[0], 0xE9)
         self.assertEqual(scoring.OUTCOMES_MARK, outcomes_page.PLACEHOLDER_VA + outcomes_page.DATA_OFF)
         self.assertEqual(scoring.OUTCOMES_RZ, outcomes_page.PLACEHOLDER_VA + outcomes_page.labels()["rz_model"])
         page = outcomes_page.code_for(outcomes_page.PLACEHOLDER_VA)

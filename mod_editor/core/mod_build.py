@@ -3058,6 +3058,7 @@ def _sim_outcomes_r3_with_outcomes(payload):
     return r3.apply(payload)
 
 
+@_core_step("sim_outcomes_r3")
 def _apply_sim_outcomes_r3_in_place(target, receipt, progress):
     patched, r3_receipt = _sim_outcomes_r3_with_outcomes(_xbe_bytes(target))
     if r3_receipt is None:
@@ -4286,6 +4287,7 @@ def _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress):
     receipt["result"]["dynamic_kickoff_cpu"] = "applied"
 
 
+@_core_step("cpu_kick_range")
 def _apply_cpu_kick_range_in_place(target, receipt, progress):
     patched, range_receipt = _cpu_kick_range_with_kicking(_xbe_bytes(target))
     if range_receipt is None:
@@ -4313,6 +4315,7 @@ def _cpu_long_fg_with_kicking(payload):
     return patched, {k: v for k, v in result.items() if k not in ("reservations", "allocation")}
 
 
+@_core_step("cpu_long_fg")
 def _apply_cpu_long_fg_in_place(target, receipt, progress):
     patched, long_fg_receipt = _cpu_long_fg_with_kicking(_xbe_bytes(target))
     if long_fg_receipt is None:
@@ -11398,9 +11401,11 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     # its gate call is the final one. Its code and table sit in the fixed gadget slots ahead of the cards.
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
-    _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
-    _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner
-    _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the last pool owner
+    if plan.kick_rules or plan.kick_power:
+        _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
+        _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner
+    if plan.sim_realism:
+        _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the last pool owner
 
     if tt.is_disc_image(target):
         compacted = _compact_build_disc(target, _retail_source or source, receipt, progress)

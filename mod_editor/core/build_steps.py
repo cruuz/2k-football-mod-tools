@@ -221,7 +221,10 @@ STEP_LABELS: dict[str, str] = {
     "preseason_warning": "the pre-season roster warning",
     "sim_rb_injuries": "Simulated RB short injuries",
     "sim_realism": "Simulated season realism",
+    "sim_outcomes_r3": "Simulated games: try-play, touchback net and onside fixes",
     "sim_qb_injuries": "Simulated injuries (all positions)",
+    "cpu_kick_range": "CPU kicker range",
+    "cpu_long_fg": "CPU long field goals",
     "qb_room": "the quarterback room rules",  # b81 qb34
     "cpu_trades": "Computer trades at every position",  # b81 trades-all (R6), right after the quarterback room
     "gadget_play": "the gadget player on gadget plays",  # beta 81 Q62 (its step had no label)

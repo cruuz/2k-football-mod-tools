@@ -114,6 +114,8 @@ class ProjectSettings(unittest.TestCase):
                     self.assertEqual(faces.xbe_status(result), "applied")
                     # b81 squads: the copy carries the 16-man practice squads (capacity runtime, economy), before ot-crash
                     result = mod_build._squads_upgrade(result)[0]
+                    # b81 economy2 (LA8): the copy carries the halfback carry rotation's current revision (8%)
+                    result, rb_upgrade = mod_build._sim_rb_injuries_upgrade(result)
                     # b81 ot-crash review D3: then the playoff overtime crash fix (both discs: overtime "previous")
                     result, crash_fix = mod_build._overtime_crash_fix_upgrade(result)
                     self.assertEqual(receipt["sim_qb_source_update"], {
@@ -121,6 +123,7 @@ class ProjectSettings(unittest.TestCase):
                         "source_simulator": source_state, "simulator_upgraded": source_state == "legacy",
                         "settings": medical.read_settings(current), "pass_protection_upgraded": True,
                         "rookie_faces_upgraded": True, "league_aging_upgraded": True, "history_pool_upgraded": True,
+                        "sim_rb_injuries_upgraded": rb_upgrade is not None,
                         "overtime_crash_fix": sorted(crash_fix) if crash_fix else [],
                         "settings": medical.read_settings(current),
                         "sim_outcomes_added": not outcomes["already_applied"],

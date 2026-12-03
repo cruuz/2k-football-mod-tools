@@ -184,7 +184,8 @@ class OwnerTests(unittest.TestCase):
         # b81 game outcomes (QB option revision 5: the kicker and punter rows, only while both specialists play):
         # 1acfdcae (was 68c9db2e)
         # b81 scoring2 (simulated scoring revision 3: unclassed-drive def TD credit + stop 48): 9e843819 (was 1acfdcae)
-        self.assertEqual(hashlib.sha256(self.slice1).hexdigest()[:8], "9e843819")
+        # b81 round2-fixes (scoring2 rz_gate/catch_gate outcomes-installed guard on 0x106480): e63c9192 (was 9e843819)
+        self.assertEqual(hashlib.sha256(self.slice1).hexdigest()[:8], "e63c9192")
         self.assertEqual(room.read_settings(self.slice1), {"status": "retail", "mode": "retail", "reserved": False,
                                                            "va": None})
         settings = room.read_settings(self.applied)
@@ -565,19 +566,20 @@ class PreviousRevisionTests(unittest.TestCase):
     # differs from its 6e5e4c0db rebuild only in those two places and the section digests (each with them put back to
     # retail has the 6e5e4c0db hash). The 6e5e4c0db values were FLOOR 81440ffa, FLOOR_EMPTY cf7adbb1, STAGE_3A eb3bf6c3,
     # STAGE_3A_EMPTY ebfce896, D1D2 a561fae8, REVIEW_67 0da5ce3d, REVIEW_64 9095d4ab, HANDOVER_67 d1d0873e, HANDOVER_64 8e11abca.
-    # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02): re-pinned; each rebuild is on a
-    # base built with qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
-    D1D2_SHA = "bdc08eea34e8c5ed052962a6d0844d3b6e5e6fb931ea2a602bc02a849f31246d"
-    REVIEW_67_SHA = "b5cf384e843cde0b8783526ecfa01046ff46e252fda44110b9fa7c31a6ee6fed"
-    REVIEW_64_SHA = "c744a34047c366d54b060eea8d799559bccf80ed0e8fced5019b7ddcb7f3e83d"
-    FLOOR_SHA = "b030664fb4d89abaf43da6dccd74bc5f933c55ee67ca202732d97d709943e0ad"
-    FLOOR_EMPTY_SHA = "4616b15e42df6a1a6d22dde4682332662b16a13ab40b311064a555038daff365"
-    STAGE_3A_SHA = "b664bc86dfee97deada2b220bbb37ef359b96f947b231745746c36e9d196797f"
-    STAGE_3A_EMPTY_SHA = "bfa614af48ffa40d859ef95c35de977ea85a94ca5bd4d108ff37f68e68549524"
+    # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02) + b81 round2-fixes (scoring2
+    # rz_gate/catch_gate outcomes-installed guard on 0x106480): re-pinned; each rebuild is on a base built with
+    # qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
+    D1D2_SHA = "c5df9c14d89659341bddfeb8f476465d80be3c70003723e3911f3fc9910a0974"
+    REVIEW_67_SHA = "b906562746716a7840c005ee071af8121f8d67b09f34278bd74b73de6924c64a"
+    REVIEW_64_SHA = "bafcf17dd84ee3a86d03bbd08a6282a65029e2404749b67840fe73472da2ffe8"
+    FLOOR_SHA = "91774e99780fb41eea3aaa12ce228ff81df2f4c4ef427d782500b97830fde9e1"
+    FLOOR_EMPTY_SHA = "e19d5caa0ed55686dcb75bf9b97dc127d15bc08aa48121f0b77e90473bd3e4d7"
+    STAGE_3A_SHA = "fe70a82421872dc1996c891d6184c2ddee3932d2db72acd3415d35b1601557e6"
+    STAGE_3A_EMPTY_SHA = "0117d7bfe98b62d9794a666f2fd6fd0f420a6c682fb827f76ecd211317b9608b"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "dc1b5fc1d8d87d0c434f1e4ff28fc7b5e6c7ab2831be457d9ea14392368e935a"
-    HANDOVER_64_SHA = "4aaa3752d03f104641dd37c76e73bcd81d7b6e1eee0ae65207911e2741113aee"
+    HANDOVER_67_SHA = "ec42cac525f59deda6bbee6e649bbf9703af8ef4678e856e8a06e7604807b689"
+    HANDOVER_64_SHA = "b7086f62b9cb7ea1168e9ff42e0a6f1186d505f8a39352fe85a31550a3889a45"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

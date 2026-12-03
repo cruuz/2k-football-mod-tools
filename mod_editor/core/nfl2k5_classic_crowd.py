@@ -143,7 +143,7 @@ class ClassicCrowdError(ValueError):
     """The crowd files or the redirect cannot be made."""
 
 
-UI_LABEL = "The Seamen's own crowd, uniform choice and menu colours (classic teams)"
+UI_LABEL = "Seamen crowd, uniform choice and menu colours (classic)"
 HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. When the 2006 Seamen play, the fans in the stands, the crowd cutaways, the "
              "cheerleaders and the tunnel's inflatable helmet wear Seamen teal, black and white with no Dolphins marks, "
              "and ESPN Stadium (their home) shows their own end zones, instead of the Dolphins' sets they share a slot "

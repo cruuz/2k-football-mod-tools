@@ -256,7 +256,7 @@ class ExecutableTests(unittest.TestCase):
                             build, '_check_playbook_scoring', return_value={'status':'applied','books':0,'faults':0}):  # Synthetic image has no PLAY archive; both real gates are covered with retail resources separately.
                         result=build.build(build.BuildPlan(str(source),str(target),scorebug_runtime=True,
                                                            kickoff_relocated=True,**GROWN))
-                    self.assertEqual([row['step'] for row in result['steps']], ['xbe','kickoff_alignment','kickoff_returns','scorebug_runtime','xbe_space','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation','stadium_welcome','stale_speech','audible_legend'])  # b780-p3: the runtime score bar brings the audible panel lift; the plan wants XBE work, so the ordinary XBE pass (grown owners deferred) runs first
+                    self.assertEqual([row['step'] for row in result['steps']], ['xbe','kickoff_alignment','kickoff_returns','scorebug_runtime','xbe_space','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation','stadium_welcome','stale_speech','audible_legend','cpu_kick_range','cpu_long_fg'])  # b780-p3: the runtime score bar brings the audible panel lift; b81 sim kickoff SC3/SC3b: kickoff_relocated -> kick_rules + scale-out adds cpu_kick_range and cpu_long_fg
                 final=build._xbe_bytes(target)
                 for key in ('all_stadiums','coverage_slider','scramble_tuning','music_shuffle','practice_squad_screen','abilities','qb_spy'):
                     self.assertEqual(tt._grown_status_fields(final)[key], 'applied')
