@@ -74,7 +74,7 @@ throttle:
     mov edx, [edi+0x28]
     cmp edx, [0xbf0df8]
     jne throttle_pop
-    mov eax, 0x3f6b851f                      /* 0.92, below retail 0.84 is the old comment; full sprint was too strong */
+    mov eax, 0x3f6b851f                      /* 0.92 of the full sprint: slower than the old full-speed throttle */
 throttle_pop:
     pop edx
 throttle_store:
