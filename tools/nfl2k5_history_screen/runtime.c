@@ -44,6 +44,7 @@ typedef unsigned char u8;
 #define TEXT_DRAW  ((void (FC *)(void *, const u16 *))0x000F1C70)
 #define FONT_GET   ((u32 (FC *)(u32))0x000EF850)
 #define RECT       ((void (FC *)(u32, u32, float, float, float, float, float))0x0006BBE0)
+#define SUBBAR_DRAW ((void (FC *)(const u16 *, u32, float, float, float, float, u32, u32, u32, u32))0x0006BC30)
 /* league */
 #define TEAM_AT    ((u32 (FC *)(u32))0x000C4C50)
 #define TEAM_INDEX ((u32 (FC *)(u32))0x000C4CA0)
@@ -175,7 +176,7 @@ static u16 *put_ordinal(u16 *out, u32 n) {
 /* ---- drawing ------------------------------------------------------------------------------------------------ */
 #define ROWS 10u
 #define ROW_Y(r) (88.0f + 30.0f * (float)(r))
-#define TEXT_Y(r) (ROW_Y(r) + 3.0f)
+#define TEXT_Y(r) (ROW_Y(r) + 5.0f)
 
 static void text_at(const u16 *text, float x, float y, u32 font, u32 align, u32 colour) {
     u32 ctx[32];
@@ -192,51 +193,25 @@ static void text_at(const u16 *text, float x, float y, u32 font, u32 align, u32 
     TEXT_DRAW(ctx, text);
 }
 
-/* The largest of the game's menu fonts (the standings font 4, then 3, then 8) whose width (the game's own measure)
-   fits `room` pixels; the narrowest when none does; font 4 when room is 0 (no limit). Absent fonts are skipped. */
-static const u8 fit_fonts[3] = {4, 3, 8};
+/* Uniform table font (I09): font 3 (15 px tall, narrowest crisp menu font) fits inside every 25 px row bar and
+   keeps headers, numbers, and names uniform instead of mixing giant font 4 (30 px) with font 3. */
+#define TABLE_FONT 3u
 
-static u32 fit_font(const u16 *text, u32 room) {
-    u32 ctx[32], best = 4;
-    i32 narrow = 0x7FFFFFFF;
-    if (!room)
-        return 4;
-    for (u32 k = 0; k < 3; k++) {
-        u32 handle = FONT_GET(fit_fonts[k]);
-        if (!handle)
-            continue;
-        TEXT_INIT(ctx);
-        TEXT_FONT(ctx, handle);
-        i32 w = TEXT_WIDTH(ctx, text);
-        if (w <= (i32)room)
-            return fit_fonts[k];
-        if (w < narrow) {
-            narrow = w;
-            best = fit_fonts[k];
-        }
-    }
-    return best;
-}
-
-/* nonzero when one of the menu fonts draws `text` within `room` pixels */
+/* nonzero when font 3 draws `text` within `room` pixels */
 static u32 fits_some_font(const u16 *text, u32 room) {
-    u32 ctx[32];
-    for (u32 k = 0; k < 3; k++) {
-        u32 handle = FONT_GET(fit_fonts[k]);
-        if (!handle)
-            continue;
-        TEXT_INIT(ctx);
-        TEXT_FONT(ctx, handle);
-        if (TEXT_WIDTH(ctx, text) <= (i32)room)
-            return 1;
-    }
-    return 0;
+    u32 ctx[32], handle = FONT_GET(TABLE_FONT);
+    if (!handle)
+        return 0;
+    TEXT_INIT(ctx);
+    TEXT_FONT(ctx, handle);
+    return TEXT_WIDTH(ctx, text) <= (i32)room;
 }
 
-/* one table cell in row r at x, at most `room` pixels wide (0 = no limit) */
+/* one table cell in row r at x, drawn in uniform TABLE_FONT */
 static void cellw(u32 row, float x, u32 room, u32 align, const u16 *text, u32 colour) {
+    (void)room;
     if (text && *text)
-        text_at(text, x, TEXT_Y(row), fit_font(text, room), align, colour);
+        text_at(text, x, TEXT_Y(row), TABLE_FONT, align, colour);
 }
 
 static void cell(u32 row, float x, u32 align, const u16 *text, u32 colour) {
@@ -258,9 +233,12 @@ static void bars(u32 head) {
         RECT(r < head ? HEAD_BAR : BAR, 0, 40.0f, ROW_Y(r), 31.0f, 564.0f, 25.0f);
 }
 
-/* the sub-bar between the layout's L and R arrows (Team Standings draws its conference there) */
-static void subtitle(const u16 *text) {
-    text_at(text, 320.0f, 64.0f, 3, 3, BLACK);
+/* the sub-bar with retail L/R arrows via 0x6BC30 (Team Standings 0x35553E: x=320, y=73, z=1, min_w=224, auto_w=1,
+   vertically centered inside the silver metallic strip of league_news_common). */
+static void subtitle(const u16 *text, u32 arrows) {
+    if (!text || !*text)
+        return;
+    SUBBAR_DRAW(text, arrows ? 1u : 0u, 320.0f, 73.0f, 1.0f, 224.0f, 1u, 0u, FONT_GET(3), BLACK);
 }
 
 static void legend(const char *line) {
@@ -1207,8 +1185,8 @@ void FC hist_input(u32 manager) {
 }
 
 static void page_strip(void) {
-    /* the page names in a row under the table, the current page in yellow */
-    static const float x[PAGES] = {78.0f, 168.0f, 252.0f, 352.0f, 448.0f, 540.0f};
+    /* the page names in a row under the table, evenly spaced across x 44..600 in font 3 (~10 px between tabs) */
+    static const float x[PAGES] = {80.0f, 163.0f, 244.0f, 344.0f, 444.0f, 545.0f};
     u32 page = hist_state[S_PAGE] % PAGES;
     for (u32 p = 0; p < PAGES; p++) {
         u16 text[16];
@@ -1239,7 +1217,7 @@ void FC hist_draw(u32 manager) {
     } else {
         put_club_name(text, index, 1);
     }
-    subtitle(text);
+    subtitle(text, page != P_BOOK);
     if (page == P_SEASONS)
         page_seasons(index);
     else if (page == P_RECORDS)
@@ -1467,7 +1445,7 @@ void FC box_draw(u32 manager) {
     out = put_club_name(out, c[1], 0);
     *out++ = ' ';
     put_int(out, home);
-    subtitle(text);
+    subtitle(text, 0);
     cell_ascii(0, 60.0f, 1, "FINAL", GREY);
     for (u32 k = 0; k < 4; k++) {
         out = put_ascii(text, "Q");

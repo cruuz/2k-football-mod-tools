@@ -70,17 +70,33 @@ class HistoryCellsFitTests(j4.NativeTests):
                 else:
                     left, right = min(left, pen + glyph.left), max(right, pen + glyph.right)
                     pen += glyph.advance
-            if mm.get(ctx + 0x64) == 2:
+            align = mm.get(ctx + 0x64)
+            if align == 2:
                 x -= pen
-            mm.cells.append((round(y), x + left, x + right, label))
+            elif align == 3:
+                x -= pen / 2.0
+            mm.cells.append((round(y), x + left, x + right, label, font.slot))
         m.hook(0xF1C70, capture)
+        m.subbars = []
+
+        def record_subbar(_uc, _addr, _size, _data):
+            sp = m.reg("ESP")
+            text = m.wide(m.reg("ECX"))
+            style = m.reg("EDX")
+            x = m.float_at(sp + 4)
+            y = m.float_at(sp + 8)
+            min_w = m.float_at(sp + 16)
+            color = m.get(sp + 32)
+            m.subbars.append((text, style, x, y, min_w, color))
+        m.uc.hook_add(m.u.UC_HOOK_CODE, record_subbar, begin=0x6BC30, end=0x6BC30)
         return m
 
     def _overlaps(self, m, **page):
         m.cells.clear()
+        m.subbars.clear()
         self.draw(m, **page)
         rows = {}
-        for y, left, right, label in m.cells:
+        for y, left, right, label, _slot in m.cells:
             if 88 <= y < 388:
                 rows.setdefault(y, []).append((left, right, label))
         bad = []
@@ -154,6 +170,51 @@ class HistoryCellsFitTests(j4.NativeTests):
                 bad += self._overlaps(m, page=2, club=club, scroll=scroll)
         self.maxDiff = None
         self.assertEqual(sorted(set(bad), key=str), [])
+
+    def test_page_strip_tabs_have_clean_gaps_and_stay_within_table_bounds(self):
+        # I09: AWARDS and HALL OF FAME ran together at y=391 ("AWARDSHALL OF FAME").
+        m = self._machine_with_fonts()
+        m.cells.clear()
+        self.draw(m, page=0, club=0)
+        tabs = sorted([(left, right, label) for y, left, right, label, _slot in m.cells if y == 391])
+        self.assertEqual([label for _l, _r, label in tabs],
+                         ["SEASONS", "RECORDS", "LEADERS", "RECORD BOOK", "AWARDS", "HALL OF FAME"])
+        self.assertGreaterEqual(tabs[0][0], 40.0)
+        self.assertLessEqual(tabs[-1][1], 604.0)
+        for (_l1, r1, a), (l2, _r2, b) in zip(tabs, tabs[1:]):
+            self.assertGreaterEqual(l2 - r1, 8.0, f"tab gap too tight between {a!r} and {b!r}: {l2 - r1:.1f}px")
+
+    def test_subtitle_uses_retail_subbar_with_arrows_and_fits_silver_bar(self):
+        # I09: Team History must draw its subtitle through retail 0x6BC30 at y=73 (silver sub-bar center)
+        # with L/R arrows (style=1) on L/R pages and no arrows (style=0) on Record Book.
+        m = self._machine_with_fonts()
+        for page, want_style in ((0, 1), (1, 1), (2, 1), (3, 0), (4, 1), (5, 1)):
+            m.cells.clear()
+            m.subbars.clear()
+            self.draw(m, page=page, club=0, award=5)
+            self.assertEqual(len(m.subbars), 1, f"page {page} did not call retail sub-bar 0x6BC30")
+            text, style, x, y, _min_w, _color = m.subbars[0]
+            self.assertEqual(style, want_style, f"page {page} ({text}) arrow style")
+            self.assertEqual((x, y), (320.0, 73.0), f"page {page} ({text}) sub-bar position")
+        # Every award header (including longest: COMEBACK PLAYER OF THE YEAR) stays inside the silver bar (x 147..636)
+        for award in range(8):
+            m.cells.clear()
+            m.subbars.clear()
+            self.draw(m, page=4, award=award)
+            sub_cells = [(l, r, lbl) for y, l, r, lbl, _s in m.cells if y < 88]
+            self.assertEqual(len(sub_cells), 1, f"award {award}: {sub_cells}")
+            l, r, lbl = sub_cells[0]
+            self.assertGreaterEqual(l, 160.0, f"award {lbl} clipped left at {l}")
+            self.assertLessEqual(r, 620.0, f"award {lbl} clipped right at {r}")
+
+    def test_table_uses_uniform_font_across_all_pages(self):
+        # I09: table rows and headers must not mix giant font 4 and small font 3 across adjacent cells.
+        m = self._machine_with_fonts()
+        for page in range(6):
+            m.cells.clear()
+            self.draw(m, page=page, club=0, award=0)
+            slots = {slot for y, _l, _r, _lbl, slot in m.cells if 88 <= y < 388}
+            self.assertEqual(slots, {3}, f"page {page} mixed table fonts: {slots}")
 
 
 # The inherited j4 cases run in their own file; keep only the cases above here.

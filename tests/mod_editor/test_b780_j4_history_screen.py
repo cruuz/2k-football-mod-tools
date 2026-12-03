@@ -415,6 +415,17 @@ class NativeTests(unittest.TestCase):
             sp = mm.reg("ESP")
             mm.rects.append(tuple(mm.float_at(sp + 4 + 4 * i) for i in range(5)))
         m.hook(0x6BBE0, rect, 20)
+        m.subbars = []
+
+        def subbar(mm):
+            sp = mm.reg("ESP")
+            text = mm.wide(mm.reg("ECX"))
+            style = mm.reg("EDX")
+            x, y, z, min_w = (mm.float_at(sp + 4 + 4 * i) for i in range(4))
+            font, color = mm.get(sp + 28), mm.get(sp + 32)
+            mm.subbars.append((text, style, x, y, z, min_w, font, color))
+            mm.text.append((text, font, 3, color, (x, y, z)))
+        m.hook(0x6BC30, subbar, 32)
         m.sounds = []
         m.put(0xAA26B4, 1)       # sound enabled: the real player hashes the UTF-16 cue passed in ECX
         m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: m.sounds.append(m.reg("ECX")), begin=0x89DA0, end=0x89DA0)
