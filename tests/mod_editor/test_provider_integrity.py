@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [655, 10, 8, 9, 8, 9]
+            [656, 10, 8, 9, 8, 9]
+            # b81 stream-art (12/03): 656 = 655 + nfl2k5_captain_patch (W2 per-player captain patches, imported by
+            # nfl2k5_hair_styles.collection_status for outer-3 commutation).
             # b81 combined #47k3 + def-credit rev 6b + DPOY rev 8 (12/02): 655 = 648 + 7 (the frozen award page
             # revisions 1..7, nfl2k5_awards_code_b81v1.._b81v7, read "previous" and upgraded in place to rev 8).
             # b81 economy2 (12/02): 648 = 647 + the frozen 2%-rotation RB injury owner nfl2k5_sim_rb_injuries_b81
