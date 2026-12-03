@@ -34,7 +34,7 @@ from . import nfl2k5_save_rost as sr
 SCHEMA = "nfl2k5_created_history/v1"
 DATA_VERSION = "2026-10-28"
 DEFAULT_DATA = Path(__file__).resolve().parents[1] / "data" / "nfl2k5_created_history_2026.v1.json"
-DATA_SHA256 = "15d1036e56e51e2e5ccb1bd3516323d63a6e27e72d1b22ee9b83c5614c8be391"  # beta-79 ship: same data, a space after each separator (release gate: no 4 KiB tokens)
+DATA_SHA256 = "26257b7a26341d38ad67600758c9c49a562be95b7a5ed7a64c0de76e2f34da53"  # b81 stream-career: + backfill tier for veterans with no card history; same separators (release gate: no 4 KiB tokens)
 CONVENTION = "game_years_in_league"
 HISTORY_RESERVE = 64
 # b779 fh1 (coordinator review: "year after year after year"): dwords this pass leaves FREE for the first franchise season.
@@ -44,7 +44,11 @@ HISTORY_RESERVE = 64
 # full (FUN_0014F220 -> compaction 0x14E9D0 -> fold 0x14EFE0, dropping the write only if nothing can be folded), and Noah's real
 # franchises sit at 49,982 and 49,802 used. 8,000 keeps three quarters of a season free, so the first native fold of a new franchise
 # starts around week 13 of its first year and only touches the oldest visible rows (v0.7 had 15,538 free; the first 49.9k fill had 72).
-HEADROOM = 8000
+HEADROOM = 5000
+# b81 stream-career: was 8,000.  The 11/25 roster leaves about 8,000 dwords free before history, so the old target left the
+# 333-veteran backfill (Josh Johnson, Blake Bortles, Tim Tebow ... 2,690 words at the base level) nothing.  5,000 still keeps half
+# a native season free; the first native fold then starts around week 9 of the first franchise year instead of week 13, and the
+# game's own fold (0x14EFE0, overflow-safe since this lane's history_pool fix) only touches each player's oldest rows.
 TEAM_FIELD = 87
 HONOR_FIELD_FIRST = 96          # fields 96..105 are the honors owner's; a created player may already carry them
 

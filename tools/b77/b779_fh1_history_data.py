@@ -6,6 +6,7 @@ Treat those files as untrusted data: they are only parsed.
 
   b779_fh1_history_data.py build --nflverse DIR --edits ROSTER_EDITS.json --out-history H.json --out-entry E.json
   b779_fh1_history_data.py league-games --nflverse DIR --edits ROSTER_EDITS.json --out FIXED.json
+  b779_fh1_history_data.py backfill --nflverse DIR --roster ROST.body --history H.json --out-history H2.json
 
 Entry year = ``entry_year`` of the player's LATEST annual roster row in ``rosters/roster_YYYY.csv`` (the league year he
 joined an NFL roster, drafted or not).  It is present for every player the SOFTDRINK recipe writes; ``rookie_year`` (first
@@ -353,6 +354,108 @@ def patch_league(nflverse_dir: Path, edits: dict) -> tuple[dict, dict]:
     return out, dict(report)
 
 
+def _surname(last: str) -> str:
+    return re.sub(r"\s+(?:jr|sr|ii|iii|iv|v)\.?$", "", last.strip(), flags=re.IGNORECASE).casefold()
+
+
+def zero_history_veterans(roster_body: bytes) -> list[dict]:
+    """b81 stream-career: the veterans (years pro >= 2) of a finished roster body whose record carries no season history at all.
+
+    Free agents and club veterans that no earlier history owner wrote (the Oct 28 created-history spec predates the 11/25 refresh
+    and the free-agent portraits pass) show an empty Player Card. Returns identity rows (first, last, birth_date, years_pro)."""
+    from mod_editor.core import nfl2k5_career_stats as cs
+    from mod_editor.core import nfl2k5_save_rost as sr
+    body = roster_body[0x20:] if roster_body[:4] == b"ROST" else roster_body
+    doc = sr.decode(body, preamble=0, reference_year=BASE_YEAR)
+    out = []
+    for p in doc.players:
+        if p.first.startswith("****"):
+            continue
+        try:
+            birth, years = p.record.birth_date, p.record.values["years_pro"]
+        except Exception:
+            continue
+        if years < 2:
+            continue
+        if any(cs.Word(w & 0x7FFFFFFF).field < 96 for w in doc.history_words[p.key]):
+            continue
+        out.append({"first": p.first, "last": p.last, "birth_date": birth.isoformat(), "years_pro": years})
+    return out
+
+
+def _gsis_index(directory: Path, data: "Nflverse") -> dict[tuple[str, str], dict[str, set]]:
+    """(birth_date, surname) -> {gsis_id: {first-name spellings}} from players.csv and the annual rosters."""
+    index: dict[tuple[str, str], dict[str, set]] = collections.defaultdict(lambda: collections.defaultdict(set))
+
+    def add(row: dict, gsis: str, birth: str):
+        if not gsis or not birth:
+            return
+        names = index[(birth, _surname(row.get("last_name") or ""))][gsis]
+        for key in ("first_name", "common_first_name", "football_name"):
+            if row.get(key):
+                names.add(row[key].casefold())
+    raw = (Path(directory) / "players.csv").read_bytes()
+    data.used["players.csv"] = hashlib.sha256(raw).hexdigest()
+    for row in csv.DictReader(raw.decode("utf-8").splitlines()):
+        add(row, row.get("gsis_id", ""), row.get("birth_date", ""))
+    for (gsis, _year), rows in data.roster().items():
+        for row in rows:
+            add(row, gsis, row.get("birth_date", ""))
+    return index
+
+
+def backfill(nflverse_dir: Path, roster_body: bytes, history: dict) -> tuple[dict, dict]:
+    """The created-history document plus sourced seasons for every zero-history veteran of ``roster_body`` (b81 stream-career).
+
+    Existing players are kept byte for byte and keep their rank; the new ones follow, most recent season first, so the history pass
+    drops them first when the pool is short. A veteran is added only when his identity maps to ONE nflverse player (birth date +
+    surname, first name compatible when several) and the years pro the game's rule gives him (entry year) equals the record's;
+    otherwise he is reported, never guessed."""
+    data = Nflverse(nflverse_dir)
+    index = _gsis_index(nflverse_dir, data)
+    have = {(p["birth_date"], _surname(p["last"]), p["first"].casefold()) for p in history["players"]}
+    added, report, skipped = [], collections.Counter(), collections.defaultdict(list)
+    for who in zero_history_veterans(roster_body):
+        name = f"{who['first']} {who['last']}"
+        if (who["birth_date"], _surname(who["last"]), who["first"].casefold()) in have:
+            report["already_in_data"] += 1
+            continue
+        found = index.get((who["birth_date"], _surname(who["last"])), {})
+        match = [g for g, firsts in found.items() if who["first"].casefold() in firsts] or (list(found) if len(found) == 1 else [])
+        if len(match) != 1:
+            skipped["no_unique_nflverse_identity"].append(name)
+            continue
+        gsis = match[0]
+        entry = data.entry_year(gsis)
+        if entry is None:
+            skipped["no_entry_year"].append(name)
+            continue
+        if years_pro_for(entry) != who["years_pro"]:
+            skipped["years_pro_differs"].append(f"{name} record {who['years_pro']} data {years_pro_for(entry)}")
+            continue
+        seasons, notes = data.seasons(gsis, entry)
+        if not seasons:
+            skipped["no_sourced_season"].append(name)
+            continue
+        added.append({"gsis_id": gsis, "first": who["first"], "last": who["last"], "birth_date": who["birth_date"],
+                      "entry_year": entry, "years_pro": who["years_pro"], "seasons": seasons})
+        report["players_added"] += 1
+        report["seasons_added"] += len(seasons)
+    added.sort(key=lambda p: (-max(s["year"] for s in p["seasons"]), -sum(s["stats"]["games"] for s in p["seasons"]),
+                              p["last"], p["first"]))
+    out = json.loads(json.dumps(history))
+    out["players"].extend(added)
+    fetched = (Path(nflverse_dir) / "FETCHED_AT.txt").read_text(encoding="utf-8").strip()
+    out["backfill"] = {
+        "rule": ("b81 stream-career: every veteran (years pro >= 2) the finished 11/25 roster still carried with no season history gets "
+                 "his sourced regular seasons 2000..2025 by the same policy as the players above; ranked after them (dropped first "
+                 "when the pool is short). Players before 2000 and playoff games are not in the source and are not invented."),
+        "first_rank": len(history["players"]), "players_added": len(added), "fetched_utc": fetched,
+        "sources": {name: {"sha256": sha, "url": source_url(name)} for name, sha in sorted(data.used.items())},
+    }
+    return out, {**dict(report), "skipped": {k: len(v) for k, v in skipped.items()}, "skipped_names": dict(skipped)}
+
+
 def _dump(path: Path, document: dict) -> None:
     Path(path).write_text(json.dumps(document, indent=None, separators=(", ", ": "), sort_keys=False) + "\n",  # release gate: no 4 KiB tokens
                           encoding="utf-8", newline="\n")
@@ -370,7 +473,21 @@ def main(argv=None) -> int:
     lg.add_argument("--nflverse", type=Path, required=True)
     lg.add_argument("--edits", type=Path, required=True)
     lg.add_argument("--out", type=Path, required=True)
+    bf = sub.add_parser("backfill")
+    bf.add_argument("--nflverse", type=Path, required=True)
+    bf.add_argument("--roster", type=Path, required=True)
+    bf.add_argument("--history", type=Path, required=True)
+    bf.add_argument("--out-history", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "backfill":
+        if args.out_history.exists():
+            parser.error("output exists; choose a fresh path")
+        document, summary = backfill(args.nflverse, args.roster.read_bytes(), json.loads(args.history.read_text(encoding="utf-8")))
+        _dump(args.out_history, document)
+        print(json.dumps({k: v for k, v in summary.items() if k != "skipped_names"}, sort_keys=True))
+        for kind, names in sorted(summary["skipped_names"].items()):
+            print(kind, len(names), "; ".join(names[:12]))
+        return 0
     if args.command == "league-games":
         if args.out.exists():
             parser.error("output exists; choose a fresh path")
