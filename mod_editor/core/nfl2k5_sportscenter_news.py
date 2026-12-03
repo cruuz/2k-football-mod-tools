@@ -35,17 +35,33 @@ fix (R2 + SN5, installed only when modern injured reserve is on, the owner's mod
         weeks out is floored to ``4 - games_missed`` at ``0x21DA5C`` (duration class), ``0x21DC9C`` (list row "%d"),
         ``0x21DE04`` (Major / single card "Out %d week%s"), ``0x21E0E4`` (featured list card "Out %d week%s"), and
         ``0x21ED04`` (Wingo variable 49 "for N weeks").
-And, always (R3): the franchise loader restores the ledger cursor only (0x2D0EE3, inside the front-office reader
-0x2D0CE0), never the two window starts it saved (F+0x3324, F+0x3328, written by 0x2D0938). After a cold load both are
-0, so the windows ran from slot 0; loading a second franchise kept the first one's. At 0x2D0EE3 the cave restores the
-cursor as before and both window starts when each is a ring slot (below 600); anything else keeps retail's behaviour.
+And, always (R3 + SC3):
+  * R3 (0x2D0EE3, inside front-office reader 0x2D0CE0): the franchise loader restores the ledger cursor only, never
+    the two window starts it saved (F+0x3324, F+0x3328, written by 0x2D0938). After a cold load both are 0, so the
+    windows ran from slot 0; loading a second franchise kept the first one's. At 0x2D0EE3 the cave restores the cursor
+    as before and both window starts when each is a ring slot (below 600); anything else keeps retail's behaviour.
+  * Trade-segment NULL-player badge guard (SCNEWS3, 0x0006C0B0): the SportsCenter Trade segment renderer 0x21B5F0 calls
+    0x6C0B0(badge_kind=ecx, player=edx, team, matrix, alpha) for 6 floating prism tiles (team logo ecx=0, jersey ecx=1,
+    position ecx=2 on each side) using each side's best_player ([0xC12F74] / [0xC12FA4]) without checking for NULL.
+    Any player-for-pick or pick-for-pick trade (every beta 81 CPU/QB trade) leaves at least one side's best_player NULL;
+    0x6C0B0 then dereferences [NULL+0x20] at 0x6C367 (ecx=1) or [NULL+0x35] at 0x6C241 (ecx=2), faulting the console
+    into KeBugCheckEx(0x1E) and freezing SportsCenter on the preceding box score. At 0x6C0B0 the cave returns cleanly
+    (ret 0xC) whenever ecx != 0 and edx == 0, while keeping team logos (ecx=0) and valid player badges untouched.
+  * News-ledger ring-wrap termination (SCNEWS3, 0x002BFF00 and 0x002BFF80): in the ledger iterators 0x2BFED0 (first)
+    and 0x2BFF40 (next), wrapping slot 600 -> 0 did not compare against the end cursor (edx / esi); when LEDGER_CURSOR
+    landed on 0 with THIS_WINDOW != 0 (~1 in 600 weeks), both iterators looped forever. Both wrap sites now compare
+    0 against the end cursor and return NULL on match.
+  * Multi-trade temp-buffer reset (SCNEWS3, 0x0021B3C3): in the trade segment's begin 0x21B1F0, when a trade group
+    scored <= best_score, 75 52 (jne 0x21B417) jumped past the temp-buffer reset at 0x21B3F8, leaving the losing
+    trade's teams in temp[0..1] and corrupting or dropping any later trade in the same week. Changed to 75 33
+    (jne 0x21B3F8).
 
 One fixed page at 0x1533000 (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA, with its own step-over like the modern numbers and
 awards pages), placed like the quarterback pages: at its absolute address, never advancing the pool cursor, so the owner
 can be added in place after every other owner and an owner a disc lacks can still be added after it. No new save field:
-the ledger, its cursor and both window starts are already in every franchise save. States: retail, previous (SCNEWS1),
-applied (either mode), foreign; ``apply`` upgrades SCNEWS1 or switches the mode in place (the same bytes a fresh install
-of that mode writes).
+the ledger, its cursor and both window starts are already in every franchise save. States: retail, previous (SCNEWS1,
+SCNEWS2), applied (either mode), foreign; ``apply`` upgrades SCNEWS1/SCNEWS2 or switches the mode in place (the same
+bytes a fresh install of that mode writes).
 """
 from __future__ import annotations
 
@@ -61,8 +77,9 @@ HELP_TEXT = ("SportsCenter's injury report knows modern injured reserve: only se
              "with at least the 4-game IR minimum, and the week's news survives saving and loading the franchise.")
 CODE_SIZE = 0x1000                                   # one fixed page (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA)
 REQUESTS = ((OWNER, "code", CODE_SIZE, CODE_SIZE),)  # = nfl2k5_xbe_space.SPORTSCENTER_NEWS_REQUEST
-MARKER = b"SCNEWS2\0"
+MARKER = b"SCNEWS3\0"
 PREVIOUS_MARKER = b"SCNEWS1\0"                       # b81 sportscenter preview (before SN5 IR-store awareness)
+PREVIOUS_MARKER_V2 = b"SCNEWS2\0"                    # b81 preview 9ae8a19c9 (before trade-segment NULL badge & ledger wrap fixes)
 MODE_IR = 1                                          # bit 0: R2 + SN5 (modern injured reserve) installed
 
 # Pinned layout of nfl2k5_injured_reserve's struct store (tools/injured_reserve/runtime.c).
@@ -91,6 +108,9 @@ OFF_DUR_WEEKS = 0x240
 OFF_ROW_WEEKS = 0x280
 OFF_CARD_WEEKS = 0x2C0
 OFF_VOICE_WEEKS = 0x300
+OFF_BADGE_GUARD = 0x340
+OFF_LEDGER_FIRST = 0x380
+OFF_LEDGER_NEXT = 0x3C0
 
 # --- the game's own code and data the caves use ---------------------------------------------------------------------
 LEDGER_CURSOR, THIS_WINDOW, LAST_WINDOW = 0xE3F06C, 0xE3F064, 0xE3F068
@@ -130,6 +150,20 @@ CARD_WEEKS_VA = 0x0021E0E4      # mov ecx, [eax+0x20]; and ecx, 0x3fc00000 (insi
 CARD_WEEKS_RETAIL = bytes.fromhex("8b482081e10000c03f")
 VOICE_WEEKS_VA = 0x0021ED04     # mov eax, [eax+0x20]; shr eax, 0x16; and eax, 0xff (inside 0x21ECF0)
 VOICE_WEEKS_RETAIL = bytes.fromhex("8b4020c1e81625ff000000")
+BADGE_NULL_VA = 0x0006C0B0      # push ebp; mov ebp, esp; and esp, -16 (SportsCenter 3D prism badge renderer)
+BADGE_NULL_RETAIL = bytes.fromhex("558bec83e4f0")
+BADGE_NULL_RESUME = BADGE_NULL_VA + len(BADGE_NULL_RETAIL)
+LEDGER_FIRST_WRAP_VA = 0x002BFF00  # cmp eax, 0x258; jne +2; xor eax, eax (inside 0x2BFED0)
+LEDGER_FIRST_WRAP_RETAIL = bytes.fromhex("3d58020000750233c0")
+LEDGER_FIRST_RESUME = LEDGER_FIRST_WRAP_VA + len(LEDGER_FIRST_WRAP_RETAIL)
+LEDGER_FIRST_EXIT = 0x002BFF22     # xor eax, eax; pop esi; ret
+LEDGER_NEXT_WRAP_VA = 0x002BFF80   # cmp eax, 0x258; jne +2; xor eax, eax (inside 0x2BFF40)
+LEDGER_NEXT_WRAP_RETAIL = bytes.fromhex("3d58020000750233c0")
+LEDGER_NEXT_RESUME = LEDGER_NEXT_WRAP_VA + len(LEDGER_NEXT_WRAP_RETAIL)
+LEDGER_NEXT_EXIT = 0x002BFFA2      # xor eax, eax; pop esi; ret
+TRADE_RESET_VA = 0x0021B3C3        # jne 0x21B417 -> jne 0x21B3F8 (reset temp buffers for lower-scored trade)
+TRADE_RESET_RETAIL = bytes.fromhex("7552")
+TRADE_RESET_APPLIED = bytes.fromhex("7533")
 
 #: (va, size, sha256) of the retail code the caves rely on (outside our sites); a different executable is refused
 GUARDS = (
@@ -137,6 +171,9 @@ GUARDS = (
     (0x2D0938, 0x23, "07df9e9b9f02ac6d2ab12ea8a4480512d37544df122b14a97d0a2a17953bce3d"),   # saver: windows + cursor
     (0x2BFDD0, 0x17, "62734e6ca077c3ce595eaff1bb094e8e98710ec99ef2cdf77c25f9c985cf937f"),   # window rollover
     (0x2BFDF0, 0x73, "478f3d0a472078f333ab503f12d7733659d8a678385a41759072d9744c04dd0a"),   # ledger writer
+    (0x2BFED0, 0xE2, "a0f1669ac9bec95601db6e4fe4c629a1b2f728bc0306245b2be418e58e70ec6c"),   # ledger iterators first/next
+    (0x06C0B0, 0x492, "1088bdb9f056d70039a066a00244d08ade6246a809ed9e2db3b6ba7dbb7be309"),  # prism badge renderer
+    (0x21B1F0, 0x25A, "03f145a07a0335be5deb17348a0ce66929d7f206825b0ad6f74604ef579c46cf"),  # trade segment begin
     (0x21E2E0, 0x36C, "dd02dc5ba38cf9bc14095fff8022219497c40fce1400340fb948ed44830951e8"),  # injury segment begin
     (0x21DAF0, 0x13C, "ac7489d4b4d04873bb32cac10ed2b554689413938afb21531acbd6585cc7bba3"),  # list score
     (0x21DA50, 0x57, "163ec5a50d477238a25a33169b2b50091dff813d3d4bfe70f129d899ea6ab6ba"),   # duration class, to its
@@ -375,6 +412,103 @@ def _voice_weeks(a, ir_info_va: int):
     a.b("5ac3")                                      # pop edx; ret
 
 
+def _badge_null_guard(a):
+    """SCNEWS3: entry from 0x0006C0B0 by jmp (__fastcall, ecx = badge_kind, edx = player, 3 stack args -> ret 0xC).
+    Team logo (ecx == 0) never touches player. Jersey (1) and position (2) dereference edx without a NULL check; skip
+    cleanly when ecx != 0 and edx == 0 (e.g. a pick-only side in SportsCenter's trade segment)."""
+    a.b("85c9")                                      # test ecx, ecx
+    a.j8("74", "ok")                                 # jz ok                      team logo (ecx == 0)
+    a.b("85d2")                                      # test edx, edx
+    a.j8("75", "ok")                                 # jnz ok                     valid player pointer
+    a.b("c20c00")                                    # ret 0xC                    clean __fastcall exit
+    a.label("ok")
+    a.b("558bec83e4f0")                              # push ebp; mov ebp, esp; and esp, -16
+    a.jmp_abs(BADGE_NULL_RESUME)
+
+
+def _ledger_first_wrap(a):
+    """SCNEWS3: entry from 0x002BFF00 inside 0x2BFED0 (eax = slot, edx = end cursor). When wrapping 600 -> 0, stop and
+    return NULL if end cursor == 0 instead of looping past 0 forever."""
+    a.b("3d" + _p32(RING))                           # cmp eax, 600
+    a.j8("72", "ok")                                 # jb ok
+    a.b("33c0")                                      # xor eax, eax               wrap 600 -> 0
+    a.b("3bc2")                                      # cmp eax, edx               reached end cursor == 0?
+    a.j8("75", "ok")                                 # jne ok
+    a.jmp_abs(LEDGER_FIRST_EXIT)
+    a.label("ok")
+    a.jmp_abs(LEDGER_FIRST_RESUME)
+
+
+def _ledger_next_wrap(a):
+    """SCNEWS3: entry from 0x002BFF80 inside 0x2BFF40 (eax = slot, esi = end cursor). When wrapping 600 -> 0, stop and
+    return NULL if end cursor == 0 instead of looping past 0 forever."""
+    a.b("3d" + _p32(RING))                           # cmp eax, 600
+    a.j8("72", "ok")                                 # jb ok
+    a.b("33c0")                                      # xor eax, eax               wrap 600 -> 0
+    a.b("3bc6")                                      # cmp eax, esi               reached end cursor == 0?
+    a.j8("75", "ok")                                 # jne ok
+    a.jmp_abs(LEDGER_NEXT_EXIT)
+    a.label("ok")
+    a.jmp_abs(LEDGER_NEXT_RESUME)
+
+
+def _code_for_v2(code_va: int, mode: int, store_va: int = 0) -> bytes:
+    """Frozen SCNEWS2 page (b81 preview 9ae8a19c9, before trade-segment NULL badge & ledger wrap fixes)."""
+    from .nfl2k5_draft_ai import _Asm
+    _require(type(code_va) is int and code_va % CODE_SIZE == 0, "the SportsCenter news page must be page-aligned")
+    _require(mode in (0, MODE_IR), "unknown SportsCenter news mode")
+    _require(type(store_va) is int and 0 <= store_va <= 0xFFFFFFFF, "invalid IR store address")
+    if not (mode & MODE_IR):
+        store_va = 0
+    page = bytearray(b"\xcc" * CODE_SIZE)
+    page[0:8] = PREVIOUS_MARKER_V2
+    page[OFF_MODE:OFF_MODE + 4] = struct.pack("<I", mode)
+    page[OFF_STORE_VA:OFF_STORE_VA + 4] = struct.pack("<I", store_va)
+    page[OFF_STORE_MAGIC:OFF_STORE_MAGIC + 4] = struct.pack("<I", IR_STORE_MAGIC if (mode & MODE_IR) else 0)
+    page[OFF_STORE_VERSION:OFF_STORE_VERSION + 4] = struct.pack("<I", IR_STORE_VERSION if (mode & MODE_IR) else 0)
+    pieces = [(OFF_RELOAD, _reload, OFF_IR_PAGE)]
+    if mode & MODE_IR:
+        ir_info_va = code_va + OFF_IR_INFO
+        pieces += [
+            (OFF_IR_PAGE, _ir_page, OFF_IR_SKIP),
+            (OFF_IR_SKIP, _ir_skip, OFF_CLUB),
+            (OFF_CLUB, _club, OFF_IR_INFO),
+            (OFF_IR_INFO, lambda a: _ir_info(a, store_va), OFF_DUR_WEEKS),
+            (OFF_DUR_WEEKS, lambda a: _dur_weeks(a, ir_info_va), OFF_ROW_WEEKS),
+            (OFF_ROW_WEEKS, lambda a: _row_weeks(a, ir_info_va), OFF_CARD_WEEKS),
+            (OFF_CARD_WEEKS, lambda a: _card_weeks(a, ir_info_va), OFF_VOICE_WEEKS),
+            (OFF_VOICE_WEEKS, lambda a: _voice_weeks(a, ir_info_va), 0x340),
+        ]
+    for offset, build, limit in pieces:
+        a = _Asm(code_va + offset)
+        build(a)
+        blob = a.assemble()
+        _require(offset + len(blob) <= limit, f"SportsCenter news v2 cave at +{offset:#x} outgrew its slot")
+        page[offset:offset + len(blob)] = blob
+    return bytes(page)
+
+
+def _sites_v2(code_va: int, mode: int) -> list[tuple[str, int, bytes, bytes]]:
+    out = [("news_windows_on_load", RELOAD_VA, RELOAD_RETAIL,
+            b"\xe9" + struct.pack("<i", code_va + OFF_RELOAD - RELOAD_VA - 5) + b"\x90" * 6)]
+    if mode & MODE_IR:
+        call = lambda va, offset: b"\xe8" + struct.pack("<i", code_va + offset - va - 5)
+        out += [
+            ("ir_page_season_ending", IR_PAGE_VA, IR_PAGE_RETAIL, call(IR_PAGE_VA, OFF_IR_PAGE)),
+            ("injury_list_ir_skip", IR_SKIP_VA, IR_SKIP_RETAIL, call(IR_SKIP_VA, OFF_IR_SKIP)),
+            ("injury_list_row_club", CLUB_VA, CLUB_RETAIL, call(CLUB_VA, OFF_CLUB) + b"\x90\x90"),
+            ("duration_class_ir_store", DUR_WEEKS_VA, DUR_WEEKS_RETAIL, call(DUR_WEEKS_VA, OFF_DUR_WEEKS) + b"\x90" * 7),
+            ("row_weeks_ir_min", ROW_WEEKS_VA, ROW_WEEKS_RETAIL, call(ROW_WEEKS_VA, OFF_ROW_WEEKS) + b"\x90" * 7),
+            ("major_card_weeks_ir_min", MAJOR_WEEKS_VA, MAJOR_WEEKS_RETAIL,
+             call(MAJOR_WEEKS_VA, OFF_CARD_WEEKS) + b"\xeb\x26\x90\x90"),
+            ("list_card_weeks_ir_min", CARD_WEEKS_VA, CARD_WEEKS_RETAIL,
+             call(CARD_WEEKS_VA, OFF_CARD_WEEKS) + b"\xeb\x26\x90\x90"),
+            ("voice_weeks_ir_min", VOICE_WEEKS_VA, VOICE_WEEKS_RETAIL,
+             call(VOICE_WEEKS_VA, OFF_VOICE_WEEKS) + b"\x90" * 6),
+        ]
+    return out
+
+
 def _code_for_v1(code_va: int, mode: int) -> bytes:
     """Frozen SCNEWS1 page (b81 sportscenter preview, before SN5)."""
     from .nfl2k5_draft_ai import _Asm
@@ -420,7 +554,12 @@ def code_for(code_va: int, mode: int, store_va: int = 0) -> bytes:
     page[OFF_STORE_VA:OFF_STORE_VA + 4] = struct.pack("<I", store_va)
     page[OFF_STORE_MAGIC:OFF_STORE_MAGIC + 4] = struct.pack("<I", IR_STORE_MAGIC if (mode & MODE_IR) else 0)
     page[OFF_STORE_VERSION:OFF_STORE_VERSION + 4] = struct.pack("<I", IR_STORE_VERSION if (mode & MODE_IR) else 0)
-    pieces = [(OFF_RELOAD, _reload, OFF_IR_PAGE)]
+    pieces = [
+        (OFF_RELOAD, _reload, OFF_IR_PAGE),
+        (OFF_BADGE_GUARD, _badge_null_guard, OFF_LEDGER_FIRST),
+        (OFF_LEDGER_FIRST, _ledger_first_wrap, OFF_LEDGER_NEXT),
+        (OFF_LEDGER_NEXT, _ledger_next_wrap, 0x400),
+    ]
     if mode & MODE_IR:
         ir_info_va = code_va + OFF_IR_INFO
         pieces += [
@@ -431,7 +570,7 @@ def code_for(code_va: int, mode: int, store_va: int = 0) -> bytes:
             (OFF_DUR_WEEKS, lambda a: _dur_weeks(a, ir_info_va), OFF_ROW_WEEKS),
             (OFF_ROW_WEEKS, lambda a: _row_weeks(a, ir_info_va), OFF_CARD_WEEKS),
             (OFF_CARD_WEEKS, lambda a: _card_weeks(a, ir_info_va), OFF_VOICE_WEEKS),
-            (OFF_VOICE_WEEKS, lambda a: _voice_weeks(a, ir_info_va), 0x340),
+            (OFF_VOICE_WEEKS, lambda a: _voice_weeks(a, ir_info_va), OFF_BADGE_GUARD),
         ]
     for offset, build, limit in pieces:
         a = _Asm(code_va + offset)
@@ -444,8 +583,16 @@ def code_for(code_va: int, mode: int, store_va: int = 0) -> bytes:
 
 def sites(code_va: int, mode: int) -> list[tuple[str, int, bytes, bytes]]:
     """(label, va, retail, applied) for every site this mode writes."""
-    out = [("news_windows_on_load", RELOAD_VA, RELOAD_RETAIL,
-            b"\xe9" + struct.pack("<i", code_va + OFF_RELOAD - RELOAD_VA - 5) + b"\x90" * 6)]
+    jmp = lambda va, offset: b"\xe9" + struct.pack("<i", code_va + offset - va - 5)
+    out = [
+        ("news_windows_on_load", RELOAD_VA, RELOAD_RETAIL, jmp(RELOAD_VA, OFF_RELOAD) + b"\x90" * 6),
+        ("trade_badge_null_guard", BADGE_NULL_VA, BADGE_NULL_RETAIL, jmp(BADGE_NULL_VA, OFF_BADGE_GUARD) + b"\x90"),
+        ("ledger_first_wrap_guard", LEDGER_FIRST_WRAP_VA, LEDGER_FIRST_WRAP_RETAIL,
+         jmp(LEDGER_FIRST_WRAP_VA, OFF_LEDGER_FIRST) + b"\x90" * 4),
+        ("ledger_next_wrap_guard", LEDGER_NEXT_WRAP_VA, LEDGER_NEXT_WRAP_RETAIL,
+         jmp(LEDGER_NEXT_WRAP_VA, OFF_LEDGER_NEXT) + b"\x90" * 4),
+        ("trade_segment_temp_reset", TRADE_RESET_VA, TRADE_RESET_RETAIL, TRADE_RESET_APPLIED),
+    ]
     if mode & MODE_IR:
         call = lambda va, offset: b"\xe8" + struct.pack("<i", code_va + offset - va - 5)
         out += [
@@ -466,6 +613,10 @@ def sites(code_va: int, mode: int) -> list[tuple[str, int, bytes, bytes]]:
 
 ALL_SITES = (
     (RELOAD_VA, RELOAD_RETAIL),
+    (BADGE_NULL_VA, BADGE_NULL_RETAIL),
+    (LEDGER_FIRST_WRAP_VA, LEDGER_FIRST_WRAP_RETAIL),
+    (LEDGER_NEXT_WRAP_VA, LEDGER_NEXT_WRAP_RETAIL),
+    (TRADE_RESET_VA, TRADE_RESET_RETAIL),
     (IR_PAGE_VA, IR_PAGE_RETAIL),
     (IR_SKIP_VA, IR_SKIP_RETAIL),
     (CLUB_VA, CLUB_RETAIL),
@@ -562,6 +713,23 @@ def _state(payload: bytes) -> tuple[str, int | None, dict | None]:
         for va, state in states.items():
             _require(state == ("applied" if va in want else "retail"), "mixed SportsCenter news v1 sites")
         return "previous", mode, found
+    if page[:8] == PREVIOUS_MARKER_V2:
+        mode = struct.unpack_from("<I", page, OFF_MODE)[0]
+        embedded_store = struct.unpack_from("<I", page, OFF_STORE_VA)[0]
+        _require(mode in (0, MODE_IR), "foreign SportsCenter news v2 mode")
+        if mode & MODE_IR:
+            _require(embedded_store != 0, "SportsCenter news v2 IR mode missing store address")
+            if modern_injured_reserve(payload):
+                _require(embedded_store == _ir_store_va(payload), "SportsCenter news v2 IR store address mismatch")
+        else:
+            _require(embedded_store == 0, "unexpected IR store address in v2 mode 0")
+        _require(page == _code_for_v2(code_va, mode, store_va=embedded_store), "foreign SportsCenter news v2 code")
+        v2_sites = _sites_v2(code_va, mode)
+        states = _site_states(payload, code_va, v2_sites)
+        want = {va for _l, va, _b, _a in v2_sites}
+        for va, state in states.items():
+            _require(state == ("applied" if va in want else "retail"), "mixed SportsCenter news v2 sites")
+        return "previous", mode, found
     _require(page[:8] == MARKER, "foreign SportsCenter news page")
     mode = struct.unpack_from("<I", page, OFF_MODE)[0]
     embedded_store = struct.unpack_from("<I", page, OFF_STORE_VA)[0]
@@ -613,9 +781,18 @@ def reservations(payload: bytes) -> list[dict]:
                         basis="pinned live SportsCenter news site; not a cave") for va, retail in ALL_SITES]
 
 
+def _installed_sites(payload: bytes, state: str, code_va: int, mode: int) -> list[tuple[str, int, bytes, bytes]]:
+    from .nfl2k5_cave_oracle import XbeImage
+    if state != "previous":
+        return sites(code_va, mode)
+    marker = XbeImage(payload).read(code_va, 8)
+    return _sites_v1(code_va, mode) if marker == PREVIOUS_MARKER else _sites_v2(code_va, mode)
+
+
 def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
-    """Install the owner (a fixed page, any install order) in the mode the executable calls for: R3 always, R2 + SN5
-    when modern injured reserve is on. A previous SCNEWS1 install or the other mode is upgraded/switched in place."""
+    """Install the owner (a fixed page, any install order) in the mode the executable calls for: R3 + SCNEWS3 trade/wrap
+    fixes always, R2 + SN5 when modern injured reserve is on. A previous SCNEWS1/SCNEWS2 install or the other mode is
+    upgraded/switched in place."""
     from . import nfl2k5_rdata_sites as rdata
     from .nfl2k5_cave_oracle import XbeImage
     space = _space()
@@ -629,7 +806,7 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     before = payload
     if state in ("applied", "previous"):
         code_va = found["va"]
-        old_sites = _sites_v1(code_va, mode) if state == "previous" else sites(code_va, mode)
+        old_sites = _installed_sites(payload, state, code_va, mode)
         back = [(label, va, after, retail) for label, va, retail, after in old_sites]
         payload, _ = rdata.apply(payload, back, OWNER + (" upgrade" if state == "previous" else " mode switch"))
         payload, _ = space.install_code(payload, OWNER, b"\xcc" * CODE_SIZE,
@@ -664,7 +841,7 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
         return payload, {"owner": OWNER, "status": "retail", "already_retail": True, "changed_bytes": 0}
     before = payload
     code_va = found["va"]
-    cur_sites = _sites_v1(code_va, mode) if state == "previous" else sites(code_va, mode)
+    cur_sites = _installed_sites(payload, state, code_va, mode)
     back = [(label, va, after, retail) for label, va, retail, after in cur_sites]
     payload, _ = rdata.apply(payload, back, OWNER + " removal")
     payload, _ = space.install_code(payload, OWNER, b"\xcc" * CODE_SIZE,
@@ -675,6 +852,6 @@ def remove(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
 
 
 __all__ = ["OWNER", "BUILD_KEY", "BUILD_CAPTION", "HELP_TEXT", "CODE_SIZE", "REQUESTS", "MARKER", "PREVIOUS_MARKER",
-           "MODE_IR", "IR_STORE_MAGIC", "IR_STORE_VERSION", "GUARDS", "SportsCenterNewsError", "code_for", "sites",
-           "allocation", "status", "read_settings", "wanted_mode", "modern_injured_reserve", "reservations", "apply",
-           "remove"]
+           "PREVIOUS_MARKER_V2", "MODE_IR", "IR_STORE_MAGIC", "IR_STORE_VERSION", "GUARDS", "SportsCenterNewsError",
+           "code_for", "sites", "allocation", "status", "read_settings", "wanted_mode", "modern_injured_reserve",
+           "reservations", "apply", "remove"]
