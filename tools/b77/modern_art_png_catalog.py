@@ -33,6 +33,7 @@ FOLDERS = ("data/nfl2k5_modern_coaches/", "data/nfl2k5_modern_fans/", "data/nfl2
            "data/nfl2k5_real_portraits/",  # b779-pt1: official-headshot Player Card portraits (game format)
            "data/nfl2k5_classic_teams/",  # b778-ss1: the Seamen card, field and face art
            "data/nfl2k5_alien_prospect/",  # b778-ee1: the gray alien portrait and face textures
+           "data/nfl2k5_player_faces_b81/",  # b81 stream-faces: Mendoza (1782) and Mahomes (0214) likeness textures
            "data/trophy_room_logo/",  # b778-pg2: the authored TROPHY ROOM emblem
            "data/nfl2k5_glyph_fixes_2026/",  # b776-fn2 (int2)
            "data/nfl2k5_relief_2026_b81u/",  # b81-retail-free-art: the 2026 relief as differences (no retail base)
@@ -47,6 +48,7 @@ CLASSIFICATION = ("b81-retail-free-art: data/nfl2k5_kit_rule_fill/ holds what th
                   "matting model (tools/b81/portrait_cutout.py: alpha in the palettes, the face pixels are the same, nothing retouched). "
                   "b778 ss1's Seamen card, field and face art is drawn from the video references and the authored kit. "
                   "b778 ee1/ee2's gray alien portrait and face textures are authored from a generated headshot. "
+                  "b81 stream-faces' player face textures (data/nfl2k5_player_faces_b81/) are photo-derived likeness textures for Fernando Mendoza (1782) and Patrick Mahomes (0214) authored from official NFL.com headshots via face_fit_v2 under Noah's 2026-10-12 / 2026-11-29 rule, with the eye/teeth/mouth atlas block left transparent and filled from the user's own disc at build time (no unaltered press photo or retail atlas pixels ship). "
                   "b778 pg2's TROPHY ROOM emblem is authored (gold cup, navy banner, white type). "
                   "Reviewed authored 2026/2025-26 art for the modern coaches (co1/co2), the modern fans (fr1) and the "
                   "modern officials (rf1), plus fa1 authored block yard numerals (fn1): painted textures, team marks and lettering at the native slot size. Coach "

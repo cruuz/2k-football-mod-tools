@@ -2080,6 +2080,7 @@ def main() -> int:
         "mod_editor.core.nfl2k5_speed_threshold_code",             # b780-cv5
         "mod_editor.core.nfl2k5_cpu_third_down",                   # b778-ai8
         "mod_editor.core.nfl2k5_alien_prospect",                  # b778-ee1
+        "mod_editor.core.nfl2k5_player_faces_b81",                # b81 stream-faces
         "mod_editor.core.nfl2k5_backfield_cards",
         "mod_editor.core.nfl2k5_gadget_play",                     # beta 81 Q62
         "mod_editor.core.nfl2k5_gadget_play_code",                # beta 81 Q62

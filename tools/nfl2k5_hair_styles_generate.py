@@ -1391,7 +1391,8 @@ BLACK = dict(base=(0.09, 0.07, 0.06), hi=(0.30, 0.24, 0.20), lo=(0.02, 0.018, 0.
 
 ART = {
     'locs_dark': lambda: ropes(kind='locs', seed=11),
-    'locs_light': lambda: ropes(kind='locs', seed=12, tip=(0.80, 0.60, 0.32)),
+    'locs_light': lambda: ropes(kind='locs', seed=12, base=(0.68, 0.51, 0.28), hi=(0.92, 0.80, 0.52),
+                                lo=(0.24, 0.16, 0.08), tip=(0.86, 0.69, 0.40), root_shade=0.22),
     'twists_dark': lambda: ropes(kind='twists', seed=13, base=(0.12, 0.09, 0.07), hi=(0.40, 0.30, 0.215)),
     'braids_dark': lambda: ropes(kind='braids', seed=14, width=0.62, end=0.93, base=(0.10, 0.08, 0.065), hi=(0.38, 0.30, 0.23)),
     'strands_blond': lambda: strands(seed=21, wave=0.25, **BLOND),
@@ -1455,7 +1456,7 @@ TOP_CENTRE = np.array([0.0, 41.0, 9.5])
 TOP_TILT = 15.0                       # the gathering point sits 15 degrees above the back of the head
 TOP_TEMPLATES = (9001, 9002, 9004, 9005, 9006, 9101, 9104, 9106, 9107)   # generic heads with dark hair, light skin
 TOP_ROPE_COLUMNS = ((5.5, 11.5), (20.5, 27.5), (37.5, 43.5), (52.5, 58.5))  # opaque in locs_dark/light, twists_dark
-TOP_ROPE_V = 0.42                     # locs_light turns blond from v 0.45: the top keeps the dark roots
+TOP_ROPE_V = 0.42                     # locs_light is blonde across scalp and ends so helmet-off and helmet-on match
 TOP_DREAD_UV = ((6.5 / 64, 58.5 / 64), (3.5 / 64, 12.5 / 64))   # the retail dread's opaque top band
 TOP_PARAMS = dict(ribbons=24, spacing=3.5, widen=1.35, bulk=0.55, edge_bulk=0.15, layer=0.15, clear=0.45,
                   shell_clear=0.5, tip=0.6, theta_step=2.0, dread_span=0.22)
