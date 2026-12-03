@@ -1512,13 +1512,9 @@ for _preset in PRESETS.values():
 PRESETS["softdrink_advanced"]["cpu_ball_carriers"] = True
 PRESETS["softdrink_experimental"]["cpu_ball_carriers"] = True
 # b780 cv2-runner: CPU ball carrier vision rides on CPU ball carriers (gameplay AI); off in every preset until its
-# emulator gate passes (b81 I46: gate recorded in B81/stream-gameplay/measure/I46_juke.json).
+# emulator gate passes (see b77_session/reports/b780_cv2-runner_REPORT.md for the recommended preset values).
 for _preset in PRESETS.values():
     _preset["cpu_runner_vision"] = False
-# b81 I46 (Noah 12/3: CPU carrier "jukes backwards" on an open outside run): on in Advanced and Experimental after the
-# emulator gate in B81/stream-gameplay/measure/I46_juke.json; Basic keeps retail.
-PRESETS["softdrink_advanced"]["cpu_runner_vision"] = True
-PRESETS["softdrink_experimental"]["cpu_runner_vision"] = True
 # b778-kr1: return coverage pursuit angles (gameplay AI, like ball carriers).
 for _preset in PRESETS.values():
     _preset["return_coverage"] = False

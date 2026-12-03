@@ -60,10 +60,10 @@ class StaticTests(unittest.TestCase):
         self.assertGreater(space.LATE_OWNERS.index(rv.OWNER), space.LATE_OWNERS.index("nfl2k5_sim_realism_state"))
         self.assertLess(space.LATE_OWNERS.index(bc.OWNER), space.LATE_OWNERS.index(rv.OWNER))
         self.assertIs(mod_build.BuildPlan(Path("source.iso"), Path("target.iso")).cpu_runner_vision, False)
-        # b81 I46: the emulator gate is the measurement in B81/stream-gameplay/measure/I46_juke.json; Advanced and
-        # Experimental (the SOFTDRINK recipe's base) now carry it, Basic stays retail.
+        # b81 I46: the DEFENDER_BEARING fix is code only; no preset or recipe turns the owner on until it has been
+        # witnessed in a played game and the owner of the release decides to enable it.
         for name, preset in mod_build.PRESETS.items():
-            self.assertIs(preset["cpu_runner_vision"], name != "softdrink_basic", name)
+            self.assertIs(preset["cpu_runner_vision"], False, name)               # off until its emulator gate passes
             self.assertFalse(preset["cpu_runner_vision"] and not preset["cpu_ball_carriers"], name)
         self.assertIn("cpu_runner_vision", settings.FEATURE_KEYS)
         self.assertIn((rv.OWNER, "CPU ball carrier vision"),
