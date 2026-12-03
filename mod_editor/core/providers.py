@@ -586,8 +586,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_decided_clock.py": "9fdbf3ec93f04366946b8c05b48e312106c8e1273b5d661cb394d4278af9dfec",
         "mod_editor/core/nfl2k5_decided_clock_code.py": "26d142750b0a14c479bf63ae9a17144b91debb561b8827618785392d70e667a8",
         "mod_editor/core/nfl2k5_decided_clock_code_b779.py": "519d35265dadabde1345dfcb876a0b3d81ab0b9bddc564bc48514e6ff65cb361",  # b780 modes2: frozen beta-69 .. v0.9 RC revision
-        "mod_editor/core/nfl2k5_cpu_scrambles.py": "71615a74cdf937b410bb5c7af80c7eba06ea292a3b73c7ffab117b83357bc461",
-        "mod_editor/core/nfl2k5_cpu_scrambles_code.py": "2564ed8b24d6505363f84ae361d0991a2d3526a782b2113f4bd6a29e12d934b3",
+        "mod_editor/core/nfl2k5_cpu_scrambles.py": "a65c5ec17b239a1e3769209e999d2eb18236f45e5833b4eb541fd69c4ac3d564",
+        "mod_editor/core/nfl2k5_cpu_scrambles_code.py": "9ec8869027a0005c7ad9985da9f826ecc2bf35bb86473adc2c31be3863b7fef8",
         "mod_editor/core/audio_conform.py": "b71528aa23b6dca49bbe023477920661da77cd7c34610dc8f6962be3a0cc9156",
         "mod_editor/core/build_feedback.py": "510fc80b8b080761c54efa891383c10fbf8e84f274c8f787ec8194ac8ba36193",
         "mod_editor/core/build_io.py": "7e1e04876981fb08280560a03c19d61f2aa37fdac4a10c8db65e3fb5025d7887",
@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "0180f5e7da98c712add78cb5252aab0325223deb3d98e60291b69d37fba55121",
+        "mod_editor/core/mod_build.py": "6860b7e1e1ab35d55cfc8b562768e7d631ad768155243be94cc7ce9b1571205d",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -698,9 +698,9 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_cpu_money_downs.py": "f4f6eedc9a2dfbd58cfcb0fb82cdc42f0a697d90f231b2ae6241976826018ac1",
         "mod_editor/core/nfl2k5_cpu_money_downs_code.py": "75006f464c59eb82522931b1d7763dcbedc69c726196eb4a11e4ce7424413199",
         "mod_editor/core/nfl2k5_cpu_third_down.py": "e4cf6e7a6cbedf651dff6b797018fdd23959cf2d2ed045482611c56a5aa76ee8",
-        "mod_editor/core/nfl2k5_cpu_qb_reads.py": "387a600120b950d9ca368482c111b27c195861c62578a0b846a54809a5fee4fb",
+        "mod_editor/core/nfl2k5_cpu_qb_reads.py": "9e2942c292461a3e5b391a1dcdaa151528fd38d2bd19d4cf40edb307a0848b76",
         "mod_editor/core/nfl2k5_cpu_qb_reads_code.py": "a20b09e6bf4b98a02f481562717630c633bbf84d206921f2f9c7548707a6738c",
-        "mod_editor/core/nfl2k5_db_ball_play.py": "b3b25a79774f9878edc984340e6bfd8ec65e91916459802a64ffca1e0ba518fc",
+        "mod_editor/core/nfl2k5_db_ball_play.py": "0acb6812b4f2aaaaa9e373842e6326c1bf5ad9713265e7bf7bdfe2729f8c9da4",
         "mod_editor/core/nfl2k5_db_ball_play_code.py": "7778d02dbb428cdbcc1b4fe64b39640e6bedccbd28ff37446da0755b1daf392c",
         "mod_editor/core/nfl2k5_dive_window.py": "d57c3c4f1ac961aa448504633c20ed900b1cd375fa1a3bd0f5fbaeb0e03fd220",
         "mod_editor/core/nfl2k5_dive_window_code.py": "9997f24066be72f40f7edc41278ef336240c572d7d1df180343a16863aa0d826",
@@ -816,7 +816,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_number_scale.py": "1be5d406dfa34e809488f9c5efbcbdc23e012c697c118fa7ac665c8a4cc49269",
         "mod_editor/core/nfl2k5_run_blocking.py": "96251a09e80032838fc0cf9fa8ca187063fc2d7a60c823b7b4a3daca41e54d7f",
         "mod_editor/core/nfl2k5_run_blocking_code.py": "622c8683badbb73ad0997e96d68a9d116317c5916d92a70be2758b05914e244b",
-        "mod_editor/core/nfl2k5_pass_protection.py": "b30a6133bd0f6ed51c78b54575d259e96111e1008a8c801a21625fc362345d92",
+        "mod_editor/core/nfl2k5_pass_protection.py": "2cb58877dfc674574d852ce7c57386541a596a2bb0bee24665e6b895a93adf01",
         "mod_editor/core/nfl2k5_pass_protection_code.py": "a9d8e2bfb43cab4c95d2e5c909a47a5d84fbf3b927ce51f97da619728b49e8de",
         "mod_editor/core/nfl2k5_pass_rush_stats.py": "bf6db89e8e248bdda1cf7051932cb1a87699ef93be6d4f67d9d7c6b8ed139e37",
         "mod_editor/core/nfl2k5_pass_rush_stats_b779.py": "aa5d0ca54ff78cce5e95e1cecd3c1848484792218465602afc6b91f2064f8281",  # b780 n6: frozen beta-79 revision
@@ -824,7 +824,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_pass_rush_stats_code.py": "7ae1f6b16903831cc76db878ac0447386e99e40b0df94c7c93c45eee0f86adbb",
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b779.py": "1aaa9727867ef483c1bc53696ab98efefe1440381cdb1771cba1d05f31413c9d",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b780.py": "1f15e31239b14696c9167851dea4f907b720c07c5d0dce3ca3b0ce4329a0d5fc",
-        "mod_editor/core/nfl2k5_cpu_passer_iq.py": "8e149d58bd30ccd44e3e8e6bd348c3e22196f858a44da29556de7fe23d29bf5f",  # b780 a-passer
+        "mod_editor/core/nfl2k5_cpu_passer_iq.py": "e569d49c3b72b9bb21f3b6101e05daa52471b72a3c06b9a30d74d73442182aca",  # b780 a-passer
         "mod_editor/core/nfl2k5_cpu_passer_iq_code.py": "8f9e07127306df30acb5e5f65cb2c299da1cc8b0fb06e29f1459e3b7d9d209bc",  # b780 a-passer
         "mod_editor/core/nfl2k5_cpu_clock2.py": "335e32d1e0358c602b6c7bab378cbbd0ebdebc7f93b779892f2b4b026b9a16ee",  # b780 b-clock
         "mod_editor/core/nfl2k5_backfield_cards.py": "6eba11828f0bc8f3681e28c1d4ca3113173766ea4e006eb81451f11413abf4a5",
