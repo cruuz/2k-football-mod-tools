@@ -82,16 +82,19 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # agents hand-checked, 38 confirmed retired/coaching dropped -> 170 surviving), RO3 (142 real portraits in 31200..31341),
 # and #48 OverTheCap contract re-fit (in-season movers charged full 2026 figure, Quenton Nelson kept as named exception).
 # b81 stream-roster-logic (12/03) adds I21 college repair, I42 ratings/donors, I43 fullbacks/depth_step, I44 RB numbers,
-# W6 Cam Newton (owner-named), W7 Hunter CB, W9 Mendoza and I35 Bowman, and re-runs the #48 contract import on the edited
-# documents (F4); staged in b81/stream-roster-logic/release/ for the integrator to copy into v10-sources-{128,64} at
-# merge, after which the two hashes above are the lane generation's.
+# W6 Cam Newton (owner-named), W9 Mendoza, and re-runs the #48 contract import on the edited documents (F4); staged in
+# b81/stream-roster-logic/release/ for the integrator to copy into v10-sources-{128,64} at merge, after which the two
+# hashes above are the lane generation's. W7 (Hunter as a CB primary) and I35 (Bowman hair, the wrong player) were
+# REVERTED and are NOT in these documents: Hunter is the 11/25 WR again and idx 71 is the 11/25 row field for field.
 # Fix round 12/03 (F2): the lane regenerated both documents, so these are the fix round's staged shas; the documents
 # themselves are the 11/25 roster plus the lane's edits, the F4 contract re-import, Mendoza's tone byte and the F9
-# young-QB growth values.
+# young-QB growth values. Round 2 (12/03 N3 + the college audit) regenerated them once more: the reviewed halfback
+# consistency map is now applied to the 40 best club halfbacks, and eight college labels wider than the 20-character
+# retail ceiling take their short form (University of British Columbia -> British Columbia, ...).
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261125.json",
-                         "6100a6ccd87e72630f8dd658ad3fce6475876732cec3cb712f4c448644361fc6"),
+                         "19aa593f4406af48f5f7a2c6b6d5e530e8759e495c934e024fca724e4ca4ed7a"),
                    64: ("roster-edits-b81-refresh-20261125-retail-capacity-64mb.json",
-                        "1dec18e7ff7ca1175ef7333eb2e072bf41607b63d901ac43988ba6c54efb40a1")}
+                        "1b55f6900acab7e54348dc36221fbc6e93cc545503b8590f7f6dadfbfa92f4df")}
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")

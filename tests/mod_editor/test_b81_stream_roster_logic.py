@@ -26,8 +26,8 @@ BASE_128 = Path(os.environ.get("B81_STREAM_BASE_128")
                 or _ROOT / "B81" / "stream-roster-logic" / "base" / "roster-edits-b81-refresh-20261125.json")
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-SHA_128 = "6100a6ccd87e72630f8dd658ad3fce6475876732cec3cb712f4c448644361fc6"
-SHA_64 = "1dec18e7ff7ca1175ef7333eb2e072bf41607b63d901ac43988ba6c54efb40a1"
+SHA_128 = "19aa593f4406af48f5f7a2c6b6d5e530e8759e495c934e024fca724e4ca4ed7a"
+SHA_64 = "1b55f6900acab7e54348dc36221fbc6e93cc545503b8590f7f6dadfbfa92f4df"
 HAVE = SRC_128.is_file() and SRC_64.is_file()
 
 
@@ -142,24 +142,102 @@ class StreamRosterLogicTests(unittest.TestCase):
         for doc in (self.d128, self.d64):
             self.assertIsInstance(retail_fit.pinned_depth(doc), list)
 
-    def test_rookie_consistency_not_collapsed(self):
-        # F10: the old top-40 z-rescale gave a rookie band of 55-58 consistency a rating of 2; the rank map spends the
-        # retail spread on the order, so the low band keeps a retail-plausible spread and stays inside 1..99.
+    def test_hb_consistency_map_is_in_the_shipped_roster(self):
+        # N3: reviewed_hb_consistency_map used to reach the roster only through tools/ratings_v2/build.py, so the
+        # shipped 11/25 halfbacks kept the old map's values (Henderson 2). The generator now applies the map to the
+        # 40 best club halfbacks and records every member in generator-report.json.
         from mod_editor.core.nfl2k5_ratings_model import reviewed_hb_consistency_map
-        values = [55] * 20 + [62] * 20
-        mapped = reviewed_hb_consistency_map(values)
-        self.assertEqual(len(mapped), 40)
-        self.assertTrue(all(1 <= v <= 99 for v in mapped))
-        self.assertGreaterEqual(min(mapped), 15)
-        self.assertLess(mapped[0], mapped[-1])
-        self.assertEqual(mapped, sorted(mapped))   # the inputs are in order, so are the outputs
-        self.assertEqual(len(set(reviewed_hb_consistency_map([55, 55, 55]))), 1)
+        tagged = [e for e in self.d128["edits"] if str(e.get("reason", "")).startswith("b81 review N3")]
+        self.assertGreater(len(tagged), 20, "the document carries no halfback consistency map layers")
+        report = load(RELEASE / "generator-report.json")["hb_consistency"]
+        members = report["members"]
+        self.assertEqual(report["band"], 40)
+        self.assertEqual(len(members), 40)
+        self.assertEqual([m["after"] for m in members],
+                         reviewed_hb_consistency_map([m["before"] for m in members]))
+        self.assertGreaterEqual(min(m["after"] for m in members), 10)
+        in_rows = [m for m in members if m.get("route") == "row fields (appended record)"]
+        self.assertEqual(len(tagged) + len(in_rows), report["moved"])
+        self.assertGreater(report["moved"], 20)
+        named_override = {862}           # RB_FIX: Henderson's scouting value is applied after the map
+        for m in members:
+            idx = m["index"]
+            self.assertEqual(self.rows128[idx]["team"], m["team"], idx)
+            if idx in named_override:
+                continue
+            self.assertEqual(self.fields(idx)["consistency"], m["after"], (idx, m["name"]))
+        henderson = next(m for m in members if m["index"] == 862)
+        self.assertEqual((henderson["before"], henderson["after"]), (2, 13))
+        self.assertEqual(self.fields(862)["consistency"], 62)
+        # appended records carry the new value in their row (an edit layer would pin them for the retail fit)
+        for m in in_rows:
+            self.assertEqual(self.rows128[m["index"]]["fields"]["consistency"], m["after"], m["index"])
+            self.assertEqual([e for e in self.d128["edits"] if int(e["index"]) == m["index"]], [], m["index"])
+
+    def test_college_labels_fit_the_screen(self):
+        # The widest label retail ships is 20 characters; "University of British Columbia" was cut to "University of
+        # British" in SportsCenter Top Picks. Every label the document adds or points a player at is within 20.
+        for doc in (self.d128, self.d64):
+            texts = [a["name"] for a in doc["college_aliases"]] + [u["college"] for u in doc["college_updates"]] \
+                + [r.get("college") or "" for r in doc["roster_refresh"]["players"]]
+            self.assertEqual([t for t in texts if len(t.strip()) > 20], [])
+            self.assertNotIn("University of British Columbia", texts)
+            self.assertIn("British Columbia", [a["name"] for a in doc["college_aliases"]])
+        report = load(RELEASE / "generator-report.json")["colleges"]
+        self.assertEqual(report["over_width"], [])
+        self.assertEqual(report["max_label"], 20)
+        shortened = {"University of British Columbia": "British Columbia", "Virginia Commonwealth Univ.": "Va. Commonwealth",
+                     "Cal Poly (San Luis Obispo)": "Cal Poly", "Sacred Heart University": "Sacred Heart",
+                     "Delta State University": "Delta State", "Minot State University": "Minot State",
+                     "Texas State-San Marcos": "Texas State", "Florida International": "FIU"}
+        self.assertTrue(set(report["shortened"]) <= set(shortened))
+        labels = {a["name"] for a in self.d128["college_aliases"]}
+        for short in shortened.values():
+            self.assertIn(short, labels)
+        # the two refresh players from that school (Benedet 286, Shepley 2592) point at the short label; a drafted
+        # rookie such as Denzel Miller reads it from the same table slot (190), so he is fixed by the alias alone
+        for idx in (286, 2592):
+            self.assertEqual(self.rows128[idx]["college"], "British Columbia", idx)
+        slot = [a for a in self.d128["college_aliases"] if a["index"] == 190]
+        self.assertEqual([(a["expected"], a["name"]) for a in slot], [("North Dakota", "British Columbia")])
 
     def test_64mb_omissions(self):
         self.assertNotIn(2765, self.rows64)
         report = load(RELEASE / "generator-report-64.json")
         self.assertEqual(report["retail_capacity_omits"],
                          ["Cam Newton", "Zander Horvath", "Clint Ratkovich"])
+
+
+# The 40 best club halfbacks' consistency as the 11/25 document carries it (generator-report hb_consistency, "before",
+# in index order): mean 60.1, sd 20.9, and TreVeyon Henderson at 2. The earlier linear map is idempotent on a band that
+# already has the retail spread, so it leaves him at 1; the rank map lifts the bottom of the band to the retail tail.
+HB_BAND_1125 = [52, 80, 95, 52, 86, 55, 63, 55, 15, 61, 77, 77, 55, 92, 43, 30, 52, 67, 77, 2, 61, 58, 52, 55, 51,
+                49, 92, 77, 55, 92, 49, 55, 52, 39, 52, 83, 24, 82, 70, 70]
+
+
+def assert_band_not_collapsed(test, map_fn):
+    mapped = map_fn(HB_BAND_1125)
+    test.assertEqual(len(mapped), 40)
+    test.assertTrue(all(1 <= v <= 99 for v in mapped))
+    test.assertGreaterEqual(min(mapped), 10, "the lowest halfback collapsed (the old map gave 1)")
+    # order and ties are kept
+    for (a, x), (b, y) in ((p, q) for p in zip(HB_BAND_1125, mapped) for q in zip(HB_BAND_1125, mapped)):
+        if a < b:
+            test.assertLessEqual(x, y)
+        if a == b:
+            test.assertEqual(x, y)
+    mean = sum(mapped) / 40
+    sd = (sum((v - mean) ** 2 for v in mapped) / 39) ** 0.5
+    test.assertAlmostEqual(mean, 59.2, delta=2.0)
+    test.assertAlmostEqual(sd, 20.8, delta=2.5)
+
+
+class HbConsistencyMapTests(unittest.TestCase):
+    def test_rookie_consistency_not_collapsed_on_the_real_top_40_band(self):
+        # F10 / N3: fail-first on the real band (the old module gives min 1 here; the rank map gives 13).
+        from mod_editor.core.nfl2k5_ratings_model import reviewed_hb_consistency_map
+        assert_band_not_collapsed(self, reviewed_hb_consistency_map)
+        self.assertEqual(len(set(reviewed_hb_consistency_map([55, 55, 55]))), 1)
 
 
 if __name__ == "__main__":

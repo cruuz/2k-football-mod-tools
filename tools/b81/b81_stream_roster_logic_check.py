@@ -38,7 +38,7 @@ SHEETS = ART / "sheets"
 WITNESS = ART / "witness"
 LIMIT = ART / "W7_LIMIT.md"
 
-ITEMS = ("I21", "I22", "I23_FACE", "I23_GEAR", "I35", "I42_UNRATED", "I42_RATINGS", "I43", "I44",
+ITEMS = ("I21", "I21_WIDTH", "I22", "I23_FACE", "I23_GEAR", "I35", "I42_UNRATED", "I42_RATINGS", "I42_HB", "I43", "I44",
          "W6", "W7", "W9", "SOURCES", "FAILFIRST", "WITNESS", "SAVE", "SHEETS", "REPORT")
 
 _DOC, _BASE_DOC = {}, {}
@@ -210,6 +210,38 @@ def check_i21(c: Check) -> None:
               "Assumption alias present")
     c.note(f"{len(updates)} college updates, {len(aliases)} aliases, {len(rep['fallbacks'])} named fallbacks "
            f"for {rep['unresolved_before']} unresolved sources, 0 None")
+
+
+def check_i21_width(c: Check) -> None:
+    """No college label the document adds or uses is wider than retail's longest (20 characters)."""
+    limit = 20
+    for edition in (128, 64):
+        d = doc(edition)
+        texts = [a["name"] for a in d["college_aliases"]] + [u["college"] for u in d["college_updates"]] \
+            + [r.get("college") or "" for r in d["roster_refresh"]["players"]]
+        over = sorted({t for t in texts if len(t.strip()) > limit})
+        c.require(not over, f"{edition}: labels over {limit} characters: {over}")
+        c.require("University of British Columbia" not in texts, f"{edition}: no University of British Columbia label")
+    c.eq(report()["colleges"]["over_width"], [], "generator audit over_width")
+    c.note(f"every college label in both documents is at most {limit} characters; shortened "
+           f"{report()['colleges']['shortened']}")
+
+
+def check_i42_hb(c: Check) -> None:
+    """The reviewed halfback consistency map is applied to the shipped roster (review N3), not only by build.py."""
+    from mod_editor.core.nfl2k5_ratings_model import reviewed_hb_consistency_map
+    members = report()["hb_consistency"]["members"]
+    c.eq(len(members), 40, "band size")
+    c.eq([m["after"] for m in members], reviewed_hb_consistency_map([m["before"] for m in members]),
+         "every member holds the rank-map value")
+    c.require(min(m["after"] for m in members) >= 10, "lowest band halfback not collapsed")
+    d = doc()
+    for m in members:
+        idx = m["index"]
+        if idx == 862:                      # RB_FIX: Henderson's scouting value is applied after the map
+            continue
+        c.eq(final_fields(d, idx).get("consistency"), m["after"], f"idx {idx} {m['name']} consistency")
+    c.note("40 club halfbacks re-mapped (Henderson 2 -> 13 by the map, then his scouted 62); retail top-40 spread kept")
 
 
 def check_i22(c: Check) -> None:
@@ -422,9 +454,19 @@ def check_save(c: Check) -> None:
     c.require(proof.is_file(), "SAVE_LOAD_PROOF.txt present")
     if proof.is_file():
         body = proof.read_text(encoding="utf-8")
-        c.require("round-trip" in body.lower(), "save/load result")
-        c.require("players" in body.lower() and "sha256" in body.lower(), "player count and sha")
-    c.note("save -> RosterDocument -> to_body -> reload proof is in SAVE_LOAD_PROOF.txt")
+        # N1: the proof must be about the bytes that ship, so its recorded source hash is pinned to the staged
+        # document (a stale proof from an earlier generation no longer passes)
+        staged = sha(_OVERRIDE or SRC_128)
+        found = re.search(r"^source sha256: ([0-9a-f]{64})$", body, re.M)
+        c.require(found is not None and found.group(1) == staged,
+                  f"proof source sha256 {found.group(1)[:12] if found else 'missing'} is the staged 128 document "
+                  f"{staged[:12]}")
+        c.require("round-trip: byte-identical True" in body, "save round-trip is byte-identical")
+        c.require("reload: byte-identical True" in body, "reload is byte-identical")
+        c.require(re.search(r"^players: \d+$", body, re.M) is not None, "player count recorded")
+        c.require(re.search(r"^membership findings: \d+ \(0 errors\)$", body, re.M) is not None,
+                  "no membership errors")
+    c.note("save -> RosterDocument -> to_body -> reload proof is in SAVE_LOAD_PROOF.txt, pinned to the staged source sha")
 
 
 def check_sheets(c: Check) -> None:
@@ -453,6 +495,8 @@ def run(item: str) -> int:
         check_sources(c)
     elif item == "I21":
         check_i21(c)
+    elif item == "I21_WIDTH":
+        check_i21_width(c)
     elif item == "I22":
         check_i22(c)
     elif item == "I23_FACE":
@@ -465,6 +509,8 @@ def run(item: str) -> int:
         check_i42_unrated(c)
     elif item == "I42_RATINGS":
         check_i42_ratings(c)
+    elif item == "I42_HB":
+        check_i42_hb(c)
     elif item == "I43":
         check_i43(c)
     elif item == "I44":

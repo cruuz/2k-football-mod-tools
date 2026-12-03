@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "tools" / "ratings_v2"))
 from mod_editor.core import nfl2k5_roster_records as rr  # noqa: E402
 from tools.franchise_economy import release_contracts as rc
 from b81_stream_roster_logic_paths import (  # noqa: E402
-    BASE_128, BASE_BODY, CONTRACTS, MODEL_INPUTS, NFLVERSE, RELEASE, ROSTER)
+    BASE_128, BASE_BODY, CONTRACTS, MODEL_INPUTS, NFLVERSE, RELEASE, ROSTER, XBE)
 
 DEPTH_KEY = "fa3_priority"                             # nfl2k5_roster_retail_fit.DEPTH_KEY (a dated depth free agent)
 
@@ -169,6 +169,23 @@ COLLEGE_FALLBACK = {
     "Wofford; Western Kentucky": "Western Kentucky",
 }
 
+# College labels the ROST screens cannot draw whole (stream 12/03: SportsCenter Top Picks cut "University of British
+# Columbia" to "University of British"). The widest label retail itself ships is 20 characters ("Missouri Southern St",
+# "Mt. San Antonio J.C."), so 20 is the ceiling; every label the earlier refresh workers added past it takes the short
+# form the game's own table uses for its other schools (state/place name, no "University"). The long strings stay as
+# source synonyms so nflverse's own text still resolves to the short label.
+COLLEGE_MAX = 20
+COLLEGE_SHORT = {
+    "University of British Columbia": "British Columbia",
+    "Virginia Commonwealth Univ.": "Va. Commonwealth",
+    "Cal Poly (San Luis Obispo)": "Cal Poly",
+    "Sacred Heart University": "Sacred Heart",
+    "Delta State University": "Delta State",
+    "Minot State University": "Minot State",
+    "Texas State-San Marcos": "Texas State",
+    "Florida International": "FIU",
+}
+
 COLLEGE_SYNONYM = {
     "lsu": "Louisiana State", "miami": "Miami, FL", "n c state": "North Carolina St",
     "troy": "Troy State", "southern mississippi": "Southern Miss",
@@ -213,6 +230,25 @@ def _canon(name: str, table: list[str], index: dict[str, str], synonyms: dict[st
     return synonyms.get(key) or index.get(key)
 
 
+def shorten_colleges(doc: dict) -> dict:
+    """Rename every over-width college label to its short form in the doc's aliases, updates and rows (the long
+    string is kept as a source synonym by college_pass, so nflverse's own text still resolves)."""
+    count = Counter()
+    for alias in doc.get("college_aliases", ()):
+        if alias["name"] in COLLEGE_SHORT:
+            count[alias["name"]] += 1
+            alias["name"] = COLLEGE_SHORT[alias["name"]]
+    for item in doc.get("college_updates", ()):
+        if item.get("college") in COLLEGE_SHORT:
+            count[item["college"]] += 1
+            item["college"] = COLLEGE_SHORT[item["college"]]
+    for row in doc["roster_refresh"]["players"]:
+        if row.get("college") in COLLEGE_SHORT:
+            count[row["college"]] += 1
+            row["college"] = COLLEGE_SHORT[row["college"]]
+    return dict(sorted(count.items()))
+
+
 def college_pass(doc: dict) -> dict:
     """Give every refresh row a real college; use only slots no record points at."""
     from tests.nfl2k5_supersim_draft_fixture import retail_roster
@@ -226,6 +262,7 @@ def college_pass(doc: dict) -> dict:
         if name.strip() and _norm_school(name) not in index:
             index[_norm_school(name)] = name
     synonyms = {_norm_school(k): v for k, v in COLLEGE_SYNONYM.items()}
+    synonyms.update({_norm_school(k): v for k, v in COLLEGE_SHORT.items()})
 
     rows = doc["roster_refresh"]["players"]
     by_index = {int(row["index"]): row for row in rows}
@@ -309,14 +346,21 @@ def college_pass(doc: dict) -> dict:
                             "last": row["last"], "pool": "primary"}
             changed += 1
     doc["college_updates"] = list(updates.values())
+    # the whole table the build will carry (retail labels with this document's aliases), plus every string the
+    # document points players at
+    over = sorted({text for text in list(names) + [a["name"] for a in doc.get("college_aliases", ())]
+                   + [u["college"] for u in doc["college_updates"]]
+                   + [r.get("college") or "" for r in rows] if len(text.strip()) > COLLEGE_MAX})
+    if over:
+        raise SystemExit(f"college labels wider than {COLLEGE_MAX} characters: {over}")
     return {"free_slots": len(free), "aliases_added": len(added), "fallbacks": fallbacks,
             "college_updates": len(doc["college_updates"]), "changed": changed,
-            "unresolved_before": sum(unresolved.values())}
+            "unresolved_before": sum(unresolved.values()), "max_label": COLLEGE_MAX, "over_width": over}
 
 
 def _baseline(pos: int) -> dict:
     """Position floor for a source row the model cannot read (two rows have no birth date)."""
-    base = {key: 10 for key in SKILL}
+    base = {key: 10 for key in sorted(SKILL)}   # sorted: a set's order follows PYTHONHASHSEED and moved the staged bytes
     base.update({"speed": 70, "agility": 68, "strength": 65, "jumping": 65, "stamina": 72,
                  "durability": 70, "composure": 55, "consistency": 55, "leadership": 45,
                  "aggressiveness": 55, "tackle": 40, "catch": 30, "run_route": 20,
@@ -389,6 +433,89 @@ def rating_pass(doc: dict) -> dict:
     return {"unrated": len(unrated), "rated": done, "missing_from_roster": missing,
             "floored": floored, "model": receipt.get("model"),
             "population": receipt.get("comparison_population")}
+
+
+def final_records(doc: dict) -> dict:
+    """{index: PlayerRecord} as the build writes each refresh row: the authoring base record, then the row's fields,
+    then every edit layer in file order (the same order the checker's final_record reads)."""
+    base = rr.RosterDocument(BASE_BODY.read_bytes(), scheme="one_pool", reference_year=2026)
+    by = {p.index: p for p in base.players}
+    layers: dict[int, list[dict]] = {}
+    for edit in doc["edits"]:
+        layers.setdefault(int(edit["index"]), []).append(edit["fields"])
+    out = {}
+    for row in doc["roster_refresh"]["players"]:
+        idx = int(row["index"])
+        player = by.get(idx)
+        record = player.record.copy() if player is not None else rr.PlayerRecord.decode(
+            bytes(0x54), scheme="one_pool", reference_year=2026)
+        for fields in [row.get("fields") or {}] + layers.get(idx, []):
+            for name, value in fields.items():
+                try:
+                    record.set(name, value)
+                except Exception:
+                    pass
+        out[idx] = record
+    return out
+
+
+def hb_consistency_pass(doc: dict) -> dict:
+    """Apply the reviewed halfback consistency rescale to the document (b81 review N3).
+
+    tools/ratings_v2/build.py maps the 40 best club halfbacks' consistency onto the retail top-40 mean and spread, but
+    only when it regenerates the whole ratings layer; the 11/25 document this lane starts from was built with the
+    earlier linear map, which pushed a rookie far below the band (TreVeyon Henderson came out at 2), and rate_all in
+    this generator never applies the map. So the shipped halfbacks kept the old values. This pass re-applies the
+    corrected rank map (nfl2k5_ratings_model.reviewed_hb_consistency_map) to the document itself:
+
+    * the 40 are the halfbacks on a club (a refresh row with a team that is not on the free-agent list), best first by
+      the game's own overall with consistency held at the retail top-40 mean, so the very rating being re-mapped does
+      not decide who is in the band (a collapsed rookie would otherwise have fallen out of it);
+    * the map is the one build.py uses, fed their current consistency (the old map kept the model's order, and equal
+      values stay equal, as the function documents), so the retail spread is spent on that order;
+    * the result is an edit layer per halfback whose value moves (the row's own fields for a record this refresh
+      appended, which the retail fit would refuse an edit layer on). The lane's named overrides (RB_FIX, applied after
+      this pass) still win for the scouted rookie Henderson; Harvey is not in the band, his fix is RB_FIX alone.
+    """
+    from mod_editor.core.nfl2k5_ratings_model import REVIEWED_HB_CONSISTENCY, reviewed_hb_consistency_map
+    from ovr import OvrEmu
+    records = final_records(doc)
+    rows = {int(r["index"]): r for r in doc["roster_refresh"]["players"]}
+    on_free_agent_list = {int(i) for i in doc["roster_refresh"]["free_agents"]}
+    emu = OvrEmu(str(XBE))
+    neutral_value = round(REVIEWED_HB_CONSISTENCY["mean"])
+    band = []
+    for idx, record in records.items():
+        row = rows[idx]
+        if record.values.get("position") != 7 or not row.get("team") or idx in on_free_agent_list:
+            continue
+        current = int(record.values["consistency"])
+        probe = record.copy()
+        probe.set("consistency", neutral_value)
+        band.append({"index": idx, "name": f"{row['first']} {row['last']}", "team": row["team"],
+                     "before": current, "neutral_ovr": int(emu.display(probe.encode(), 0))})
+    band.sort(key=lambda m: (-m["neutral_ovr"], m["index"]))
+    members = band[:REVIEWED_HB_CONSISTENCY["players"]]
+    mapped = reviewed_hb_consistency_map([m["before"] for m in members])
+    for m, value in zip(members, mapped):
+        m["after"] = value
+    moved = 0
+    for m in sorted(members, key=lambda m: m["index"]):
+        if m["after"] != m["before"]:
+            row = rows[m["index"]]
+            if row.get("new"):
+                # a record this refresh appended carries its ratings in the row (an edit layer on an appended record
+                # pins it, which the retail fit refuses; same route as the F5 fullback recodes)
+                row["fields"]["consistency"] = m["after"]
+                m["route"] = "row fields (appended record)"
+            else:
+                upsert_edit(doc, m["index"], row["first"], row["last"], {"consistency": m["after"]},
+                            f"b81 review N3: reviewed HB consistency rank map ({m['before']} -> {m['after']})")
+                m["route"] = "edit layer"
+            moved += 1
+    return {"halfbacks_on_clubs": len(band), "band": len(members), "moved": moved,
+            "rule": "reviewed_hb_consistency_map (retail top-40 mean 59.2, sd 20.8) over the 40 best club halfbacks by neutral overall",
+            "members": sorted(members, key=lambda m: m["index"])}
 
 
 def extra_ratings() -> dict[str, dict]:
@@ -621,8 +748,11 @@ def main(argv=None) -> int:
     doc = rc.strip(doc)
     report = {"base": str(args.base), "base_sha256": __import__("hashlib").sha256(
         args.base.read_bytes()).hexdigest(), "base_contract_receipt_stripped": had_receipt}
+    shortened = shorten_colleges(doc)
     report["colleges"] = college_pass(doc)
+    report["colleges"]["shortened"] = shortened
     report["ratings"] = {"unrated": 0, "rated": 0, "skipped": True} if args.no_ratings else rating_pass(doc)
+    report["hb_consistency"] = hb_consistency_pass(doc)
     if args.retail_capacity:
         report["new_free_agents"] = []
         report["retail_capacity_omits"] = ["Cam Newton", "Zander Horvath", "Clint Ratkovich"]

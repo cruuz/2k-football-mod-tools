@@ -220,8 +220,8 @@ RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "") or "missing")
 # The import now runs on the lane's edited documents (b81 stream-roster-logic F4: a rebased receipt fails the retail
 # fit's check_after_fit, which re-runs the import), so the pin is the hash of the staged document with its receipt
 # stripped, not the 11/25 pre-contract document. release_contracts.strip gives that document back exactly.
-DOCUMENT_BEFORE = {128: "5870e1235d1ebaa9c9b9673e96d702325fd2aa3686511d38e4e872a7abee03bd",
-                   64: "af99f6866e3c55030b4e99113841714485660069f535807161bb960acceda1e3"}
+DOCUMENT_BEFORE = {128: "05f3934084f656480d92b2dedc0f91f8badf95b9ea32b9af44a6d7f8cbe187e2",
+                   64: "b7c6a83593625101e3f950c343700f5cb2edb5c5cc613c13cb508b8e4b5c64b3"}
 # for the record, the b81-roster-portraits pre-contract documents the first import ran on (11/25):
 #   128 0d9eef743abea8af9beee6524ae95e7220a078d67091316ca7d10779894c5673
 #    64 011960e50cc2fba976f769f71a2ef1251f65137e3f5f94c6142558e2eec80dcf
