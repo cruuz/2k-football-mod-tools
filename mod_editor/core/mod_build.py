@@ -7838,6 +7838,52 @@ def _verify_modern_numbers_final(plan, target, receipt):
         raise ValueError(f"modern jersey numbers did not survive the final passes (expected {want})")
 
 
+@_core_step("washington_alt_logos")
+def _apply_washington_alt_logos(plan, target, receipt, progress):
+    """b81 I29: Washington Commanders logos on non-historic styles 1..9 and 29H9/29A9, gated on keep_washington_redskins."""
+    if not getattr(plan, "season_2026", False) or not (target.is_dir() or tt.is_disc_image(target)):
+        return
+    mod = _core_module("nfl2k5_washington_alt_logos")
+    if mod is None:
+        return
+    keep_w = bool(getattr(plan, "keep_washington_redskins", False))
+    if not keep_w:
+        progress("Washington Commanders logos on alternate style slots", 0, 0)
+    wa_receipt = mod.apply_to_image(target, keep_washington=keep_w, progress=progress)
+    receipt["steps"].append({"step": "washington_alt_logos", **wa_receipt})
+    receipt["result"]["washington_alt_logos"] = wa_receipt.get("state", "applied")
+
+
+@_core_step("jaguars_logo_2026")
+def _apply_jaguars_logo_2026(plan, target, receipt, progress):
+    """b81 I35(a): modern 2013+ Jaguars primary mark on all style-0 menu cards, franchise logos, and 12H0/12A0 helmets."""
+    if not getattr(plan, "season_2026", False) or not (target.is_dir() or tt.is_disc_image(target)):
+        return
+    mod = _core_module("nfl2k5_jaguars_logo_2026")
+    if mod is None:
+        return
+    progress("Jaguars 2013+ logo across menu cards and helmets", 0, 0)
+    jax_receipt = mod.apply_to_image(target, progress=progress)
+    if jax_receipt.get("written") or jax_receipt.get("state") == "applied":
+        receipt["steps"].append({"step": "jaguars_logo_2026", **jax_receipt})
+        receipt["result"]["jaguars_logo_2026"] = jax_receipt.get("state", "applied")
+
+
+@_core_step("uniform_fixes_b81s")
+def _apply_uniform_fixes_b81s(plan, target, receipt, progress):
+    """b81 I35(b/c/d): Falcons shoulder-cap Nike swoosh, Ravens smooth digits, and Vikings Nordic digits."""
+    if not getattr(plan, "season_2026", False) or not (target.is_dir() or tt.is_disc_image(target)):
+        return
+    mod = _core_module("nfl2k5_uniform_fixes_b81s")
+    if mod is None:
+        return
+    progress("Falcons swoosh, Ravens smooth numbers, Vikings Nordic numbers", 0, 0)
+    uf_receipt = mod.apply_to_image(target, progress=progress)
+    if uf_receipt.get("written") or uf_receipt.get("state") == "applied":
+        receipt["steps"].append({"step": "uniform_fixes_b81s", **uf_receipt})
+        receipt["result"]["uniform_fixes_b81s"] = uf_receipt.get("state", "applied")
+
+
 @_core_step("menu_helmet_fixes")
 def _apply_menu_helmet_fixes(plan, target, receipt, progress):
     """b81 I33: smooth cutout edges & remove black vent blotches on SportsCenter / Team Select helmet cards."""
@@ -10604,6 +10650,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                         progress=progress)
                     if classic_relief["state"] == "applied":
                         receipt["steps"].append({"step": "relief_2026_classic", **classic_relief})
+        _apply_jaguars_logo_2026(plan, target, receipt, progress)
+        _apply_uniform_fixes_b81s(plan, target, receipt, progress)
+        _apply_washington_alt_logos(plan, target, receipt, progress)
     if loaded_weather_plan is not None:
         _step("weather_plan")
         weather = _core_module("nfl2k5_weather")
