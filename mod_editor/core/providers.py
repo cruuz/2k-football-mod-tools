@@ -681,7 +681,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_arrowhead.py": "0bd6686db5572940b95b0c75211a89ddfb1c8d30aeb278a5ccf6921fca524b17",
         "mod_editor/core/nfl2k5_modern_color.py": "07ba4a7667d28c989cb59d12da91e0e0e8189c68e8c1a971d39289ee0d03617e",
         "mod_editor/core/nfl2k5_bump_strength.py": "79f9264fbe0813db9be66f22e35f8944e35b92ae415132d819eda50920e41bb0",
-        "mod_editor/core/nfl2k5_b81_text_fit.py": "736e91516bf99f037dd08a509c8fe2273736b4575d2ad176155ddd47d63f910e",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
+        "mod_editor/core/nfl2k5_b81_text_fit.py": "3f02363dfa691f4f21e462dc5c50f2038a99fbd5332f6a25c0bc28c36350aa62",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
         "mod_editor/core/nfl2k5_calendar_engine.py": "3085f0ba5466ead94a3f102cbbdc614aa6f0479cecbc73c5dd1ff9d5a9918859",
         "mod_editor/core/nfl2k5_calendar_engine_code.py": "9b43e835f1df76f85ecb13e7ef593d2eee884a1fa82fe41ea3d813186445ca22",
         "mod_editor/core/nfl2k5_later_schedule.py": "3bcf96d22a24338d02c7f930151d27c1d812612036a38fadfc0797f2a0e446ef",  # b780-season1

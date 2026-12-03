@@ -159,12 +159,28 @@ def _xbe_offset(payload: bytes, va: int) -> int:
     raise TextFitError(f"VA 0x{va:x} is in no section")
 
 
-def _pointer_state(payload: bytes) -> str:
+def _pointer_site_offset(payload: bytes, va: int) -> int | None:
+    """File offset of a pointer site, or None when the image has no section there (a reduced synthetic image)."""
+
+    try:
+        return _xbe_offset(payload, va)
+    except TextFitError:
+        return None
+
+
+def _pointer_state(payload: bytes) -> str | None:
+    """'retail', 'applied', 'foreign', or None when no pointer site exists in the image."""
+
     import struct
     states = set()
     for _label, va, old, new in XBE_POINTER_SITES:
-        got = struct.unpack_from("<I", payload, _xbe_offset(payload, va))[0]
+        offset = _pointer_site_offset(payload, va)
+        if offset is None:
+            continue
+        got = struct.unpack_from("<I", payload, offset)[0]
         states.add("retail" if got == old else "applied" if got == new else "foreign")
+    if not states:
+        return None
     return states.pop() if len(states) == 1 else "foreign"
 
 
@@ -178,7 +194,7 @@ def _site_offset(payload: bytes, label: str, old: str, new: str) -> int:
 
 
 def status(payload: bytes) -> str:
-    """'retail', 'applied' or 'foreign' for the default.xbe half.
+    """'retail', 'applied', 'foreign' or 'absent' (none of the strings exist) for the default.xbe half.
 
     A fitted string can be a substring of the retail one ("pinched elbow" of
     "pinched elbow nerve"), so presence of the retail text decides first.
@@ -186,15 +202,22 @@ def status(payload: bytes) -> str:
 
     try:
         states = set()
+        present = 0
         for label, old, new, _offset in XBE_SITES:
             old_bytes, new_bytes = _utf16(old), _utf16(new)
             if old_bytes in payload:
                 states.add("retail")
+                present += 1
             elif new_bytes in payload:
                 states.add("applied")
+                present += 1
             else:
-                return "foreign"
-        states.add(_pointer_state(payload))
+                states.add("foreign")
+        if not present:
+            return "absent"     # a reduced synthetic image that carries none of these strings: nothing to fit
+        pointer = _pointer_state(payload)
+        if pointer is not None:
+            states.add(pointer)
         return states.pop() if len(states) == 1 else "foreign"
     except (ValueError, IndexError, TextFitError):
         return "foreign"
@@ -214,6 +237,9 @@ def apply(payload: bytes) -> tuple[bytes, dict[str, object]]:
     _require(payload[:4] == b"XBEH", "Expected a default.xbe payload")
     state = status(payload)
     _require(state != "foreign", "The injury text matches neither retail nor the fitted patch")
+    if state == "absent":
+        return payload, {"schema": SCHEMA, "status": "absent", "already_applied": False,
+                         "changed_bytes": 0, "sites": []}
     if state == "applied":
         return payload, {"schema": SCHEMA, "status": "applied", "already_applied": True,
                          "changed_bytes": 0, "sites": []}
@@ -229,7 +255,9 @@ def apply(payload: bytes) -> tuple[bytes, dict[str, object]]:
     import struct
     touched = {_string_section(payload, _string_site_offset(payload)).index}
     for label, va, old, new in XBE_POINTER_SITES:
-        offset = _xbe_offset(payload, va)
+        offset = _pointer_site_offset(payload, va)
+        if offset is None:
+            continue
         _require(struct.unpack_from("<I", payload, offset)[0] == old, f"{label}: pointer is not the retail target")
         struct.pack_into("<I", buf, offset, new)
         touched.add(_section_for_offset(_sections(payload), offset).index)
