@@ -48,6 +48,8 @@ class _Machine:
         from mod_editor.core import nfl2k5_sim_outcomes as outcomes_page
         page = outcomes_page.code_for(outcomes_page.PLACEHOLDER_VA) if outcomes else b"\xcc" * outcomes_page.CODE_SIZE
         self.put(outcomes_page.PLACEHOLDER_VA, page)
+        # b81 stream-yards (revision 5): the page's state lives on its own data page, zero on the disc
+        self.put(outcomes_page.STATE_VA, bytes(0x1000))
         self.u32(scoring.OFFENSE, HOME_SIDE)
         self.u32(scoring.DEFENSE, AWAY_SIDE)
         self.f(HOME_SIDE + 0xAC, 0.70)
