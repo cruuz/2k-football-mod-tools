@@ -13,8 +13,10 @@ Offline generator tool (never runs during a Studio build). Reads a USA retail di
      5+ year captains) into ``data/nfl2k5_captain_patch/art/``.
   4. Write ``data/nfl2k5_captain_patch/captains_2026.json`` containing real 2026 NFL team captains across all 32 teams
      with their authentic captaincy year tiers (1..5).  Each captain is resolved to ONE record of the SOFTDRINK 2K28
-     roster save (``--roster``) and keyed by name + that record's birth date, so a namesake never inherits the patch
-     (12/3 review).  Captains who are not on the roster are listed and left out: they could not show anyway.
+     roster (``--roster``: the RELEASE roster, i.e. the main ROST of a built disc image such as the beta 81 preview disc,
+     or a roster save) and keyed by name + that record's birth date, so a namesake never inherits the patch (12/3
+     review).  Resolve against the roster that SHIPS, never an older franchise save (a Nov 17 save lacked four captains
+     and held stale clubs).  Captains who are not on the roster are listed and left out.
      ``--captains-only`` regenerates just this file (no retail disc, no art, no geometry).
 """
 from __future__ import annotations
@@ -191,14 +193,23 @@ CAPTAINS_2026: list[tuple[str, str, int]] = [
 ]
 
 
-# Names that two roster records share: the captain is the one on this club (roster team abbreviation).  Any other
+# Names that two roster records share on the release roster: the captain is the one on this club (roster team abbreviation).  Any other
 # duplicated captain name stops the generator, so a new namesake can never slip in.
-CAPTAIN_CLUB_FOR_DUPLICATE_NAMES = {("justin", "jefferson"): "MIN", ("lamar", "jackson"): "BAL"}
+CAPTAIN_CLUB_FOR_DUPLICATE_NAMES = {("justin", "jefferson"): "MIN", ("lamar", "jackson"): "BAL",
+                                    ("aaron", "brewer"): "MIA"}  # the Dolphins center; the other Brewer is a 15-year free agent
+
+
+def load_roster(path: Path):
+    """The roster document of a disc image (``.iso``: its main ROST) or of a roster save container."""
+    path = Path(path)
+    if path.suffix.lower() == ".iso":
+        return rr.load_image(path, detect=True)
+    return rr.load_save(path, detect=True)
 
 
 def resolve_captains(roster_path: Path) -> tuple[list[dict], list[tuple[str, str, int]]]:
     """Resolve every CAPTAINS_2026 name to one roster record; return (entries sorted by key, not-on-roster list)."""
-    doc = rr.load_save(roster_path, detect=True)
+    doc = load_roster(roster_path)
     by_name: dict[tuple[str, str], list] = {}
     for player in doc.players:
         by_name.setdefault((player.first.lower(), player.last.lower()), []).append(player)
@@ -533,7 +544,7 @@ def main() -> int:
     ap.add_argument("--disc", type=Path, default=Path(os.environ.get("NFL2K5_RETAIL_XISO", "")))
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     ap.add_argument("--roster", type=Path, default=Path(os.environ.get("NFL2K5_CAPTAIN_ROSTER_SAVE", "")),
-                    help="SOFTDRINK 2K28 roster save the captains are resolved against "
+                    help="the release roster (a built disc image, .iso) or a roster save the captains are resolved against "
                          "(or set NFL2K5_CAPTAIN_ROSTER_SAVE)")
     ap.add_argument("--captains-only", action="store_true",
                     help="regenerate captains_2026.json only (no retail disc, geometry or art)")

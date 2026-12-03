@@ -21,9 +21,20 @@ except ImportError:
 
 RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", ""))
 HAVE_RETAIL = RETAIL_XISO.is_file()
-# The 4,164-player SOFTDRINK 2K28 roster save the captains were resolved against (private; the audit skips without it).
+# The RELEASE roster: the main ROST of the beta 81 preview disc (the frozen 11/25 roster the release ships; private, read
+# only; override with NFL2K5_B81_RELEASE_ROSTER = a disc image or a roster save).  The captains are resolved against it.
+RELEASE_ROSTER = Path(os.environ.get(
+    "NFL2K5_B81_RELEASE_ROSTER", "/media/noah/b81comb/full-20261130-010210/full.xiso.iso"))
+HAVE_RELEASE_ROSTER = RELEASE_ROSTER.is_file()
+# The older 11/17 franchise save the lane first cited (private; it lacks four captains the release roster has).
 ROSTER_SAVE = Path("/media/noah/Storage/2K5-project/beta81/isolated-data/FC3-native-roster.zip")
 HAVE_ROSTER = ROSTER_SAVE.is_file()
+CAPTAINS_NOT_ON_CITED_SAVE = {("Myles", "Garrett"), ("Micah", "Parsons"), ("Kerby", "Joseph"), ("Derek", "Carr")}
+
+
+def _load_roster(path: Path):
+    from mod_editor.core import nfl2k5_roster_records as rr
+    return rr.load_image(path, detect=True) if path.suffix.lower() == ".iso" else rr.load_save(path, detect=True)
 
 
 def _captain(first: str, last: str) -> dict:
@@ -142,17 +153,28 @@ class CaptainPatchDataTests(unittest.TestCase):
         self.assertEqual(_captain("Justin", "Jefferson")["club"], "MIN")
         self.assertEqual(_captain("Lamar", "Jackson")["club"], "BAL")
 
+    def test_code_page_fits_and_has_no_self_writes_statically(self):
+        page = cap.code_for(cap.PAGE_VA)
+        self.assertEqual(len(page), cap.CODE_SIZE)
+        # Disassemble body and assert ZERO memory-write instructions target 0x1545000..0x1545FFF
+        from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+        md = Cs(CS_ARCH_X86, CS_MODE_32)
+        for ins in md.disasm(page[:cap.NAME_PTRS_OFFSET], cap.PAGE_VA):
+            if ins.mnemonic == "int3":
+                break
+            self.assertNotIn("0x1545", ins.op_str.split(",")[0] if "," in ins.op_str else "",
+                             f"unexpected write into code page at {ins.address:#x}: {ins.mnemonic} {ins.op_str}")
 
-@unittest.skipUnless(HAVE_ROSTER, "private 4,164-player roster save required")
-class CaptainRosterAuditTests(unittest.TestCase):
+
+class _CaptainRosterAudit:
+    OTHER_CLUB: set = set()
     """The 12/3 review: name-only keys gave a Browns linebacker named Justin Jefferson the Vikings star's 4-star C and a
     free agent named Lamar Jackson the Ravens star's gold C.  Every roster record the cave would give a patch must be
     the intended captain, not merely a matching name."""
 
     @classmethod
     def setUpClass(cls):
-        from mod_editor.core import nfl2k5_roster_records as rr
-        cls.doc = rr.load_save(ROSTER_SAVE, detect=True)
+        cls.doc = _load_roster(cls.ROSTER)
         cls.table = dict(cap.load_captains())
         cls.entries = {int(c["hash"], 0): c for c in json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))["captains"]}
 
@@ -174,12 +196,15 @@ class CaptainRosterAuditTests(unittest.TestCase):
             club = self.doc.club_of(p)
             code = self.doc.teams[club].abbreviation.upper() if club is not None else "FA"
             self.assertEqual((p.first, p.last), (want["first"], want["last"]))
-            self.assertEqual(code, want["club"], f"{p.first} {p.last} is on {code}, the captain is on {want['club']}")
+            if (p.first, p.last) not in self.OTHER_CLUB:
+                self.assertEqual(code, want["club"], f"{p.first} {p.last} is on {code}, the captain is on {want['club']}")
             self.assertEqual(self.table[h], want["tier"])
         # one record per captain, no record twice
         self.assertEqual(len({h for _p, h in matches}), len(matches))
-        self.assertEqual(len(matches), len(self.entries))
-        self.assertEqual(len(matches), 238)
+        self.assertEqual(len(matches), len(self.entries) - len(self.ABSENT))
+        self.assertEqual(len(matches), self.EXPECTED)
+        self.assertEqual({(p.first, p.last) for p, _h in matches},
+                         {(c["first"], c["last"]) for c in self.entries.values()} - self.ABSENT)
 
     def test_namesakes_of_captains_get_no_patch(self):
         matched = {(p.first, p.last, self.doc.club_of(p)) for p, _h in self._matches()}
@@ -199,20 +224,7 @@ class CaptainRosterAuditTests(unittest.TestCase):
         matched = {p.offset for p, _h in self._matches()}
         bare_namesakes = [p for p in self.doc.players
                           if (p.first.lower(), p.last.lower()) in names and p.offset not in matched]
-        self.assertEqual(sorted((p.first, p.last) for p in bare_namesakes),
-                         [("Justin", "Jefferson"), ("Lamar", "Jackson")])
-
-    def test_code_page_fits_and_has_no_self_writes_statically(self):
-        page = cap.code_for(cap.PAGE_VA)
-        self.assertEqual(len(page), cap.CODE_SIZE)
-        # Disassemble body and assert ZERO memory-write instructions target 0x1545000..0x1545FFF
-        from capstone import Cs, CS_ARCH_X86, CS_MODE_32
-        md = Cs(CS_ARCH_X86, CS_MODE_32)
-        for ins in md.disasm(page[:cap.NAME_PTRS_OFFSET], cap.PAGE_VA):
-            if ins.mnemonic == "int3":
-                break
-            self.assertNotIn("0x1545", ins.op_str.split(",")[0] if "," in ins.op_str else "",
-                             f"unexpected write into code page at {ins.address:#x}: {ins.mnemonic} {ins.op_str}")
+        self.assertEqual(sorted((p.first, p.last) for p in bare_namesakes), self.BARE_NAMESAKES)
 
 
 @unittest.skipUnless(HAVE_RETAIL, "USA retail XISO required")
@@ -440,10 +452,55 @@ class CaptainPatchSceneAndXbeTests(unittest.TestCase):
             self.assertEqual(shown, [])
 
 
-@unittest.skipUnless(HAVE_RETAIL and HAVE_ROSTER and HAVE_UC, "retail XISO, the private roster save and unicorn required")
-class CaptainCaveRosterAuditTests(unittest.TestCase):
+
+@unittest.skipUnless(HAVE_RELEASE_ROSTER, "the release roster (preview disc) is required")
+class CaptainReleaseRosterAuditTests(_CaptainRosterAudit, unittest.TestCase):
+    """The roster that SHIPS: every one of the 242 captains resolves to exactly one record, on the club the table names."""
+    ROSTER = RELEASE_ROSTER
+    ABSENT: set = set()
+    EXPECTED = 242
+    BARE_NAMESAKES = [("Aaron", "Brewer"), ("Justin", "Jefferson"), ("Lamar", "Jackson")]
+
+    def test_all_242_captains_are_on_the_release_roster(self):
+        self.assertEqual(len(self.entries), 242)
+        names = {(c["first"], c["last"]) for c in self.entries.values()}
+        on = {(p.first, p.last) for p, _h in self._matches()}
+        self.assertEqual(names - on, set())
+        # the four the 11/17 save lacked are on the release roster: Garrett LAR, Parsons GB, Joseph DET, Carr a free agent
+        clubs = {(c["first"], c["last"]): c["club"] for c in self.entries.values()}
+        for name, club in ((("Myles", "Garrett"), "LAR"), (("Micah", "Parsons"), "GB"),
+                           (("Kerby", "Joseph"), "DET"), (("Derek", "Carr"), "FA")):
+            self.assertEqual(clubs[name], club)
+        # the informational clubs follow the release roster (they were stale in the 11/17 save)
+        for name, club in ((("Jessie", "Bates"), "JAX"), (("Daniel", "Jones"), "FA"),
+                           (("Kirk", "Cousins"), "MIN"), (("Amani", "Hooker"), "BUF"), (("Aaron", "Brewer"), "MIA")):
+            self.assertEqual(clubs[name], club)
+
+    def test_namesakes_of_the_three_duplicated_captain_names_are_bare(self):
+        matched = {p.offset for p, _h in self._matches()}
+        for name, star_club in ((("Justin", "Jefferson"), "MIN"), (("Lamar", "Jackson"), "BAL"), (("Aaron", "Brewer"), "MIA")):
+            same = [p for p in self.doc.players if (p.first, p.last) == name]
+            self.assertEqual(len(same), 2)
+            for p in same:
+                club = self.doc.club_of(p)
+                code = self.doc.teams[club].abbreviation.upper() if club is not None else "FA"
+                self.assertEqual(p.offset in matched, code == star_club, f"{name} on {code}")
+
+
+@unittest.skipUnless(HAVE_ROSTER, "private 4,164-player roster save required")
+class CaptainCitedSaveAuditTests(_CaptainRosterAudit, unittest.TestCase):
+    """The 11/17 franchise save the first fix round cited: four captains are not on it, everything else resolves."""
+    ROSTER = ROSTER_SAVE
+    ABSENT = CAPTAINS_NOT_ON_CITED_SAVE
+    EXPECTED = 238
+    BARE_NAMESAKES = [("Justin", "Jefferson"), ("Lamar", "Jackson")]
+    # the table's informational clubs follow the RELEASE roster; the older save had these four players elsewhere
+    OTHER_CLUB = {("Jessie", "Bates"), ("Daniel", "Jones"), ("Kirk", "Cousins"), ("Amani", "Hooker"), ("Aaron", "Brewer")}
+
+
+class _CaveRosterAudit:
     """The cave ITSELF (retail 0x8F5B9 hair hook then 0x8F5E6 captain hook, under Unicorn) on every one of the 4,164
-    real roster records: it must show a patch on exactly the 238 intended captains and on nobody else."""
+    real roster records: it must show a patch on exactly the intended captains on that roster and on nobody else."""
 
     def test_cave_shows_a_patch_on_exactly_the_intended_captains(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
@@ -451,10 +508,9 @@ class CaptainCaveRosterAuditTests(unittest.TestCase):
             UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EBX, UC_X86_REG_EDI,
             UC_X86_REG_EIP, UC_X86_REG_ESI, UC_X86_REG_ESP,
         )
-        from mod_editor.core import nfl2k5_roster_records as rr
 
         both, _ = cap.apply_xbe(hair.apply(_retail_xbe())[0])
-        doc = rr.load_save(ROSTER_SAVE, detect=True)
+        doc = _load_roster(self.ROSTER)
         entries = {int(c["hash"], 0): c
                    for c in json.loads(cap.CAPTAINS_PATH.read_text(encoding="utf-8"))["captains"]}
         REC, INST, MATS, STRS, FRAME, STACK = 0x03000000, 0x03100000, 0x03200000, 0x03300000, 0x03380000, 0x03400000
@@ -518,8 +574,24 @@ class CaptainCaveRosterAuditTests(unittest.TestCase):
                 wrong.append((player.first, player.last, shown, hex(tex)))
         self.assertEqual(len(doc.players), 4164)
         self.assertEqual(wrong, [])
-        self.assertEqual(len(shown_names), 238)
-        self.assertEqual(set(shown_names), {(c["first"], c["last"]) for c in entries.values()})
+        self.assertEqual(len(shown_names), self.EXPECTED)
+        self.assertEqual(set(shown_names),
+                         {(c["first"], c["last"]) for c in entries.values()} - self.ABSENT)
+
+
+
+@unittest.skipUnless(HAVE_RETAIL and HAVE_RELEASE_ROSTER and HAVE_UC, "retail XISO, the release roster and unicorn required")
+class CaveReleaseRosterAuditTests(_CaveRosterAudit, unittest.TestCase):
+    ROSTER = RELEASE_ROSTER
+    ABSENT: set = set()
+    EXPECTED = 242
+
+
+@unittest.skipUnless(HAVE_RETAIL and HAVE_ROSTER and HAVE_UC, "retail XISO, the private roster save and unicorn required")
+class CaveCitedSaveAuditTests(_CaveRosterAudit, unittest.TestCase):
+    ROSTER = ROSTER_SAVE
+    ABSENT = CAPTAINS_NOT_ON_CITED_SAVE
+    EXPECTED = 238
 
 
 if __name__ == "__main__":

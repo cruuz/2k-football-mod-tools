@@ -1,6 +1,6 @@
 {
  "schema": "nfl2k5_captain_patch/captains/v2",
- "count": 238,
+ "count": 242,
  "captains": [
   {
    "first": "Breece",
@@ -25,6 +25,14 @@
    "birth": "0x0c7a1000",
    "club": "NO",
    "hash": "0x032a0ef6"
+  },
+  {
+   "first": "Derek",
+   "last": "Carr",
+   "tier": 5,
+   "birth": "0x0b7c3000",
+   "club": "FA",
+   "hash": "0x039497cc"
   },
   {
    "first": "Drake",
@@ -169,6 +177,14 @@
    "birth": "0x0c784000",
    "club": "CLE",
    "hash": "0x0cfd1094"
+  },
+  {
+   "first": "Myles",
+   "last": "Garrett",
+   "tier": 5,
+   "birth": "0x0bfdc000",
+   "club": "LAR",
+   "hash": "0x0d56f496"
   },
   {
    "first": "Deshaun",
@@ -447,7 +463,7 @@
    "last": "Cousins",
    "tier": 5,
    "birth": "0x0b138000",
-   "club": "LV",
+   "club": "MIN",
    "hash": "0x34233858"
   },
   {
@@ -719,7 +735,7 @@
    "last": "Bates",
    "tier": 3,
    "birth": "0x0c3a2000",
-   "club": "ATL",
+   "club": "JAX",
    "hash": "0x5788f745"
   },
   {
@@ -1031,7 +1047,7 @@
    "last": "Jones",
    "tier": 4,
    "birth": "0x0c3b5000",
-   "club": "IND",
+   "club": "FA",
    "hash": "0x83aff4d7"
   },
   {
@@ -1145,6 +1161,14 @@
    "birth": "0x0061a000",
    "club": "LV",
    "hash": "0x974f4cf2"
+  },
+  {
+   "first": "Micah",
+   "last": "Parsons",
+   "tier": 3,
+   "birth": "0x0c7a5000",
+   "club": "GB",
+   "hash": "0x976c92ed"
   },
   {
    "first": "Jabrill",
@@ -1447,7 +1471,7 @@
    "last": "Hooker",
    "tier": 3,
    "birth": "0x0c4e6000",
-   "club": "TEN",
+   "club": "BUF",
    "hash": "0xc3d459cf"
   },
   {
@@ -1753,6 +1777,14 @@
    "birth": "0x0c59a000",
    "club": "PIT",
    "hash": "0xe7236cc3"
+  },
+  {
+   "first": "Kerby",
+   "last": "Joseph",
+   "tier": 1,
+   "birth": "0x000eb000",
+   "club": "DET",
+   "hash": "0xe726dd6d"
   },
   {
    "first": "Paris",
