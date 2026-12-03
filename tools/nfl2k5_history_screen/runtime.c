@@ -545,7 +545,7 @@ static void page_seasons(u32 index) {
         if (seed_first + seed_count > RO_FIELD(RO_SEASON_COUNT))
             seed_count = 0;
     }
-    while (seed_count && RO_U16(RO_FIELD(RO_SEASONS) + 10 * seed_first) >= base_year()) {   /* newest first */
+    while (seed_count && RO_U16(RO_FIELD(RO_SEASONS) + 8 * seed_first) >= base_year()) {   /* newest first */
         seed_first++;
         seed_count--;
     }
@@ -601,7 +601,7 @@ static void page_seasons(u32 index) {
             draw_season_line(l.top + r, *(const u16 *)s, line[0], line[1], line[2], ((outcome >> 5) & 3) + 1,
                              outcome & 7, coach, YELLOW);
         } else {
-            u32 at = RO_FIELD(RO_SEASONS) + 10 * (seed_first + k - franchise);
+            u32 at = RO_FIELD(RO_SEASONS) + 8 * (seed_first + k - franchise);
             put_seed_name(coach, RO_U16(at + 6));
             draw_season_line(l.top + r, RO_U16(at), RO_U8(at + 2), RO_U8(at + 3), RO_U8(at + 4), RO_U8(at + 5) & 15,
                              RO_U8(at + 5) >> 4, coach, GREY);

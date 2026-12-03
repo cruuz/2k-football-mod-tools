@@ -81,7 +81,8 @@ OWNER = "nfl2k5_history_screen"
 EVIDENCE = "EXPERIMENTAL"
 CODE_SIZE = 0x4800                       # 18 KiB
 DATA_SIZE = 64
-RO_SIZE = 0x9000          # 36 KiB, resident: j5's seed takes 20,426 bytes, with j5b's leaders and records 32,883
+PREVIOUS_RO_SIZE = 0x9000                # 36 KiB (beta 80 / v0.9 2002..2025 seed)
+RO_SIZE = 0xB000          # 44 KiB, resident: W8 1966..2025 Super Bowl era seed + club records + leaders (42,904 B)
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16), (OWNER, "read_only", RO_SIZE, 16))
 
 UI_LABEL = "Franchise History screen, box scores and game logs"
@@ -90,7 +91,7 @@ HELP_TEXT = (
     "EXPERIMENTAL / UNWITNESSED. Retail: the game keeps no season history, records or award history, and a played "
     "game's box score is gone once the game ends. Patch: ESPN.com gets a TEAM HISTORY row: every club's seasons, "
     "club records, all-time leaders, the NFL record book, the season awards and the Hall of Fame, starting from real "
-    "NFL history (2002 to 2025) with everything made in your franchise added and marked NEW. Black/White change the "
+    "NFL history (1966 to 2025) with everything made in your franchise added and marked NEW. Black/White change the "
     "page, L/R the team. On the Schedule, X opens the box score of a played game (the score by quarter for every game, "
     "full team and player stats for your team's games), and with the Player Card honors option the card gets a game log "
     "page. Your franchise's own history needs the option Franchise history and records (it keeps that data in your "
@@ -508,13 +509,13 @@ def build_ro(ro_va: int, code_va: int, item_rows: bytes, seed: Mapping | None = 
         aliases = CLUB_ALIASES.get(key, (key,))[:3]
         packed = b"".join(a.encode("ascii")[:3].ljust(4, b"\0") for a in aliases).ljust(12, b"\0")
         rows_of = seasons_by_club[key]
-        club_table += packed + struct.pack("<HH", len(season_lines) // 10, len(rows_of))
+        club_table += packed + struct.pack("<HH", len(season_lines) // 8, len(rows_of))
         for s in rows_of:
-            season_lines += struct.pack("<HBBBBHBB", s["year"], min(s["w"], 255), min(s["l"], 255), min(s["t"], 255),
-                                        (min(s["place"], 15)) | (s["playoff"] & 15) << 4, names.add(s["coach"]), 0, 0)
+            season_lines += struct.pack("<HBBBBH", s["year"], min(s["w"], 255), min(s["l"], 255), min(s["t"], 255),
+                                        (min(s["place"], 15)) | (s["playoff"] & 15) << 4, names.add(s["coach"]))
     fields["clubs"] = put(bytes(club_table))
     fields["seasons"] = put(bytes(season_lines))
-    fields["season_count"] = len(season_lines) // 10
+    fields["season_count"] = len(season_lines) // 8
     key_index = {k: i for i, k in enumerate(CLUBS_2026)}
 
     def club_byte(key):
@@ -758,8 +759,11 @@ def allocations(payload: bytes) -> dict[str, dict]:
     if not rows:
         return {}
     found = {r["kind"]: r for r in rows}
-    _require(len(rows) == 3 and set(found) == {"code", "data", "read_only"}
-             and all((found[k]["size"], found[k]["align"]) == (size, align) for _o, k, size, align in REQUESTS),
+    _require(len(rows) == 3 and set(found) == {"code", "data", "read_only"}, "foreign history screen allocation")
+    _require((found["code"]["size"], found["code"]["align"]) == (CODE_SIZE, 16)
+             and (found["data"]["size"], found["data"]["align"]) == (DATA_SIZE, 16)
+             and found["read_only"]["align"] == 16
+             and found["read_only"]["size"] in (RO_SIZE, PREVIOUS_RO_SIZE),
              "foreign history screen allocation")
     return found
 
@@ -788,19 +792,20 @@ def owned_state(payload: bytes):
         _require(rdata.status(payload, _retail_sites()) == "retail", "history screen sites changed without an allocation")
         return "retail", None
     code_va, ro_va = found["code"]["va"], found["read_only"]["va"]
+    ro_size = found["read_only"]["size"]
     code = image.read(code_va, CODE_SIZE)
-    ro = image.read(ro_va, RO_SIZE)
+    ro = image.read(ro_va, ro_size)
     if code == b"\xcc" * CODE_SIZE:
         _require(not earlier_companion, "foreign history screen dependency: an earlier MyCareer hooks an empty screen")
         _require(rdata.status(payload, _retail_sites()) == "retail", "history screen sites changed with an empty allocation")
         return "retail", found
     _require(ro[:4] == RO_MAGIC, "foreign history screen block")
     rows = ro_rows_offset(ro)
-    _require(0 < rows < RO_SIZE and ro[rows:rows + ESPN_ROW_SIZE * ESPN_RETAIL_ROWS] == _item_rows(image),
+    _require(0 < rows < ro_size and ro[rows:rows + ESPN_ROW_SIZE * ESPN_RETAIL_ROWS] == _item_rows(image),
              "the history screen's ESPN.com rows differ from the executable's")
     xtnd = struct.unpack_from("<I", ro, RO_HEADER - 12)[0]
     template, state = runtime, "applied"
-    if code != code_for(code_va, found["data"]["va"], ro_va, xtnd):
+    if ro_size != RO_SIZE or code != code_for(code_va, found["data"]["va"], ro_va, xtnd):
         from . import nfl2k5_history_screen_code_b780 as template
         _require(code == code_for(code_va, found["data"]["va"], ro_va, xtnd, template=template),
                  "foreign history screen code")

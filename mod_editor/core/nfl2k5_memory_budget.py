@@ -46,6 +46,7 @@ import os
 import zlib
 from dataclasses import fields as _dc_fields, is_dataclass
 
+from . import nfl2k5_history_screen as history_screen
 from . import nfl2k5_pass_rush_stats as pass_rush_stats
 from . import nfl2k5_xbe_space as space
 
@@ -155,7 +156,9 @@ BUILD_OWNER_BYTES = {**OWNER_BYTES, "backfield_cards": (space.BACKFIELD_REQUEST[
                      "cpu_trades": (space.CPU_TRADES_SIZE, 0, 0, 0, 0),  # b81 trades-all: the two fixed CPU trades pages
                      "gadget_reservation": (space.GADGET_REQUESTS[0][2], 0, space.GADGET_REQUESTS[1][2], 0, 0),
                      "pass_rush_stats": (
-    0, pass_rush_stats.CODE_SIZE, pass_rush_stats.READ_ONLY_SIZE, 0, pass_rush_stats.DATA_SIZE)}
+    0, pass_rush_stats.CODE_SIZE, pass_rush_stats.READ_ONLY_SIZE, 0, pass_rush_stats.DATA_SIZE),
+                     "history_screen": (
+    0, history_screen.CODE_SIZE, 0, history_screen.RO_SIZE, history_screen.DATA_SIZE)}
 
 FRANCHISE_STATIC_BODY = 98_352 - 64    # without the 128 MB roster heap the franchise history body is XBE data
 # the scale-out's own owners (counted only with the scale-out; the legacy layout carries the boot logo itself)

@@ -134,7 +134,7 @@ class StaticTests(unittest.TestCase):
         self.assertLessEqual(len(runtime.CODE), hist.CODE_SIZE)
         self.assertEqual(hist.REQUESTS, (("nfl2k5_history_screen", "code", 0x4800, 16),
                                          ("nfl2k5_history_screen", "data", 64, 16),
-                                         ("nfl2k5_history_screen", "read_only", 0x9000, 16)))
+                                         ("nfl2k5_history_screen", "read_only", 0xB000, 16)))
         for offset, kind, symbol, _value in runtime.RELOCATIONS:
             self.assertIn(kind, (1, 2))
             self.assertIn(symbol, ("code", "state", "ro", "xtnd_ptr"))
@@ -245,9 +245,9 @@ class StaticTests(unittest.TestCase):
         first, count = struct.unpack_from("<HH", content, clubs + 16 * k + 12)
         self.assertEqual(aliases[:4], b"NYG\0")
         self.assertEqual(count, 5)
-        years = [struct.unpack_from("<H", content, seasons + 10 * (first + i))[0] for i in range(count)]
+        years = [struct.unpack_from("<H", content, seasons + 8 * (first + i))[0] for i in range(count)]
         self.assertEqual(years, [2025, 2024, 2023, 2022, 2011])
-        line = seasons + 10 * (first + 4)
+        line = seasons + 8 * (first + 4)
         year, w, l, t, place_playoff, coach = struct.unpack_from("<HBBBBH", content, line)
         self.assertEqual((w, l, t, place_playoff & 15, place_playoff >> 4, name(coach)), (9, 7, 0, 1, 5, "C. THREE"))
         rams = hist.CLUBS_2026.index("LA")
