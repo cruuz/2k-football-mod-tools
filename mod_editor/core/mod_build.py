@@ -7838,6 +7838,36 @@ def _verify_modern_numbers_final(plan, target, receipt):
         raise ValueError(f"modern jersey numbers did not survive the final passes (expected {want})")
 
 
+@_core_step("playoff_field_art")
+def _apply_playoff_field_art(plan, target, receipt, progress):
+    """b81 I34: modern 2026 NFL Playoffs sideline and conference championship field art across all 32 home venues."""
+    if not getattr(plan, "season_2026", False) or not (target.is_dir() or tt.is_disc_image(target)):
+        return
+    mod = _core_module("nfl2k5_playoff_field_art")
+    if mod is None:
+        return
+    progress("Modern playoff field art (32 venues)", 0, 0)
+    art_receipt = mod.apply_image(target, progress=progress)
+    receipt["steps"].append({"step": "playoff_field_art", **art_receipt})
+    receipt["result"]["playoff_field_art"] = art_receipt["status"]
+
+
+@_core_step("alt_fields")
+def _apply_alt_fields(plan, target, receipt, progress):
+    """b81 W3: table-driven alternate field art per selected uniform (fixed page 0x1544000 + alt_* TXTRs on kits)."""
+    if not getattr(plan, "season_2026", False) or getattr(plan, "console_memory", None) == 64:
+        return
+    if not (target.is_dir() or tt.is_disc_image(target)):
+        return
+    mod = _core_module("nfl2k5_alt_fields")
+    if mod is None:
+        return
+    progress("Alternate field art per selected uniform", 0, 0)
+    af_receipt = mod.apply_image(target, read_xbe=_xbe_bytes, write_xbe=_write_xbe_bytes, progress=progress)
+    receipt["steps"].append({"step": "alt_fields", **af_receipt})
+    receipt["result"]["alt_fields"] = af_receipt["status"]
+
+
 @_core_step("play_art_routes")
 def _apply_play_art_routes(plan, target, receipt, progress):
     """b776-pa2: the late play-art owner, after every other allocator owner (hair styles included)."""
@@ -10899,6 +10929,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             midfield_receipt = midfield.apply_late_to_image(target, plan.modern_venues_2026, progress=progress)
             if midfield_receipt is not None:
                 receipt["steps"].append({"step": "missing_midfield", **midfield_receipt})
+    _apply_playoff_field_art(plan, target, receipt, progress)
     if plan.espn_marks_2026:
         with _optional(receipt, target, progress, "espn_marks_2026"):
             # Four fixed-span GAMEDATA resources, compiled from the copy's own retail spans and resolved through
@@ -11401,6 +11432,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     # its gate call is the final one. Its code and table sit in the fixed gadget slots ahead of the cards.
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
+    _apply_alt_fields(plan, target, receipt, progress)  # b81 W3: fixed page 0x1544000 + uniform alt_* field TXTRs
     if plan.kick_rules or plan.kick_power:
         _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
         _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner

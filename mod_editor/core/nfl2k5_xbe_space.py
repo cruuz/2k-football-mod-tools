@@ -1035,6 +1035,16 @@ def _awards_at(owner, at, size, align):
     return at
 
 
+# b81 stream-art (W3 alternate field art per selected uniform): one fixed page at 0x1544000 (s47art_alt_field),
+# claimed in PAGES_AND_SEEDS.md. Placed in POST_SPAN_PAGES so it never moves any existing owner and works in any
+# install order.
+ALT_FIELD_OWNER = "s47art_alt_field"
+ALT_FIELD_VA = 0x1544000
+ALT_FIELD_SIZE = PAGE
+ALT_FIELD_REQUEST = (ALT_FIELD_OWNER, "code", ALT_FIELD_SIZE, PAGE)
+LATE_OWNERS += (ALT_FIELD_OWNER,)
+FIXED_PAGE_OWNERS += (ALT_FIELD_OWNER,)
+
 # b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
 # Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
 # other owner past each page it would overlap, rescanning from the lowest page after every step until it overlaps none, so
@@ -1045,7 +1055,8 @@ POST_SPAN_PAGES = tuple(sorted(((MODERN_NUMBERS_OWNER, MODERN_NUMBERS_VA, MODERN
                                 (CLASSIC_CROWD_OWNER, CLASSIC_CROWD_VA, CLASSIC_CROWD_SIZE),
                                 (SPORTSCENTER_NEWS_OWNER, SPORTSCENTER_NEWS_VA, SPORTSCENTER_NEWS_SIZE),
                                 (SIM_OUTCOMES_OWNER, SIM_OUTCOMES_VA, SIM_OUTCOMES_SIZE),
-                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE)),  # b81 #45
+                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE),  # b81 #45
+                                (ALT_FIELD_OWNER, ALT_FIELD_VA, ALT_FIELD_SIZE)),
                                key=lambda page: page[1]))
 _require(all(a[1] + a[2] <= b[1] for a, b in zip(POST_SPAN_PAGES, POST_SPAN_PAGES[1:]))
          and POST_SPAN_PAGES[0][1] >= FIXED_SPAN_END
