@@ -10,7 +10,7 @@
  *   when the release stored a valid catch point (0xBF0E08 == 1) for an intended receiver
  *   ([0xE3C000] != 0), the point is downfield of the line of scrimmage and within 25 yd of this
  *   defender, replaces x and z with the catch point (0xBF0DF0 / 0xBF0DF8).
- * throttle (call at 0x2E7462, replacing "push 0.84"): leaves 1.0 on the stack instead of 0.84
+ * throttle (call at 0x2E7462, replacing "push 0.84"): leaves 0.92 on the stack instead of 0.84
  *   only while this task's run-to point is exactly that valid catch point (EDI = task there).
  * GPRs, EFLAGS and x87 balance are preserved; XMM0 keeps the retail value at the point hook.
  */

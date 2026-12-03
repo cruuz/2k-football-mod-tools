@@ -24,13 +24,19 @@ Two independent options for the CPU passing AI (0x19BB60), both off by default:
   adopts him) is retail 1.2 / 1.1 / 1.0 / 0.975 at 0.3 / 0.5 / 0.8 / 1.0, so a weak reader
   demands MORE openness than a strong one and, because zone windows score 1.25, every QB
   throws into zones whatever his rating. With the covered-window curve fixed, windows score
-  0.65-0.84 (a defender in or near the catch point), a man step behind 0.95, a man two yards
-  behind 1.11. The tier curve is 0.62 / 0.70 / 0.92 / 1.00: a rookie or low-rated reader
-  (Pass Read Coverage 0.3-0.5) still throws at a covered receiver (zone defender six yards
-  off the spot, man one yard behind), an average reader (0.7-0.8) needs a step of separation,
-  an elite reader (0.9+) waits for a clear window and finds it fast (his native read dwell is
-  0.2-0.4 s per receiver). The picker still adds its random term and the down/depth terms, so
-  every QB varies play to play.
+  0.65-0.84 (a defender in or near the catch point), a man 1 yd behind 0.72, a man 1.5 yd
+  behind 0.95, a man two yards behind 1.11. The tier curve is 0.62 / 0.70 / 0.90 / 0.94: a
+  rookie or low-rated reader (Pass Read Coverage 0.3-0.5) still throws at a covered receiver
+  (zone defender six yards off the spot, man one yard behind), an average reader (0.7-0.8)
+  needs a step of separation, an elite reader (0.9+) waits for a clear window and finds it
+  fast (his native read dwell is 0.16-0.4 s per receiver). b81 I37: the top two points were
+  0.92 / 1.00 on earlier discs, which asked an elite reader for more than a man 1.5 yd behind
+  (0.95) offers, so he waited for two yards of separation and then held the ball; 0.90 / 0.94
+  lets him commit at 1.5 yd while every covered window (at most 0.84, a defender in or near
+  the catch point) stays below every tier above a rookie's. The covered-window curve above is
+  deliberately NOT loosened: it is what keeps a zone defender in the window from scoring as an
+  open read. The picker still adds its random term and the down/depth terms, so every QB
+  varies play to play.
 
 Human passing, ball flight and the defense are not changed. Settings are build-time only; a
 different selection needs a rebuild from a clean base.
@@ -64,10 +70,7 @@ HELP_RECHECK = ("EXPERIMENTAL / UNWITNESSED. Off in every preset. The CPU quarte
 ZONE_CURVE_VA = 0x0050C51C
 ZONE_X = (-0.5, -0.2, -0.1, 0.0, 0.5)
 RETAIL_ZONE_Y = (0.05, 0.0, -0.05, -0.10, -0.20)
-ZONE_Y = (0.05, 0.0, -0.05, -0.28, -0.45)
-# Beta 80/81 preview discs carry the first tuning (-0.50/-0.80); still recognized so a preview disc or an old save
-# can be rebuilt from, and so neighbor owners accept it. New installs write ZONE_Y.
-LEGACY_ZONE_Y = (0.05, 0.0, -0.05, -0.50, -0.80)
+ZONE_Y = (0.05, 0.0, -0.05, -0.50, -0.80)
 
 
 def _curve(xs, ys):
@@ -76,13 +79,14 @@ def _curve(xs, ys):
 
 RETAIL_ZONE_CURVE = _curve(ZONE_X, RETAIL_ZONE_Y)
 ZONE_CURVE = _curve(ZONE_X, ZONE_Y)
-LEGACY_ZONE_CURVE = _curve(ZONE_X, LEGACY_ZONE_Y)
 ZONE_SITE = ("covered_window_curve", ZONE_CURVE_VA, RETAIL_ZONE_CURVE, ZONE_CURVE)
 
 THRESHOLD_CURVE_VA = 0x0050C394
 THRESHOLD_X = (0.3, 0.5, 0.8, 1.0)
 RETAIL_THRESHOLD_Y = (1.2, 1.1, 1.0, 0.975)
-TIER_THRESHOLD_Y = (0.58, 0.62, 0.68, 0.70)
+TIER_THRESHOLD_Y = (0.62, 0.70, 0.90, 0.94)
+# Beta 80, v0.8, v0.9 and the beta 81 preview discs carry the first tier curve (0.92 / 1.00 at the top). Those discs
+# still read applied; apply() rewrites the one curve in place.
 LEGACY_TIER_THRESHOLD_Y = (0.62, 0.70, 0.92, 1.00)
 RETAIL_THRESHOLD_CURVE = _curve(THRESHOLD_X, RETAIL_THRESHOLD_Y)
 TIER_THRESHOLD_CURVE = _curve(THRESHOLD_X, TIER_THRESHOLD_Y)
@@ -166,8 +170,8 @@ def _owned(payload):
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
     curve = image.read(ZONE_CURVE_VA, len(RETAIL_ZONE_CURVE))
-    require(curve in (RETAIL_ZONE_CURVE, ZONE_CURVE, LEGACY_ZONE_CURVE), "Foreign covered-window curve at 0x50C51C")
-    zone = curve in (ZONE_CURVE, LEGACY_ZONE_CURVE)
+    require(curve in (RETAIL_ZONE_CURVE, ZONE_CURVE), "Foreign covered-window curve at 0x50C51C")
+    zone = curve == ZONE_CURVE
     threshold = image.read(THRESHOLD_CURVE_VA, len(RETAIL_THRESHOLD_CURVE))
     require(threshold in (RETAIL_THRESHOLD_CURVE, TIER_THRESHOLD_CURVE, LEGACY_TIER_THRESHOLD_CURVE),
             "Foreign pass threshold curve at 0x50C394")
@@ -190,12 +194,10 @@ def _owned(payload):
     return zone, tiers, recheck, (edits if recheck else [])
 
 
-def _legacy_curves(payload):
-    """(zone, tiers) True where the disc carries this lane's earlier curve revision (v0.8 / beta 81 preview)."""
+def legacy_tiers(payload):
+    """True when the disc carries the earlier tier curve (beta 80 / v0.8 / v0.9 / beta 81 preview)."""
     from .nfl2k5_cave_oracle import XbeImage
-    image = XbeImage(payload)
-    return (image.read(ZONE_CURVE_VA, len(LEGACY_ZONE_CURVE)) == LEGACY_ZONE_CURVE,
-            image.read(THRESHOLD_CURVE_VA, len(LEGACY_TIER_THRESHOLD_CURVE)) == LEGACY_TIER_THRESHOLD_CURVE)
+    return XbeImage(payload).read(THRESHOLD_CURVE_VA, len(LEGACY_TIER_THRESHOLD_CURVE)) == LEGACY_TIER_THRESHOLD_CURVE
 
 
 def normalized_sites(payload):
@@ -266,39 +268,36 @@ def apply(payload, *, zone_windows=False, recheck=False, tiers=False):
     require(zone_windows or not tiers, "CPU QB skill tiers need the zone-defender option")
     try:
         installed = _recognize(payload)
-        legacy = _legacy_curves(payload)
+        legacy = legacy_tiers(payload)
     except _ERRORS as exc:
         raise CpuQbReadsError(f"foreign/mixed CPU QB reads input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False,
                   zone_windows=zone_windows, recheck=recheck, tiers=tiers)
-    upgrade = installed == (zone_windows, recheck, tiers) and (legacy[0] and zone_windows or legacy[1] and tiers)
-    if installed == (zone_windows, recheck, tiers) and not upgrade:
-        return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
-    require(installed == (False, False, False) or upgrade,
-            "Different CPU QB reads options are installed; rebuild from a clean base")
-    if upgrade:
-        from .nfl2k5_bump_strength import _sections, section_digest
-        from .nfl2k5_cave_oracle import XbeImage
+    if installed == (zone_windows, recheck, tiers) and legacy:
+        # b81 I37: an install from an earlier release (same options, earlier tier curve): only that one curve moves.
         before = payload
         image = XbeImage(payload)
         buf = bytearray(payload)
-        edits = ([ZONE_SITE] if zone_windows and legacy[0] else []) + ([TIER_SITE] if tiers and legacy[1] else [])
-        for name, va, old, new in edits:
-            off = image.offset(va, len(old))
-            legacy = {"covered_window_curve": LEGACY_ZONE_CURVE, "pass_threshold_curve": LEGACY_TIER_THRESHOLD_CURVE}[name]
-            require(bytes(buf[off:off + len(old)]) == legacy, f"CPU QB reads site {va:#x} is not the earlier curve")
-            buf[off:off + len(old)] = new
+        name, va, _retail, new = TIER_SITE
+        off = image.offset(va, len(LEGACY_TIER_THRESHOLD_CURVE))
+        require(bytes(buf[off:off + len(new)]) == LEGACY_TIER_THRESHOLD_CURVE,
+                f"CPU QB reads site {va:#x} is not the earlier tier curve")
+        buf[off:off + len(new)] = new
         for section in _sections(buf):
             buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
         result = bytes(buf)
-        require(_recognize(result) == (zone_windows, recheck, tiers), "CPU QB reads postcondition failed")
+        require(_recognize(result) == (zone_windows, recheck, tiers) and not legacy_tiers(result),
+                "CPU QB reads upgrade postcondition failed")
         return result, dict(common, status="applied", upgraded=True,
                             before_sha256=hashlib.sha256(before).hexdigest(),
                             after_sha256=hashlib.sha256(result).hexdigest(),
                             changed_bytes=space.count_differing_bytes(before, result), file_growth=0,
                             allocation={},
-                            edits=[dict(label=name, va=hex(va), before=old.hex(), after=new.hex())
-                                   for name, va, old, new in edits])
+                            edits=[dict(label=name, va=hex(va), before=LEGACY_TIER_THRESHOLD_CURVE.hex(),
+                                        after=new.hex())])
+    if installed == (zone_windows, recheck, tiers):
+        return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    require(installed == (False, False, False), "Different CPU QB reads options are installed; rebuild from a clean base")
     before = payload
     allocation_receipt = {}
     edits = []
@@ -319,11 +318,9 @@ def apply(payload, *, zone_windows=False, recheck=False, tiers=False):
         edits.append(TIER_SITE)
     image = XbeImage(payload)
     buf = bytearray(payload)
-    legacy_bytes = {"covered_window_curve": LEGACY_ZONE_CURVE, "pass_threshold_curve": LEGACY_TIER_THRESHOLD_CURVE}
-    for name, va, old, new in edits:
+    for _, va, old, new in edits:
         off = image.offset(va, len(old))
-        require(bytes(buf[off:off + len(old)]) in (old, legacy_bytes.get(name)),
-                f"CPU QB reads site {va:#x} is not retail")
+        require(bytes(buf[off:off + len(old)]) == old, f"CPU QB reads site {va:#x} is not retail")
         buf[off:off + len(old)] = new
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
@@ -342,5 +339,5 @@ def apply(payload, *, zone_windows=False, recheck=False, tiers=False):
 
 
 __all__ = ["OWNER", "REQUESTS", "HOOKS", "GUARDS", "ZONE_SITE", "ZONE_Y", "RETAIL_ZONE_Y", "TIER_SITE",
-           "TIER_THRESHOLD_Y", "RETAIL_THRESHOLD_Y", "HELP_TIERS", "BUILD_CAPTION_TIERS", "apply", "status",
+           "TIER_THRESHOLD_Y", "LEGACY_TIER_THRESHOLD_Y", "RETAIL_THRESHOLD_Y", "HELP_TIERS", "BUILD_CAPTION_TIERS", "apply", "status",
            "read_settings", "component_status", "normalized_sites", "allocations", "code_for", "hook_sites"]

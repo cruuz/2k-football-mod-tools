@@ -93,6 +93,62 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(self.receipt["runtime_witnessed"], False)
         self.assertEqual({r["owner"] for r in self.receipt["reservations"]}, {passer.OWNER})
 
+    @staticmethod
+    def dwell_at(ys, x):
+        xs = passer.DWELL_X
+        for i in range(len(xs) - 1):
+            if xs[i] <= x <= xs[i + 1]:
+                return ys[i] + (x - xs[i]) * (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i])
+
+    def test_b81_i37_dwell_tuning_starters_are_no_slower_than_retail(self):
+        # fail-first: the earlier curve (1.0 / 0.8 / 0.6 / 0.35 / 0.25) made a 0.7-rated starter read 0.475 s per
+        # receiver against retail 0.45 s and an elite reader 0.25 s against 0.2 s, so the CPU offense held the ball
+        self.assertEqual(passer.DWELL_Y, (1.0, 0.6, 0.4, 0.25, 0.16))
+        self.assertEqual(passer.PRE_I37_DWELL_Y, (1.0, 0.8, 0.6, 0.35, 0.25))
+        for x in (0.45, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1.0):
+            new, retail = self.dwell_at(passer.DWELL_Y, x), self.dwell_at(passer.RETAIL_DWELL_Y, x)
+            self.assertLessEqual(new, retail + 1e-9, x)
+        for x in (0.7, 1.0):                       # the earlier curve was slower than retail at both
+            self.assertGreater(self.dwell_at(passer.PRE_I37_DWELL_Y, x), self.dwell_at(passer.RETAIL_DWELL_Y, x), x)
+        self.assertEqual(passer.PRE_I37_DWELL_CURVE, passer._curve(passer.DWELL_X, passer.PRE_I37_DWELL_Y))
+        self.assertNotEqual(passer.PRE_I37_DWELL_CURVE, passer.DWELL_CURVE)
+
+    def test_b81_i37_upgrade_from_the_earlier_dwell_curve_in_place(self):
+        old = repin_edit(self.applied, passer.DWELL_CURVE_VA, passer.PRE_I37_DWELL_CURVE)
+        self.assertEqual(passer.status(old), "applied")
+        self.assertEqual(passer.read_settings(old), {"status": "applied"})
+        fixed, receipt = passer.apply(old)
+        self.assertEqual(fixed, self.applied)                               # exactly this release's bytes
+        self.assertTrue(receipt["upgraded"])
+        (edit,) = receipt["edits"]
+        self.assertEqual((edit["label"], edit["before"], edit["after"]),
+                         ("read_dwell_curve", passer.PRE_I37_DWELL_CURVE.hex(), passer.DWELL_CURVE.hex()))
+        self.assertEqual(passer.apply(fixed)[1]["status"], "already_applied")
+        # a retail image never reads the earlier curve as applied, and a mixed curve stays foreign
+        bad = repin_edit(self.retail, passer.DWELL_CURVE_VA, passer.PRE_I37_DWELL_CURVE)
+        self.assertEqual(passer.status(bad), "foreign")
+        with self.assertRaises(passer.CpuPasserIqError):
+            passer.apply(bad)
+        mixed = repin_edit(old, passer.DWELL_CURVE_VA + 12, struct.pack("<f", 0.55))
+        self.assertEqual(passer.status(mixed), "foreign")
+        with self.assertRaises(passer.CpuPasserIqError):
+            passer.apply(mixed)
+
+    def test_b81_i37_released_v09_disc_upgrades_in_place(self):
+        path = os.environ.get("NFL2K5_V09_RELEASED_XBE")
+        if not path or not Path(path).is_file():
+            self.skipTest("NFL2K5_V09_RELEASED_XBE (the released v0.9 default.xbe) is not set")
+        released = Path(path).read_bytes()
+        self.assertEqual(passer.status(released), "applied")
+        self.assertEqual(XbeImage(released).read(passer.DWELL_CURVE_VA, len(passer.DWELL_CURVE)),
+                         passer.PRE_I37_DWELL_CURVE)
+        fixed, receipt = passer.apply(released)
+        self.assertTrue(receipt["upgraded"])
+        self.assertEqual(XbeImage(fixed).read(passer.DWELL_CURVE_VA, len(passer.DWELL_CURVE)), passer.DWELL_CURVE)
+        self.assertEqual(len(fixed), len(released))
+        self.assertEqual(reads.read_settings(fixed), reads.read_settings(released))
+        self.assertEqual(scrambles.status(fixed), scrambles.status(released))
+
     def test_code_writes_only_its_own_state(self):
         from mod_editor.core.nfl2k5_cave_oracle import absolute_writes
         owned = passer.allocations(self.applied)

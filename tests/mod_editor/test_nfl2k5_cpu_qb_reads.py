@@ -74,6 +74,77 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(reads.TIER_THRESHOLD_Y[0] < reads.RETAIL_THRESHOLD_Y[0], True)
         self.assertEqual(sorted(reads.TIER_THRESHOLD_Y), list(reads.TIER_THRESHOLD_Y))   # a stronger reader demands more
 
+    def test_b81_i37_tier_tuning_values_and_the_covered_window_curve_stays_put(self):
+        # fail-first: before the I37 retune the top tier points were 0.92 / 1.00 (an elite reader asked for more openness
+        # than a man 1.5 yd behind offers) and the lane's first attempt had loosened the covered-window curve as well
+        self.assertEqual(reads.TIER_THRESHOLD_Y, (0.62, 0.70, 0.90, 0.94))
+        self.assertEqual(reads.LEGACY_TIER_THRESHOLD_Y, (0.62, 0.70, 0.92, 1.00))
+        self.assertEqual(reads.ZONE_Y, (0.05, 0.0, -0.05, -0.50, -0.80))     # the covered-window curve is NOT loosened
+        image = XbeImage(self.tiers)
+        n = len(reads.TIER_THRESHOLD_Y)
+        values = struct.unpack("<I%df" % (2 * n), image.read(reads.THRESHOLD_CURVE_VA, 4 + 8 * n))
+        self.assertEqual(values[2::2], tuple(struct.unpack("<f", struct.pack("<f", y))[0] for y in reads.TIER_THRESHOLD_Y))
+        # every point is a loosening of the earlier tier curve or equal to it, never a tightening
+        self.assertTrue(all(new <= old for new, old in zip(reads.TIER_THRESHOLD_Y, reads.LEGACY_TIER_THRESHOLD_Y)))
+        self.assertLess(reads.TIER_THRESHOLD_Y[-1], reads.LEGACY_TIER_THRESHOLD_Y[-1])
+
+    def legacy_tier_payload(self, base):
+        return repin_edit(base, reads.THRESHOLD_CURVE_VA, reads.LEGACY_TIER_THRESHOLD_CURVE)
+
+    def test_b81_i37_upgrade_from_the_earlier_tier_curve_in_place(self):
+        old = self.legacy_tier_payload(self.tiers)
+        self.assertNotEqual(old, self.tiers)
+        self.assertEqual(reads.read_settings(old),
+                         {"status": "applied", "zone_windows": True, "recheck": False, "tiers": True})
+        self.assertTrue(reads.legacy_tiers(old))
+        self.assertFalse(reads.legacy_tiers(self.tiers))
+        fixed, receipt = reads.apply(old, zone_windows=True, tiers=True)
+        self.assertEqual(fixed, self.tiers)                              # exactly this release's bytes, nothing else
+        self.assertTrue(receipt["upgraded"])
+        self.assertEqual(receipt["status"], "applied")
+        # the receipt's "before" is the earlier curve that was really replaced, not the retail curve
+        (edit,) = receipt["edits"]
+        self.assertEqual((edit["label"], edit["va"]), ("pass_threshold_curve", hex(reads.THRESHOLD_CURVE_VA)))
+        self.assertEqual(edit["before"], reads.LEGACY_TIER_THRESHOLD_CURVE.hex())
+        self.assertEqual(edit["after"], reads.TIER_THRESHOLD_CURVE.hex())
+        self.assertNotEqual(edit["before"], reads.RETAIL_THRESHOLD_CURVE.hex())
+        self.assertEqual(reads.apply(fixed, zone_windows=True, tiers=True)[1]["status"], "already_applied")
+        # a curve that is neither retail nor either release's stays foreign and is refused before any write
+        bad = repin_edit(old, reads.THRESHOLD_CURVE_VA + 16, struct.pack("<f", 0.55))
+        self.assertEqual(reads.status(bad), "foreign")
+        with self.assertRaises(reads.CpuQbReadsError):
+            reads.apply(bad, zone_windows=True, tiers=True)
+
+    def test_b81_i37_upgrade_with_recheck_keeps_the_owner_cave(self):
+        full, _ = reads.apply(self.retail, zone_windows=True, recheck=True, tiers=True)
+        old = self.legacy_tier_payload(full)
+        fixed, receipt = reads.apply(old, zone_windows=True, recheck=True, tiers=True)
+        self.assertEqual(fixed, full)
+        self.assertEqual(len(receipt["edits"]), 1)
+        self.assertEqual(scrambles.status(fixed), "retail")
+
+    def test_b81_i37_released_discs_upgrade_in_place(self):
+        # the real executables of earlier releases: tiers + recheck + zone installed with the earlier tier curve
+        ran = 0
+        for variable in ("NFL2K5_V08_XBE", "NFL2K5_V09_RELEASED_XBE"):
+            path = os.environ.get(variable)
+            if not path or not Path(path).is_file():
+                continue
+            ran += 1
+            released = Path(path).read_bytes()
+            self.assertEqual(reads.read_settings(released),
+                             {"status": "applied", "zone_windows": True, "recheck": True, "tiers": True}, variable)
+            self.assertTrue(reads.legacy_tiers(released), variable)
+            fixed, receipt = reads.apply(released, zone_windows=True, recheck=True, tiers=True)
+            self.assertTrue(receipt["upgraded"], variable)
+            self.assertFalse(reads.legacy_tiers(fixed), variable)
+            self.assertEqual(XbeImage(fixed).read(reads.THRESHOLD_CURVE_VA, len(reads.TIER_THRESHOLD_CURVE)),
+                             reads.TIER_THRESHOLD_CURVE, variable)
+            self.assertEqual(len(fixed), len(released), variable)
+            self.assertLessEqual(len(differing_spans(released, fixed)), 4, variable)   # curve + section digests only
+        if not ran:
+            self.skipTest("NFL2K5_V08_XBE / NFL2K5_V09_RELEASED_XBE are not set")
+
     def test_retail_reads_retail_and_options_default_off(self):
         self.assertEqual(reads.read_settings(self.retail), {"status": "retail", "zone_windows": False, "recheck": False, "tiers": False})
         with self.assertRaises(reads.CpuQbReadsError):

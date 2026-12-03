@@ -31,7 +31,7 @@ CODE_SIZE = 256
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Defenders break on the thrown ball (experimental)"
 HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. Off in every preset. After the throw, a defender who reacts to the pass "
-             "(the man covering the target, or a zone defender who reads it) runs at full speed to where the ball "
+             "(the man covering the target, or a zone defender who reads it) runs faster (throttle 0.92, retail 0.84) to where the ball "
              "will come down instead of jogging to a spot near the receiver or the quarterback. Expect more pass "
              "breakups and some more interceptions. Catching and interception chances are unchanged.")
 POINT_HOOK = ("catch_point", 0x002E978C, bytes.fromhex("0f284424200f294620"), "point")
@@ -79,12 +79,16 @@ def code_for(code_va):
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
 
-LEGACY_THROTTLE_IMM = 0x3F800000     # b81 I37: 1.0, the throttle this cave shipped with on v0.8 / the preview base
+THROTTLE_IMM = 0x3F6B851F            # b81 I37: 0.92 of the full sprint, what the cave pushes now
+LEGACY_THROTTLE_IMM = 0x3F800000     # 1.0, the throttle this cave shipped with on v0.8 .. the beta 81 preview base
 
 
 def legacy_code_for(code_va):
-    """The earlier cave: same code with the 1.0 throttle immediate."""
-    return code_for(code_va).replace(struct.pack("<I", 0x3F6B851F), struct.pack("<I", LEGACY_THROTTLE_IMM))
+    """The earlier cave, byte for byte: the same code with the 1.0 throttle immediate (``b8 <imm32>``, mov eax)."""
+    code = code_for(code_va)
+    needle = b"\xb8" + struct.pack("<I", THROTTLE_IMM)
+    require(code.count(needle) == 1, "Defender ball-play throttle immediate not found exactly once")
+    return code.replace(needle, b"\xb8" + struct.pack("<I", LEGACY_THROTTLE_IMM))
 
 
 def sites(code_va=0):
@@ -106,9 +110,9 @@ def _recognize(payload):
     states = set()
     for _name, va, before, after in edits:
         raw = image.read(va, len(before))
-        # The earlier revision wrote the 5-byte call without the retail padding after it.
-        states.add("retail" if raw == before else "applied" if owned and (raw == after or raw[:5] == after[:5])
-                   else "foreign")
+        # Exact bytes only: every earlier release wrote the same padded call (the v0.8, v0.9 and beta 81 preview
+        # discs all read ``e8 <rel32> 90 90 90 90`` at the point hook), so only retail or that call is recognised.
+        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"])
@@ -126,7 +130,8 @@ def _recognize(payload):
 
 def status(payload):
     try:
-        return "applied" if _recognize(payload) == "previous" else _recognize(payload)
+        state = _recognize(payload)
+        return "applied" if state == "previous" else state     # "previous" is the 1.0-throttle cave; apply() upgrades it
     except _ERRORS:
         return "foreign"
 
