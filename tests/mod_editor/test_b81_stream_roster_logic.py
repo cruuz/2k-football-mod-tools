@@ -3,25 +3,51 @@
 These tests are the fail-first target: the 11/25 base fails the row/college
 assertions; the staged documents pass.  They read the staged sources directly,
 so a build that copies the old JSON back fails here before the emulator proof.
+
+The staged sources live outside the repository (the integrator copies them into
+v10-sources later), so a checkout without them skips instead of failing.  Point
+``B81_STREAM_RELEASE`` at the lane's ``release`` directory to run them.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import unittest
 from pathlib import Path
 
-RELEASE = Path("/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic/release")
+RELEASE = Path(os.environ.get(
+    "B81_STREAM_RELEASE",
+    "/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic/release",
+))
+BASE_128 = Path(os.environ.get(
+    "B81_STREAM_BASE_128",
+    "/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/release/"
+    "roster-edits-b81-refresh-20261125.json",
+))
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-SHA_128 = "5779d2b4794d2f8277839d894e98d844e9188dccc9e90658a1705d61ef31f9e4"
-SHA_64 = "f3df9c3ba998b3b6d9cca08f5617b4529c0bba71f35fca888c49995836d9349a"
+SHA_128 = "0255bee751fbf4d5c5851cc4af5812bf9211422f95ee16cf5a3bd1fde86d90cf"
+SHA_64 = "f52a0d1ddc0e95ab97ad30dbbe226043dfcd8427c94ce071ec26fccc652d2f4e"
+HAVE = SRC_128.is_file() and SRC_64.is_file()
 
 
 def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def final(path: Path) -> dict[int, dict]:
+    """The document's row fields with every edit layer applied in file order."""
+    data = load(path)
+    rows = {int(r["index"]): dict(r.get("fields") or {}) for r in data["roster_refresh"]["players"]}
+    for edit in data["edits"]:
+        idx = int(edit["index"])
+        if idx in rows:
+            rows[idx].update(edit["fields"])
+    return rows
+
+
+@unittest.skipUnless(HAVE, "staged b81 roster sources are not present")
 class StreamRosterLogicTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -29,14 +55,10 @@ class StreamRosterLogicTests(unittest.TestCase):
         cls.d64 = load(SRC_64)
         cls.rows128 = {int(r["index"]): r for r in cls.d128["roster_refresh"]["players"]}
         cls.rows64 = {int(r["index"]): r for r in cls.d64["roster_refresh"]["players"]}
-        cls.edits128 = {}
-        for edit in cls.d128["edits"]:
-            cls.edits128.setdefault(int(edit["index"]), {}).update(edit["fields"])
+        cls.final128 = final(SRC_128)
 
     def fields(self, idx: int) -> dict:
-        values = dict((self.rows128.get(idx) or {}).get("fields") or {})
-        values.update(self.edits128.get(idx, {}))
-        return values
+        return self.final128.get(idx, {})
 
     def test_sources_are_pinned(self):
         self.assertEqual(hashlib.sha256(SRC_128.read_bytes()).hexdigest(), SHA_128)
@@ -72,12 +94,24 @@ class StreamRosterLogicTests(unittest.TestCase):
         self.assertEqual(cam["status"], "UFA")
         self.assertEqual(cam["birth_date"], "1989-05-11")
         self.assertNotIn(3432, self.rows64)
-        self.assertEqual(self.fields(680).get("position"), 4)
-        self.assertEqual(self.fields(680).get("coverage"), 82)
+        # W7 reverted: Hunter is the 11/25 refresh WR again; no CB package hook shipped.
+        self.assertEqual(self.fields(680).get("position"), 3)
+        self.assertEqual(self.fields(680).get("coverage"), 10)
+        self.assertEqual(self.fields(680).get("catch"), 86)
 
-    def test_bowman_hair_and_64_omissions(self):
-        self.assertEqual(self.fields(71).get("hair_style"), 1)
+    def test_bowman_is_base_state_again(self):
+        # I35 was the wrong player (idx 71 Billy Bowman, not Zion Bowman).  The
+        # lane must not add a hair edit on top of the 11/25 refresh.
+        added = [e for e in self.d128["edits"]
+                 if int(e["index"]) == 71 and "hair_style" in e["fields"]]
+        self.assertEqual(added, [])
+        self.assertIsNone(self.fields(71).get("hair_style"))
         self.assertEqual(self.fields(71).get("dreads"), 1)
+        if BASE_128.is_file():
+            base = final(BASE_128)
+            self.assertEqual(self.fields(71), base[71])
+
+    def test_64mb_omissions(self):
         self.assertNotIn(2765, self.rows64)
         report = load(RELEASE / "generator-report-64.json")
         self.assertEqual(report["retail_capacity_omits"],

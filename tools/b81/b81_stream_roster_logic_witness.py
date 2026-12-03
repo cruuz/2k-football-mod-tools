@@ -42,7 +42,8 @@ def main() -> int:
         print(f"{idx:>5}  {name:<22} {vals.get('position', -1):>3} {check.ovr(idx):>4} "
               f"{vals.get('unknown_24_high', -1):>6}")
     print()
-    print("notes: Hunter is CB (4); Cam Newton is a new 128-only free agent (not in the 64 MB base).")
+    print("notes: W7 reverted, Hunter is WR primary (3) again; the CB record was not shipped. "
+          "Cam Newton is a new 128-only free agent (not in the 64 MB base).")
     return 0
 
 

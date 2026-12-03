@@ -6,9 +6,15 @@ integrator.  It does not publish or push.
 
 Covered: I21 (college None), I42 (unrated donors, backup QB ratings,
 Sanders/Henderson/Harvey, young-QB development inputs), I43 (real fullbacks and
-depth_step), W6 (Cam Newton free agent), W7 (Travis Hunter CB record), W9
-(Mendoza ratings/potential), I35 (Bowman dreads).  I22 and the native WR-package
-hook for W7 are reported, not guessed at.
+depth_step), W6 (Cam Newton free agent), W9 (Mendoza ratings/potential), I44
+(modern RB numbers).  I22 and the native W7 WR-package hook are reported, not
+guessed at.
+
+W7 and I35 were reverted in the continuation (2026-12-03): the Bowman hair edit
+(and its sheet) was the wrong player - the stream issue is Zion Bowman, a
+generated 2027 rookie that is not in these roster files and moved to the faces
+lane - and Travis Hunter stays WR primary because a CB-only record with no
+proven WR package hook would remove his receiving role while adding no snaps.
 """
 from __future__ import annotations
 
@@ -83,12 +89,6 @@ RB_FIX = {
     445: ({"consistency": 58, "composure": 62, "break_tackle": 72, "catch": 60},
           "RJ Harvey: consistency/composure/break tackle"),
 }
-
-HUNTER = 680
-HUNTER_FIELDS = {"position": 4, "coverage": 82, "run_coverage": 78, "tackle": 72,
-                 "composure": 75, "consistency": 72, "leadership": 60,
-                 "pass_rush": 55, "run_blocking": 35, "pass_blocking": 30,
-                 "depth_rank": 1, "depth_side": 1}
 
 FB_RECODE = {
     2765: ("Jakob Johnson", {"position": 8, "run_blocking": 75, "pass_blocking": 65,
@@ -464,10 +464,6 @@ def apply_fixed_edits(doc: dict) -> dict:
         row = rows[idx]
         upsert_edit(doc, idx, row["first"], row["last"], fields, reason)
         counts["qb" if idx in QB_FIX else "rb"] += 1
-    row = rows[HUNTER]
-    upsert_edit(doc, HUNTER, row["first"], row["last"], HUNTER_FIELDS,
-                "W7 Travis Hunter: CB record, WR ratings (catch/route/speed/agility) preserved")
-    counts["hunter"] = 1
     for idx, (name, fields) in FB_RECODE.items():
         row = rows.get(idx)
         if row is None:
@@ -475,10 +471,6 @@ def apply_fixed_edits(doc: dict) -> dict:
         upsert_edit(doc, idx, row["first"], row["last"], fields,
                     f"I43 {name}: recode H-back/tight end body to fullback")
         counts["fb"] += 1
-    upsert_edit(doc, 71, rows[71]["first"], rows[71]["last"],
-                {"hair_style": 1, "unknown_0d_high": 0, "dreads": 1},
-                "I35 Bowman: retail dreads model and no generated blonde add-on")
-    counts["bowman"] = 1
     return dict(counts)
 
 

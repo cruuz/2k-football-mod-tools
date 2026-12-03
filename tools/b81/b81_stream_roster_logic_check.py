@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -28,9 +29,13 @@ from b81_stream_roster_logic_paths import (  # noqa: E402
 
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-ART = ROOT / "B81" / "stream-roster-logic"
+# The coordinator's lane folder, not the worktree's B81/ scratch copy.  The first
+# worker wrote its files there by mistake; the absolute folder is what Noah reads.
+ART = Path(os.environ.get(
+    "B81_STREAM_LANE", "/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic"))
 SHEETS = ART / "sheets"
 WITNESS = ART / "witness"
+LIMIT = ART / "W7_LIMIT.md"
 
 ITEMS = ("I21", "I22", "I23_FACE", "I23_GEAR", "I35", "I42_UNRATED", "I42_RATINGS", "I43", "I44",
          "W6", "W7", "W9", "SOURCES", "FAILFIRST", "WITNESS", "SAVE", "SHEETS", "REPORT")
@@ -233,11 +238,16 @@ def check_i23_gear(c: Check) -> None:
 
 
 def check_i35(c: Check) -> None:
-    vals = final_fields(doc(), 71)
-    c.eq(vals.get("hair_style"), 1, "Bowman hair style")
-    c.eq(vals.get("dreads"), 1, "Bowman dreads")
-    c.eq(vals.get("unknown_0d_high"), 0, "Bowman hair high bits")
-    c.note("Bowman idx 71: hair_style 1, dreads 1, unknown_0d_high 0")
+    d = doc()
+    added = [e for e in d["edits"] if int(e["index"]) == 71 and "hair_style" in e["fields"]]
+    c.eq(added, [], "no lane hair edit on Billy Bowman")
+    vals = final_fields(d, 71)
+    base = final_fields(load(BASE_128), 71)
+    c.eq(vals.get("hair_style"), base.get("hair_style"), "Bowman hair style matches 11/25")
+    c.eq(vals.get("dreads"), base.get("dreads"), "Bowman dreads matches 11/25")
+    c.eq(vals.get("unknown_0d_high"), base.get("unknown_0d_high"), "Bowman hair bits match 11/25")
+    c.note("I35 reverted: idx 71 is Billy Bowman, Falcons S. The stream player is Zion Bowman, a generated "
+           "2027 rookie that is not in these roster files; that item moved to stream-faces.")
 
 
 def check_i42_unrated(c: Check) -> None:
@@ -321,13 +331,21 @@ def check_w6(c: Check) -> None:
 
 
 def check_w7(c: Check) -> None:
-    vals = final_fields(doc(), 680)
-    c.eq(vals.get("position"), 4, "Hunter CB")
-    for name in ("catch", "run_route", "speed", "agility"):
-        c.require(vals.get(name) is not None, f"Hunter WR rating {name} preserved")
-    c.eq(ovr(680), 84, "Hunter OVR")
-    c.note("Hunter is CB (4) with coverage 82 / run coverage 78 / tackle 72; WR package ratings remain on the record; "
-           "native WR-package depth hook not implemented inside the 4 h timebox (REVIEW_ME.md)")
+    d = doc()
+    added = [e for e in d["edits"]
+             if int(e["index"]) == 680 and "position" in e["fields"]]
+    c.eq(added, [], "no lane position edit on Travis Hunter")
+    vals = final_fields(d, 680)
+    c.eq(vals.get("position"), 3, "Hunter WR primary (reverted)")
+    c.eq(vals.get("coverage"), 10, "Hunter defensive ratings are the 11/25 values")
+    c.require(vals.get("catch") == 86 and vals.get("run_route") == 84, "WR receiving ratings intact")
+    c.require(LIMIT.is_file(), "W7_LIMIT.md records the engine limit")
+    if LIMIT.is_file():
+        text = LIMIT.read_text(encoding="utf-8").lower()
+        for phrase in ("played game", "10-season", "lineup builder", "follow-up"):
+            c.require(phrase in text, f"W7_LIMIT.md names {phrase}")
+    c.note("W7 reverted: a CB-only record with no proven WR-package hook removes his receiving role and the "
+           "aggregate sim never targets a CB. The exact boundary and the follow-up design are in W7_LIMIT.md.")
 
 
 def check_w9(c: Check) -> None:
@@ -368,19 +386,23 @@ def check_save(c: Check) -> None:
 
 
 def check_sheets(c: Check) -> None:
-    expected = ("mendoza-before.png", "mendoza-after.png", "mahomes-before.png", "mahomes-after.png",
-                "bowman-before.png", "bowman-after.png")
-    for name in expected:
+    # I22 art and the Mendoza/Bowman art moved to stream-faces.  The two cards
+    # here are record-generated review cards, not in-engine renders.
+    for name in ("mendoza-before.png", "mendoza-after.png",
+                 "mahomes-before.png", "mahomes-after.png"):
         c.require((SHEETS / name).is_file(), f"sheet {name}")
-    c.note("before/after sheets for Mendoza, Mahomes and Bowman are staged for Noah's approval")
+    c.note("Mendoza and Mahomes cards are staged for Noah's approval. The bowman-*.png pair in the same "
+           "folder is the WRONG player (Billy Bowman idx 71, not Zion Bowman) and must not ship.")
 
 
 def check_report(c: Check) -> None:
-    for name in ("REPORT.md", "REVIEW_ME.md", "STATUS.md"):
+    for name in ("REPORT.md", "REVIEW_ME.txt", "STATUS.txt"):
         c.require((ART / name).is_file(), name)
     c.require((ART / "FAIL_FIRST_PROOF.txt").is_file(), "fail-first proof")
+    c.require((ART / "FAIL_FIRST_BOWMAN.txt").is_file(), "Bowman fail-first proof")
     c.require((WITNESS / "WITNESS.txt").is_file(), "witness")
     c.require((ART / "SAVE_LOAD_PROOF.txt").is_file(), "save/load proof")
+    c.require(LIMIT.is_file(), "W7 engine limit")
 
 
 def run(item: str) -> int:
