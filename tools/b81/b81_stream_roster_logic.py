@@ -28,15 +28,11 @@ sys.path.insert(0, str(ROOT / "tools" / "b780"))
 sys.path.insert(0, str(ROOT / "tools" / "ratings_v2"))
 
 from mod_editor.core import nfl2k5_roster_records as rr  # noqa: E402
+from b81_stream_roster_logic_paths import (  # noqa: E402
+    BASE_128, MODEL_INPUTS, NFLVERSE, RELEASE, ROSTER)
 
-BASE_128 = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/release/"
-                "roster-edits-b81-refresh-20261125.json")
-OUT_DIR = Path("/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic/release")
-ROSTER = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/"
-              "nflverse-20261125-moves2/roster_2026.csv")
+OUT_DIR = RELEASE
 CHARTS = ROSTER.with_name("depth_charts_2026.csv")
-MODEL_INPUTS = Path("/media/noah/12TB HDD1/2K5-staging/b81-roster-1125/port_work")
-NFLVERSE = Path("/media/noah/12TB HDD1/2K5-staging/b81-roster-1125/nflverse-ratings")
 AS_OF = dt.date(2026, 11, 25)
 
 CODE_POS = {0: "QB", 1: "K", 2: "P", 3: "WR", 4: "CB", 5: "FS", 6: "SS", 7: "HB",

@@ -14,14 +14,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from b81_stream_roster_logic_paths import RELEASE  # noqa: E402
 from tests.mod_editor.test_b780_m64b_console_memory import users_dump_base
 from mod_editor.core import nfl2k5_roster_arena as arena
 from mod_editor.core import nfl2k5_roster_records as rr
 from mod_editor.core import nfl2k5_roster_refresh as refresh
 
-SOURCE = Path("/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic/release/"
-              "roster-edits-b81-refresh-20261125.json")
+SOURCE = RELEASE / "roster-edits-b81-refresh-20261125.json"
 
 
 def main() -> int:

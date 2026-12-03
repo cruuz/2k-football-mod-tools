@@ -21,16 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools" / "ratings_v2"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-RELEASE = Path("/home/noah/2k-worktrees/.b77-scratch/b81/stream-roster-logic/release")
-BASE_128 = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/release/"
-                "roster-edits-b81-refresh-20261125.json")
-BASE_64 = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/release/"
-               "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json")
+from b81_stream_roster_logic_paths import (  # noqa: E402
+    ASSETS, BASE_128, BASE_64, BASE_BODY, PROJECT, RELEASE, XBE)
+
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-BASE_BODY = Path("/home/noah/2k-worktrees/.b77-scratch/b81/roster-portraits/base/standin_base_p8.body")
-XBE = Path("/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe")
 ART = ROOT / "B81" / "stream-roster-logic"
 SHEETS = ART / "sheets"
 WITNESS = ART / "witness"
@@ -213,10 +210,10 @@ def check_i23_face(c: Check) -> None:
     vals = final_fields(d, 1094)
     c.eq(vals.get("skin_low"), 1, "Mendoza skin low byte")
     c.eq(vals.get("photo_id"), 1782, "Mendoza portrait 1782")
-    project = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/SOFTDRINK-league-project.json")
+    project = PROJECT
     text = project.read_text(encoding="utf-8")
     c.require("portrait_1782" in text, "portrait_1782 is in the league project")
-    assets = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/files")
+    assets = ASSETS
     c.eq(len(list(assets.glob("*_f1782.png"))), 0, "no f1782 face texture (art lane request)")
     c.note("Mendoza skin 1 and portrait 1782 set; no f/h/n1782 triplet in the project, so the face texture is a "
            "CROSS_LANE_REQUEST instead of a guessed import")
@@ -229,7 +226,7 @@ def check_i23_gear(c: Check) -> None:
     c.eq(vals.get("face_mask"), 14, "Mahomes face mask")
     c.eq(vals.get("helmet"), 1, "Mahomes helmet")
     c.eq(vals.get("photo_id"), 214, "Mahomes portrait 214")
-    assets = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/files")
+    assets = ASSETS
     faces = list(assets.glob("*_f0214.png")) + list(assets.glob("*_h0214.png")) + list(assets.glob("*_n0214.png"))
     c.eq(len(faces), 3, "0214 face triplet assets")
     c.note("Mahomes black sleeves, face mask 14, helmet 1; 0214 f/h/n triplets already in the project")

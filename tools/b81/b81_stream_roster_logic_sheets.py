@@ -14,8 +14,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from b81_stream_roster_logic_paths import ASSETS  # noqa: E402
+
 OUT = ROOT / "B81" / "stream-roster-logic" / "sheets"
-ASSETS = Path("/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/files")
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
