@@ -7933,6 +7933,24 @@ def _apply_alt_fields(plan, target, receipt, progress):
     receipt["result"]["alt_fields"] = af_receipt["status"]
 
 
+@_core_step("captain_patches")
+def _apply_captain_patches(plan, target, receipt, progress):
+    """b81 W2: per-player NFL captain patches (o3c114/o3c113 chest decal + captain_c_1..5 TXTRs + 0x8F5E6 hook)."""
+    if (not getattr(plan, "season_2026", False)
+            or getattr(plan, "console_memory", None) == 64
+            or getattr(plan, "guardian_overlay", False)):
+        return
+    if not (target.is_dir() or tt.is_disc_image(target)):
+        return
+    mod = _core_module("nfl2k5_captain_patch")
+    if mod is None or not mod.available():
+        return
+    progress("Per-player NFL captain patches", 0, 0)
+    cp_receipt = mod.apply_to_image(target, read_xbe=_xbe_bytes, write_xbe=_write_xbe_bytes, progress=progress)
+    receipt["steps"].append({"step": "captain_patches", **cp_receipt})
+    receipt["result"]["captain_patches"] = cp_receipt["status"]
+
+
 @_core_step("play_art_routes")
 def _apply_play_art_routes(plan, target, receipt, progress):
     """b776-pa2: the late play-art owner, after every other allocator owner (hair styles included)."""
@@ -11502,6 +11520,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
     _apply_alt_fields(plan, target, receipt, progress)  # b81 W3: fixed page 0x1544000 + uniform alt_* field TXTRs
+    _apply_captain_patches(plan, target, receipt, progress)  # b81 W2: fixed page 0x1545000 + outer-3 chest decal
     if plan.kick_rules or plan.kick_power:
         _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
         _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner

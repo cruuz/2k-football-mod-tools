@@ -880,6 +880,9 @@ def collection_status(payload: bytes, pins: Mapping[str, Any] | None = None) -> 
     the hair-only growth of b775-b80 (no helmet number set E), which ``compile_collection`` regrows."""
     pins = load_pins() if pins is None else pins
     try:
+        from . import nfl2k5_captain_patch as cap
+        if cap.has_captain_collection(payload):
+            payload = cap.strip_collection(payload)
         chunks = _chunks(payload)
         states = set()
         for key in KEYS:
@@ -1018,11 +1021,12 @@ def rows_for(extra: int) -> dict[int, int]:
     return {0: RETAIL[LO]["materials"] + extra, 2: RETAIL[HI]["materials"] + extra}
 
 
-def code_for(code_va: int, extra: int = K + N) -> bytes:
+def code_for(code_va: int, extra: int = K + N, *, accept_captain: bool = True) -> bytes:
     """The owned cave (CODE_SIZE bytes, int3-padded): code, the style table and the texture names (UTF-16).
 
-    ``extra`` = the materials the growth adds: K + N since b81 (the hair meshes, then helmet number set E, so a hair
-    material is ``count - (K + N) + slot``); K for the hair-only growth of b775-b80 (recognised, then rewritten)."""
+    ``extra`` = the materials the growth adds: K + N since b81 (the hair meshes, then helmet number set E);
+    ``accept_captain=True`` (b81 W2) also accepts ``lo_body`` grown by +1 material (``CAPTAIN_patch``) and computes
+    the hair material base from the retail scene counts (203 / 60) rather than ``count - extra``."""
     rows = rows_for(extra)
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
@@ -1040,8 +1044,14 @@ def code_for(code_va: int, extra: int = K + N) -> bytes:
     a.b("8b571c")                    # mov edx, [edi+0x1C]            (the instance's material count)
     a.b("85c9")                      # test ecx, ecx
     a.j8("75", "row2")
-    a.b("81fa" + struct.pack("<I", rows[0]).hex())   # cmp edx, lo_body grown count
-    a.j32("0f85", "done")
+    if accept_captain:
+        a.b("81fa" + struct.pack("<I", rows[0]).hex())       # cmp edx, lo_body grown count (213)
+        a.j32("0f82", "done")                                # jb done
+        a.b("81fa" + struct.pack("<I", rows[0] + 1).hex())   # cmp edx, lo_body + CAPTAIN_patch (214)
+        a.j32("0f87", "done")                                # ja done
+    else:
+        a.b("81fa" + struct.pack("<I", rows[0]).hex())       # cmp edx, lo_body grown count
+        a.j32("0f85", "done")
     a.j8("eb", "lookup")
     a.label("row2")
     a.b("83f902")                    # cmp ecx, 2 (hi_head; hi_body has no hair)
@@ -1060,8 +1070,17 @@ def code_for(code_va: int, extra: int = K + N) -> bytes:
     a.j32("0f84", "done")
     a.b("50")                        # push eax                       (texture handle)
     a.b("0fb604cd" + struct.pack("<I", table).hex())     # movzx eax, byte [ecx*8 + table]  (mesh slot)
-    a.b("8b4f1c")                    # mov ecx, [edi+0x1C]
-    a.b("83e9" + f"{extra:02x}")     # sub ecx, K + N (the hair materials come first, then set E)
+    if accept_captain:
+        a.b("837d0800")              # cmp dword [ebp+8], 0           (row 0 = lo_body -> base 203; row 2 = hi_head -> base 60)
+        a.j8("75", "base_hi")
+        a.b("b9" + struct.pack("<I", RETAIL[LO]["materials"]).hex())
+        a.j8("eb", "bind_mat")
+        a.label("base_hi")
+        a.b("b9" + struct.pack("<I", RETAIL[HI]["materials"]).hex())
+        a.label("bind_mat")
+    else:
+        a.b("8b4f1c")                # mov ecx, [edi+0x1C]
+        a.b("83e9" + f"{extra:02x}") # sub ecx, K + N (the hair materials come first, then set E)
     a.b("01c8")                      # add eax, ecx                   (material index of HAIR_<mesh>)
     a.b("8bcf")                      # mov ecx, edi
     a.call(SET_DREADS_TEXTURE)       # show it with the texture (pops the handle)
@@ -1127,7 +1146,8 @@ def _xbe_state(payload: bytes) -> tuple[str, dict | None]:
     if code == b"\xcc" * CODE_SIZE:
         require(rdata.status(payload, sites(found["va"])) == "retail", "the dreads block changed with an empty owner")
         return "retail", found
-    if code == code_for(found["va"], K):          # b81: the hair-only cave of b775-b80, upgraded in place by apply
+    if code in (code_for(found["va"], K, accept_captain=False),
+                code_for(found["va"], K + N, accept_captain=False)):
         require(rdata.status(payload, sites(found["va"])) == "applied", "mixed hair styles hook")
         return "previous", found
     require(code == code_for(found["va"]), "foreign hair styles code")
@@ -1167,7 +1187,15 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
             payload, _ = space.extend_scaleout(payload, REQUESTS)
         found = allocation(payload)
     require(found is not None, "reserve the hair styles allocation first")
-    previous = code_for(found["va"], K) if state == "previous" else None
+    previous = None
+    if state == "previous":
+        from .nfl2k5_cave_oracle import XbeImage
+        cur = XbeImage(payload).read(found["va"], CODE_SIZE)
+        for cand in (code_for(found["va"], K, accept_captain=False),
+                     code_for(found["va"], K + N, accept_captain=False)):
+            if cur == cand:
+                previous = cand
+                break
     installed, code_receipt = space.install_code(payload, OWNER, code_for(found["va"]), previous=previous)
     result, site_receipt = (rdata.apply(installed, sites(found["va"]), OWNER) if state != "previous"
                             else (installed, {"hook": "already in place"}))
