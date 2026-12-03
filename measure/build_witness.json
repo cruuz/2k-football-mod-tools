@@ -1,0 +1,34 @@
+{
+ "disc": "/media/noah/b81work2/stream-after/after-gameplay.xiso.iso",
+ "disc_sha256": "b9f51fa363b435173a180bb740398a72890a499533239fc5b2e27318249eb646",
+ "xbe_sha256": "9bfdfb1fad2a3124fb61c065d474270d98f5414662bc8f6903215f67204ade28",
+ "base_disc": "/media/noah/b81comb/full-20261130-010210/full.xiso.iso",
+ "base_sha256": "e6f47aa04988dd7a222ee3bf6d912df279a46353c7559e529dfff9d6d4897184",
+ "boot_complete": true,
+ "boot_evidence": {
+  "screenshot": "measure/witness/boot_main_menu.png",
+  "frame": 28,
+  "title_bar": "menu | v0.8.136 | 2K5 Edition",
+  "main_menu": "PLAY NOW / GAMEMODES / TROPHY ROOM / FEATURES / OPTIONS / XBOX LIVE / EXTRAS",
+  "route": "/tmp/w2/evidence/witness-route.log -> BOOT True ... EMU_EXIT 0",
+  "script": "/tmp/w2/go_native.sh witness <disc> 300 ./smoke_boot.py witness (private Xvfb :99, native xemu 2K5 Edition)"
+ },
+ "owners": {
+  "sim_realism": "applied",
+  "cpu_qb_reads": {
+   "status": "applied",
+   "zone_windows": true,
+   "recheck": true,
+   "tiers": true
+  },
+  "cpu_passer_iq": "applied",
+  "db_ball_play": "applied",
+  "pass_protection": "applied",
+  "pass_start_bonus": "applied",
+  "cpu_scrambles": "applied"
+ },
+ "skipped": {
+  "runner_vision": "not part of the beta 81 recipe, and its canonical allocation slot would move four owners already placed by the Nov-30 build"
+ },
+ "note": "The image was produced by measure/build_after.py: a byte copy of the Nov-30 full build with this branchs owners installed by the repositorys own installers. It is not a Studio build; the Studio has no step for these played-game owners."
+}

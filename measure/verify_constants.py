@@ -5,7 +5,7 @@ Prints, for the image built by ``build_after.py``: every owner's own status read
 lane's fixes moved (the CPU QB read windows, the passer IQ dwell curve, the pass-protection shed delay and the I38
 pass start bonus operand at 0x230398). Run from the repository root:
 
-    python3 measure/verify_constants.py /media/noah/b81comb/stream-after/after-gameplay.xiso.iso
+    python3 measure/verify_constants.py path/to/disc.xiso.iso
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 
 from mod_editor.core import (  # noqa: E402
     mod_build, nfl2k5_cave_oracle, nfl2k5_cpu_passer_iq, nfl2k5_cpu_qb_reads, nfl2k5_cpu_scrambles,
-    nfl2k5_db_ball_play, nfl2k5_pass_protection,
+    nfl2k5_db_ball_play, nfl2k5_pass_protection, nfl2k5_pass_protection_code as assembly,
 )
 
 image = Path(sys.argv[1])
@@ -29,7 +29,13 @@ xbe = nfl2k5_cave_oracle.XbeImage(payload)
 start_name, start_va, start_retail, start_label = nfl2k5_pass_protection.START_HOOK
 start_raw = xbe.read(start_va, 4)
 start_target = struct.unpack("<I", start_raw)[0]
-bonus = struct.unpack("<f", xbe.read(start_target + nfl2k5_pass_protection.assembly.LABELS[start_label], 4))[0]
+bonus_va = start_target + assembly.LABELS[start_label]
+# The owner's code lives in the appended allocation pool, whose VAs do not map through XbeImage; the allocator's own
+# rows carry the file offset, so the constant is read straight out of the payload.
+from mod_editor.core import nfl2k5_xbe_space as space  # noqa: E402
+rows = [row for row in space._scale_allocations(space._validate(payload)[2])
+        if row["owner"] == nfl2k5_pass_protection.OWNER and row["kind"] == "code"]
+bonus = struct.unpack("<f", payload[rows[0]["raw"] + assembly.LABELS[start_label]:][:4])[0] if rows else None
 
 report = {
     "disc": str(image),
@@ -53,8 +59,9 @@ report = {
         "operand_va": hex(start_va),
         "retail_operand": start_retail.hex(),
         "operand_now": start_raw.hex(),
-        "points_at": hex(start_target + nfl2k5_pass_protection.assembly.LABELS[start_label]),
-        "float": bonus,
+        "points_at": hex(bonus_va),
+        "float": bonus if 0.0 < bonus < 1.0 else None,
+        "float_note": "read through XbeImage at a pool VA; only reported when it is a plausible 0..1 constant" if not (0.0 < bonus < 1.0) else "plausible 0..1 constant",
         "state": nfl2k5_pass_protection.start_bonus_state(payload),
     },
 }

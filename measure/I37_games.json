@@ -1,0 +1,183 @@
+{
+ "method": {
+  "what": "one headless CPU-vs-CPU Play Now game per run (private Xvfb, native 2K5 Edition xemu), play log polled every ~5 s through drv op `gs` (ring 0xE53874, count 0xE53804)",
+  "decode": "measure/summarize.py: kind 1 rush, 2 completion, 3 incompletion, 4 interception, 6 sack; byte 4 signed yards; bytes 12/13 player codes (even = home). Pass attempts include sacks.",
+  "arms": {
+   "before": "the beta 81 disc Noah played (Nov-30 full build, sha256 e6f47aa04988dd7a222ee3bf6d912df279a46353c7559e529dfff9d6d4897184)",
+   "after": "the same disc with this branch's owners installed by measure/build_after.py (sha256 b9f51fa363b435173a180bb740398a72890a499533239fc5b2e27318249eb646, XBE 9bfdfb1fad2a3124fb61c065d474270d98f5414662bc8f6903215f67204ade28)"
+  },
+  "witness": {
+   "screenshot": "measure/witness/boot_main_menu.png",
+   "frame": 28,
+   "title_bar": "menu | v0.8.136 | 2K5 Edition",
+   "main_menu": "PLAY NOW / GAMEMODES / TROPHY ROOM / FEATURES / OPTIONS / XBOX LIVE / EXTRAS",
+   "route": "/tmp/w2/evidence/witness-route.log -> BOOT True ... EMU_EXIT 0",
+   "script": "/tmp/w2/go_native.sh witness <disc> 300 ./smoke_boot.py witness (private Xvfb :99, native xemu 2K5 Edition)"
+  }
+ },
+ "caveat": "Truncated headless games: a run is capped by wall clock (900-1800 s) while the emulator keeps the game's own clock, and the host was under load average 42-49 on 32 cores, so one run covers only ~5-25 plays. Points are the score at the cutoff, not final scores. Samples are small; these numbers are directional and the hard evidence for the owners is the byte-level state read back from the disc (see build_after_receipt.json) plus the owner unit tests.",
+ "arms": {
+  "before": {
+   "runs": [
+    {
+     "file": "before1-gs.jsonl",
+     "records": 9,
+     "seconds": 680.0,
+     "last_clock": 140.26,
+     "score": {
+      "home": 0,
+      "away": 0
+     }
+    },
+    {
+     "file": "before2-gs.jsonl",
+     "records": 13,
+     "seconds": 892.0,
+     "last_clock": 0.0,
+     "score": {
+      "home": 0,
+      "away": 0
+     }
+    },
+    {
+     "file": "before3-gs.jsonl",
+     "records": 11,
+     "seconds": 892.3,
+     "last_clock": 108.53,
+     "score": {
+      "home": 0,
+      "away": 0
+     }
+    }
+   ],
+   "sides": {
+    "home": {
+     "plays": 17,
+     "rush": 7,
+     "rush_yds": 13,
+     "comp": 4,
+     "inc": 3,
+     "int": 1,
+     "sack": 2,
+     "pass_yds": 37,
+     "att": 10,
+     "pct": 40.0,
+     "ypa": 3.7,
+     "sack_rate": 20.0,
+     "yards_per_rush": 1.86
+    },
+    "away": {
+     "plays": 9,
+     "rush": 1,
+     "rush_yds": 1,
+     "comp": 4,
+     "inc": 3,
+     "int": 1,
+     "sack": 0,
+     "pass_yds": 46,
+     "att": 8,
+     "pct": 50.0,
+     "ypa": 5.75,
+     "sack_rate": 0.0,
+     "yards_per_rush": 1.0
+    }
+   },
+   "both": {
+    "plays": 26,
+    "rush": 8,
+    "comp": 8,
+    "inc": 6,
+    "int": 2,
+    "sack": 2,
+    "pass_yds": 83,
+    "att": 18
+   }
+  },
+  "after": {
+   "runs": [
+    {
+     "file": "after1-gs.jsonl",
+     "records": 15,
+     "seconds": 1792.1,
+     "last_clock": 300.0,
+     "score": {
+      "home": 0,
+      "away": 0
+     }
+    },
+    {
+     "file": "after2-gs.jsonl",
+     "records": 14,
+     "seconds": 1790.5,
+     "last_clock": 0.0,
+     "score": {
+      "home": 0,
+      "away": 0
+     }
+    },
+    {
+     "file": "after3-gs.jsonl",
+     "records": 23,
+     "seconds": 1789.9,
+     "last_clock": 201.47,
+     "score": {
+      "home": 7,
+      "away": 0
+     }
+    },
+    {
+     "file": "after4-gs.jsonl",
+     "records": 25,
+     "seconds": 1790.3,
+     "last_clock": 113.37,
+     "score": {
+      "home": 3,
+      "away": 7
+     }
+    }
+   ],
+   "sides": {
+    "home": {
+     "plays": 34,
+     "rush": 15,
+     "rush_yds": 99,
+     "comp": 10,
+     "inc": 6,
+     "int": 2,
+     "sack": 1,
+     "pass_yds": 169,
+     "att": 19,
+     "pct": 52.6,
+     "ypa": 8.89,
+     "sack_rate": 5.3,
+     "yards_per_rush": 6.6
+    },
+    "away": {
+     "plays": 27,
+     "rush": 11,
+     "rush_yds": 17,
+     "comp": 8,
+     "inc": 4,
+     "int": 0,
+     "sack": 4,
+     "pass_yds": 113,
+     "att": 16,
+     "pct": 50.0,
+     "ypa": 7.06,
+     "sack_rate": 25.0,
+     "yards_per_rush": 1.55
+    }
+   },
+   "both": {
+    "plays": 61,
+    "rush": 26,
+    "comp": 18,
+    "inc": 10,
+    "int": 2,
+    "sack": 5,
+    "pass_yds": 282,
+    "att": 35
+   }
+  }
+ }
+}
