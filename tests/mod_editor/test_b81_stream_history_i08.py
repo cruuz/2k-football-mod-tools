@@ -35,16 +35,47 @@ from tests.mod_editor.test_nfl2k5_honors import HAVE_UC, XBE  # noqa: E402
 
 
 class PresetAndBudgetTests(unittest.TestCase):
-    def test_softdrink_experimental_enables_franchise_history_and_64mb_excludes_it(self):
-        self.assertIs(mb.PRESETS["softdrink_experimental"]["franchise_history"], True)
-        self.assertIs(mb.PRESETS["softdrink_basic"]["franchise_history"], False)
-        self.assertIs(mb.PRESETS["softdrink_advanced"]["franchise_history"], False)
+    def test_every_preset_with_history_screen_enables_franchise_history_at_128mb_and_clears_at_64mb(self):
         self.assertIn("franchise_history", budget.REQUIRES_128)
-        plan128 = mb.apply_preset(mb.BuildPlan(source=Path("s"), target=Path("t")), "softdrink_experimental")
-        self.assertTrue(plan128.franchise_history)
-        self.assertEqual(mb.validate_plan(plan128), [])
-        rec64 = budget.recommended_64_profile(plan128)
+        self.assertIs(mb.PRESETS["softdrink_basic"]["history_screen"], False)
+        self.assertIs(mb.PRESETS["softdrink_basic"]["franchise_history"], False)
+        self.assertIs(mb.PRESETS["softdrink_advanced"]["history_screen"], True)
+        self.assertIs(mb.PRESETS["softdrink_advanced"]["franchise_history"], True)
+        self.assertIs(mb.PRESETS["softdrink_experimental"]["history_screen"], True)
+        self.assertIs(mb.PRESETS["softdrink_experimental"]["franchise_history"], True)
+        for name, preset in mb.PRESETS.items():
+            with self.subTest(preset=name):
+                want = bool(preset.get("history_screen"))
+                self.assertIs(preset["franchise_history"], want)
+                plan128 = mb.apply_preset(mb.BuildPlan(source=Path("s"), target=Path("t")), name)
+                self.assertIs(plan128.franchise_history, want)
+                self.assertEqual(mb.validate_plan(plan128), [])
+                plan64 = mb.apply_preset(mb.BuildPlan(source=Path("s"), target=Path("t"), console_memory=64), name)
+                self.assertIs(plan64.franchise_history, False)
+        exp128 = mb.apply_preset(mb.BuildPlan(source=Path("s"), target=Path("t")), "softdrink_experimental")
+        rec64 = budget.recommended_64_profile(exp128)
         self.assertIs(rec64.get("franchise_history"), False)
+
+    @unittest.skipUnless(HAVE_UC and XBE.is_file(), "Unicorn and pinned retail XBE required")
+    def test_softdrink_advanced_static_body_composition_links_history_screen_to_footer(self):
+        """softdrink_advanced has history_screen=True, franchise_history=True, k128_memory=False -> static_body=True."""
+        reqs = list(tt._selected_space_requests(
+            history_screen=True, franchise_history=True, franchise_history_static_body=True,
+            honors_page=True, pass_rush_stats=True, standings_records=True,
+        ))
+        p = space.apply(XBE.read_bytes(), reqs, scaleout=True)[0]
+        p = aw.apply(p)[0]
+        p = ff.apply(p, static_body=True)[0]
+        p = hist.apply(p, seeds=hist.real_retiree_seeds())[0]
+        p = hp.apply(p, club=True)[0]
+        p = hs.install(p, seed=hs.load_seed(), xtnd_ptr_va=hs.footer_pointer_va(p))[0]
+        self.assertEqual(ff.status(p), "applied")
+        self.assertEqual(hist.status(p), "applied")
+        self.assertEqual(hp.status(p), "applied")
+        self.assertEqual(hp.variant(p), "club")
+        self.assertEqual(hs.status(p), "applied")
+        self.assertEqual(hs.footer_pointer_va(p), ff.body_pointer_va(p))
+        self.assertNotEqual(ff.body_pointer_va(p), 0)
 
 
 @unittest.skipUnless(HAVE_UC and XBE.is_file(), "Unicorn and pinned retail XBE required")

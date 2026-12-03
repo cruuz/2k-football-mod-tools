@@ -1563,13 +1563,9 @@ for _preset in PRESETS.values():
 PRESETS["softdrink_advanced"]["player_progress_visible"] = True
 PRESETS["softdrink_experimental"]["player_progress_visible"] = True
 del _preset
-# b780 j23 / b81 stream-history I08: franchise history and records (the extension footer) are ON in the standard
-# 128 MB preset (softdrink_experimental, which the SOFTDRINK 2K28 recipe uses with the 128 MB roster heap), and OFF
-# in Basic and Advanced.
-for _preset in PRESETS.values():
-    _preset["franchise_history"] = False
-PRESETS["softdrink_experimental"]["franchise_history"] = True
-del _preset
+# b780 j23 / b81 stream-history I08: franchise_history is derived from history_screen right below it
+# (on in every preset that installs Team History: softdrink_advanced and softdrink_experimental; off in Basic
+# and cleared at 64 MB by apply_preset).
 # b778-cr1: the Player Contracts null-college crash guard is a safety fix, not a taste option: on in every preset.
 for _preset in PRESETS.values():
     _preset["contract_college_guard"] = True
@@ -1609,6 +1605,11 @@ for _preset in PRESETS.values():
     _preset["history_screen"] = False
 PRESETS["softdrink_advanced"]["history_screen"] = True
 PRESETS["softdrink_experimental"]["history_screen"] = True
+# b780 j23 / b81 stream-history I08: live franchise history and records (the extension footer) are ON in every
+# preset that installs Team History (softdrink_advanced and softdrink_experimental; the SOFTDRINK 2K28 recipe builds
+# from softdrink_experimental with the 128 MB roster heap), and OFF in Basic and 64 MB builds (apply_preset clears it).
+for _preset in PRESETS.values():
+    _preset["franchise_history"] = bool(_preset.get("history_screen"))
 # b780-j1: Team Standings DIV / CONF / HOME / ROAD / STRK views (White and Black on the page): a late executable owner
 # that changes nothing until the player presses a button, so Advanced and Experimental (the SOFTDRINK 2K28 recipe builds
 # from Experimental) turn it on; Basic keeps the retail page byte for byte.
