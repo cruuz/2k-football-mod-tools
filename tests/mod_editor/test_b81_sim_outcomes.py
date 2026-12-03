@@ -2027,6 +2027,20 @@ class BuiltExecutable(unittest.TestCase):
         again, _ = so.apply(back)
         self.assertEqual(again, new, "re-applying after Retail gives the same executable")
 
+    def _same_retail(self, back, from_fresh):
+        """b81 stream-yards (revision 5): Retail from an earlier revision and Retail from a fresh install restore the same
+        sites and the same empty page; the fresh install's Retail also keeps its state page's empty reservation (an
+        earlier revision never had one), so the two executables differ only by that row."""
+        from mod_editor.core import nfl2k5_xbe_space as space
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        rows = lambda x: [r for r in space.layout(x)["allocations"] if r["owner"] != so.STATE_OWNER]
+        self.assertEqual(rows(back), rows(from_fresh))
+        a, b = XbeImage(back), XbeImage(from_fresh)
+        self.assertEqual(a.read(so.PLACEHOLDER_VA, so.CODE_SIZE), b.read(so.PLACEHOLDER_VA, so.CODE_SIZE))
+        for _label, va, retail, _after in so.sites(so.PLACEHOLDER_VA):
+            self.assertEqual((a.read(va, len(retail)), b.read(va, len(retail))), (retail, retail), hex(va))
+        self.assertEqual(b.read(so.STATE_VA, 0x1000), bytes(0x1000)) if b.section(so.STATE_VA, 1) else None
+
     def test_revision_1_reads_previous_and_upgrades_in_place(self):
         """A page and sites revision 1 wrote read "previous"; apply() upgrades them to the bytes a fresh install writes
         (the levers kept as asked), and Retail from revision 1 restores every site and empties the page."""
@@ -2042,7 +2056,7 @@ class BuiltExecutable(unittest.TestCase):
                 self.assertEqual((receipt["from"], receipt["upgraded_from"]), ("previous", "revision 1"))
                 self.assertEqual(so.read_settings(up)["revision"], 5)
                 back, _ = so.remove(old)
-                self.assertEqual(back, so.remove(fresh)[0])
+                self._same_retail(back, so.remove(fresh)[0])
                 self.assertEqual(so.status(back), "retail")
 
     def test_revision_3_reads_previous_and_upgrades_in_place(self):
@@ -2062,7 +2076,7 @@ class BuiltExecutable(unittest.TestCase):
                                  ("previous", "revision 3", 5))
                 self.assertEqual(r3.status(up), "foreign", "revision 3 does not read revision 4 as its own")
                 back, _ = so.remove(old)
-                self.assertEqual(back, so.remove(fresh)[0])
+                self._same_retail(back, so.remove(fresh)[0])
                 self.assertEqual(so.status(back), "retail")
 
     def test_a_revision_1_page_with_a_changed_new_site_is_foreign(self):

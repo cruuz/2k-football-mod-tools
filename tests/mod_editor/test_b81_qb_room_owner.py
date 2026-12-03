@@ -187,7 +187,7 @@ class OwnerTests(unittest.TestCase):
         # b81 game outcomes (QB option revision 5: the kicker and punter rows, only while both specialists play):
         # 1acfdcae (was 68c9db2e)
         # b81 scoring2 (simulated scoring revision 3: unclassed-drive def TD credit + stop 48): 9e843819 (was 1acfdcae)
-        self.assertEqual(hashlib.sha256(self.slice1).hexdigest()[:8], "9e843819")
+        self.assertEqual(hashlib.sha256(self.slice1).hexdigest()[:8], "4edaaab5")   # stream-yards QBMEDv6 (was 9e843819)
         self.assertEqual(room.read_settings(self.slice1), {"status": "retail", "mode": "retail", "reserved": False,
                                                            "va": None})
         settings = room.read_settings(self.applied)
@@ -570,17 +570,20 @@ class PreviousRevisionTests(unittest.TestCase):
     # STAGE_3A_EMPTY ebfce896, D1D2 a561fae8, REVIEW_67 0da5ce3d, REVIEW_64 9095d4ab, HANDOVER_67 d1d0873e, HANDOVER_64 8e11abca.
     # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02): re-pinned; each rebuild is on a
     # base built with qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
-    D1D2_SHA = "bdc08eea34e8c5ed052962a6d0844d3b6e5e6fb931ea2a602bc02a849f31246d"
-    REVIEW_67_SHA = "b5cf384e843cde0b8783526ecfa01046ff46e252fda44110b9fa7c31a6ee6fed"
-    REVIEW_64_SHA = "c744a34047c366d54b060eea8d799559bccf80ed0e8fced5019b7ddcb7f3e83d"
-    FLOOR_SHA = "b030664fb4d89abaf43da6dccd74bc5f933c55ee67ca202732d97d709943e0ad"
-    FLOOR_EMPTY_SHA = "4616b15e42df6a1a6d22dde4682332662b16a13ab40b311064a555038daff365"
-    STAGE_3A_SHA = "b664bc86dfee97deada2b220bbb37ef359b96f947b231745746c36e9d196797f"
-    STAGE_3A_EMPTY_SHA = "bfa614af48ffa40d859ef95c35de977ea85a94ca5bd4d108ff37f68e68549524"
+    # b81 stream-yards (W^X, QBMEDv6 + the room's tail page): re-pinned; slice 1 is qb.apply on the helmet disc, whose bank
+    # moved its mutable state to the data-only page 2, and the empty reservation now also reserves the room's tail page.
+    # Before: D1D2 bdc08eea, REVIEW_67 b5cf384e, REVIEW_64 c744a340, FLOOR b030664f, FLOOR_EMPTY 4616b15e, STAGE_3A b664bc86, STAGE_3A_EMPTY bfa614af, HANDOVER_67 dc1b5fc1, HANDOVER_64 4aaa3752.
+    D1D2_SHA = "40e942ab5477ae8a09aa7857429b04363611cc2a7636f4fc461d9bbbf648ceba"
+    REVIEW_67_SHA = "a65d2ed7bac06e1bcc4b6734b6f69675b2e0f8ea4e5b74cc513e5e9df1c27bc2"
+    REVIEW_64_SHA = "eabfcfda825e1c38df0ee3f4a94e4b02d873fc382abd4a0ed0404ba5b4de7f99"
+    FLOOR_SHA = "3eddd19d84ca195f7c765b48da711eddd3751a71e28527369ea2e005a6628da9"
+    FLOOR_EMPTY_SHA = "ee84d176bb3ad3340adc2d41152b1b5c611d4b13cb45b00b407cf70ddcc70b0f"
+    STAGE_3A_SHA = "f4ba29aa878594d42077b98185d9a7814512d9f9c11f06b9c8859de5908d2b13"
+    STAGE_3A_EMPTY_SHA = "ecb0d97112b050099792c59bb0a9d709eaf6c0df6439695a1769aa2b9c044d1d"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "dc1b5fc1d8d87d0c434f1e4ff28fc7b5e6c7ab2831be457d9ea14392368e935a"
-    HANDOVER_64_SHA = "4aaa3752d03f104641dd37c76e73bcd81d7b6e1eee0ae65207911e2741113aee"
+    HANDOVER_67_SHA = "550157927265b18ff41b15d2c771413504979f9b38b2e0c8fe67991df427e953"
+    HANDOVER_64_SHA = "30c723619262ed6ae4b6e1482e98b795ea1fddeaa9c42984c21f368bc10a635f"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

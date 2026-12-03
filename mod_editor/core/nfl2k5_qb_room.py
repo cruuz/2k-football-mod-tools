@@ -519,9 +519,18 @@ def apply(payload, level="realistic", *, stages=None):
                                                         d2_scale_milli=settings["d2_scale_milli"]),
                                ir_store_va=_ir_store_va(source, settings["stages"]))
         trades_shadow = bool(_trades().state(source)[2]) if settings["stages"] & STAGE_TRADE else False
-        result = _patch(source, _edits(VA, settings["stages"], page, restoring=True, code=code,
-                                       trades_link=_trades_link(source), trades_shadow=trades_shadow,
-                                       trades_code=revision[2] if revision is not None else None))
+        edits = _edits(VA, settings["stages"], page, restoring=True, code=code,
+                       trades_link=_trades_link(source), trades_shadow=trades_shadow,
+                       trades_code=revision[2] if revision is not None else None)
+        if not hasattr(code, "tail_bytes") and _tail_allocation(source) is not None:
+            # b81 stream-yards: an earlier revision's page (it had no tail page) over a reservation that already has
+            # the tail page: clear the tail too when it holds exactly today's tail code, so Retail leaves the empty
+            # reservation and the upgrade path can reinstall; anything else in the tail is foreign.
+            tail_now = XbeImage(source).read(TAIL_VA, TAIL_SIZE)
+            if tail_now != b"\xcc" * TAIL_SIZE:
+                _require(tail_now == _code().tail_bytes(VA, tail_va=TAIL_VA), "Foreign quarterback room tail page")
+                edits.append((TAIL_VA, tail_now, b"\xcc" * TAIL_SIZE))
+        result = _patch(source, edits)
         _require(_state(result)[0] == "retail", "The quarterback room failed Retail readback")
         return result, {**receipt, "status": "retail", "restored_stages": settings["stages"],
                         **({"restored_revision": revision[0]} if revision is not None else {}),

@@ -282,8 +282,12 @@ class BaseExecutableTests(unittest.TestCase):
         after = [a for a in space.layout(self.applied)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         self.assertTrue(all(a in after for a in before))                         # every existing owner stays put
         added = [a for a in after if a not in before]
+        # b81 stream-yards (W^X): the row record lives on its own data page, never on the code page
         self.assertEqual(sorted((a["owner"], a["kind"], a["va"]) for a in added),
-                         [(hsn.OWNER, "code", space.HELMET_SIDES_VA)])
+                         [(hsn.OWNER, "code", space.HELMET_SIDES_VA),
+                          (hsn.STATE_OWNER, "data", space.HELMET_SIDES_STATE_VA)])
+        self.assertNotEqual(hsn.row_va(found["code"]["va"]) & ~0xFFF if (found := hsn.allocation(self.applied)) else None,
+                            space.HELMET_SIDES_VA & ~0xFFF)
         found = hsn.allocation(self.applied)
         section = XbeImage(self.applied).section(hsn.row_va(found["code"]["va"]), 16)
         self.assertTrue(section.flags & 1, "the row record must be in a writable section")

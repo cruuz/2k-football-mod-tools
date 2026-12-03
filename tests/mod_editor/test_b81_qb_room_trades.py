@@ -1639,9 +1639,12 @@ class TradesPreviousRevision(unittest.TestCase):
         self.assertEqual(hashlib.sha256(out).hexdigest(), hashlib.sha256(fresh).hexdigest())
         self.assertNotEqual(self.room_bytes(out)[0], self.room_bytes(source)[0])
         # every allocation row untouched (against the executable room.apply was handed: the route's upgrades of the
-        # needs add their own rows before it)
-        self.assertEqual(space.layout(out)["allocations"], space.layout(source)["allocations"])
-        self.assertEqual(len(out), len(source))
+        # needs add their own rows before it); b81 stream-yards (W^X): the upgrade adds exactly one row, the room's
+        # tail page (code moved off the room's data page 0x152B000), at its fixed address
+        tail = [r for r in space.layout(out)["allocations"] if r["owner"] == room.TAIL_OWNER]
+        self.assertEqual([(r["va"], r["kind"]) for r in tail], [(room.TAIL_VA, "code")])
+        self.assertEqual([r for r in space.layout(out)["allocations"] if r["owner"] != room.TAIL_OWNER],
+                         space.layout(source)["allocations"])
         again, receipt = room.apply(out, "realistic")                                 # readback
         self.assertEqual((again, receipt["status"]), (out, "already_applied"))
 
@@ -1654,8 +1657,18 @@ class TradesPreviousRevision(unittest.TestCase):
         source = self.route
         back = room.apply(source, "retail")[0]
         upgraded, _ = room.apply(source, "realistic")
-        self.assertEqual(room.apply(upgraded, "retail")[0], back)
         self.assertEqual(room.apply(back, "realistic")[0], upgraded)
+        # b81 stream-yards (W^X): Retail after the upgrade is Retail of the previous disc plus the tail page's empty
+        # reservation (the upgrade added it); every other row and byte of the room and trades pages is the same
+        from mod_editor.core import nfl2k5_xbe_space as space
+        again = room.apply(upgraded, "retail")[0]
+        self.assertEqual((room.status(again), trades.status(again)), ("retail", "retail"))
+        self.assertEqual([r for r in space.layout(again)["allocations"] if r["owner"] != room.TAIL_OWNER],
+                         space.layout(back)["allocations"])
+        self.assertEqual((self.page_of(again), self.room_bytes(again)), (self.page_of(back), self.room_bytes(back)))
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        self.assertEqual(XbeImage(again).read(room.TAIL_VA, room.TAIL_SIZE), b"\xcc" * room.TAIL_SIZE)
+        self.assertEqual(room.apply(again, "realistic")[0], upgraded)
 
     def test_a_mixed_or_unknown_trades_page_stays_foreign(self):
         room, trades = self.room, self.trades

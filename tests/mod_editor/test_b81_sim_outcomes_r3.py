@@ -287,9 +287,9 @@ class NativeR3FailFirstAndFixTests(unittest.TestCase):
                          armed: int = 1) -> tuple[float, int]:
         m = _UcRunner(payload)
         m.write_u32(r3.VA_MAP, armed)
-        m.write_u32(so.PLACEHOLDER_VA + so.STATE_OFF + so.S_BLOCK_PENDING, 0)
+        m.write_u32(so.STATE_VA + so.S_BLOCK_PENDING, 0)          # stream-yards: revision 5 state page
         m.write_u32(r3.VA_FROM35, 0)
-        m.write_f32(so.PLACEHOLDER_VA + so.STATE_OFF + so.S_REF_LINE, ref_line)
+        m.write_f32(so.STATE_VA + so.S_REF_LINE, ref_line)
         m.write_f32(r3.VA_TRUE_LINE, true_line if armed else 0.0)
         m.write_f32(so.SIM_LINE_TO_GOAL, ref_line)
         m.write_f32(m.stack_top + 0x10, gain)
