@@ -13,8 +13,10 @@ This owner changes two things inside behavior 37 and nothing else:
 * the run-to point becomes the stored catch point when it is valid (0xBF0E08 == 1) for an
   intended receiver ([0xE3C000]), downfield of the line of scrimmage and within 25 yd of him
   (otherwise the retail point);
-* the reaction task's navigation throttle (the push at 0x2E7462) becomes 1.0 instead of 0.84,
-  but only while his run-to point is that catch point; every other reaction keeps 0.84.
+* the reaction task's navigation throttle (the push at 0x2E7462) becomes 0.92 of the full sprint
+  (0x3F6B851F) instead of retail 0.84 (0x3F570A3D), but only while his run-to point is that catch point;
+  every other reaction keeps 0.84. The cave shipped 1.0 (0x3F800000) on beta 80 and the preview base, so
+  ``LEGACY_THROTTLE_IMM`` below is what an older install still has and ``apply`` rewrites it to 0.92.
 
 The reaction lottery, its timer, the native play-the-ball and tackle decisions, catches and
 interceptions are untouched. Settings are build-time only.
