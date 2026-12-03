@@ -144,7 +144,7 @@ OWNER_BYTES = {
     "sportscenter_news": (space.SPORTSCENTER_NEWS_SIZE, 0, 0, 0, 0),  # b81 sportscenter: one fixed page (128 MB)
     "awards": (space.AWARDS_SIZE, 0, 0, 0, 0),  # b81 awards: the season vote and All-Pro team, one fixed page
     "franchise_ownership": (space.FRANCHISE_OWNERSHIP_SIZE, 0, 0, 0, 0),
-    "injured_reserve": (6400, 0, 0, 0, 5312),  # Modern IR, franchise ownership checks and the 32-club IR store.
+    "injured_reserve": (6656, 0, 0, 0, 5312),  # Modern IR, franchise ownership checks and the 32-club IR store.
     "sim_outcomes": (space.SIM_OUTCOMES_SIZE, 0, 0, 0, 0),  # b81 game outcomes: one fixed page, with Simulated realism
     "team_building_pace": (space.TEAM_BUILDING_PACE_SIZE, 0, 0, 0, 0),  # b81 #45: team building's pace pages (fixed)
 }

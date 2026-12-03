@@ -61,7 +61,7 @@ GUARD_HELP = ("A fix: in the postseason the CPU's weekly injured reserve pass al
               "placement there would write past the injured reserve list into other franchise data. With this fix "
               "nobody is placed for those teams. In place, no memory cost.")
 MODES = ("guard", "modern")
-CODE_SIZE = 6400
+CODE_SIZE = 6656                     # 6400 + 256: the trade-preserving ring wrap (I12)
 STORE_SIZE = 5312                    # struct store: 64-byte header + 32 x (4 + 20 x 8)
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", STORE_SIZE, 16)) + ownership.REQUESTS
 CONFIG_AT = runtime.LABELS["ir_config"]
@@ -86,6 +86,7 @@ HOOKS = (
     ("save", 0x2D09FD, "be40cce300", "ir_save_stub", 0xE8, 5),
     ("load", 0x2D0F70, "c744241000000000", "ir_load_stub", 0xE8, 8),
     ("start", 0x13EEDA, "e8c15ff8ff", "ir_start_hook", 0xE8, 5),
+    ("ring", 0x2BFE56, "c7056cf0e30000000000", "ir_ring_evict", 0xE9, 10),
     ("forecast_first_count", 0x347CA8, "8a901c010000", "ir_display_count_stub", 0xE8, 6),
     ("forecast_player", 0x347CE0, "8b34883b74243c", "ir_display_player_stub", 0xE8, 7),
     ("forecast_count", 0x347D98, "0fb6901c010000", "ir_display_count_stub", 0xE8, 7),
