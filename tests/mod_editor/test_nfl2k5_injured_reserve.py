@@ -300,6 +300,38 @@ class GameTests(unittest.TestCase):
         self.assertIn(p, self.roster(m, c))
         self.assertLessEqual(len(self.roster(m, c)), 53)
 
+    def test_a_clearly_better_returner_takes_a_locked_starters_job(self):
+        c = 5
+        m = self.boot(human=0)
+        roster = self.roster(m, c)
+        groups = {}
+        for i in roster:
+            groups.setdefault(m.uc.mem_read(i + 0x35, 1)[0], []).append(i)
+        p, q = next(v for v in groups.values() if len(v) > 1)[:2]
+        self.hurt(m, p, 6)
+        self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
+        # Make the returner clearly better than the locked starter at his position (same record, attributes 100 vs 0).
+        high = bytearray(m.uc.mem_read(q, 84))
+        for off in range(0x36, 0x51):
+            high[off] = 100
+        m.uc.mem_write(p, bytes(high))
+        m.put(p + 0x28, 7 | (7 << 3))
+        m.put(q + 0x28, 0 | (0 << 3))
+        m.put(q + 0x52, m.get(q + 0x52) | 1)
+        m.put(p + 0x52, m.get(p + 0x52) & ~3 & 0xFFFFFFFF)
+        low = bytearray(m.uc.mem_read(q, 84))
+        for off in range(0x36, 0x51):
+            low[off] = 0
+        m.uc.mem_write(q, bytes(low))
+        m.put(q + 0x28, 0 | (0 << 3))
+        m.put(q + 0x52, m.get(q + 0x52) | 1)
+        self.heal(m, p)
+        self.play(m, c, 4)
+        self.week(m)
+        self.assertEqual(m.get(p + 0x28) & 7, 0)
+        self.assertEqual(m.get(q + 0x28) & 7, 7)
+        self.assertFalse(m.get(q + 0x52) & 1)
+
     def test_preseason_placement_uses_four_regular_games_with_or_without_a_cold_load(self):
         for reload in (False, True):
             with self.subTest(reload=reload):

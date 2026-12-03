@@ -61,7 +61,7 @@ GUARD_HELP = ("A fix: in the postseason the CPU's weekly injured reserve pass al
               "placement there would write past the injured reserve list into other franchise data. With this fix "
               "nobody is placed for those teams. In place, no memory cost.")
 MODES = ("guard", "modern")
-CODE_SIZE = 6144
+CODE_SIZE = 6400
 STORE_SIZE = 5312                    # struct store: 64-byte header + 32 x (4 + 20 x 8)
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", STORE_SIZE, 16)) + ownership.REQUESTS
 CONFIG_AT = runtime.LABELS["ir_config"]
