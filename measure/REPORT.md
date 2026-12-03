@@ -54,7 +54,8 @@ dropback.
 
 **Limit, stated up front:** the host was heavily loaded all night (load average 42-49 on 32 cores) and the
 emulator keeps the game's own clock, so a run covers ~15-25 plays in 30 minutes of wall time. Every run is a
-*truncated* game — the scores are the score at the cutoff (0-0), not final scores — and the samples below are
+*truncated* game — the score shown is the score at the cutoff, not a final score (three before runs were still
+0-0 when they ended, two after runs had scored) — and the samples below are
 small. They are reported with their n, and they are directional evidence, not proof; the deterministic evidence
 for these items is items 1-4 above.
 
