@@ -30,7 +30,10 @@ from .nfl2k5_bump_strength import _sections, section_digest
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = space.QB_ROOM_OWNER
-REQUESTS = (space.QB_ROOM_REQUEST,)
+TAIL_OWNER = space.QB_ROOM_TAIL_OWNER
+TAIL_VA = space.QB_ROOM_TAIL_VA
+TAIL_SIZE = space.QB_ROOM_TAIL_SIZE
+REQUESTS = (space.QB_ROOM_REQUEST, space.QB_ROOM_TAIL_REQUEST)
 VA = space.QB_ROOM_VA
 SIZE = space.QB_ROOM_SIZE
 LEVELS = ("retail", "realistic")
@@ -169,6 +172,20 @@ def _sites(va, stages, code=None):
     return (code or _code()).sites(va, _site_stages(stages))
 
 
+def _tail_allocation(payload):
+    """The tail code page's allocator row, or None when absent."""
+    if not space.is_scaleout(payload):
+        return None
+    rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == TAIL_OWNER]
+    if not rows:
+        return None
+    _require(len(rows) == 1 and tuple(rows[0][k] for k in ("owner", "kind", "size", "align")) == REQUESTS[1]
+             and rows[0]["va"] == TAIL_VA and rows[0]["owner_offset"] == 0, "Unknown quarterback room tail allocation")
+    section = XbeImage(payload).section(TAIL_VA, TAIL_SIZE)
+    _require(section.executable, "The quarterback room tail needs an executable pool")
+    return rows[0]
+
+
 def _previous_revisions():
     """(name, frozen page template, the stage sets that revision's Studio wrote) for each earlier template whose pages a
     disc may hold ([validator]'s finding at c8683ea7e): the trades-era template's (f4beb9369557, pinned at 0a81b94d4,
@@ -184,7 +201,9 @@ def _previous_revisions():
     from . import nfl2k5_qb_room_code_b81_floor as floor, nfl2k5_qb_room_code_b81_floor_review as floor_review
     from . import nfl2k5_qb_room_code_b81_handover as handover, nfl2k5_qb_room_code_b81_383 as trades_era
     from . import nfl2k5_qb_room_code_b81_f1 as floor_f1
-    return (("b81 room before QB2 R1 bonus (cb688cea9)", floor_f1, (383, 367, 263, 64)),
+    from . import nfl2k5_qb_room_code_b81_r1bonus as prewx
+    return (("b81 room pre-W^X (9ae8a19c9)", prewx, (383, 367, 263, 64)),
+            ("b81 room before QB2 R1 bonus (cb688cea9)", floor_f1, (383, 367, 263, 64)),
             ("b81 room before the floor's F1 fix", trades_era, (383, 367, 263, 64)),
             ("b81 floor + D1 + D2 hand-over", handover, (67, 64, 3, 327, 263)),
             ("b81 floor review", floor_review, (67, 64, 3)),
@@ -300,6 +319,9 @@ def _state(payload):
         return "retail", None, None, None
     page = image.read(VA, SIZE)
     if page == b"\xcc" * SIZE:
+        t_alloc = _tail_allocation(payload)
+        if t_alloc is not None:
+            _require(image.read(TAIL_VA, TAIL_SIZE) == b"\xcc" * TAIL_SIZE, "Quarterback room tail code without room page")
         _sites_state(image, 0, 0)
         _trades_check(payload, 0)
         return "retail", None, allocation, None
@@ -339,6 +361,9 @@ def _page_settings(payload, image, page, code):
         problem = picker_problem(payload)
         _require(problem is None, problem or "")
     _require(page == code.page_bytes(VA, record, ir_store_va=link), "Foreign quarterback room page")
+    if hasattr(code, "tail_bytes"):
+        _require(_tail_allocation(payload) is not None, "Quarterback room requires its tail code page")
+        _require(image.read(TAIL_VA, TAIL_SIZE) == code.tail_bytes(VA, tail_va=TAIL_VA), "Foreign quarterback room tail page")
     states = _sites_state(image, VA, settings["stages"], code)
     _require(states == {"applied"} or (states == {"applied", "retail"}), "Foreign or mixed quarterback room sites")
     current = _code()
@@ -460,12 +485,17 @@ def _edits(va, stages, page, *, restoring, code=None, trades_link=0, trades_shad
     """Every byte the owner writes: the sites the stage set needs and the whole page (template ``code``); with bit 16
     the trades site and page first (C20: restored before the room), written with ``trades_code`` (the current trades
     template by default; an earlier revision's to restore its page)."""
+    code = code or _code()
     empty = b"\xcc" * SIZE
     out = (_trades().edits(trades_link, restoring=restoring, shadow=trades_shadow, code=trades_code)
            if stages & STAGE_TRADE else [])
     out += [(at, patched, original) if restoring else (at, original, patched)
             for _label, at, original, patched in _sites(va, stages, code)]
     out.append((va, page, empty) if restoring else (va, empty, page))
+    if hasattr(code, "tail_bytes"):
+        tail = code.tail_bytes(va, tail_va=TAIL_VA)
+        empty_tail = b"\xcc" * TAIL_SIZE
+        out.append((TAIL_VA, tail, empty_tail) if restoring else (TAIL_VA, empty_tail, tail))
     return out
 
 
@@ -547,8 +577,13 @@ def _install(source, current, settings, allocation, receipt, stages, shadow, rev
         working, _ = apply(source, "retail")
         if revision is not None:
             receipt["upgraded_from"] = revision[0]
-    elif allocation is None:
-        working, receipt["allocation"] = space.extend_scaleout(source, REQUESTS)
+    missing_reqs = []
+    if _allocation(working) is None:
+        missing_reqs.append(REQUESTS[0])
+    if _tail_allocation(working) is None:
+        missing_reqs.append(REQUESTS[1])
+    if missing_reqs:
+        working, receipt["allocation"] = space.extend_scaleout(working, tuple(missing_reqs))
     if stages & STAGE_TRADE and _trades().allocation(working) is None:
         working, receipt["trades_allocation"] = space.extend_scaleout(working, _trades().REQUESTS)
     empty = working

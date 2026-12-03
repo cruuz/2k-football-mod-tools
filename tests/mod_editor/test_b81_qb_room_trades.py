@@ -1109,9 +1109,11 @@ class TradesPage(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         exec(compile(old, "room_47d0bf3cc", "exec"), module.__dict__)
         room = _room_code()
-        self.assertEqual(room._TEMPLATE, module._TEMPLATE)
-        self.assertEqual(room._RELOCATIONS, module._RELOCATIONS)
-        self.assertEqual(room.LABELS, module.LABELS)
+        # b81 W^X: frozen pre-W^X module is byte-for-byte 47d0bf3cc; current module keeps identical data layout.
+        from mod_editor.core import nfl2k5_qb_room_code_b81_r1bonus as prewx
+        self.assertEqual(prewx._TEMPLATE, module._TEMPLATE)
+        self.assertEqual(prewx._RELOCATIONS, module._RELOCATIONS)
+        self.assertEqual(prewx.LABELS, module.LABELS)
         self.assertEqual({k: v for k, v in room.COUNTERS.items() if k in module.COUNTERS}, module.COUNTERS)
         self.assertEqual((room.RING_COUNT, room.RING_OFFSET, room.RING_CURSOR), (128, 0x2400, 0x2E00))
 
@@ -1250,7 +1252,8 @@ class TradesOwner(unittest.TestCase):
         self.assertEqual(trades.status(back), "retail")
         self.assertEqual(room.status(back), "retail")
         again, _ = room.install_stages(back, 67)
-        self.assertEqual(again[:len(source)], source[:len(source)] if len(again) == len(source) else again[:len(source)])
+        expected_again, _ = space.extend_scaleout(source, trades.REQUESTS)
+        self.assertEqual(again, expected_again)
         self.assertEqual(trades.status(again), "retail")
 
     def test_trades_bytes_without_bit_16_or_bit_16_without_trades_read_foreign(self):
@@ -1357,8 +1360,8 @@ class StudioTrades(unittest.TestCase):
         room, trades, space = self.room, self.trades, self.space
         back, receipt = room.apply(self.fresh, "retail")
         self.assertEqual((room.status(back), trades.status(back), receipt["restored_stages"]), ("retail", "retail", 383))
-        # Both reservations stay, empty: the room's empty reservation plus the trades page's, nothing else.
-        expected, _ = space.extend_scaleout(self.empty, trades.REQUESTS)
+        # Reservations stay, empty: the room's, the W^X tail's, and the trades page's, nothing else.
+        expected, _ = space.extend_scaleout(self.empty, (*trades.REQUESTS, space.QB_ROOM_TAIL_REQUEST))
         self.assertEqual(back, expected)
         self.assertEqual(room.apply(back, "realistic")[0], self.fresh)
 
@@ -1369,7 +1372,7 @@ class StudioTrades(unittest.TestCase):
         import importlib
         room, trades, space = self.room, self.trades, self.space
         frozen = importlib.import_module("mod_editor.core.nfl2k5_qb_trades_code_b81_383")
-        empty, _ = space.extend_scaleout(self.empty, trades.REQUESTS)
+        empty, _ = space.extend_scaleout(self.empty, (*trades.REQUESTS, space.QB_ROOM_TAIL_REQUEST))
         for shadow in (False, True):
             with self.subTest(trades_shadow=shadow):
                 current = room.install_stages(self.fresh, 383, trades_shadow=True)[0] if shadow else self.fresh

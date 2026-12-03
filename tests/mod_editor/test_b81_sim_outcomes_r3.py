@@ -142,7 +142,7 @@ class StaticAndLayoutTests(unittest.TestCase):
     def test_allocator_registration(self):
         self.assertEqual(r3.REQUESTS, (space.SIM_OUTCOMES_R3_REQUEST,))
         self.assertIn(r3.OWNER, space.LATE_OWNERS)
-        self.assertEqual(space.dormant_union()[-1], space.SIM_OUTCOMES_R3_REQUEST)
+        self.assertIn(space.SIM_OUTCOMES_R3_REQUEST, space.dormant_union())
 
 
 class OwnerLifecycleTests(unittest.TestCase):

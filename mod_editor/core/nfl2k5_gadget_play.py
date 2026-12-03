@@ -71,6 +71,8 @@ from .nfl2k5_bump_strength import _section_for_offset, _sections, section_digest
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = space.GADGET_OWNER
+STATE_OWNER = space.GADGET_STATE_OWNER
+STATE_VA = space.GADGET_STATE_VA
 REQUESTS = space.GADGET_REQUESTS
 CODE_SIZE = REQUESTS[0][2]
 TABLE_SIZE = REQUESTS[1][2]
@@ -257,20 +259,23 @@ def fit_table(resources: Mapping[str, bytes], pair_address: int) -> tuple[bytes,
     return table, offsets, rows, left
 
 
-def code_for(offsets: Mapping[str, int], native_gate: int) -> bytes:
-    """The 2,048-byte code allocation for a table layout and gate (the template with its five fields moved)."""
+def _code_for_template(tpl, offsets: Mapping[str, int], native_gate: int) -> bytes:
     values = {"native_gate": native_gate, **{k: TABLE_VA + v for k, v in offsets.items()}}
-    _require(set(values) == set(template.TEMPLATE_VALUES), "unexpected gadget runtime symbols")
-    _require(template.CODE_VA == CODE_VA, "the gadget runtime template is linked for another address")
-    code = bytearray(template.TEMPLATE)
+    _require(set(values) == set(tpl.TEMPLATE_VALUES), "unexpected gadget runtime symbols")
+    _require(tpl.CODE_VA == CODE_VA, "the gadget runtime template is linked for another address")
+    code = bytearray(tpl.TEMPLATE)
     for name, value in values.items():
-        delta = value - template.TEMPLATE_VALUES[name]
-        for at in template.SITES[name]:
+        delta = value - tpl.TEMPLATE_VALUES[name]
+        for at in tpl.SITES[name]:
             field = int.from_bytes(code[at:at + 4], "little")
             code[at:at + 4] = ((field + delta) & 0xFFFFFFFF).to_bytes(4, "little")
     _require(len(code) <= CODE_SIZE, "the gadget runtime exceeds its allocation")
-    # Zero padding after the runtime, as in the qualified candidate (XBE 7963a1db); nothing jumps there.
     return bytes(code).ljust(CODE_SIZE, b"\0")
+
+
+def code_for(offsets: Mapping[str, int], native_gate: int) -> bytes:
+    """The 2,048-byte code allocation for a table layout and gate (the template with its five fields moved)."""
+    return _code_for_template(template, offsets, native_gate)
 
 
 def _hooks() -> tuple[tuple[str, int, bytes, bytes], ...]:
@@ -302,6 +307,27 @@ def _allocations(payload: bytes) -> dict[str, dict] | None:
     return by_kind
 
 
+def _state_allocation(payload: bytes) -> dict | None:
+    if space.status(payload) != "applied":
+        return None
+    rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == STATE_OWNER]
+    if not rows:
+        return None
+    _require(len(rows) == 1 and tuple(rows[0][k] for k in ("owner", "kind", "size", "align"))
+             == space.GADGET_STATE_REQUEST and rows[0]["va"] == STATE_VA,
+             "foreign gadget state allocation")
+    return rows[0]
+
+
+def _extract_values(tpl, code: bytes) -> dict[str, int | None]:
+    values: dict[str, int | None] = {}
+    for name, sites in tpl.SITES.items():
+        moves = {(int.from_bytes(code[at:at + 4], "little") - int.from_bytes(tpl.TEMPLATE[at:at + 4], "little"))
+                 & 0xFFFFFFFF for at in sites}
+        values[name] = (tpl.TEMPLATE_VALUES[name] + moves.pop()) & 0xFFFFFFFF if len(moves) == 1 else None
+    return values
+
+
 def _installed(payload: bytes) -> dict[str, Any]:
     """What the image holds: hook states, the code and table bytes and the values the code was linked with."""
     image = XbeImage(payload)
@@ -314,18 +340,29 @@ def _installed(payload: bytes) -> dict[str, Any]:
     table = image.read(TABLE_VA, TABLE_SIZE) if allocation else None
     values = None
     if code is not None and code[:len(template.TEMPLATE)] != b"\xcc" * len(template.TEMPLATE):
-        values = {}
-        for name, sites in template.SITES.items():
-            moves = {(int.from_bytes(code[at:at + 4], "little") - int.from_bytes(template.TEMPLATE[at:at + 4], "little"))
-                     & 0xFFFFFFFF for at in sites}
-            values[name] = (template.TEMPLATE_VALUES[name] + moves.pop()) & 0xFFFFFFFF if len(moves) == 1 else None
-    return dict(image=image, hooks=hooks, allocation=allocation, code=code, table=table, values=values)
+        values = _extract_values(template, code)
+    return dict(image=image, hooks=hooks, allocation=allocation, state_allocation=_state_allocation(payload),
+                code=code, table=table, values=values)
+
+
+def _match_previous_code(code: bytes) -> tuple[dict[str, int], int] | None:
+    """Recognize the pre-stream-yards template (gadget_team on 0x151FC90) so apply() upgrades it in place."""
+    from . import nfl2k5_gadget_play_code_b81_prewx as prewx
+    vals = _extract_values(prewx, code)
+    if None in vals.values():
+        return None
+    offsets = {k: vals[k] - TABLE_VA for k in ("book_rows", "links", "blobs", "pair_info")}
+    if not (offsets["book_rows"] == 0 < offsets["links"] <= offsets["blobs"] <= offsets["pair_info"] < TABLE_SIZE):
+        return None
+    if code != _code_for_template(prewx, offsets, vals["native_gate"]):
+        return None
+    return offsets, vals["native_gate"]
 
 
 def read_settings(payload: bytes, resources: Mapping[str, bytes] | None = None) -> dict[str, Any]:
     """``status``: retail (nothing installed, slots empty or absent), applied (hooks, code and table agree with this
     executable's gate and pair contract, and with ``resources`` when given), stale (installed, but the gate, the pair
-    contract or the books changed since; apply refreshes it in place), or foreign."""
+    contract, the template or the books changed since; apply refreshes it in place), or foreign."""
     try:
         state = _installed(payload)
         image, hooks, code, table, values = (state[k] for k in ("image", "hooks", "code", "table", "values"))
@@ -335,19 +372,29 @@ def read_settings(payload: bytes, resources: Mapping[str, bytes] | None = None) 
             return {"status": "retail" if empty else "foreign", **({} if empty else {"reason": "unhooked gadget code"})}
         if not _guards_ok(image):
             return {"status": "foreign", "reason": "native lineup code differs"}
-        if set(hooks.values()) != {"applied"} or code is None or values is None or None in values.values():
+        if set(hooks.values()) != {"applied"} or code is None or values is None:
             return {"status": "foreign", "reason": "partial or foreign gadget hooks"}
-        offsets = {k: values[k] - TABLE_VA for k in ("book_rows", "links", "blobs", "pair_info")}
-        if not (offsets["book_rows"] == 0 < offsets["links"] <= offsets["blobs"] <= offsets["pair_info"] < TABLE_SIZE):
-            return {"status": "foreign", "reason": "gadget table layout"}
-        if code != code_for(offsets, values["native_gate"]):
-            return {"status": "foreign", "reason": "gadget code differs"}
         stale = []
-        if values["native_gate"] != lineup._gate_target(payload):
+        offsets = None
+        gate_val = None
+        if None not in values.values():
+            cand = {k: values[k] - TABLE_VA for k in ("book_rows", "links", "blobs", "pair_info")}
+            if (cand["book_rows"] == 0 < cand["links"] <= cand["blobs"] <= cand["pair_info"] < TABLE_SIZE
+                    and code == code_for(cand, values["native_gate"])):
+                offsets, gate_val = cand, values["native_gate"]
+        if offsets is None:
+            prev = _match_previous_code(code)
+            if prev is None:
+                return {"status": "foreign", "reason": "gadget code differs"}
+            offsets, gate_val = prev
+            stale.append("code")
+        elif state["state_allocation"] is None:
+            stale.append("state")
+        if gate_val != lineup._gate_target(payload):
             stale.append("gate")
         if struct.unpack_from("<I", table, offsets["pair_info"])[0] != pair.contract_va(payload):
             stale.append("pair")
-        settings = {"status": "applied", "native_gate": hex(values["native_gate"]), "offsets": offsets,
+        settings = {"status": "applied", "native_gate": hex(gate_val), "offsets": offsets,
                     "table_sha256": hashlib.sha256(table).hexdigest()}
         if resources is not None:
             expected, expected_offsets, _rows, _left = fit_table(resources, pair.contract_va(payload))
@@ -401,9 +448,15 @@ def _write_sites(payload: bytes, sites) -> bytes:
 
 def _reserve(payload: bytes) -> bytes:
     _require(space.is_scaleout(payload), "the gadget rule needs the 128 MB standard edition's scale-out executable")
+    missing = []
     if _allocations(payload) is None:
-        payload, _ = space.extend_scaleout(payload, REQUESTS)
+        missing.extend(REQUESTS)
+    if _state_allocation(payload) is None:
+        missing.append(space.GADGET_STATE_REQUEST)
+    if missing:
+        payload, _ = space.extend_scaleout(payload, tuple(missing))
         _allocations(payload)  # refuses unless it landed in the fixed slot
+        _require(_state_allocation(payload) is not None, "gadget state page missing after extend")
     return payload
 
 

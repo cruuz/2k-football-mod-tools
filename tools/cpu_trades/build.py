@@ -32,8 +32,10 @@ GCC_FLAGS = ("-m32 -march=i386 -Oz -malign-data=abi -mpreferred-stack-boundary=2
              "-fno-tree-loop-distribute-patterns -Wall -Wextra -Werror").split()
 PAGE_SIZE = 0x2000
 CODE_LIMIT = 0x1CD0
-PAGE = {"ct_settings": 0x1CD0, "ct_counters": 0x1CF0, "ct_ring_cursor": 0x1DA0, "ct_call_events": 0x1DA4,
-        "ct_current": 0x1DA8, "ct_round_mask": 0x1DC0, "ct_phase": 0x1DC4, "ct_ring": 0x1E00}
+PAGE = {"ct_settings": 0x1CD0}
+# b81 stream-yards: all mutable state lives on pure-data page CPU_TRADES_STATE_VA (0x153E000), never on code page 0x152F000.
+STATE = {"ct_counters": 0x000, "ct_ring_cursor": 0x0B0, "ct_call_events": 0x0B4,
+         "ct_current": 0x0B8, "ct_round_mask": 0x0D0, "ct_phase": 0x0D4, "ct_ring": 0x110}
 EXPORTED = ("trade_entry", "trade_call", "story_entry", "story_is_ours")
 
 
@@ -91,6 +93,8 @@ def collect(temp):
                 family = "page"
             elif section == "SHN_UNDEF" and symbol.name in PAGE:
                 family, addend = "page", addend + PAGE[symbol.name]
+            elif section == "SHN_UNDEF" and symbol.name in STATE:
+                family, addend = "state", addend + STATE[symbol.name]
             elif section in ("SHN_UNDEF", "SHN_ABS") and not symbol.name:
                 family = "stock"
             else:

@@ -266,14 +266,19 @@ def _tables(rate=code.DEFAULT_RATE):
 
 
 def _as_revision_4(bank):
-    """A revision 5 table bank in revision 4's layout, the kicker and punter rows left out (b81 game outcomes). The two
-    revisions' tables are identical outside the positions piece (0x1400-0x1C00); inside, revision 5 adds two classes."""
+    """A revision 6 table bank mapped into revision 4's layout, the kicker and punter rows left out.
+    Revision 6 moved mutable state onto page 2 (shifting RO table offsets) without changing any table value."""
     from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v4 as v4
-    out = bytearray(bank)
-    out[0x1400:0x1C00] = bytes(0x800)
+    out = bytearray(code.CODE_SIZE)
+    for label, size in (("ordinary_thresholds", 1024), ("special_thresholds", 1024), ("length_thresholds", 1024),
+                        ("stab_reference", 52), ("stab_zero", 13), ("stab_year", 40),
+                        ("stab_class", 17), ("stab_mode", 1)):
+        out[v4.LABELS[label]:v4.LABELS[label] + size] = bank[code.LABELS[label]:code.LABELS[label] + size]
     for label, width in (("pos_scale", 4), ("pos_zero", 4), ("pos_accept", 24)):
         out[v4.LABELS[label]:v4.LABELS[label] + 12 * width] = bank[code.LABELS[label]:code.LABELS[label] + 12 * width]
     out[v4.LABELS["pos_enabled"]] = bank[code.LABELS["pos_enabled"]]
+    out[v4.GAIN_TABLE:v4.GAIN_TABLE + 4 * 101] = bank[code.GAIN_TABLE:code.GAIN_TABLE + 4 * 101]
+    out[v4.GAIN_CONSTANTS:v4.GAIN_CONSTANTS + 8] = bank[code.GAIN_CONSTANTS:code.GAIN_CONSTANTS + 8]
     return out
 
 

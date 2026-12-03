@@ -225,8 +225,9 @@ class AllocatorTests(unittest.TestCase):
         # b81 #45: + team building's pace page (seven fixed pages at 0x1535000): 42
         # b81 sim kickoff (SC3): + the CPU kicker range helper (one 192-byte pool row): 43
         # b81 sim kickoff (SC3b): + the CPU long field goals decision helper (one 320-byte pool row): 44
-        # b81 sim kickoff (R3-1..R3-3): + the 288-byte sim_outcomes_r3 helper (one pool row, last late owner): 45
-        self.assertEqual(len(union) - len(without), 45)
+        # b81 sim kickoff (R3-1..R3-3): + the 288-byte sim_outcomes_r3 helper (one pool row): 45
+        # b81 W^X separation: + 5 fixed pages (0x153D000..0x1541000): 50
+        self.assertEqual(len(union) - len(without), 50)
         plan_with, plan_without = space.plan(union), space.plan(without)
         # b778 xs1/bd3: a union that no longer fits the v3 runs is a v4 image, which adds a second
         # allocator-directory row at POOL_VA; owner_offset keeps the two pages apart.
@@ -263,6 +264,11 @@ class AllocatorTests(unittest.TestCase):
                                         ("nfl2k5_cpu_kick_range", "code"),  # b81 sim kickoff (SC3): one pool row
                                         ("nfl2k5_cpu_long_fg", "code"),  # b81 sim kickoff (SC3b): one pool row
                                         ("nfl2k5_sim_outcomes_r3", "code"),  # b81 R3-1..R3-3: one 256-byte pool row
+                                        ("nfl2k5_sim_outcomes_state", "data"),  # b81 W^X: 0x153D000
+                                        ("nfl2k5_cpu_trades_state", "data"),  # b81 W^X: 0x153E000
+                                        ("nfl2k5_helmet_side_numbers_state", "data"),  # b81 W^X: 0x153F000
+                                        ("nfl2k5_gadget_proof_state", "data"),  # b81 W^X: 0x1540000
+                                        ("nfl2k5_qb_room_tail", "code"),  # b81 W^X: 0x1541000
                                         ("nfl2k5_period_goalposts", "code"), ("nfl2k5_period_goalposts", "read_only"),
                                         ("nfl2k5_honors", "code"), ("nfl2k5_honors", "data"),
                                         ("nfl2k5_champions", "code"),  # b779-hn1

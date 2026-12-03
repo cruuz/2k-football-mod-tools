@@ -29,9 +29,9 @@ MARK = struct.Struct('<8sIII')
 # roll; slice 3 added receivers, tight ends, fullbacks, defensive tackles, linebackers and defensive backs; revision 4
 # (QBMEDv4) adds the long-franchise stability factor (pos3/DESIGN.md addendum); revision 5 (QBMEDv5, b81 game outcomes)
 # adds the kicker and punter classes. Revision 4 is read through its frozen module and upgraded keeping its references.
-SIGNATURES = {1: b'QBMEDv1\0', 2: b'QBMEDv2\0', 3: b'QBMEDv3\0', 4: b'QBMEDv4\0', 5: b'QBMEDv5\0'}
-REVISION = 5
-REFERENCE_REVISIONS = (4, 5)     # the revisions whose bank holds the thirteen stability references
+SIGNATURES = {1: b'QBMEDv1\0', 2: b'QBMEDv2\0', 3: b'QBMEDv3\0', 4: b'QBMEDv4\0', 5: b'QBMEDv5\0', 6: b'QBMEDv6\0'}
+REVISION = 6
+REFERENCE_REVISIONS = (4, 5, 6)  # the revisions whose bank holds the thirteen stability references
 SIGNATURE = SIGNATURES[REVISION]
 ERRORS = (ValueError, TypeError, IndexError, KeyError, OverflowError, struct.error)
 
@@ -103,6 +103,8 @@ def _runtime(revision, variant=0):
         from . import nfl2k5_sim_qb_injuries_code_b81_slice3 as code
     elif revision == 4:
         from . import nfl2k5_sim_qb_injuries_code_b81_v4 as code
+    elif revision == 5:
+        from . import nfl2k5_sim_qb_injuries_code_b81_v5 as code
     else:
         from . import nfl2k5_sim_qb_injuries_code as code
     _require(code.MARK_SIGNATURE == SIGNATURES[revision] if revision > 1 else not hasattr(code, 'MARK_SIGNATURE'),

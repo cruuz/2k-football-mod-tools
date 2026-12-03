@@ -129,11 +129,6 @@ done:
     ret
 
 .balign 4
-stab_factor: .rept CLASS_COUNT          # the factor per class; positions.S reads +class*4, clinical.S +48
-    .long ONE
-    .endr
-stab_sum: .zero 4*CLASS_COUNT           # sum of max(0, K - Durability) over the class's starters
-stab_count: .zero 4*CLASS_COUNT         # their number (must follow stab_sum: one loop clears both)
 stab_reference: .zero 4*CLASS_COUNT     # floats R, installer
 stab_year: .rept 10                     # floats by season index 0 to 9 (later seasons use 9), installer
     .long ONE

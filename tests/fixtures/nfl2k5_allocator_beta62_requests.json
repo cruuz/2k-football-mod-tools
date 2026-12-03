@@ -724,5 +724,35 @@
   "code",
   288,
   16
+ ],
+ [
+  "nfl2k5_sim_outcomes_state",
+  "data",
+  4096,
+  4096
+ ],
+ [
+  "nfl2k5_cpu_trades_state",
+  "data",
+  4096,
+  4096
+ ],
+ [
+  "nfl2k5_helmet_side_numbers_state",
+  "data",
+  4096,
+  4096
+ ],
+ [
+  "nfl2k5_gadget_proof_state",
+  "data",
+  4096,
+  4096
+ ],
+ [
+  "nfl2k5_qb_room_tail",
+  "code",
+  4096,
+  4096
  ]
 ]

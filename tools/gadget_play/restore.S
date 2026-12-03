@@ -26,7 +26,8 @@
    who had just played at 0.70 and 0.75, so it judges them at the bench threshold anyway. */
 .intel_syntax noprefix
 .text
-.global restore_after_store, restore_after_audible, available_or_kept, gadget_team, gadget_benched, gadget_grace
+.global restore_after_store, restore_after_audible, available_or_kept
+.extern gadget_team, gadget_benched, gadget_grace
 .set formation_sync, 0xb8790
 .set audible_sync, 0xb87d0                /* 0x9FAF0's call after the audible's play is set */
 .set offense_build, 0x18ad10
@@ -98,11 +99,5 @@ available_or_kept:                    /* replaces call 0x188440 at 0x18A6EE: EDX
     pop esi
     ret 4
 
-.balign 4
-gadget_team:                          /* RAM marker in this owned writable pool page; zero on disc */
-    .long 0
-gadget_benched:                       /* the receiver the last substitution benched */
-    .long 0
-gadget_grace:                         /* that receiver, during the next build of his side */
-    .long 0
+/* b81 stream-yards: gadget_team/gadget_benched/gadget_grace live on pure-data page 0x1540000 (defined by build.py). */
 .section .note.GNU-stack,"",@progbits

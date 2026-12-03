@@ -1153,7 +1153,13 @@ class PlayoffImage(unittest.TestCase):
         m.uc.mem_write(VA, page[:room.CODE_LIMIT])
         m.uc.mem_write(VA + room.SETTINGS_OFFSET, page[room.SETTINGS_OFFSET:room.SETTINGS_OFFSET + room.SETTINGS.size])
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
-            m.uc.mem_write(VA + start, page[start:start + size])
+            if size:
+                m.uc.mem_write(VA + start, page[start:start + size])
+        try:
+            m.uc.mem_map(room.TAIL_VA, room.TAIL_SIZE)
+        except Exception:
+            pass
+        m.uc.mem_write(room.TAIL_VA, room.tail_bytes(VA))
         base.install_picker_sites(m.uc)
         self.root = m.get(0xB72918)
         self.table = m.get(self.root + 4)
@@ -1216,6 +1222,11 @@ class TF34(unittest.TestCase):
             if lo < 0x3000000:
                 m.uc.mem_write(lo, data)
         m.uc.mem_write(VA, room.page_bytes(VA, room.settings_record(FLOOR)))
+        try:
+            m.uc.mem_map(room.TAIL_VA, room.TAIL_SIZE)
+        except Exception:
+            pass
+        m.uc.mem_write(room.TAIL_VA, room.tail_bytes(VA))
         base.install_picker_sites(m.uc)
         self.root = m.get(0xB72918)
         self.table = m.get(self.root + 4)
@@ -1293,7 +1304,13 @@ class P5Image(unittest.TestCase):
         page = room.page_bytes(VA, settings, ir_store_va=m.get(VA + room.LINK_IR_STORE))
         m.uc.mem_write(VA, page[:room.CODE_LIMIT])
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
-            m.uc.mem_write(VA + start, page[start:start + size])
+            if size:
+                m.uc.mem_write(VA + start, page[start:start + size])
+        try:
+            m.uc.mem_map(room.TAIL_VA, room.TAIL_SIZE)
+        except Exception:
+            pass
+        m.uc.mem_write(room.TAIL_VA, room.tail_bytes(VA))
         base.install_picker_sites(m.uc)
         root = m.get(0xB72918)
         team = m.get(root + 0x1C) + 500 * 30                 # TEN
@@ -1347,7 +1364,13 @@ class F1Image(unittest.TestCase):
         page = room.page_bytes(VA, settings, ir_store_va=m.get(VA + room.LINK_IR_STORE))
         m.uc.mem_write(VA, page[:room.CODE_LIMIT])
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
-            m.uc.mem_write(VA + start, page[start:start + size])
+            if size:
+                m.uc.mem_write(VA + start, page[start:start + size])
+        try:
+            m.uc.mem_map(room.TAIL_VA, room.TAIL_SIZE)
+        except Exception:
+            pass
+        m.uc.mem_write(room.TAIL_VA, room.tail_bytes(VA))
         base.install_picker_sites(m.uc)
         root = m.get(0xB72918)
         table, count, team = m.get(root + 4), m.get(root), m.get(root + 0x1C) + 500 * F1_RAMS
@@ -1459,7 +1482,13 @@ class ReplayP2a2502(unittest.TestCase):
         m.uc.mem_write(VA, page[:room.CODE_LIMIT])
         # Every code piece: since C23 the floor's `listed` is in the middle one.
         for start, size in (getattr(room, "CODE_MID", (0, 0)), getattr(room, "CODE_TAIL", (0, 0))):
-            m.uc.mem_write(VA + start, page[start:start + size])
+            if size:
+                m.uc.mem_write(VA + start, page[start:start + size])
+        try:
+            m.uc.mem_map(room.TAIL_VA, room.TAIL_SIZE)
+        except Exception:
+            pass
+        m.uc.mem_write(room.TAIL_VA, room.tail_bytes(VA))
         base.install_picker_sites(m.uc)
         root = m.get(0xB72918)
         self.table, self.team = m.get(root + 4), m.get(root + 0x1C) + 500 * 8

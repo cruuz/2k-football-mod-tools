@@ -66,11 +66,14 @@ HELP_TEXT = (
     "draws them. Off = the executable keeps its retail bytes.")
 ROUTE = 5
 ROW_FORMAT = "NUMBER_helmet_E_%c"
-CODE_SIZE = 0x1000                                   # one fixed page (nfl2k5_xbe_space.HELMET_SIDES_VA), the pool is RWX
-REQUESTS = ((OWNER, "code", CODE_SIZE, CODE_SIZE),)  # = nfl2k5_xbe_space.HELMET_SIDES_REQUEST
+CODE_SIZE = 0x1000                                   # one fixed code page (nfl2k5_xbe_space.HELMET_SIDES_VA)
+STATE_OWNER = "nfl2k5_helmet_side_numbers_state"
+STATE_VA = 0x153F000                                 # pure-data page (never writes code page 0x152D000)
+REQUESTS = ((OWNER, "code", CODE_SIZE, CODE_SIZE), (STATE_OWNER, "data", CODE_SIZE, CODE_SIZE))
 TABLE_OFFSET = 0x80                                  # the 6-dword route -> row table
 FORMAT_OFFSET = 0x98                                 # L"NUMBER_helmet_E_%c"
-ROW_OFFSET = 0x108                                   # R = page + 0x108 (= 0xA86D68 mod 16), written by the game
+ROW_OFFSET = 0x08                                    # R = STATE_VA + 0x08 (= 0xA86D68 mod 16), on pure-data page
+PREVIOUS_ROW_OFFSET = 0x108                          # pre-stream-yards layout: R sat on code page 0x152D000
 
 ROWS_VA, ROW_SIZE = 0xA86D68, 16                     # row records 0..13: +0 name format, +4 cells [model row][L, M, R]
 LOOP_BOUND, LOOP_EXIT = 0xA86E38, 0xA86E48           # cmp eax, 0xA86E38 (signed jle); the row pointer at the fall-out
@@ -116,11 +119,13 @@ def _p32(value):
 
 # ------------------------------------------------------------------------------------------------ addresses
 
-def row_va(code_va: int) -> int:
-    """R, the owner's row record: page + 0x108 (review 11/22: in the owner's own fixed RWX page, no data allocation). It
-    must sit on the retail rows' 16-byte grid, above the loop bound and below 2 GiB (the loop's bound check is signed)."""
+def row_va(code_va: int, *, state_va: int | None = None) -> int:
+    """R, the owner's row record: STATE_VA + 0x08 on the pure-data page (0x153F008). It must sit on the retail rows'
+    16-byte grid, above the loop bound and below 2 GiB (the loop's bound check is signed)."""
     _require(type(code_va) is int and code_va % CODE_SIZE == 0, "the helmet side numbers page must be page-aligned")
-    row = code_va + ROW_OFFSET
+    base = STATE_VA if state_va is None else state_va
+    _require(type(base) is int and base % CODE_SIZE == 0, "the helmet side numbers state page must be page-aligned")
+    row = base + ROW_OFFSET
     _require(row % ROW_SIZE == ROWS_VA % ROW_SIZE and LOOP_BOUND < row and row + ROW_SIZE < 0x80000000,
              "the helmet side numbers row is off the row grid")
     return row
@@ -142,11 +147,13 @@ def format_va(code_va: int) -> int:
 
 # ------------------------------------------------------------------------------------------------ the cave
 
-def code_for(code_va: int) -> bytes:
-    """The owned page (CODE_SIZE bytes, int3-padded): the cave, the route table, the name format and the row record R
-    (its format pointer, every cell 0xFF until the game registers a model)."""
+def code_for(code_va: int, *, _legacy_row: bool = False) -> bytes:
+    """The owned code page (CODE_SIZE bytes, int3-padded): the cave, the route table and the name format.
+    Mutable row record R lives on the pure-data page STATE_VA + 0x08 (zero-initialized on disc; initialized on first
+    registration run by the cave's cmp/mov)."""
     from .nfl2k5_draft_ai import _Asm
-    row, fmt = row_va(code_va), format_va(code_va)
+    row = (code_va + PREVIOUS_ROW_OFFSET) if _legacy_row else row_va(code_va)
+    fmt = format_va(code_va)
     a = _Asm(code_va)
     a.b("8b442418")                                  # mov eax, [esp+0x18]       the loop's row pointer
     a.b("3d" + _p32(LOOP_EXIT))                      # cmp eax, 0xA86E48         the retail rows are done
@@ -180,9 +187,10 @@ def code_for(code_va: int) -> bytes:
     code += struct.pack("<6I", *RETAIL_ROUTE_ROWS, row_index(row))
     _require(len(code) == FORMAT_OFFSET, "route table misplaced")
     code += (ROW_FORMAT + "\0").encode("utf-16le")
-    _require(len(code) <= ROW_OFFSET, "the helmet side numbers name outgrew its slot")
-    code += b"\xcc" * (ROW_OFFSET - len(code))
-    code += struct.pack("<I", fmt) + b"\xff" * 12                # R: the format, then 4 model rows x L, M, R unbound
+    if _legacy_row:
+        _require(len(code) <= PREVIOUS_ROW_OFFSET, "the helmet side numbers name outgrew its slot")
+        code += b"\xcc" * (PREVIOUS_ROW_OFFSET - len(code))
+        code += struct.pack("<I", fmt) + b"\xff" * 12
     return bytes(code).ljust(CODE_SIZE, b"\xcc")
 
 
@@ -200,17 +208,25 @@ def _space():
 
 
 def allocation(payload: bytes) -> dict | None:
-    """{"code": row} of the owner's fixed page, or None."""
+    """{"code": row, ...} of the owner's fixed code (and optional data) page, or None."""
     space = _space()
     if space.status(payload) != "applied":
         return None
-    rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == OWNER]
+    all_rows = space.layout(payload)["allocations"]
+    rows = [r for r in all_rows if r["owner"] == OWNER]
     if not rows:
         return None
     _require(len(rows) == 1 and rows[0]["kind"] == "code" and rows[0]["size"] == CODE_SIZE
              and rows[0]["va"] == space.HELMET_SIDES_VA, "foreign helmet side numbers allocation")
+    s_rows = [r for r in all_rows if r["owner"] == STATE_OWNER]
+    if s_rows:
+        _require(len(s_rows) == 1 and s_rows[0]["kind"] == "data" and s_rows[0]["size"] == CODE_SIZE
+                 and s_rows[0]["va"] == space.HELMET_SIDES_STATE_VA, "foreign helmet side numbers state allocation")
     row_va(rows[0]["va"])
-    return {"code": rows[0]}
+    out = {"code": rows[0]}
+    if s_rows:
+        out["data"] = s_rows[0]
+    return out
 
 
 def _guards(payload: bytes, hooked: bool) -> None:
@@ -240,15 +256,20 @@ def _state(payload: bytes) -> tuple[str, dict | None]:
         return "retail", None
     image = XbeImage(payload)
     code_va = found["code"]["va"]
-    section = image.section(row_va(code_va), ROW_SIZE)
-    _require(section is not None and section.flags & 1, "the helmet side numbers row is not in a writable section")
     code = image.read(code_va, CODE_SIZE)
     if code == b"\xcc" * CODE_SIZE:
         _require(rdata.status(payload, sites(code_va)) == "retail",
                  "the helmet number sites changed with an empty owner")
         _guards(payload, False)
         return "retail", found
+    if code == code_for(code_va, _legacy_row=True):
+        _require(rdata.status(payload, sites(code_va)) == "applied", "mixed helmet side numbers sites")
+        _guards(payload, True)
+        return "previous", found
     _require(code == code_for(code_va), "foreign helmet side numbers code")
+    _require("data" in found, "helmet side numbers requires its pure-data state page")
+    section = image.section(row_va(code_va), ROW_SIZE)
+    _require(section is not None and section.flags & 1, "the helmet side numbers row is not in a writable section")
     _require(rdata.status(payload, sites(code_va)) == "applied", "mixed helmet side numbers sites")
     _guards(payload, True)
     return "applied", found
@@ -276,7 +297,7 @@ def read_settings(payload: bytes) -> dict:
 
 
 def reservations(payload: bytes) -> list[dict]:
-    rows = [r for r in _space().reservations(payload) if r["owner"] == OWNER]
+    rows = [r for r in _space().reservations(payload) if r["owner"] in (OWNER, STATE_OWNER)]
     found = allocation(payload)
     edits = sites(found["code"]["va"] if found else PLACEHOLDER_VA)
     return rows + [dict(owner=OWNER, start=hex(va), end=hex(va + len(before)), size=len(before),
@@ -284,8 +305,9 @@ def reservations(payload: bytes) -> list[dict]:
 
 
 def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
-    """Install the owner (a late allocator owner, after every other) and its two sites. Idempotent."""
+    """Install the owner (code page + pure-data state page) and its two sites, or upgrade in place. Idempotent."""
     from . import nfl2k5_rdata_sites as rdata
+    from .nfl2k5_cave_oracle import XbeImage
     space = _space()
     state, found = _state(payload)
     common = {"owner": OWNER, "label": LABEL, "experimental": True, "runtime_witnessed": False, "route": ROUTE,
@@ -293,19 +315,32 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
     if state == "applied":
         return payload, {**common, "status": "applied", "already_applied": True, "changed_bytes": 0, "edits": []}
     before = payload
+    missing = []
     if found is None:
+        missing.extend(REQUESTS)
+    elif "data" not in found:
+        missing.append(space.HELMET_SIDES_STATE_REQUEST)
+    if missing:
         if space.status(payload) == "retail":
-            payload, _ = space.apply(payload, REQUESTS, scaleout=True)
+            payload, _ = space.apply(payload, tuple(missing), scaleout=True)
         else:
-            payload, _ = space.extend_scaleout(payload, REQUESTS)
+            payload, _ = space.extend_scaleout(payload, tuple(missing))
         found = allocation(payload)
-    _require(found is not None, "reserve the helmet side numbers allocation first")
+    _require(found is not None and "data" in found, "reserve the helmet side numbers allocations first")
     code_va = found["code"]["va"]
     row = row_va(code_va)
-    with_code, code_receipt = space.install_code(payload, OWNER, code_for(code_va))
-    result, site_receipt = rdata.apply(with_code, sites(code_va), OWNER)
+    old_code = XbeImage(payload).read(code_va, CODE_SIZE)
+    with_code, code_receipt = space.install_code(
+        payload, OWNER, code_for(code_va),
+        previous=None if old_code == b"\xcc" * CODE_SIZE else old_code,
+    )
+    if state == "previous":
+        result, site_receipt = with_code, {"edits": []}
+    else:
+        result, site_receipt = rdata.apply(with_code, sites(code_va), OWNER)
     _require(status(result) == "applied", "helmet side numbers postcondition failed")
     return result, {**common, **site_receipt, "status": "applied", "already_applied": False,
+                    **({"upgraded_from": "previous"} if state == "previous" else {}),
                     "code_install": code_receipt, "code_va": hex(code_va), "code_end": hex(code_va + CODE_SIZE),
                     "row_va": hex(row), "row": row_index(row),
                     "table_va": hex(table_va(code_va)), "format_va": hex(format_va(code_va)),

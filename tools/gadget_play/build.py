@@ -26,6 +26,8 @@ SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parents[1]
 TARGET = ROOT / "mod_editor/core/nfl2k5_gadget_play_code.py"
 CODE_VA = 0x151F680
+STATE_VA = 0x1540000
+STATE_SYMBOLS = {"gadget_team": STATE_VA, "gadget_benched": STATE_VA + 4, "gadget_grace": STATE_VA + 8}
 TABLE_VA = CODE_VA + 2048
 # Template values: the retail gate target and a plausible table layout. Only the moves matter.
 TEMPLATE = {"native_gate": 0x000E8340, "book_rows": TABLE_VA, "links": TABLE_VA + 0x250,
@@ -52,7 +54,7 @@ def link(values: dict[str, int]) -> tuple[bytes, dict[str, int]]:
         for name in ("lineup", "speed", "restore"):
             _run("as", "--32", "-o", str(obj / f"{name}.o"), str(SOURCE / f"{name}.S"))
         _run("gcc", *CFLAGS, "-c", str(SOURCE / "lookup.c"), "-o", str(obj / "lookup.o"))
-        defs = [f"--defsym={k}={v:#x}" for k, v in values.items()]
+        defs = [f"--defsym={k}={v:#x}" for k, v in {**values, **STATE_SYMBOLS}.items()]
         _run("ld", "-m", "elf_i386", "--build-id=none", "-e", "scoped_builder", f"-Ttext={CODE_VA:#x}", *defs,
              "-o", str(obj / "runtime.elf"), str(obj / "lineup.o"), str(obj / "lookup.o"), str(obj / "speed.o"),
              str(obj / "restore.o"))
@@ -89,7 +91,7 @@ def generate() -> str:
     if len(every) != len(set(every)):
         raise ValueError("two symbols share a field")
     labels = {name: symbols[name] - CODE_VA for name in LABELS}
-    lines = [f'"""{HEADING}"""', "", f"CODE_VA = {CODE_VA:#x}", "TEMPLATE = bytes.fromhex("]
+    lines = [f'"""{HEADING}"""', "", f"CODE_VA = {CODE_VA:#x}", f"STATE_VA = {STATE_VA:#x}", "TEMPLATE = bytes.fromhex("]
     lines += ['    "' + base[i:i + 40].hex() + '"' for i in range(0, len(base), 40)]
     lines += [")", "TEMPLATE_VALUES = {"] + [f"    {k!r}: {v:#x}," for k, v in TEMPLATE.items()]
     lines += ["}", "SITES = {"] + [f"    {k!r}: {tuple(v)!r}," for k, v in sites.items()]

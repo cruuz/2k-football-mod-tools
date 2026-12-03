@@ -1,7 +1,7 @@
 .intel_syntax noprefix
 .code32
 .section .text
-.global match_entry,medical,contest,redzone,gain,slope,bias,flat,active,gamecast_restore
+.global match_entry,medical,contest,redzone,gain,slope,bias,flat,gamecast_restore
 # Entered by the weekly simulation and Gamecast match initializers.
 match_entry:
     pushfd
@@ -144,7 +144,6 @@ physical_redzone: .long PHYS_REDZONE
 physical_gain: .long PHYS_GAIN
 physical_slope: .long PHYS_SLOPE
 physical_bias: .long PHYS_BIAS
-active: .byte 0
 .balign 4,0xcc
 .global gamecast_screen_entry
 gamecast_screen_entry:

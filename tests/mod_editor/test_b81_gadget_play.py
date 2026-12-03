@@ -56,8 +56,8 @@ QUALIFIED_CODE_SHA256 = "b6d4c7fd6005d2bf892d88c01d99f4c1e01a306f3d9605e28d20824
 QUALIFIED_TABLE_SHA256 = "5e71503f18a514faa70e70d1e1373c0d098d941440f5efe967beb7b6782e9c24"
 # The qualified code's classifier (select_slot) and the scoped tail after the builder (scope_return), by offset.
 QUALIFIED_SELECT_SLOT, QUALIFIED_ASSIGN, QUALIFIED_SCOPE_RETURN, QUALIFIED_TAPPED = 0x173, 0x502, 0xAD, 0xD6
-# Review F1 added the one-snap restore; this is the whole 2,048-byte allocation with the qualified link values.
-RUNTIME_CODE_SHA256 = "5e8cf63a508578911056d5144f025c0beaac1af06c52adf3adc6c200615c3a07"
+# Review F1 added the one-snap restore; b81 W^X moved mutable state (gadget_team/benched/grace) to 0x1540000.
+RUNTIME_CODE_SHA256 = "dc7553103746d1a70c60a876299a510a51afa9574a2a16fe46bb2ce476e32ecf"
 
 
 def _sha(data: bytes) -> str:
@@ -106,9 +106,9 @@ class TemplateTests(unittest.TestCase):
                              qualified[QUALIFIED_SELECT_SLOT:QUALIFIED_ASSIGN])
             self.assertEqual(code[labels["scope_return"]:labels["tapped_ordinal"]],
                              qualified[QUALIFIED_SCOPE_RETURN:QUALIFIED_TAPPED])
-        # The restore marker sits in the code allocation, zero on disc.
-        at = template.LABELS["gadget_team"]
-        self.assertEqual(code[at:at + 4], bytes(4))
+        # b81 W^X: the restore marker lives on pure-data page STATE_VA (0x1540000), not in the code allocation.
+        self.assertEqual(template.STATE_VA, space.GADGET_STATE_VA)
+        self.assertEqual(template.CODE_VA + template.LABELS["gadget_team"], template.STATE_VA)
 
     def test_only_the_recorded_fields_move_with_their_symbol(self):
         base = gadget.code_for(QUALIFIED_OFFSETS, QUALIFIED_GATE)

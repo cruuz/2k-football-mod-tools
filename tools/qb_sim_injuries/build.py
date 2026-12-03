@@ -16,27 +16,53 @@ HERE = Path(__file__).resolve().parent
 TARGET = HERE.parents[1] / "mod_editor/core/nfl2k5_sim_qb_injuries_code.py"
 DIVIDER = "# Generated from tools/qb_sim_injuries by build.py.\n"
 PIECES = (
-    ("clinical", 0), ("positions", 0x1400), ("stability", 0x1C00), ("recovery", 0x2000), ("fixture_start", 0x3100),
-    ("clinical_return", 0x3200), ("contest", 0x3300), ("redzone", 0x3500),
-    ("context", 0x3600), ("completed_entry", 0x3840), ("duration", 0x3900),
-    ("passing", 0x3A00), ("completed_pass", 0x3D00),
+    # Pages 0-1 (0x0000..0x1FFF): code and read-only installer tables.
+    ("clinical", 0), ("positions", 0x1200), ("stability", 0x1900),
+    # Page 2 (0x2000..0x2FFF): pure mutable runtime data (qb_state + recovery .data/.bss).
+    ("qb_state", 0x2000),
+    # Page 3 (0x3000..0x3FFF): code and read-only tables (GAIN_TABLE at 0x3B00, GAIN_CONSTANTS at 0x3D80).
+    ("recovery", 0x3000), ("fixture_start", 0x3500), ("clinical_return", 0x35C0),
+    ("contest", 0x35F0), ("redzone", 0x36D0), ("context", 0x3760),
+    ("completed_entry", 0x3990), ("duration", 0x39B0), ("passing", 0x3A00),
+    ("completed_pass", 0x3D00),
 )
+RECOVERY_DATA_BASE = 0x2380
+DATA_PAGE_START = 0x2000
+DATA_PAGE_END = 0x3000
 GCC_FLAGS = "-m32 -march=i386 -Os -fomit-frame-pointer -fno-builtin -fno-stack-protector -ffreestanding -fno-pic -fno-pie -fno-asynchronous-unwind-tables -Wall -Wextra -Werror".split()
 
 # Expressions that refer to another authored object. Intra-object references come from the ELF symbol table.
 LOCAL = {
     "qb_capture_flags": "clinical_return.clinical_return", "qb_duration_adjust": "duration.revise",
-    "CACHED_YEAR": "clinical.season_year", "CACHED_WEEK": "clinical.season_week",
-    "CACHED_HOME": "clinical.club_a", "CACHED_AWAY": "clinical.club_b",
-    "CACHED_CLUB_A": "clinical.club_a", "CACHED_CLUB_B": "clinical.club_b",
+    "CACHED_YEAR": "qb_state.season_year", "CACHED_WEEK": "qb_state.season_week",
+    "CACHED_HOME": "qb_state.club_a", "CACHED_AWAY": "qb_state.club_b",
+    "CACHED_CLUB_A": "qb_state.club_a", "CACHED_CLUB_B": "qb_state.club_b",
     "MATCH_INITIALIZER": "recovery.match_hook", "CONTINUE_CAPTURE": "clinical.continue_capture",
     "WEEKLY_ENTRY": "recovery.match_hook", "PREPARE": "recovery.prepare",
     "RESTORE": "recovery.restore_match", "UNDO": "recovery.undo_count", "MEDICAL_ENTRY": "clinical.supplement",
     "CONTEST_ENTRY": "contest.fit", "REDZONE_ENTRY": "redzone.adjust", "GAIN_ENTRY": "passing.passing_scale",
-    "FIXTURE_ACTIVE": "context.active", "COMPLETED_PASS": "completed_pass.completed_catch_scale",
+    "FIXTURE_ACTIVE": "qb_state.active", "COMPLETED_PASS": "completed_pass.completed_catch_scale",
     "REDZONE_GAIN": "redzone.adjust", "COMPLETED_GAIN": "passing.passing_scale",
-    "POSITIONS": "positions.positions", "POS_CACHED_YEAR": "positions.pos_year", "QB_PRIVATE_RNG": "clinical.private_rng",
-    "STABILITY": "stability.stability", "STAB_FACTOR": "stability.stab_factor",
+    "POSITIONS": "positions.positions", "POS_CACHED_YEAR": "qb_state.pos_year", "QB_PRIVATE_RNG": "qb_state.private_rng",
+    "STABILITY": "stability.stability", "STAB_FACTOR": "qb_state.stab_factor",
+    # Mutable state symbols moved to Page 2 (qb_state.S)
+    "season_year": "qb_state.season_year", "season_week": "qb_state.season_week",
+    "club_a": "qb_state.club_a", "club_b": "qb_state.club_b",
+    "game_key": "qb_state.game_key", "sequence_no": "qb_state.sequence_no",
+    "gate_sample": "qb_state.gate_sample", "ordinary_opps": "qb_state.ordinary_opps",
+    "special_opps": "qb_state.special_opps", "gate_hits": "qb_state.gate_hits",
+    "commits": "qb_state.commits", "private_rng": "qb_state.private_rng",
+    "pos_year": "qb_state.pos_year", "pos_week": "qb_state.pos_week",
+    "pos_club_a": "qb_state.pos_club_a", "pos_club_b": "qb_state.pos_club_b",
+    "pos_key": "qb_state.pos_key", "pos_seq": "qb_state.pos_seq",
+    "pos_hash": "qb_state.pos_hash", "pos_sample": "qb_state.pos_sample",
+    "pos_wide": "qb_state.pos_wide", "pos_class": "qb_state.pos_class",
+    "victim_side": "qb_state.victim_side", "victim_slot": "qb_state.victim_slot",
+    "accept_ptr": "qb_state.accept_ptr", "pos_plays": "qb_state.pos_plays",
+    "pos_hits": "qb_state.pos_hits", "pos_commits": "qb_state.pos_commits",
+    "pos_effective": "qb_state.pos_effective",
+    "stab_factor": "qb_state.stab_factor", "stab_sum": "qb_state.stab_sum", "stab_count": "qb_state.stab_count",
+    "active": "qb_state.active",
 }
 EXTERNAL = {
     "qb_depth_helper": ("depth", 0), "RATING_TABLE": ("bank", 0x3B00),
@@ -55,18 +81,18 @@ STOCK = {
 FLOATS = {"PHYS_REDZONE": .64, "PHYS_GAIN": .91, "PHYS_SLOPE": .4, "PHYS_BIAS": 8.5}
 EXPORTED = {
     "clinical": ("supplement", "before_primary", "continue_capture", "finished", "descriptor", "duration",
-                 "group", "weeks", "private_rng", "ordinary_thresholds", "special_thresholds", "length_thresholds"),
-    "context": ("match_entry", "gamecast_screen_entry", "medical", "contest", "slope", "bias", "flat", "active"),
+                 "group", "weeks", "ordinary_thresholds", "special_thresholds", "length_thresholds"),
+    "context": ("match_entry", "gamecast_screen_entry", "medical", "contest", "slope", "bias", "flat"),
     "recovery": ("depth_hook", "match_hook"), "duration": ("revise",),
     "redzone": ("adjust",), "passing": ("passing_scale",),
     "completed_entry": ("route_completed_pass",), "completed_pass": ("completed_catch_scale",),
     "positions": ("positions", "pos_sampled", "pos_descriptor", "pos_duration", "pos_duration_accept", "pos_enabled",
-                  "pos_scale", "pos_zero", "pos_accept", "pos_slots", "pos_year", "pos_week", "pos_club_a", "pos_club_b",
-                  "pos_key", "pos_seq", "pos_hash", "pos_sample", "pos_wide", "pos_class", "victim_side",
-                  "victim_slot", "accept_ptr", "pos_plays", "pos_hits", "pos_commits", "pos_effective",
-                  "pos_week_group"),
-    "stability": ("stability", "stab_factor", "stab_reference", "stab_year", "stab_zero", "stab_mode", "stab_class",
-                  "stab_starters", "stab_sum", "stab_count"),
+                  "pos_scale", "pos_zero", "pos_accept", "pos_slots", "pos_week_group"),
+    "stability": ("stability", "stab_reference", "stab_year", "stab_zero", "stab_mode", "stab_class", "stab_starters"),
+    "qb_state": ("private_rng", "active", "pos_year", "pos_week", "pos_club_a", "pos_club_b",
+                 "pos_key", "pos_seq", "pos_hash", "pos_sample", "pos_wide", "pos_class", "victim_side",
+                 "victim_slot", "accept_ptr", "pos_plays", "pos_hits", "pos_commits", "pos_effective",
+                 "stab_factor", "stab_sum", "stab_count"),
 }
 
 
@@ -78,7 +104,8 @@ def compile_piece(label, temp):
     entry = temp / "entry.o"
     logic = temp / "logic.o"
     script = temp / "recovery.ld"
-    script.write_text("SECTIONS { .text 0 : { *(.text*) *(.rodata*) *(.data*) *(COMMON) *(.bss*) BYTE(0); } "
+    script.write_text("SECTIONS { .text 0 : { *(.text*) *(.rodata*) } "
+                      ".data 0 : { *(.data*) *(COMMON) *(.bss*) BYTE(0); } "
                       "/DISCARD/ : { *(.comment*) *(.note*) *(.eh_frame*) *(.got*) } }")
     subprocess.run(["as", "--32", "-o", entry, HERE / "recovery_entry.S"], check=True)
     subprocess.run(["gcc", *GCC_FLAGS, "-c", HERE / "recovery.c", "-o", logic], check=True)
@@ -88,6 +115,7 @@ def compile_piece(label, temp):
 
 def collect(temp):
     body = bytearray(b"\xcc" * 0x4000)
+    body[DATA_PAGE_START:DATA_PAGE_END] = bytes(DATA_PAGE_END - DATA_PAGE_START)
     labels, relocations = {}, []
     end = 0
     for name, base in PIECES:
@@ -98,27 +126,52 @@ def collect(temp):
             data = text.data()
             if end > base or base + len(data) > len(body):
                 raise ValueError(f"{name} does not fit its reserved interval")
+            if name == "stability" and base + len(data) > DATA_PAGE_START:
+                raise ValueError("stability overflows into the pure-data page 2")
+            if name == "qb_state" and base + len(data) > RECOVERY_DATA_BASE:
+                raise ValueError("qb_state overflows into recovery data on page 2")
+            if name == "passing" and base + len(data) > 0x3B00:
+                raise ValueError("passing overflows into GAIN_TABLE at 0x3B00")
+            if name == "completed_pass" and base + len(data) > 0x3D80:
+                raise ValueError("completed_pass overflows into GAIN_CONSTANTS at 0x3D80")
             body[base:base + len(data)] = data
             end = base + len(data)
+            data_sec = elf.get_section_by_name(".data") if name == "recovery" else None
+            data_index = elf.get_section_index(".data") if data_sec is not None else None
+            if data_sec is not None:
+                rdata = data_sec.data()
+                if RECOVERY_DATA_BASE + len(rdata) > DATA_PAGE_END:
+                    raise ValueError(f"recovery .data ({len(rdata)} B) overflows page 2")
+                if elf.get_section_by_name(".rel.data") is not None:
+                    raise ValueError("Unsupported relocation inside recovery .data")
+                body[RECOVERY_DATA_BASE:RECOVERY_DATA_BASE + len(rdata)] = rdata
             syms = elf.get_section_by_name(".symtab")
             for symbol in syms.iter_symbols():
-                if symbol.name and symbol["st_shndx"] == index:
+                if not symbol.name:
+                    continue
+                if symbol["st_shndx"] == index:
                     labels[f"{name}.{symbol.name}"] = base + symbol["st_value"]
-            for fixup in elf.get_section_by_name(".rel.text").iter_relocations():
-                field = fixup["r_offset"]
-                symbol = syms.get_symbol(fixup["r_info_sym"])
-                section, value = symbol["st_shndx"], symbol["st_value"]
-                addend = struct.unpack_from("<i", data, field)[0] + value
-                if section == index:
-                    target = ("bank", base)
-                elif section in ("SHN_UNDEF", "SHN_ABS"):
-                    target = symbol.name or ("stock", 0)
-                else:
-                    raise ValueError(f"Unsupported {name} relocation to {section}")
-                kind = fixup["r_info_type"]
-                if kind not in (1, 2):
-                    raise ValueError(f"Unsupported i386 relocation {kind}")
-                relocations.append((base + field, kind == 2, target, addend))
+                elif data_index is not None and symbol["st_shndx"] == data_index:
+                    labels[f"{name}.{symbol.name}"] = RECOVERY_DATA_BASE + symbol["st_value"]
+            rel_text = elf.get_section_by_name(".rel.text")
+            if rel_text is not None:
+                for fixup in rel_text.iter_relocations():
+                    field = fixup["r_offset"]
+                    symbol = syms.get_symbol(fixup["r_info_sym"])
+                    section, value = symbol["st_shndx"], symbol["st_value"]
+                    addend = struct.unpack_from("<i", data, field)[0] + value
+                    if section == index:
+                        target = ("bank", base)
+                    elif data_index is not None and section == data_index:
+                        target = ("bank", RECOVERY_DATA_BASE)
+                    elif section in ("SHN_UNDEF", "SHN_ABS"):
+                        target = symbol.name or ("stock", 0)
+                    else:
+                        raise ValueError(f"Unsupported {name} relocation to {section}")
+                    kind = fixup["r_info_type"]
+                    if kind not in (1, 2):
+                        raise ValueError(f"Unsupported i386 relocation {kind}")
+                    relocations.append((base + field, kind == 2, target, addend))
     targets = dict(EXTERNAL)
     targets.update((name, ("bank", labels[symbol])) for name, symbol in LOCAL.items())
     targets.update((name, ("stock", va)) for name, va in STOCK.items())

@@ -73,7 +73,11 @@ PREVIOUS_TEMPLATE = {"windows_sha256": "a1611916b7997f400cd25974112c209dd47d01b7
                      "order": 0x3E1A20, "wish": 0x256660, "day": FA_DAY_VA, "page": False}
 PREVIOUS_TEMPLATE_45 = {"windows_sha256": "47c72a573667f74cff76dc4975209473bde2c7457bec117992648b21c8eff4ed",
                         "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": True}
-PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45)
+# b81 stream-yards: 9ae8a19c9 preview had pace_day on code page 0x1535000 (same windows, old pace page)
+PREVIOUS_PACE_PAGE_SHA256 = "6bbe362e2124dfc2757abd4632199b4f5307279ecd75ca1d5a36ae85d7c61855"
+PREVIOUS_TEMPLATE_PREWX = {"windows_sha256": "bc6e2a98dc41eef3ed15d920272ada786d732108aa7b4944e1731fb72e36b461",
+                           "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": "previous"}
+PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45, PREVIOUS_TEMPLATE_PREWX)
 HOLE = tn.SCALE // 4
 MARGIN = 3
 PREMIUM_KEY = 171                # x/256: premium positions 3:2
@@ -175,6 +179,8 @@ def _page_state(payload: bytes) -> tuple[str, dict | None]:
     page = payload[row["raw"]:row["raw"] + row["size"]]
     if page == _page_content():
         return "applied", row
+    if hashlib.sha256(page[:0x1000]).hexdigest() == PREVIOUS_PACE_PAGE_SHA256 and page[0x1000:] == bytes(_code().STATE_SIZE):
+        return "previous", row
     return ("empty" if page == b"\xcc" * row["size"] else "foreign"), row
 
 
@@ -192,7 +198,8 @@ def _previous(payload: bytes) -> bool:
                     and _rel(payload, WISH_JUMP_VA, 0xE9) == template["wish"]
                     and all(_rel(payload, va, 0xE8) == template["day"] for va in DAY_CALL_SITES)):
                 page = page or _page_state(payload)[0]
-                if page in (("applied",) if template["page"] else ("absent", "empty")):
+                want = ("previous",) if template["page"] == "previous" else (("applied", "previous") if template["page"] else ("absent", "empty"))
+                if page in want:
                     return True
         return False
     except (TeamBuildingError, ValueError, struct.error, KeyError, IndexError):
@@ -316,8 +323,11 @@ def reserved(payload: bytes) -> bytes:
 
 
 def _with_page(payload: bytes) -> bytes:
-    """b81 #45: the pace page reserved and filled."""
-    payload, _ = _space().install_code(reserved(payload), _space().TEAM_BUILDING_PACE_OWNER, _page_content())
+    """b81 #45: the pace page reserved and filled (or upgraded in place from an earlier pace page)."""
+    payload = reserved(payload)
+    state, row = _page_state(payload)
+    prev = payload[row["raw"]:row["raw"] + row["size"]] if state == "previous" and row is not None else None
+    payload, _ = _space().install_code(payload, _space().TEAM_BUILDING_PACE_OWNER, _page_content(), previous=prev)
     return payload
 
 

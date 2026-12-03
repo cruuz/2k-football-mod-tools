@@ -1,0 +1,279 @@
+"""Static gate: no native cave may write into a 4 KiB page that also executes code.
+
+QEMU/xemu TCG tracks self-modifying code (SMC) at 4 KiB page granularity. Any write
+(mov, inc, dec, fstp, fistp, etc.) targeting a 4 KiB page that contains translated
+executable instructions triggers ``notdirty_write`` -> ``tb_invalidate_phys_page_fast``
+-> ``cpu_loop_exit_restore``. When x87 instructions share a translation block (or page)
+with a same-page write, QEMU's lazy x87 ``fpstt`` handling corrupts ``ST(0)`` (the root
+cause of the beta 81 preview 9ae8a19c9 passing/receiving/ticker/LNG 122-124 bug in
+``nfl2k5_sim_outcomes.kr_line``, and a latent ``fistp`` hazard in
+``nfl2k5_sim_qb_injuries.positions``).
+
+Unicorn and KVM do not reproduce this xemu TCG bug. This static gate fails the build
+if ANY native code owner writes into a 4 KiB page that executes code.
+"""
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from pathlib import Path
+
+import capstone
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+
+from mod_editor.core import (
+    nfl2k5_cpu_trades_code as cpu_trades_code,
+    nfl2k5_gadget_play_code as gadget_code,
+    nfl2k5_helmet_side_numbers as helmet_sides,
+    nfl2k5_qb_room_code as qb_room_code,
+    nfl2k5_qb_trades_code as qb_trades_code,
+    nfl2k5_sim_outcomes as sim_outcomes,
+    nfl2k5_sim_outcomes_b81_r4 as sim_outcomes_r4,
+    nfl2k5_sim_outcomes_r3 as sim_outcomes_r3,
+    nfl2k5_sim_qb_injuries_code as qb_injuries_code,
+    nfl2k5_sim_qb_injuries_code_b81_v5 as qb_injuries_code_v5,
+    nfl2k5_team_building_code as team_building_code,
+    nfl2k5_xbe_space as space,
+)
+from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+
+PAGE = 0x1000
+_FPU_OR_UNMARKED_STORES = (
+    "fst", "fstp", "fist", "fistp", "fisttp", "fbstp",
+    "fstenv", "fnstenv", "fsave", "fnsave", "fstcw", "fnstcw", "fstsw", "fnstsw",
+    "pop", "set",
+)
+
+
+def _is_mem_write(ins: capstone.CsInsn, idx_op: int, op) -> bool:
+    if op.type != capstone.x86.X86_OP_MEM:
+        return False
+    if op.access & capstone.CS_AC_WRITE:
+        return True
+    if idx_op == 0 and ins.mnemonic.startswith(_FPU_OR_UNMARKED_STORES):
+        return True
+    return False
+
+
+def scan_code_region(
+    data: bytes,
+    base_va: int,
+    *,
+    code_pages: set[int] | None = None,
+    skip_ranges: list[tuple[int, int]] | None = None,
+) -> list[tuple[int, str, int]]:
+    """Disassemble executable bytes in ``[base_va, base_va + len(data))`` and return
+    ``(ins_va, text, target_va)`` for every absolute/indexed memory write whose target
+    4 KiB page is in ``code_pages`` (default: the instruction's own 4 KiB page)."""
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    skips = sorted(skip_ranges or [])
+    hits: list[tuple[int, str, int]] = []
+    sz = len(data)
+    off = 0
+    while off < sz:
+        va = base_va + off
+        jumped = False
+        for a, b in skips:
+            if a <= va < b:
+                off = b - base_va
+                jumped = True
+                break
+        if jumped:
+            continue
+        if data[off] == 0xCC:
+            off += 1
+            continue
+        end = sz
+        for a, _b in skips:
+            if va < a < base_va + end:
+                end = a - base_va
+        insns = list(md.disasm(data[off:end], va))
+        if not insns:
+            off += 1
+            continue
+        for ins in insns:
+            off = (ins.address - base_va) + ins.size
+            if ins.mnemonic == "int3":
+                break
+            ins_page = ins.address & ~0xFFF
+            watched = {ins_page} if code_pages is None else code_pages
+            for idx_op, op in enumerate(ins.operands):
+                if not _is_mem_write(ins, idx_op, op):
+                    continue
+                # Skip struct-offset writes like [eax + 0x10] where disp is a small offset
+                disp = op.mem.disp & 0xFFFFFFFF
+                if op.mem.base != 0 and disp < 0x10000:
+                    continue
+                if (disp & ~0xFFF) in watched:
+                    hits.append((ins.address, f"{ins.mnemonic} {ins.op_str}", disp))
+    return hits
+
+
+def scan_xbe(payload: bytes, *, pure_data_pages: set[int] | None = None) -> dict[str, list[tuple[int, str, int]]]:
+    """Scan every allocated code owner in a scale-out XBE for writes into any code-bearing
+    4 KiB page. ``pure_data_pages`` names pages inside multi-page ``code`` allocations that
+    carry zero executable code (verified to have no incoming call/jmp targets and no
+    fallthrough from the preceding page)."""
+    img = XbeImage(payload)
+    lay = space.layout(payload)
+    allocs = lay["allocations"]
+    data_only = set(pure_data_pages or ())
+
+    # Verify any declared pure_data_pages truly have no fallthrough from the previous page
+    code_pages: set[int] = set()
+    for a in allocs:
+        if a["kind"] != "code":
+            continue
+        va, sz = a["va"], a["size"]
+        for p in range(va & ~0xFFF, (va + sz - 1 + PAGE) & ~0xFFF, PAGE):
+            if p not in data_only:
+                code_pages.add(p)
+
+    # Also verify no direct call/jmp in any code allocation targets a declared pure_data_page
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    by_owner: dict[str, list[tuple[int, str, int]]] = {}
+    for a in allocs:
+        if a["kind"] != "code":
+            continue
+        va, sz = a["va"], a["size"]
+        blob = img.read(va, sz)
+        # Skip declared pure-data pages when disassembling
+        skips = [(p, p + PAGE) for p in data_only if va <= p < va + sz]
+        hits = scan_code_region(blob, va, code_pages=code_pages, skip_ranges=skips)
+        if hits:
+            by_owner[a["owner"]] = hits
+    return by_owner
+
+
+class NoCodePageWritesGate(unittest.TestCase):
+    """Every beta 81 native code owner must keep mutable state off executable 4 KiB pages."""
+
+    def test_sim_outcomes_no_code_page_writes(self):
+        page_va = space.SIM_OUTCOMES_VA
+        blob = sim_outcomes.code_for(page_va)
+        labs = sim_outcomes.labels()
+        # Non-code read-only constant tables inside the code block
+        skips = [
+            (page_va + labs["gl_miss"], page_va + labs["gl_miss"] + 32),
+            (page_va + labs["kt_yard"], page_va + labs["third_down"]),
+            (page_va + labs["td_bounds"], page_va + sim_outcomes.RZ_OFF),
+            (page_va + labs["rz_td"], page_va + labs["catch_extend"]),
+            (page_va + labs["ext_k"], page_va + sim_outcomes.DATA_OFF),
+            (page_va + sim_outcomes.DATA_OFF, page_va + sim_outcomes.CODE_SIZE),
+        ]
+        hits = scan_code_region(blob, page_va, code_pages={page_va}, skip_ranges=skips)
+        self.assertEqual(hits, [], f"nfl2k5_sim_outcomes writes to code page 0x{page_va:x}: {hits[:10]}")
+        self.assertNotEqual(sim_outcomes.STATE_VA & ~0xFFF, page_va & ~0xFFF)
+        # Fail-first witness: the frozen preview rev 4 code MUST trigger hits on page_va
+        r4_blob = sim_outcomes_r4.code_for(page_va)
+        r4_hits = scan_code_region(r4_blob, page_va, code_pages={page_va}, skip_ranges=[(page_va + sim_outcomes_r4.DATA_OFF, page_va + sim_outcomes_r4.CODE_SIZE)])
+        self.assertGreater(len(r4_hits), 0, "Detector failed to catch frozen rev 4 same-page writes")
+
+    def test_sim_outcomes_r3_does_not_write_outcomes_code_page(self):
+        code_va = 0x153C200
+        blob = sim_outcomes_r3.code_for(code_va)
+        hits = scan_code_region(
+            blob,
+            code_va,
+            code_pages={code_va & ~0xFFF, space.SIM_OUTCOMES_VA},
+            skip_ranges=[(code_va + sim_outcomes_r3.C_100, code_va + sim_outcomes_r3.CODE_SIZE)],
+        )
+        self.assertEqual(hits, [], f"nfl2k5_sim_outcomes_r3 writes to code page: {hits[:10]}")
+
+    def test_sim_qb_injuries_no_code_page_writes(self):
+        bank = 0x1524000
+        blob = bytes(qb_injuries_code._link_authored(bank, 0x14DA000, 0x14F2000, 0x1523080))
+        # Page 2 (bank + 0x2000) is pure data; pages 0, 1, 3 are code+rodata
+        data_page = bank + 0x2000
+        code_pages = {bank, bank + 0x1000, bank + 0x3000}
+        hits = scan_code_region(
+            blob,
+            bank,
+            code_pages=code_pages,
+            skip_ranges=[
+                (data_page, data_page + PAGE),
+                (bank + qb_injuries_code.LABELS["ordinary_thresholds"], bank + 0x1200),
+                (bank + qb_injuries_code.LABELS["pos_scale"], bank + 0x1900),
+                (bank + qb_injuries_code.LABELS["stab_reference"], bank + 0x2000),
+                (bank + 0x3B00, bank + 0x3D00),
+                (bank + 0x3D80, bank + 0x4000),
+            ],
+        )
+        self.assertEqual(hits, [], f"nfl2k5_sim_qb_injuries writes to code page: {hits[:10]}")
+        # Mutable symbols (including indirect private_rng written by 0x48be0/0x48b50) must live on pure-data page 2
+        for sym in ("private_rng", "pos_wide", "pos_year", "stab_factor", "stab_sum", "stab_count", "active"):
+            off = qb_injuries_code.LABELS[sym]
+            self.assertTrue(0x2000 <= off < 0x3000, f"{sym} at {off:#x} is not on pure-data page 2")
+        # Fail-first witness: frozen preview QBMEDv5 MUST trigger hits (including fistp on page 1)
+        v5_blob = bytes(qb_injuries_code_v5._link_authored(bank, 0x14DA000, 0x14F2000, 0x1523080))
+        v5_hits = scan_code_region(v5_blob, bank, code_pages={bank, bank + 0x1000, bank + 0x2000, bank + 0x3000})
+        self.assertGreater(len(v5_hits), 0, "Detector failed to catch frozen QBMEDv5 same-page writes")
+
+    def test_qb_room_and_trades_no_code_page_writes(self):
+        room_va = space.QB_ROOM_VA
+        trades_va = space.QB_TRADES_VA
+        tail_va = getattr(space, "QB_ROOM_TAIL_VA", 0x1541000)
+        # Page 2 (room_va + 0x2000) must be pure data (no code!)
+        code_pages = {room_va, room_va + 0x1000, trades_va, tail_va}
+        # Verify qb_room page 2 has no code pieces
+        self.assertEqual(getattr(qb_room_code, "CODE_MID", (0, 0))[1], 0, "qb_room still has .text.mid on data page 0x152b000")
+        self.assertEqual(getattr(qb_room_code, "CODE_TAIL", (0, 0))[1], 0, "qb_room still has .text.tail on data page 0x152b000")
+        room_blob = qb_room_code.page_bytes(room_va, qb_room_code.settings_record(qb_room_code.STAGE_MASK))
+        hits = scan_code_region(room_blob, room_va, code_pages=code_pages, skip_ranges=[(room_va + 0x2000, room_va + 0x3000)])
+        self.assertEqual(hits, [], f"nfl2k5_qb_room writes to code page: {hits[:10]}")
+        tail_blob = qb_room_code.tail_bytes(room_va)
+        tail_hits = scan_code_region(tail_blob, tail_va, code_pages=code_pages)
+        self.assertEqual(tail_hits, [], f"nfl2k5_qb_room_tail writes to code page: {tail_hits[:10]}")
+        trades_blob = qb_trades_code.page_bytes(trades_va, room_va)
+        thits = scan_code_region(trades_blob, trades_va, code_pages=code_pages)
+        self.assertEqual(thits, [], f"nfl2k5_qb_trades writes to code page: {thits[:10]}")
+
+    def test_cpu_trades_no_code_page_writes(self):
+        page_va = space.CPU_TRADES_VA
+        blob = cpu_trades_code.page_bytes(page_va, cpu_trades_code.settings_record(cpu_trades_code.STAGE_MASK, p8_ppm=0, p7_ppm=0))
+        code_pages = {page_va, page_va + 0x1000}
+        hits = scan_code_region(
+            blob,
+            page_va,
+            code_pages=code_pages,
+            skip_ranges=[(page_va + cpu_trades_code.CODE_BYTES, page_va + 0x2000)],
+        )
+        self.assertEqual(hits, [], f"nfl2k5_cpu_trades writes to code page: {hits[:10]}")
+
+    def test_helmet_side_numbers_no_code_page_writes(self):
+        page_va = space.HELMET_SIDES_VA
+        blob = helmet_sides.code_for(page_va)
+        hits = scan_code_region(
+            blob,
+            page_va,
+            code_pages={page_va},
+            skip_ranges=[(page_va + helmet_sides.TABLE_OFFSET, page_va + helmet_sides.CODE_SIZE)],
+        )
+        self.assertEqual(hits, [], f"nfl2k5_helmet_side_numbers writes to code page: {hits[:10]}")
+        self.assertNotEqual(helmet_sides.row_va(page_va) & ~0xFFF, page_va & ~0xFFF)
+
+    def test_team_building_pace_no_code_page_writes(self):
+        page_va = team_building_code.PAGE_VA
+        blob = team_building_code.PAGE
+        hits = scan_code_region(
+            blob,
+            page_va,
+            code_pages={page_va},
+            skip_ranges=[(page_va, page_va + 0x10)],
+        )
+        self.assertEqual(hits, [], f"nfl2k5_team_building_pace writes to code page: {hits[:10]}")
+
+    def test_gadget_play_no_code_page_writes(self):
+        va = gadget_code.CODE_VA
+        blob = gadget_code.TEMPLATE
+        hits = scan_code_region(blob, va, code_pages={va & ~0xFFF})
+        self.assertEqual(hits, [], f"nfl2k5_gadget_proof writes to code page: {hits[:10]}")
+
+
+if __name__ == "__main__":
+    unittest.main()

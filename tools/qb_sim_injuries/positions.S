@@ -268,23 +268,6 @@ accept_index:
     jmp 0x1027e8                        # the game's own health write, status and lineup substitution
 
 .balign 4
-pos_year: .long -1
-pos_week: .long -1
-pos_club_a: .long -1
-pos_club_b: .long -1
-pos_key: .long 0
-pos_seq: .long 0
-pos_hash: .long 0
-pos_sample: .long 0
-pos_wide: .quad 0
-pos_class: .long 0
-victim_side: .long 0
-victim_slot: .long 0
-accept_ptr: .long 0
-pos_plays: .long 0
-pos_hits: .zero 4*CLASS_COUNT
-pos_commits: .zero 4*CLASS_COUNT
-pos_effective: .zero 4*CLASS_COUNT
 pos_scale: .zero 4*CLASS_COUNT          # CLASS_COUNT floats, installer
 pos_zero: .zero 4*CLASS_COUNT           # CLASS_COUNT dwords, installer: the zero point K per class
 pos_accept: .zero 24*CLASS_COUNT        # CLASS_COUNT tables of six thresholds by week group, installer

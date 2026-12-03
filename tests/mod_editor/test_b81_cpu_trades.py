@@ -122,6 +122,10 @@ class Image:
             m.uc.mem_map(VA, 0x2000)
         except Exception:                                  # the executable's pool already covers the pages
             pass
+        try:
+            m.uc.mem_map(_code().STATE_VA, 0x1000)
+        except Exception:
+            pass
         m.uc.mem_map(PROBE, 0x1000)
         self.root = m.get(0xB72918)
         self.teams = m.get(self.root + 0x1C)
@@ -131,6 +135,7 @@ class Image:
     def install(self, stages=7, *, shadow=False, p8=1_000_000, p7=1_000_000):
         code = _code()
         self.m.uc.mem_write(VA, code.page_bytes(VA, code.settings_record(stages, shadow=shadow, p8_ppm=p8, p7_ppm=p7)))
+        self.m.uc.mem_write(code.STATE_VA, bytes(0x1000))
         for at, _original, patched in code.sites(VA):
             self.m.uc.mem_write(at, patched)
         self.m.uc.ctl_flush_tb()
@@ -190,7 +195,7 @@ class Image:
         return [bytes(self.m.uc.mem_read(BOARD + RECORD * s, RECORD)) for s in range(15)]
 
     def page(self):
-        return bytes(self.m.uc.mem_read(VA, 0x2000))
+        return bytes(self.m.uc.mem_read(_code().STATE_VA, 0x1000))
 
     def open_places(self, clubs):
         """Give these clubs a vacancy the way the season does (the game's own release 0x2BD900 of their last-listed
@@ -1930,7 +1935,7 @@ class SignedRoundTrip(unittest.TestCase):
 
     @staticmethod
     def page(m):
-        return bytes(m.uc.mem_read(VA, 0x2000))
+        return bytes(m.uc.mem_read(_code().STATE_VA, 0x1000))
 
     def tick(self, m):
         """One native trade pass; (its ring rows, its counters) as the difference to the pages before it."""
@@ -1997,11 +2002,14 @@ class StoryGateOnTheConsoleStack(unittest.TestCase):
         code = _code()
         record = BOARD + RECORD * 3
         page = bytearray(code.page_bytes(VA, code.settings_record(7, p8_ppm=450_000, p7_ppm=1_000_000)))
+        state = bytearray(0x1000)
         if ours:
-            struct.pack_into("<I", page, code.CURRENT, record)
+            struct.pack_into("<I", state, code.CURRENT, record)
         uc = u.Uc(u.UC_ARCH_X86, u.UC_MODE_32)
         uc.mem_map(VA, 0x2000)
         uc.mem_write(VA, bytes(page))
+        uc.mem_map(code.STATE_VA, 0x1000)
+        uc.mem_write(code.STATE_VA, bytes(state))
         stub = 0x100000                                  # call story_entry; jle skip; mov eax, 1; ret; skip: xor eax, eax; ret
         call = struct.pack("<i", VA + code.LABELS["story_entry"] - (stub + 5))
         body = b"\xe8" + call + b"\x7e\x06" + b"\xb8\x01\x00\x00\x00\xc3" + b"\x31\xc0\xc3"
@@ -2015,7 +2023,7 @@ class StoryGateOnTheConsoleStack(unittest.TestCase):
         uc.reg_write(x.UC_X86_REG_EAX, value)
         uc.reg_write(x.UC_X86_REG_EBP, record)
         uc.emu_start(stub, stop, count=10_000)
-        counters = code.counters(bytes(uc.mem_read(VA, 0x2000)))
+        counters = code.counters(bytes(uc.mem_read(code.STATE_VA, 0x1000)))
         return uc.reg_read(x.UC_X86_REG_EAX), counters["stories_forced"]
 
     def test_ours_post_on_the_console_stack_and_others_keep_the_native_test(self):
@@ -2044,7 +2052,7 @@ class PagesAndLayout(unittest.TestCase):
         self.assertEqual((story, story_original), (0x2BB296, bytes.fromhex("3de8030000")))
         self.assertEqual(story + 5 + struct.unpack("<i", story_patched[1:])[0], VA + code.LABELS["story_entry"])
         self.assertEqual(code.RING_EVENT.size, 16)
-        self.assertEqual(code.RING_OFFSET + code.RING_COUNT * code.RING_EVENT.size, 0x2000)
+        self.assertLessEqual(code.RING_OFFSET + code.RING_COUNT * code.RING_EVENT.size, 0x1000)
         self.assertLessEqual(len(code.COUNTER_NAMES), code.COUNTERS_LIMIT)
         self.assertEqual(code.COUNTERS_OFFSET + 4 * code.COUNTERS_LIMIT, code.RING_CURSOR)
         self.assertEqual(code.CURRENT + 4 * code.MAX_POSTS, code.ROUND_MASK)
