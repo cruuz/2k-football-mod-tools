@@ -433,7 +433,7 @@ void mode_ff_audio(void) {
 extern const u8 entry_menu[], apartment[], team_menu[], practice_menu[], club_menu[];
 extern const u8 m3_progress_menu[],m3_prep_menu[],m3_draft_menu[],m3_upgrade_menu[];
 extern const u16 m3_progress_note[],m3_prep_note[],m3_draft_note[],m3_unsigned_text[];
-extern const u16 m3_calendar_format[],m3_pick_format[];
+extern const u16 m3_calendar_format[],m3_pick_format[],m3_row_format[];
 void FC m3_boot_tick(u32 manager);
 void FC m3_draft_tick(u32 manager);
 void FC mode_create(u32 manager);
@@ -1232,9 +1232,16 @@ void FC m3_draft_tick(u32 manager) {
 
 /* M3 purchases. A quote captures the identity, value, balance and manager;
  * cancel, stale confirmation and replay consume it before any write. */
-extern const u8 m3_fields[25],m3_caps[17][25];
+extern const u8 m3_fields[25];
+extern const u32 m3_capmask[25];
 extern const u16 *const m3_rating_names[25];
 extern const u16 m3_upgrade_format[],m3_confirm_text[],m3_unavailable_text[];
+/* b81 I27c budget: cap = 99 at a specialist position, 75 for a specialist
+ * field elsewhere, 90 for an ordinary attribute. Bit 31 marks a specialist. */
+static u32 m3_cap(u32 i) {
+    u32 m=m3_capmask[i];
+    return m&0x80000000?((m>>state[149])&1?99:75):90;
+}
 static u32 m3_cost(u32 value) {
     return value<70?10:value<80?15:value<90?25:value<95?40:value<99?60:0;
 }
@@ -1247,7 +1254,7 @@ u32 FC m3_upgrade_quote(u32 manager,u32 field) {
     M(32)=0;
     if(!hub(manager) || S(24)!=3 || i>=25 || !(p=(u8 *)primary())) return 0;
     value=p[field]; cost=m3_cost(value);
-    if(value>=m3_caps[state[149]][i] || !cost || S(64)<cost) return 0;
+    if(value>=m3_cap(i) || !cost || S(64)<cost) return 0;
     M(36)=field; M(40)=value; M(44)=S(64); M(48)=S(28);
     move_bytes(m3+52,state+40,16); M(68)=manager; M(32)=(u32)p;
     return cost;
@@ -1256,7 +1263,7 @@ u32 FC m3_upgrade_commit(u32 manager,u32 answer) {
     u8 *p=(u8 *)M(32); u32 field=M(36),value=M(40),cost=m3_cost(value),i=m3_field_index(field);
     M(32)=0;
     if(answer!=1 || manager!=M(68) || !hub(manager) || S(24)!=3 || !p ||
-       primary()!=(u32)p || S(28)!=M(48) || i>=25 || value>=m3_caps[state[149]][i] ||
+       primary()!=(u32)p || S(28)!=M(48) || i>=25 || value>=m3_cap(i) ||
        p[field]!=value || !cost || S(64)!=M(44) || S(64)<cost) return 0;
     for(i=0;i<16;i++) if(state[40+i]!=m3[52+i]) return 0;
     p[field]=(u8)(value+1); S(64)-=cost;
@@ -1274,14 +1281,25 @@ void FC m3_upgrade_buy(u32 manager) {
     answer=CALL2(0x14e540,manager,(u32)m3_confirm_text);
     m3_upgrade_commit(manager,answer);
 }
+static NI u16 *hud_number(u16 *out,int value);
 void FC m3_draw_upgrade(u32 manager) {
-    u8 *p; u32 i=M(72),args[5],v;
-    if(!hub(manager) || i>=25 || !(p=(u8 *)primary())) return;
-    v=p[m3_fields[i]];
-    args[0]=(u32)m3_rating_names[i]; args[1]=v; args[2]=m3_caps[state[149]][i];
+    u8 *p; u32 i,sel=M(72),args[5],v; u16 *row=(u16 *)(m3+3248),*o; const u16 *n;
+    if(!hub(manager)||sel>=25||!(p=(u8 *)primary())) return;
+    /* b81 I27c (Noah: "the UI is not great yet"): the whole 25-attribute table
+     * stays on screen beside the four menu rows, the current point highlighted;
+     * the bottom line keeps cap, cost and balance for the selected row. */
+    for(i=0;i<25;i++) {
+        o=row; n=m3_rating_names[i];
+        while(*n) *o++=*n++;
+        *o++=' ';
+        *hud_number(o,p[m3_fields[i]])=0;
+        text(row,i==sel,520.0f,92.0f+11.0f*(float)i,0);
+    }
+    v=p[m3_fields[sel]];
+    args[0]=(u32)m3_rating_names[sel]; args[1]=v; args[2]=m3_cap(sel);
     args[3]=v<args[2]?m3_cost(v):0; args[4]=S(64);
-    ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3248,176,m3_upgrade_format,args);
-    text((const u16 *)(m3+3248),0,320,380,0);
+    ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)(row,176,m3_upgrade_format,args);
+    text(row,0,320,380,0);
 }
 
 /* One invocation at 74790's presentation tail (74879); no inner-tick hook.

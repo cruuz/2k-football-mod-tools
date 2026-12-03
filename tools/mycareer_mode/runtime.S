@@ -518,3 +518,15 @@ mode_hud_frame:
  popad
  popfd
  ret
+.global mode_save_label
+mode_save_label:
+ /* b81 I26 (Noah: "it defaults as a MyNFL save ... it should save as MyCareer
+  * and then MyCareer2"). Replaces the native save flow's file-label load
+  * `mov ecx,[edi*4+0xaa33d0]` (EDI 9 Franchise, 8 Tournament, 7 Exhibition).
+  * A started or loaded career saves under MyCareer; every other save keeps the
+  * retail label. ECX is the only register read. */
+ mov ecx,DWORD PTR [edi*4+0xaa33d0]
+ cmp DWORD PTR [state+2580],2
+ jne 1f
+ mov ecx,OFFSET FLAT:mode_text
+1: ret

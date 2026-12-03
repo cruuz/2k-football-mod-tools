@@ -204,5 +204,358 @@ class DraftHintTests(unittest.TestCase):
         self.assertIn(struct.pack("<f", 1.0), code)                  # z=1.0, in front of the ticker
 
 
+def _retail_xbe_bytes():
+    import os
+    from pathlib import Path
+
+    named = os.environ.get("NFL2K5_RETAIL_XBE")
+    if not named or not Path(named).is_file():
+        return None
+    payload = Path(named).read_bytes()
+    return payload if payload[:4] == b"XBEH" else None
+
+
+def _retail_pack0():
+    import os
+    from pathlib import Path
+
+    named = os.environ.get("NFL2K5_RETAIL_PACK0")
+    if named:
+        return Path(named) if Path(named).is_file() else None
+    from mod_editor.core.nfl2k5_source_cache import PACK0_SIZE, PACK_FOLDER
+
+    root = Path.home() / ".cache" / "2k5-mod-studio"
+    for candidate in sorted(root.glob("*/" + PACK_FOLDER.as_posix() + "/0")) if root.is_dir() else ():
+        if candidate.is_file() and candidate.stat().st_size == PACK0_SIZE:
+            return candidate
+    return None
+
+
+RETAIL_XBE = _retail_xbe_bytes()
+RETAIL_PACK0 = _retail_pack0()
+
+
+@unittest.skipUnless(RETAIL_XBE, "set NFL2K5_RETAIL_XBE to the retail default.xbe")
+class InjuryReasonFitTests(unittest.TestCase):
+    """I24: SportsCenter's injury box cut reasons at 18 characters ("pulled stomach musc")."""
+
+    def test_i24_every_injury_reason_fits_and_the_section_digest_is_rebuilt(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+
+        self.assertEqual(fit.status(RETAIL_XBE), "retail")
+        section = [s for s in _sections(RETAIL_XBE) if s.index == 14][0]
+        for label, old, new, pinned in fit.XBE_SITES:
+            self.assertLessEqual(len(new), 18, label)
+            self.assertLess(len(new), len(old), label)
+            self.assertEqual(RETAIL_XBE.count(old.encode("utf-16le")), 1, label)
+            self.assertEqual(RETAIL_XBE.find(old.encode("utf-16le")), pinned, label)
+            self.assertLess(section.raw_offset, pinned)
+            self.assertLess(pinned, section.raw_offset + section.raw_size)
+
+        patched, receipt = fit.apply(RETAIL_XBE)
+        self.assertEqual(receipt["status"], "applied")
+        self.assertFalse(receipt["already_applied"])
+        self.assertEqual(len(receipt["sites"]), len(fit.XBE_SITES))
+        self.assertEqual(len(patched), len(RETAIL_XBE), "text fitting must not move the executable")
+        self.assertEqual(fit.status(patched), "applied")
+        for label, old, new, _pinned in fit.XBE_SITES:
+            self.assertNotIn(old.encode("utf-16le"), patched, label)
+            self.assertIn(new.encode("utf-16le"), patched, label)
+        self.assertEqual(section_digest(patched, section),
+                         patched[section.header_offset + 36:section.header_offset + 56])
+        again, second = fit.apply(patched)
+        self.assertTrue(second["already_applied"])
+        self.assertEqual(again, patched)
+
+    def test_i24_foreign_injury_bytes_are_refused(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        damaged = bytearray(RETAIL_XBE)
+        at = RETAIL_XBE.find("pulled stomach muscles".encode("utf-16le"))
+        damaged[at:at + 4] = b"\xff\xff\xff\xff"
+        self.assertEqual(fit.status(bytes(damaged)), "foreign")
+        with self.assertRaises(fit.TextFitError):
+            fit.apply(bytes(damaged))
+
+
+@unittest.skipUnless(RETAIL_XBE, "set NFL2K5_RETAIL_XBE to the retail default.xbe")
+class StatColumnFitTests(unittest.TestCase):
+    """I24: SportsCenter's box-score cell and the halftime ticker cut their left edge.
+
+    Both widgets right-align, so the leading glyph is what disappears: the
+    receiver line printed "(3 rec" for "3 rec, 117 yds" and the ticker printed
+    "03 yds" for "103 yds".  The fit is a shorter format of the same meaning in
+    the same allocation, never a moved pointer.
+    """
+
+    def _site(self, label):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        return [site for site in fit.XBE_SITES if site[0] == label][0]
+
+    def test_the_receiver_line_fits_the_box_score_cell(self):
+        _label, old, new, pinned = self._site("pickens_stat_line")
+        self.assertEqual((old, new, pinned), ("%d rec, %d yds%s", "%d/%d%s", 0xB0F864))
+        self.assertEqual(RETAIL_XBE.find(old.encode("utf-16le")), pinned)
+        was = old % (3, 117, "")
+        now = new % (3, 117, "")
+        self.assertEqual((was, now), ("3 rec, 117 yds", "3/117"))
+        self.assertLessEqual(len(now), 17)
+        self.assertLess(len(now), len(was))
+
+    def test_every_ticker_stat_column_loses_one_glyph_and_keeps_its_separator(self):
+        for label, old, new, pinned in (
+            ("ticker_rush_line", "%d rush yds ", "%d rush yd ", 0xB08424),
+            ("ticker_pass_line", "%d pass yds ", "%d pass yd ", 0xB08440),
+            ("ticker_rec_line", "%d rec yds ", "%d rec yd ", 0xB0845C),
+        ):
+            site = self._site(label)
+            self.assertEqual(site[1:], (old, new, pinned), label)
+            self.assertEqual(RETAIL_XBE.count(old.encode("utf-16le")), 1, label)
+            self.assertEqual(RETAIL_XBE.find(old.encode("utf-16le")), pinned, label)
+            self.assertTrue(new.endswith(" "), label)
+            self.assertEqual(len(new), len(old) - 1, label)
+            self.assertLess(len(new % 103), len(old % 103), label)
+
+    def test_the_fitted_columns_are_written_and_the_retail_forms_are_gone(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        patched, receipt = fit.apply(RETAIL_XBE)
+        self.assertEqual(receipt["status"], "applied")
+        labels = {site["label"] for site in receipt["sites"]}
+        self.assertTrue({"pickens_stat_line", "ticker_rush_line",
+                         "ticker_pass_line", "ticker_rec_line"} <= labels)
+        for label in ("pickens_stat_line", "ticker_rush_line", "ticker_pass_line", "ticker_rec_line"):
+            old, new = self._site(label)[1:3]
+            self.assertNotIn(old.encode("utf-16le"), patched, label)
+            self.assertIn(new.encode("utf-16le"), patched, label)
+        self.assertEqual(len(patched), len(RETAIL_XBE))
+
+
+@unittest.skipUnless(RETAIL_PACK0, "no retail pack 0 in the 2K5 source cache")
+class PackTextFitTests(unittest.TestCase):
+    """I26 welcome season and I24 Minkah bio lines are fixed STRG allocations in pack 0."""
+
+    def setUp(self):
+        import os
+        import tempfile
+        from types import SimpleNamespace
+
+        from mod_editor.core import platform_compat
+
+        self.platform = platform_compat
+        self.size = RETAIL_PACK0.stat().st_size
+        handle, self.path = tempfile.mkstemp(prefix="b81-text-fit-", suffix=".pack0")
+        os.close(handle)
+        self.fd = os.open(self.path, os.O_RDWR)
+        os.ftruncate(self.fd, self.size)
+        source = os.open(RETAIL_PACK0, os.O_RDONLY)
+        try:
+            for _label, offset, allocation, _sha, _old, _new in self._sites():
+                self.platform.pwrite(self.fd, self.platform.pread(source, allocation, offset), offset)
+        finally:
+            os.close(source)
+        self.entries = {"vc_53450030/0": SimpleNamespace(byte_offset=0, size=self.size)}
+
+    def tearDown(self):
+        import os
+
+        os.close(self.fd)
+        os.unlink(self.path)
+
+    @staticmethod
+    def _sites():
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        return fit.PACK0_SITES
+
+    def test_i26_the_owner_welcome_email_is_season_agnostic(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        welcome = [row for row in fit.PACK0_SITES if row[0] == "owner_welcome_season"][0]
+        label, offset, allocation, _sha, old, new = welcome
+        self.assertIn("2004-2005 season", old)
+        self.assertNotIn("2004", new)
+        self.assertIn("upcoming season", new)
+        self.assertLessEqual(len(new.encode("utf-16le")) + 2, allocation)
+        self.assertEqual(fit.disc_status(self.fd, self.entries), "retail")
+        receipt = fit.apply_disc(self.fd, self.entries, self.platform.pwrite)
+        self.assertEqual(receipt["after"], "applied")
+        self.assertEqual(fit.disc_status(self.fd, self.entries), "applied")
+        raw = self.platform.pread(self.fd, allocation, offset)
+        text = raw.decode("utf-16le").rstrip("\0")
+        self.assertEqual(text, new)
+        self.assertNotIn("2004-2005", text)
+        second = fit.apply_disc(self.fd, self.entries, self.platform.pwrite)
+        self.assertEqual(second["written"], [])
+
+    def test_i24_the_minkah_bio_lines_fit_the_bio_box(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        lines = {row[0]: row for row in fit.PACK0_SITES if row[0].startswith("scouting_")}
+        self.assertEqual(set(lines), {"scouting_rarely_intercepts", "scouting_knack_intercepts"})
+        for label, row in lines.items():
+            _label, _offset, _allocation, _sha, old, new = row
+            self.assertIn("interception", old, label)
+            self.assertLessEqual(len(new), 30, label)
+        receipt = fit.apply_disc(self.fd, self.entries, self.platform.pwrite)
+        self.assertEqual(receipt["after"], "applied")
+        for label, row in lines.items():
+            _label, offset, allocation, _sha, _old, new = row
+            text = self.platform.pread(self.fd, allocation, offset).decode("utf-16le").rstrip("\0")
+            self.assertEqual(text, new, label)
+            self.assertNotIn("intercepti", text[:30], label)
+
+    def test_i24_foreign_pack_text_is_refused(self):
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+
+        label, offset, allocation, _sha, _old, _new = fit.PACK0_SITES[1]
+        self.platform.pwrite(self.fd, b"\xff" * allocation, offset)
+        self.assertEqual(fit.disc_status(self.fd, self.entries), "foreign")
+        with self.assertRaises(fit.TextFitError):
+            fit.apply_disc(self.fd, self.entries, self.platform.pwrite)
+
+
+class MyCareerSaveNameTests(unittest.TestCase):
+    """I26: a MyCareer save defaulted to "MyNFL5"; the native save flow must label it MyCareer."""
+
+    def test_i26_the_save_label_hook_is_declared_on_the_native_label_load(self):
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+
+        hooks = {name: (va, pin, op) for name, va, pin, op in mode.MODE_HOOKS}
+        self.assertEqual(hooks["mode_save_label"], (0x16E479, "8b0cbdd033aa00", 0xE8))
+        source = (__import__("pathlib").Path(__file__).resolve().parents[2]
+                  / "tools/mycareer_mode/runtime.S").read_text()
+        body = source[source.index("mode_save_label:"):]
+        body = [line.split("/*")[0].strip() for line in body.splitlines()]
+        body = [line for line in body if line and not line.startswith("*")]
+        self.assertEqual(body[:7], [
+            "mode_save_label:", "mov ecx,DWORD PTR [edi*4+0xaa33d0]",
+            "cmp DWORD PTR [state+2580],2", "jne 1f",
+            "mov ecx,OFFSET FLAT:mode_text", "1: ret"])
+
+    @unittest.skipUnless(RETAIL_XBE, "set NFL2K5_RETAIL_XBE to the retail default.xbe")
+    def test_i26_the_installed_handler_labels_a_running_career_mycareer(self):
+        import struct
+
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+
+        self.assertEqual(mode.status(RETAIL_XBE), "retail")
+        patched, receipt = mode.apply(RETAIL_XBE)
+        self.assertEqual(mode.status(patched), "applied")
+        labels = mode.installed_labels(patched)
+        image = XbeImage(patched)
+        handler = image.read(labels["mode_save_label"], 32)
+        self.assertEqual(handler[:7], bytes.fromhex("8b0cbdd033aa00"))
+        # cmp dword [state+2580], 2 / jne +5 / mov ecx, mode_text / ret
+        state_va = mode.legacy.allocations(patched)[1]["va"] + 2580
+        self.assertEqual(handler[7:14], b"\x83\x3d" + struct.pack("<I", state_va) + b"\x02")
+        self.assertEqual(handler[14:16], b"\x75\x05")
+        self.assertEqual(handler[16:17], b"\xb9")
+        self.assertEqual(struct.unpack_from("<I", handler, 17)[0], labels["mode_text"])
+        self.assertEqual(handler[21:22], b"\xc3")
+        hook = [row for row in mode.installed_sites(patched) if row[0] == "mode_save_label"][0]
+        _name, va, before, after = hook
+        self.assertEqual(before, bytes.fromhex("8b0cbdd033aa00"))
+        self.assertEqual(after[0], 0xE8)
+        self.assertEqual(va + 5 + struct.unpack("<i", after[1:5])[0], labels["mode_save_label"])
+
+
+@unittest.skipUnless(_have_uc(), "unicorn is required to run the MyCareer template")
+class I27cUpgradesTableTests(unittest.TestCase):
+    """I27c: Upgrades showed 1 of 25 attributes at a time; all 25 now stay on screen."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests.nfl2k5_my_career_fixture import XBE, HAVE_UC
+        if not (HAVE_UC and XBE.is_file()):
+            raise unittest.SkipTest("pinned USA XBE and Unicorn required")
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        from tests.mod_editor.test_nfl2k5_my_career_m3_menus import retail_roster
+
+        cls.payload, cls.roster = mode.apply(retail_bytes())[0], retail_roster()
+
+    def test_i27c_the_upgrades_screen_draws_all_25_attributes_with_the_point_highlighted(self):
+        import struct
+
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+        from mod_editor.core import nfl2k5_my_career_progression as progression
+        from tests.mod_editor.test_nfl2k5_my_career_m3_menus import Machine
+
+        with Machine(self.payload) as m:
+            player = m.create(self.roster, preseason=False)
+            m.select(4)
+            self.assertEqual(m.top(), m.labels["m3_upgrade_menu"])
+            calls = []
+
+            def capture():
+                # The compiler's text clone takes the line in EAX, the highlight
+                # in EDX and the font in ECX; x and y are its two cdecl stack
+                # arguments (the caller pops them after the return).
+                line, selected, sp = m.reg("EAX"), m.reg("EDX"), m.reg("ESP")
+                self.assertGreater(line, 0x10000)
+                x = struct.unpack("<f", m.uc.mem_read(sp + 4, 4))[0]
+                y = struct.unpack("<f", m.uc.mem_read(sp + 8, 4))[0]
+                raw = bytes(m.uc.mem_read(line, 64)).decode("utf-16-le", "ignore")
+                calls.append((raw.split("\x00")[0], selected, x, y))
+                m.ret()
+
+            line = "text" if "text" in m.labels else "text.constprop.0"
+            m.replace_stub(m.labels[line], capture)
+            m.call("m3_draw_upgrade", ecx=m.manager)
+            self.assertEqual(len(calls), 26, calls)
+            rows, bottom = calls[:25], calls[25]
+            selected = m.get(mode.EXTRA_VA + 72)
+            self.assertLess(selected, 25)
+            position = m.get(m.state + 149)
+            for i, (_, field, _label) in enumerate(progression.FIELDS):
+                line, highlight, x, y = rows[i]
+                name = bytes(m.uc.mem_read(m.labels["m3_rating_" + field], 64)).decode(
+                    "utf-16-le", "ignore").split("\x00")[0]
+                value = m.uc.mem_read(player + progression.FIELDS[i][0], 1)[0]
+                self.assertEqual(line, f"{name} {value}")
+                self.assertEqual((highlight, x, y), (int(i == selected), 520.0, 92.0 + 11.0 * i))
+                self.assertLessEqual(len(name), 16)     # the right-hand column stays clear of the menu
+            value = m.uc.mem_read(player + progression.FIELDS[selected][0], 1)[0]
+            cap = progression.CAPS[position][selected]
+            cost = progression.cost(value)
+            name = rows[selected][0].rsplit(" ", 1)[0]
+            self.assertEqual(bottom, (f"{name} {value}/{cap}. {cost} XP. {m.get(m.state + 64)} XP left.",
+                                      0, 320.0, 380.0))
+
+    def test_i27c_the_cap_masks_match_the_cap_table_and_the_table_fits_the_budget(self):
+        import struct
+
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+        from mod_editor.core import nfl2k5_my_career_progression as progression
+
+        blob, labels = mode.code_for(0x400000, 0x500000)
+        self.assertNotIn("m3_caps", labels)              # 425 bytes replaced by 25 masks
+        self.assertGreater(mode.TAG_OFFSET - (labels["content_end"] - 0x400000), 64)
+        masks = struct.unpack_from("<25I", blob, labels["m3_capmask"] - 0x400000)
+        for position in range(17):
+            for i, (_offset, key, _label) in enumerate(progression.FIELDS):
+                mask = masks[i]
+                cap = 90 if not mask & 0x80000000 else 99 if (mask >> position) & 1 else 75
+                self.assertEqual(cap, progression.CAPS[position][i], f"{position}:{key}")
+
+
+
+class TextFitWiringTests(unittest.TestCase):
+    """The fit runs in every build, XBE and disc side, not behind a preset option."""
+
+    def test_the_patch_runs_in_the_executable_and_in_the_image_copy(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[2] / "mod_editor/core/nfl2k5_throw_tuning.py").read_text()
+        self.assertIn("b81_text_fit.apply(patched)", source)
+        self.assertIn("b81_text_fit.apply_disc(dst, entries, platform_compat.pwrite)", source)
+        self.assertIn('receipt["b81_text_fit_patch"]', source)
+        self.assertIn('receipt["b81_text_fit_disc_patch"]', source)
+
+
 if __name__ == "__main__":
     unittest.main()

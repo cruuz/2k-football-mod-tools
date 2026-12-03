@@ -116,6 +116,8 @@ MODE_HOOKS = (
     ("mode_creation_done", 0x346D80, "e9cb76d2ff", 0xE9),
     ("mode_practice_return", 0x2C0E83, "e8c8d5daff", 0xE8),
     ("mode_loaded_replace", 0x16DDE0, "e9fb04f0ff", 0xE9),
+    # b81 I26: the save flow's file label reads MyCareer while a career is active.
+    ("mode_save_label", 0x16E479, "8b0cbdd033aa00", 0xE8),
 )
 GUARDS = (
     # Offensive arrival flags and the streamed-clip prefetch gate.
@@ -356,7 +358,9 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         ("m3_next_text", "Next attribute"), ("m3_buy_text", "Buy one point"),
         ("m3_back_text", "Back"),
         # lg3 (Noah 10/20): buying a point edits an attribute, so it stays numeric with letter grades on.
-        ("m3_upgrade_format", "%s: %u. Cap %u. Cost %u XP. Balance %u XP."),
+        ("m3_upgrade_format", "%s %u/%u. %u XP. %u XP left."),
+        # b81 I27c: one table row (name and current value) beside the menu.
+        ("m3_row_format", "%s %u"),
         ("m3_calendar_format", "Week %u. %u/%u/%u at %02u:%02u"),
         ("m3_pick_format", "Round %u, pick %u"),
         ("m3_confirm_text", "Buy one attribute point?"),
@@ -398,16 +402,34 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
     at = reserve("m3_prospect_labels", 20)
     struct.pack_into("<5I", out, at, *(labels[f"m3_prospect_{i}"] for i in range(5)))
     names = []
+    # b81 I27c: the Upgrades table shows all 25 names in one column, so the
+    # long roster-editor labels are shortened here (roster labels unchanged).
+    short = {"pass_arm_strength": "Pass Arm", "pass_read_coverage": "Pass Read",
+             "pass_blocking": "Pass Block", "run_blocking": "Run Block", "run_coverage": "Run Cover",
+             "break_tackle": "Break Tkl", "hold_onto_ball": "Hold Ball", "pass_accuracy": "Pass Acc",
+             "kick_accuracy": "Kick Acc", "power_run_style": "Power Run", "scramble": "Scramble",
+             "consistency": "Consist.", "aggressiveness": "Aggress."}
     for field, key, label in progression.FIELDS:
         name = "m3_rating_" + key
-        string(name, label)
+        string(name, short.get(key, label))
         names.append(labels[name])
     at = reserve("m3_rating_names", 4 * len(names))
     struct.pack_into("<" + "I" * len(names), out, at, *names)
     at = reserve("m3_fields", len(progression.FIELDS))
     out[at:at + len(progression.FIELDS)] = bytes(f for f, _, _ in progression.FIELDS)
-    at = reserve("m3_caps", 17 * len(progression.FIELDS))
-    out[at:at + 17 * len(progression.FIELDS)] = bytes(v for row in progression.CAPS for v in row)
+    if previous:
+        at = reserve("m3_caps", 17 * len(progression.FIELDS))
+        out[at:at + 17 * len(progression.FIELDS)] = bytes(v for row in progression.CAPS for v in row)
+    else:
+        # b81 I27c budget: the 425-byte cap table is three values (90 ordinary,
+        # 75 specialist, 99 at a specialist position). Store a 17-position hit
+        # mask per field plus a specialist bit: 100 bytes, same answers.
+        masks = []
+        for _, key, _ in progression.FIELDS:
+            positions = progression.SPECIALISTS.get(key)
+            masks.append(0x80000000 | (0x1FFFF & sum(1 << pos for pos in positions)) if positions is not None else 0)
+        at = reserve("m3_capmask", 4 * len(masks))
+        struct.pack_into("<" + "I" * len(masks), out, at, *masks)
     legacy.require(2 * len(text_pool) <= 1152, "MyCareer text RW exceeds 1408..2559")
     at = reserve("text_template", len(text_pool), align=2)
     out[at:at + len(text_pool)] = text_pool
