@@ -109,12 +109,12 @@ def build(source: str | None = None) -> tuple[dict, dict, dict, dict]:
             name, size, align = m.group(1), int(m.group(2), 16), 1 << int(m.group(3))
             if size and (name.startswith(".tb_") or name.startswith(".rodata") or name == ".text"):
                 sizes[name], aligns[name] = size, align
-            elif size and name not in (".comment",) and not name.startswith(".note"):
+            elif size and name != ".page_qb" and name not in (".comment",) and not name.startswith(".note"):
                 raise ValueError(f"unexpected section {name} ({size} bytes)")
         place = pack(sizes, aligns)
         script = "SECTIONS {\n" + "".join(
             f".w{va:x} {va:#x} : {{ {' '.join('*(' + n + ')' for n in place[va])} }}\n" for va in sorted(place))
-        script += f".pace {PAGE_VA:#x} : {{ *pace.o(.pace_head) *pace.o(.pace) }}\n"
+        script += f".pace {PAGE_VA:#x} : {{ *pace.o(.pace_head) *pace.o(.pace) *(.page_qb) }}\n"
         script += "/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }\n"
         script += "".join(f"{name} = {address:#x};\n" for name, address in info["native"].items())
         (d / "link.ld").write_text(script)

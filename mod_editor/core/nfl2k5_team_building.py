@@ -466,9 +466,11 @@ def key(v: View, pool: int, rnd: int, decline_after: Sequence[int]) -> int:
     return pct * PREMIUM_KEY >> 8 if tn.PREMIUM[pool] else pct
 
 
-def order(retail: Sequence[int], v: View, rnd: int, decline_after: Sequence[int], *, human: bool = False) -> list[int]:
-    """tb_order: the retail need order with the club's holes moved to the front."""
-    if human:
+def order(retail: Sequence[int], v: View, rnd: int, decline_after: Sequence[int], *, human: bool = False,
+          delegated: bool = False) -> list[int]:
+    """tb_order: the retail need order with the club's holes moved to the front.
+    A person's club keeps retail unless the Front Office Auto Sign and Cut flag (0xE6013C) delegates it to the CPU."""
+    if human and not delegated:
         return list(retail)
     keys = [255 if p == 10 and not v.olb else key(v, tn.POOL[p], rnd, decline_after) for p in range(17)]
     out = []
@@ -494,6 +496,23 @@ def new_score(v: View, pos: int, cand: int, deficit: int, jitter: int = 0) -> in
 
 
 KEPT = (0, 1, 2, 8)      # QB and the positions without need seats (K, P, FB): the draft AI's own score
+QB_OLD_YEARS = 13       # a 40-year-old's years pro (runtime.c QB_OLD_YEARS)
+QB_SLACK = 8            # the younger man may be this many points worse (runtime.c QB_SLACK)
+
+
+def qb_age(best, free_agents, room, value):
+    """tb_qb_age: when the draft AI's best free-agent QB is 13 or more years pro, the first younger healthy QB who is
+    within QB_SLACK points and whose ask (`value`, the economy's market price) fits `room`; the old man when none is."""
+    if best is None or best.pro < QB_OLD_YEARS:
+        return best
+    floor = max(0, best.points - QB_SLACK)
+    for o in free_agents:
+        if o.pos != 0 or not o.present or not 1 <= o.pro < QB_OLD_YEARS:
+            continue
+        if o.points < floor or value(o) > room:
+            continue
+        return o
+    return best
 
 
 def kept_score(pos: int, old: int, deficit: int, count: int) -> int:
@@ -510,4 +529,4 @@ def decline_after() -> list[int]:
 
 __all__ = ["TeamBuildingError", "STUDIO_LABEL", "HEAD_CALL_VA", "WISH_JUMP_VA", "apply", "as_draft_ai", "entries",
            "needs_met", "restore", "status", "Man", "View", "seats", "bench", "view", "key", "order", "new_score",
-           "kept_score", "KEPT", "percentile", "decline_after"]
+           "kept_score", "qb_age", "KEPT", "percentile", "decline_after"]

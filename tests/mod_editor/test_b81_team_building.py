@@ -267,6 +267,20 @@ class Oracle(unittest.TestCase):
         self.assertLess(deepest, tb.kept_score(P["P"], 1, 1, 0))
         self.assertGreater(deepest, tb.kept_score(P["QB"], 20000, 4, 0))
 
+    def test_old_quarterback_gives_way_to_a_younger_man(self):
+        tb = self.tb
+        old = man("QB", 85, pro=tb.QB_OLD_YEARS)
+        young = man("QB", 80, pro=5)
+        low = man("QB", 76, pro=5)                  # 3 under the 85 - 8 floor
+        hurt = man("QB", 82, pro=5, present=False)
+        pricey = man("QB", 82, pro=5)
+        asks = {id(young): 100, id(low): 100, id(hurt): 100, id(pricey): 900}
+        value = lambda o: asks[id(o)]
+        self.assertIs(tb.qb_age(old, [low, hurt, young], 500, value), young)
+        self.assertIs(tb.qb_age(old, [low, hurt, pricey], 500, value), old)
+        self.assertIs(tb.qb_age(young, [old], 500, value), young)
+        self.assertIs(tb.qb_age(old, [man("QB", 90, pro=tb.QB_OLD_YEARS + 1)], 500, value), old)
+
     def test_new_score_tiers(self):
         v = self.tb.view(league(self.average(WR=(86, 70))), 0)
         hole = self.tb.new_score(v, P["WR"], 80, 0)
