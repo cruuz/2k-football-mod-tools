@@ -1048,7 +1048,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r3.py": "d3fe16a392dd697237a0e19a2811296a2ecc70dfc45a9f0ed7aa4ed8624a078c",  # b81 scoring2: frozen revision 3 page (bd3e4c28d), read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_r3.py": "935c1679faf7dedd267c9ca561f78227bfbbd96c34d3f6b358cb8596aa02b57d",  # b81 sim kickoff R3-1..R3-3: late-pool helper riding with sim_outcomes
         "mod_editor/core/nfl2k5_comp_picks.py": "35a70f5c2a7b4aa936aca2239857e5cf4a980601e0cd22a7eb8ff390a3814a1f",  # b81 W1: compensatory draft picks (Rounds 3-7)
-        "mod_editor/core/nfl2k5_comp_picks_code.py": "9ee36c440089669774ab60cb6ee56c5024b9cf3d3cfe1b005dd7aac80593ea97",  # b81 W1: compensatory draft picks RX page template
+        "mod_editor/core/nfl2k5_comp_picks_code.py": "309ccd3ba639c174f158da1459a67d8694d2eb89414d66786882fcb0e41c8044",  # b81 W1: compensatory draft picks RX page template
         "mod_editor/core/nfl2k5_sim_scoring.py": "a291dc49f3dc69cd0ea23645dcdbc669d52d80443da5a2cb94b86020bc054a7d",  # b81 scoring: in-place simulated kicking, installed by the QB option
         "mod_editor/core/nfl2k5_cpu_kick_aim.py": "cc41567cdd80d6149af319cb2502b62f8d8ff32ea9263b1cdeee388bb9463f99",  # b81 scoring: CPU place-kick aim (imported by throw_tuning)
         "mod_editor/core/nfl2k5_cpu_kick_range.py": "9448726ee8bcc9c906c498b9a04c9e659b32b6cb06f09e84d517176895408365",  # b81 sim kickoff (SC3): CPU kicker range, with the kicking fixes (mod_build loads it by name)

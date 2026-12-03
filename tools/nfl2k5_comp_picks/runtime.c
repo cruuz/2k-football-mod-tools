@@ -61,12 +61,15 @@ typedef unsigned char u8;
 
 /* APY thresholds in basis points of the league salary cap (100 bps = 1.00% of cap).
  * Scaling by [0xE3C278] keeps awards invariant across 6.5%/yr cap growth and across
- * both economy (1:4 dollars, 2026 cap = 75,300) and non-economy builds. */
-#define COMP_MIN_BPS    75u       /* >= 0.75% of cap (~$2.26M/yr at $301.2M cap) -> Rd 7 */
-#define COMP_R6_BPS     130u      /* >= 1.30% (~$3.9M/yr)  -> Rd 6 */
-#define COMP_R5_BPS     220u      /* >= 2.20% (~$6.6M/yr)  -> Rd 5 */
-#define COMP_R4_BPS     340u      /* >= 3.40% (~$10.2M/yr) -> Rd 4 */
-#define COMP_R3_BPS     500u      /* >= 5.00% (~$15.1M/yr) -> Rd 3 */
+ * both economy (1:4 dollars, 2026 cap = 75,300) and non-economy builds.
+ * Calibrated on 2-root x 4-season (6-draft) Unicorn franchise panels so qualifying
+ * UFAs stay strictly above the ~30-35 bps vet minimum while yielding realistic
+ * multi-year NFL comp-pick volumes (~20-30/yr) across Rounds 3-7. */
+#define COMP_MIN_BPS    42u       /* >= 0.42% of cap (~$1.26M/yr at $301.2M cap) -> Rd 7 */
+#define COMP_R6_BPS     75u       /* >= 0.75% (~$2.26M/yr)  -> Rd 6 */
+#define COMP_R5_BPS     140u      /* >= 1.40% (~$4.22M/yr)  -> Rd 5 */
+#define COMP_R4_BPS     240u      /* >= 2.40% (~$7.23M/yr)  -> Rd 4 */
+#define COMP_R3_BPS     420u      /* >= 4.20% (~$12.65M/yr) -> Rd 3 */
 
 struct comp_pick {
     u16 year;
