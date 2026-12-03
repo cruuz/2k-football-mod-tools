@@ -45,9 +45,18 @@ Read this first, then measure/REPORT.md. Everything is committed on fix/b81-stre
    from the disc (measure/build_after_receipt.json, measure/build_witness.json) and the unit tests. If you want
    real numbers, run the same two discs on a quiet machine.
 
-8. What is in the tree.  Commits c78642450, 4e5830f8b, 7b6c9d490, 868fae740, 5ef77c0f7 (+ the measurement
-   commit). Touched owners: cpu_qb_reads, cpu_passer_iq, db_ball_play (+.S), runner_vision, cpu_scrambles
+8. What is in the tree.  Code commits c78642450, 4e5830f8b, 7b6c9d490, 868fae740, 5ef77c0f7, then the
+   measurement/REPORT commit, the AGENT_COMMON compliance commit, and the audit commits (db_ball_play
+   docstring corrected to the 0.92 throttle it actually ships, providers pin regenerated; battery re-run
+   57 passed / 13 subtests in measure/battery_final.log; repin --check 0 updates in measure/repin_final.log).
+   Touched owners: cpu_qb_reads, cpu_passer_iq, db_ball_play (+.S), runner_vision, cpu_scrambles
    (+.S), pass_protection, mod_build.py, providers.py pins, and the three tests. repin.py --check exits 0.
+
+8b. AUDIT (2026-12-03 09:12).  The JSONs under measure/ were regenerated from the raw `*-gs.jsonl` into a temp
+   directory and diff clean, so the published numbers are the raw runs and not a transcription;
+   runner_vision on the measured disc reads `retail` and `apply` still answers "appending the owner would move
+   an existing allocation"; the I38 operand is read back off the disc as 0x14F1A88 = 0.100; the touched battery
+   and repin were both re-run on the final tree. The one thing the audit changed is item 8's docstring fix.
 
 9. WITNESSES FOR THE COORDINATOR (per the 05:53 note: FIZZ cannot start xemu reliably; these are the screens,
    steps and expected results to run on the merged build).
