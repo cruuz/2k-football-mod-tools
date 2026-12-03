@@ -1,0 +1,106 @@
+"""b81 stream-franchise I18: Front Office delegation restores Auto Sign / Auto Sign and Cut.
+
+Retail's stage 2/3 delegation sets [0xE60138] / [0xE6013C] and calls the stage advance without saving the old value;
+stage 6 (Rookie Signings) does save and restore [0xE60134]. The stream left 2028 Free Agency on AUTO after a 2027
+delegation. These tests fail before the owner exists.
+"""
+from __future__ import annotations
+
+import struct
+import unittest
+
+from mod_editor.core import nfl2k5_front_office_delegation as delegation
+from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+from tests.nfl2k5_supersim_draft_fixture import Machine, retail_bytes
+
+try:
+    import unicorn  # noqa: F401
+    HAVE_UC = True
+except ImportError:
+    HAVE_UC = False
+
+
+class StaticTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = retail_bytes()
+        if cls.retail is None:
+            raise unittest.SkipTest("private USA retail XBE is absent")
+
+    def test_every_site_is_retail_and_the_owner_reads_back(self):
+        image = XbeImage(self.retail)
+        for _name, va, before, _after in delegation.sites(0x1000000):
+            self.assertEqual(image.read(va, len(before)), before)
+        patched, receipt = delegation.apply(self.retail)
+        self.assertEqual(receipt["status"], "applied")
+        self.assertEqual(delegation.status(patched), "applied")
+        again, second = delegation.apply(patched)
+        self.assertEqual((again, second["status"]), (patched, "already_applied"))
+
+    def test_the_cave_fits_and_has_all_four_paths(self):
+        self.assertLessEqual(len(delegation._build(0)[0]), delegation.CODE_SIZE)
+        labels = delegation._build(0)[1]
+        self.assertEqual(set(labels), {"sign", "fa", "fa_set0", "fa_restore"})
+
+
+@unittest.skipUnless(HAVE_UC, "unicorn is needed")
+class GameTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        data = retail_bytes()
+        if data is None:
+            raise unittest.SkipTest("private USA retail XBE is absent")
+        cls.payload, _ = delegation.apply(data)
+
+    def invoke(self, site, *, esi, sign, fa, probe=None):
+        """Run only the patched decision site, returning at the common tail.
+
+        The retail tail continues into menu/UI code that needs I/O services, so the substituted
+        COMMON_TAIL leaf is the evidence boundary: the cave and the flag restore are the claim.
+        """
+        m = Machine(self.payload, trace_writes=False)
+        noted = []
+        m.uc.mem_write(m.STACK, struct.pack("<I", m.STOP))
+        for name, value in dict(EAX=0, EBX=0x11111111, ECX=0, EDX=0, ESI=esi, EDI=0x33333333,
+                                EBP=0, ESP=m.STACK, EFLAGS=0x202).items():
+            m.reg(name, value)
+        m.put(delegation.FLAG_SIGN, sign)
+        m.put(delegation.FLAG_FA, fa)
+
+        def stage():
+            if probe is not None:
+                noted.append(probe(m))
+            m.ret()
+
+        m.leaf(delegation.STAGE_ADVANCE, stage, reason="stage advance")
+        m.leaf(delegation.COMMON_TAIL, lambda: m.ret(), reason="common tail")
+        m.uc.emu_start(site, m.STOP, count=100_000)
+        self.assertEqual(m.reg("EIP"), m.STOP)
+        return m, noted
+
+    def test_resigning_yes_and_no_restore_auto_sign(self):
+        for site, esi in ((0x24CEC4, 1), (0x24CED6, 0)):
+            with self.subTest(site=hex(site)):
+                m, _ = self.invoke(site, esi=esi, sign=3, fa=5)
+                self.assertEqual(m.get(delegation.FLAG_SIGN), 3)
+                self.assertEqual(m.get(delegation.FLAG_FA), 5)
+
+    def test_free_agency_yes_restores_auto_sign_and_cut(self):
+        m, _ = self.invoke(0x24CF50, esi=1, sign=3, fa=5)
+        self.assertEqual(m.get(delegation.FLAG_SIGN), 3)
+        self.assertEqual(m.get(delegation.FLAG_FA), 5)
+
+    def test_free_agency_no_leaves_auto_cut_off_and_auto_sign_alone(self):
+        # Saying no is the user turning Auto Sign and Cut off; retail's 0 is intentional.
+        m, _ = self.invoke(0x24CF62, esi=0, sign=3, fa=5)
+        self.assertEqual((m.get(delegation.FLAG_SIGN), m.get(delegation.FLAG_FA)), (3, 0))
+
+    def test_the_flag_is_changed_during_the_stage_advance(self):
+        m, noted = self.invoke(0x24CEC4, esi=1, sign=3, fa=5,
+                               probe=lambda machine: machine.get(delegation.FLAG_SIGN))
+        self.assertEqual(noted, [1])
+        self.assertEqual(m.get(delegation.FLAG_SIGN), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
