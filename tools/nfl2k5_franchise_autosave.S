@@ -47,6 +47,35 @@ simulated:
  pushfd
  pushad
  call mark
+/* I19: the native week simulation has finished and SportsCenter may run next.
+ * Flush the league now, before that scene, whenever the player has a known
+ * slot and the native I/O controller is idle. This is the same cached-slot
+ * save path as the Desk attempt, not a new serializer. */
+ cmp dword ptr [state], 1
+ jne simulated_done
+ cmp dword ptr [state+8], 0
+ jne simulated_done
+ cmp dword ptr [state+12], 1
+ jne simulated_done
+ cmp dword ptr [0xe576a0], 2
+ jne simulated_done
+ cmp dword ptr [0xbdbdb0], 1
+ jne simulated_done
+ cmp dword ptr [0xbdbdbc], 0
+ je simulated_done
+ mov ebp, dword ptr [0xbdbda4]
+ test ebp, ebp
+ jz simulated_done
+ mov eax, dword ptr [0xbdbda0]
+ test eax, eax
+ jz simulated_save
+ cmp eax, 7
+ je simulated_save
+ cmp eax, 8
+ jne simulated_done
+simulated_save:
+ call save_attempt
+simulated_done:
  popad
  popfd
  ret
@@ -273,6 +302,12 @@ desk_cancel:
  mov dword ptr [state+4], 0
  jmp desk_wait
 desk_attempt:
+ call save_attempt
+ jmp desk_done
+
+/* ECX: unused; EBP = native manager. Balanced stack, returns to its caller.
+ * One cached-slot save attempt shared by the Desk and the simulated-week flush. */
+save_attempt:
  mov dword ptr [state+4], 0
  mov dword ptr [state+20], 0
  mov dword ptr [state+8], 1
@@ -347,6 +382,7 @@ missing_slot:
  call notice_native
 attempt_done:
  mov dword ptr [state+8], 0
+ ret
 desk_done:
  popad
  popfd

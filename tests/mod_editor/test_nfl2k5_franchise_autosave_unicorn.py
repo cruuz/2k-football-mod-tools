@@ -112,6 +112,30 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(m.get(m.state+4), 1)
             self.assertEqual(m.uc.mem_read(0xE57C40, 1)[0] & 3, 3)
 
+    def test_a_simulated_week_saves_before_the_next_scene(self):
+        """I19: after week N's native simulation returns, Auto Save writes the league at once (before
+        SportsCenter). The retail write buffer is bounded in this fixture, so the payload is covered
+        by the save/load tests and the emulator witness; here the native save transaction must run for
+        the simulated week instead of waiting for a Coach's Desk return."""
+        with Machine(self.payload) as m:
+            m.native_save_services()
+            m.ready()
+            m.put(m.state+4, 0)
+            m.put(0xBDBDA4, m.MANAGER)
+            m.put(0xE576A0, 2)
+            m.stub(0xC5220, lambda: m.ret(0x2207000, pop=20))
+
+            def simulate():
+                m.events.append("simulated")
+                m.ret(1, pop=4)
+            m.stub(0x10B9C0, simulate)
+            m.call(0xC7B25, stop=0xC7B66, ebx=0xE57C40, ebp=0x2208000, esi=0, edi=0)
+            self.assertEqual(m.events[:1], ["simulated"])
+            self.assertIn("write", m.events)
+            self.assertEqual(m.get(m.state+24), 1)
+            self.assertIsNotNone(m.saved)
+            self.assertGreater(len(m.saved), 0)
+
     def test_live_desk_event_and_native_update_save_after_two_quiet_ticks(self):
         for payload in (self.payload, self.practice_payload):
             with Machine(payload) as m:
