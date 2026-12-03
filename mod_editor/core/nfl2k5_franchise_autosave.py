@@ -53,6 +53,10 @@ HOOKS = (
     ("mode_change", 0xC7570, "8bc185c07515", 0xE9),
     ("overwrite_dialog", 0x16C03E, "e8fd23feff", 0xE8),
     ("success_dialog", 0x16C50D, "e82e1ffeff", 0xE8),
+    ("auto_dialog_1", 0x16C11D, "e81e23feff", 0xE8),
+    ("auto_dialog_2", 0x16C36B, "e8d020feff", 0xE8),
+    ("auto_dialog_3", 0x16C3D6, "e86520feff", 0xE8),
+    ("auto_dialog_4", 0x16C421, "e81a20feff", 0xE8),
 )
 ROW_ORIGINALS = (
     (0xE7D5C4, 0x147EB0, 0x147E60, 0x147E80, 0x148960),

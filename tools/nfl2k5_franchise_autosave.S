@@ -2,7 +2,7 @@
  * No container writer. Native serializer 16E3F0, overwrite preflight 16BE80,
  * transaction/signing 16C2F0 and its progress/error dialogs remain in charge.
  * RW: enabled 0, pending 4, active 8, valid slot 12, device 16, quiet tick 20,
- * save successes 24, attempted slot 28, UTF-16 slot name 32..65.
+ * save successes 24, attempted slot 28, UTF-16 slot name 32..65, auto quiet 68.
  */
 .intel_syntax noprefix
 .code32
@@ -74,7 +74,9 @@ simulated:
  cmp eax, 8
  jne simulated_done
 simulated_save:
+ mov dword ptr [state+68], 1
  call save_attempt
+ mov dword ptr [state+68], 0
 simulated_done:
  popad
  popfd
@@ -246,6 +248,20 @@ success_not_franchise:
  cmp dword ptr [state+8], 1
  jne ordinary_dialog
  xor eax, eax
+ ret 24
+
+/* An auto-save must never draw a prompt. The four native transaction dialogs
+ * are routed here; manual saves jump to the real dialog unchanged. While the
+ * simulated-week flush is active, accept exactly what the fixture/user accepts
+ * and return without drawing. */
+.global auto_dialog_1, auto_dialog_2, auto_dialog_3, auto_dialog_4
+auto_dialog_1:
+auto_dialog_2:
+auto_dialog_3:
+auto_dialog_4:
+ cmp dword ptr [state+68], 1
+ jne ordinary_dialog
+ mov eax, 2
  ret 24
 
 /* Call the real Desk update first. A second quiet topmost Desk tick ensures

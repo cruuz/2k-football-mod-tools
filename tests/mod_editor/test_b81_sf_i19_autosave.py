@@ -51,6 +51,7 @@ class SimulatedWeekTests(unittest.TestCase):
             _simulate(m)
             self.assertEqual(m.events[:1], ["simulated"])
             self.assertIn("write", m.events)
+            self.assertEqual(m.dialogs, [])
             self.assertEqual(m.get(m.state + 24), 1)
             self.assertIsNotNone(m.saved)
             self.assertGreater(len(m.saved), 0)
