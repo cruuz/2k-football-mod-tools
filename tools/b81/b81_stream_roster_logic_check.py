@@ -288,6 +288,9 @@ def check_i43(c: Check) -> None:
     c.require(2765 not in rows(d64), "64 omits the appended FB recode")
     c.eq(report(64).get("retail_capacity_omits"), ["Cam Newton", "Zander Horvath", "Clint Ratkovich"],
          "64 omission note")
+    c.eq(report(64).get("retail_capacity_omits_records"),
+         ["Jakob Johnson (2765)", "Giovanni Ricci (2914)", "Troy Hairston (3077)", "Hunter Kampmoyer (3417)"],
+         "64 FB recode omission note")
     c.note("4 existing FBs recoded, Horvath/Ratkovich appended in 128, depth_step FB minimum 1; 64 has no appended "
            "capacity and documents the omission")
 

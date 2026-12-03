@@ -486,6 +486,12 @@ def apply_fixed_edits(doc: dict) -> dict:
     return dict(counts)
 
 
+def missing_fb_recodes(doc: dict) -> list[str]:
+    """FB recodes the 64 MB retail-capacity base cannot hold (its record is absent)."""
+    have = {int(row["index"]) for row in doc["roster_refresh"]["players"]}
+    return [f"{name} ({idx})" for idx, (name, _fields) in FB_RECODE.items() if idx not in have]
+
+
 def trim_for_retail(doc: dict, max_index: int = 2572) -> dict:
     """Drop records and edits the 64 MB retail-capacity edition cannot hold.
 
@@ -578,6 +584,8 @@ def main(argv=None) -> int:
         extras = extra_ratings()
         report["new_free_agents"] = append_new_free_agents(doc, extras)
     report["edits"] = apply_fixed_edits(doc)
+    if args.retail_capacity:
+        report["retail_capacity_omits_records"] = missing_fb_recodes(doc)
     if contract_tail:
         doc["edits"].extend(contract_tail)
     rebase_contract_receipt(doc)
