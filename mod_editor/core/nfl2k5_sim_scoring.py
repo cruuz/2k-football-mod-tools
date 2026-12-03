@@ -494,8 +494,13 @@ def _i16(value):
     return struct.pack("<h", value)
 
 
-def _program(levers):
-    """The code windows (fourth-down decision, red-zone/breakaway helpers, long runs) and their data."""
+def _program(levers, *, outcomes_guard: bool = True):
+    """The code windows (fourth-down decision, red-zone/breakaway helpers, long runs) and their data.
+
+    ``outcomes_guard=False`` reproduces the pre-guard revision 3/2 layout (before the 0x106480 guard against an
+    unmapped outcomes page was added) so existing discs such as the 9ae8a19c9 preview still read as applied and
+    upgrade cleanly in place.
+    """
     lv = {**LEVERS, **levers}
     base, state, run = lv["go_base"], lv["go_state"], lv["go_run"]
     _require(len(base) == 6 and all(len(r) == 7 and all(0.0 <= v <= 1.0 for v in r) for r in base),
@@ -611,10 +616,11 @@ def _program(levers):
     a.raw(_f32(1.0 / (255 * 256)))
     a.label("k_unit")
     a.raw(_f32(1.0 / 32767))
-    a.label("k_goal_line_one")
-    a.raw(_f32(lv["goal_line_one"]))
-    a.label("k_goal_line_five")
-    a.raw(_f32(lv["goal_line_five"]))
+    if outcomes_guard:
+        a.label("k_goal_line_one")
+        a.raw(_f32(lv["goal_line_one"]))
+        a.label("k_goal_line_five")
+        a.raw(_f32(lv["goal_line_five"]))
     a.at(w[6])
     a.label("t_base")
     a.raw(bytes(round(v * 255) for row in base for v in row))
@@ -633,23 +639,35 @@ def _program(levers):
     # when that page is installed at revision 4 (checked via retail-always-mapped 0x106480 == 0xE9 before reading its
     # mark "SIMOUT4" at 0x1534EC4, so an image without sim_outcomes never faults on unmapped 0x1534000), else eax = 0
     a.label("rz_gate")
-    a.j32("e8", "outcomes_r4")                      # ZF = 1 iff outcomes hook is installed and mark == "UT4\0"
+    if outcomes_guard:
+        a.j32("e8", "outcomes_r4")                  # ZF = 1 iff outcomes hook is installed and mark == "UT4\0"
+    else:
+        a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # pre-guard cmp dword [mark + 4]
     a.j32("0f84", OUTCOMES_RZ)                      # je: the page's rz_model (it returns to the block)
     a.b("31c0c3")                                   # xor eax, eax ; ret
     # the catch gate (called by the completion block in place of the matchup call, before the roll): the page's catch
     # extension when the page is at revision 4, then the matchup scale (which returns to the block)
     a.label("catch_gate")
-    a.j32("e8", "outcomes_r4")
+    if outcomes_guard:
+        a.j32("e8", "outcomes_r4")
+    else:
+        a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # pre-guard cmp dword [mark + 4]
     a.j8("75", "catch_gate_out")
     a.j32("e8", OUTCOMES_EXTEND)                    # call the page's catch_extend ([esp+0x1C] there = the gain)
     a.label("catch_gate_out")
     a.j32("e9", "matchup")
-    a.label("outcomes_r4")
-    a.b("803d" + struct.pack("<I", OUTCOMES_COMMIT_SITE).hex() + "e9")          # cmp byte [0x106480], 0xe9
-    a.j8("75", "outcomes_r4_ret")                                               # jne: ZF=0, page not mapped
-    a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
-    a.label("outcomes_r4_ret")
-    a.b("c3")
+    if outcomes_guard:
+        a.label("outcomes_r4")
+        a.b("803d" + struct.pack("<I", OUTCOMES_COMMIT_SITE).hex() + "e9")          # cmp byte [0x106480], 0xe9
+        a.j8("75", "outcomes_r4_ret")                                               # jne: ZF=0, page not mapped
+        a.b("813d" + struct.pack("<I", OUTCOMES_MARK + 4).hex()); a.raw(b"UT4\0")   # cmp dword [mark + 4], "UT4"
+        a.label("outcomes_r4_ret")
+        a.b("c3")
+    else:
+        a.label("k_goal_line_one")
+        a.raw(_f32(lv["goal_line_one"]))
+        a.label("k_goal_line_five")
+        a.raw(_f32(lv["goal_line_five"]))
     a.label("k_breakaway")
     a.raw(_f32(lv.get("breakaway_scale", BREAKAWAY_CHANCE_SCALE)))
     a.label("k_stop_at")                            # revision 2: where a stopped breakaway ends (yards to goal)
@@ -765,8 +783,8 @@ def run_bytes(labels=None) -> bytes:
     return bytes(code)
 
 
-def _revision_2(stop_beyond, stop_at, levers, *, unclassed_td=True):
-    windows, labels = _program({**levers, "stop_at": stop_at})
+def _revision_2(stop_beyond, stop_at, levers, *, unclassed_td=True, outcomes_guard=True):
+    windows, labels = _program({**levers, "stop_at": stop_at}, outcomes_guard=outcomes_guard)
     jump = b"\xe9" + _rel32(FOURTH_VA + 5, labels["go"]) + b"\xcc" * 3
     out = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes()),
            ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes(low=RAMP2_LOW, high=RAMP2_HIGH)),
@@ -799,17 +817,19 @@ def edits(**parameters) -> tuple[tuple[str, int, bytes, bytes], ...]:
     revision 1 sites and 2 the revision 2 sites without the postgame unclassed-drive credit (to recognise and restore an
     older install); levers other than the breakaway stop are for calibration overlays only."""
     revision = parameters.pop("revision", REVISION)
+    outcomes_guard = parameters.pop("outcomes_guard", True)
     stop_default = REVISION_1_STOP_DEFAULT if revision == 1 else BREAKAWAY_STOP_BEYOND
     stop = parameters.pop("breakaway_stop_beyond", stop_default)
     stop_at = parameters.pop("breakaway_stop_at", BREAKAWAY_STOP_AT if revision == 1 else REVISION_2_STOP_AT)
     accuracy = {k: parameters.pop(k) for k in ("gain", "tail_start", "tail_per_yard", "bases") if k in parameters}
     ramp = {k: parameters.pop(k) for k in ("low", "high") if k in parameters}
     _require(revision in (1, 2, 3), "unknown simulated scoring revision")
-    _require(revision >= 2 or not parameters, "revision 1 has no other levers")
+    _require(isinstance(outcomes_guard, bool), "outcomes_guard must be a bool")
+    _require(revision >= 2 or (not parameters and outcomes_guard), "revision 1 has no other levers")
     _require(set(parameters) <= set(LEVERS) | {"go_groups"}, "unknown simulated scoring parameter")
     if revision >= 2:
         _require(not accuracy and not ramp, "revision 2 keeps the revision 1 kicking curve and ramp")
-        return _revision_2(stop, stop_at, parameters, unclassed_td=revision >= 3)
+        return _revision_2(stop, stop_at, parameters, unclassed_td=revision >= 3, outcomes_guard=outcomes_guard)
     result = (("simulated field-goal chance", ACCURACY_VA, RETAIL_ACCURACY, accuracy_bytes(**accuracy)),
               ("simulated long field-goal attempts", RAMP_VA, RETAIL_RAMP, ramp_bytes(**ramp)))
     if stop is not None:
@@ -855,12 +875,17 @@ def installed(payload: bytes) -> tuple[str, dict[str, float] | None]:
         return "foreign", None
     if all(values[va] == enabled for _, va, _, enabled in edits(**kick)):
         return "applied", kick
-    for revision in (2, 1):     # an older install: revision 2 has every site but the postgame unclassed-drive credit
-        older = edits(revision=revision, **kick)
+    for older_params in (
+        {"outcomes_guard": False},                  # pre-guard revision 3 (9ae8a19c9 preview and earlier scoring2 rev3)
+        {"revision": 2},                            # guarded revision 2 (missing only the postgame unclassed-drive byte)
+        {"revision": 2, "outcomes_guard": False},   # pre-guard revision 2
+        {"revision": 1},                            # beta 81 scoring slice (rehearsal bbf2235f7, cb688cea9 preview)
+    ):
+        older = edits(**kick, **older_params)
         rest = [(va, retail) for _, va, retail, _ in current if va not in {e[1] for e in older}]
         if all(image.read(va, len(enabled)) == enabled for _, va, _, enabled in older) and \
                 all(values[va] == retail for va, retail in rest):
-            return "applied", {**kick, "revision": revision}
+            return "applied", {**kick, **older_params}
     return "foreign", None
 
 

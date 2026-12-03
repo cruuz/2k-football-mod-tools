@@ -284,6 +284,54 @@ class ExecutableTests(unittest.TestCase):
                 tt.write_xbe_copy(source,target,overwrite=True,flatter_deep_ball=True)
             self.assertEqual(target.read_bytes(),b'KEEP')
 
+    def test_rebuild_from_modded_source_with_kicking_unchecked_replays_late_owners(self):
+        """b81 round2 review item 4: rebuilding from a modded scale-out source that already carries kick_rules +
+        cpu_kick_aim (built before SC3/SC3b existed) with kick_rules=False and kick_power=False keeps the source's
+        kicking and still replays/installs cpu_kick_range and cpu_long_fg instead of silently skipping them."""
+        from mod_editor.core import (
+            nfl2k5_cpu_kick_aim as kick_aim,
+            nfl2k5_cpu_kick_range as kick_range,
+            nfl2k5_cpu_long_fg as long_fg,
+            nfl2k5_kick_rules as kick_rules,
+            nfl2k5_xbe_space as space,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            retail_iso = Path(directory) / "retail_source.iso"
+            modded_iso = Path(directory) / "modded_source.iso"
+            rebuilt_iso = Path(directory) / "rebuilt_target.iso"
+            retail_iso.write_bytes(image_with_xbe(self.retail))
+            common = {k: v for k, v in GROWN.items() if k != "music_shuffle"}
+            common.update(console_memory=128, k128_memory=True, k128_early=True, k128_roster_heap=True)
+            # Build 1: simulate a pre-SC3/SC3b modded scale-out disc (has kick_rules + cpu_kick_aim, no SC3/SC3b yet).
+            with patch.object(build, "inspect", return_value={"container": "xiso"}), \
+                    patch.object(build, "_check_playbook_menus", return_value=None), \
+                    patch.object(build._core_module("nfl2k5_unc_bowl_uniforms"), "apply_to_image", return_value={"synthetic": True}), \
+                    patch.object(build, "_check_playbook_scoring", return_value={"status": "applied", "books": 0, "faults": 0}), \
+                    patch.object(build, "_apply_cpu_kick_range_in_place", return_value=None), \
+                    patch.object(build, "_apply_cpu_long_fg_in_place", return_value=None):
+                build.build(build.BuildPlan(str(retail_iso), str(modded_iso), kick_rules=True, **common))
+            modded = build._xbe_bytes(modded_iso)
+            self.assertTrue(space.is_scaleout(modded))
+            self.assertEqual(kick_rules.status(modded), "applied")
+            self.assertEqual(kick_aim.status(modded), "applied")
+            self.assertEqual(kick_range.status(modded), "retail")
+            self.assertEqual(long_fg.status(modded), "retail")
+            # Build 2: rebuild from that modded source with kicking unchecked (kick_rules=False, kick_power=False).
+            with patch.object(build, "inspect", return_value={"container": "xiso"}), \
+                    patch.object(build, "_check_playbook_menus", return_value=None), \
+                    patch.object(build._core_module("nfl2k5_unc_bowl_uniforms"), "apply_to_image", return_value={"synthetic": True}), \
+                    patch.object(build, "_check_playbook_scoring", return_value={"status": "applied", "books": 0, "faults": 0}):
+                result = build.build(build.BuildPlan(
+                    str(modded_iso), str(rebuilt_iso), kick_rules=False, kick_power=False, **common,
+                ))
+            final = build._xbe_bytes(rebuilt_iso)
+        steps = [row["step"] for row in result["steps"]]
+        self.assertIn("cpu_kick_range", steps)
+        self.assertIn("cpu_long_fg", steps)
+        self.assertEqual(kick_range.status(final), "applied")
+        self.assertEqual(long_fg.status(final), "applied")
+
+
 
 if __name__ == '__main__':
     unittest.main()

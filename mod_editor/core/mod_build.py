@@ -4287,6 +4287,33 @@ def _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress):
     receipt["result"]["dynamic_kickoff_cpu"] = "applied"
 
 
+def _build_has_kicking_for_late_owners(target) -> bool:
+    """Payload-aware guard for modded-source rebuilds with kicking unchecked: True when target already carries
+    kicking fixes + CPU kick aim + scale-out (so SC3/SC3b replay/upgrade instead of being silently skipped); False
+    on synthetic/unreadable images or sources without kicking installed."""
+    try:
+        payload = _xbe_bytes(target)
+        aim = _core_module("nfl2k5_cpu_kick_aim")
+        kick_rules = _core_module("nfl2k5_kick_rules")
+        return (aim is not None and kick_rules is not None
+                and aim.status(payload) == "applied"
+                and kick_rules.status(payload) in ("applied", "power_only")
+                and space_is_scaleout(payload))
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return False
+
+
+def _build_has_sim_outcomes(target) -> bool:
+    """Payload-aware guard for modded-source rebuilds with sim_realism unchecked: True when target already carries
+    nfl2k5_sim_outcomes (so sim_outcomes_r3 replays/upgrades); False on synthetic/unreadable images."""
+    try:
+        payload = _xbe_bytes(target)
+        outcomes = _core_module("nfl2k5_sim_outcomes")
+        return outcomes is not None and outcomes.status(payload) == "applied"
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return False
+
+
 @_core_step("cpu_kick_range")
 def _apply_cpu_kick_range_in_place(target, receipt, progress):
     patched, range_receipt = _cpu_kick_range_with_kicking(_xbe_bytes(target))
@@ -11401,10 +11428,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     # its gate call is the final one. Its code and table sit in the fixed gadget slots ahead of the cards.
     _apply_gadget_play(plan, target, receipt, progress)
     _apply_modern_numbers(plan, target, receipt, progress)  # b81 modern numbers: its fixed page (any order)
-    if plan.kick_rules or plan.kick_power:
+    if plan.kick_rules or plan.kick_power or _build_has_kicking_for_late_owners(target):
         _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): pool owner
         _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner
-    if plan.sim_realism:
+    if plan.sim_realism or _build_has_sim_outcomes(target):
         _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the last pool owner
 
     if tt.is_disc_image(target):

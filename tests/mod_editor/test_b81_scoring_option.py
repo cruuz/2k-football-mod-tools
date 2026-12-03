@@ -136,6 +136,57 @@ class SimulatorOption(unittest.TestCase):
         self.assertTrue(scoring.windows_are_retail(restored))
         self.assertEqual(scoring.status(restored), "retail")
 
+    def test_pre_guard_rev3_and_rev2_synthetic_upgrade_in_place(self):
+        """b81 round2 review item 2: a disc built with pre-guard scoring2 rev3 (9ae8a19c9 preview layout) or pre-guard
+        rev2 reads as applied, upgrades in place via qb.apply('realistic') to the guarded revision, and restores every
+        byte cleanly on qb.apply('retail')."""
+        from mod_editor.core import nfl2k5_sim_qb_injuries as qb
+        source = self.standard()
+        current, _ = qb.apply(source, "realistic")
+        # Exact 5 sites where pre-guard scoring2 rev3 (9ae8a19c9) differs from guarded rev3.
+        pre_guard_sites = (
+            (scoring.GOAL_LINE_FIVE_VA, bytes.fromhex("922e1300")),
+            (scoring.GOAL_LINE_ONE_VA, bytes.fromhex("8e2e1300")),
+            (scoring.BREAKAWAY_VA, bytes.fromhex(
+                "e81a9a020085c0754fa10072a9008b54241039c27d42837c2418007e3be8e899020051d91c24e8079a0200"
+                "e8ba8bffff85c07424d9050072a900813d0072a900000040427608d8259a2e1300eb06d8059c414e00d95c241090")),
+            (0x00132E50, bytes.fromhex(
+                "6a0aba010000008bcee8223c1100d80d962e1300c3813dc44e5301555434000f848b1f400131c0c3813dc4"
+                "4e5301555434007505e8e81f4001e9926f1d0000000000000010c1cdcc4c3d0000f041cccccccccccccccc")),
+            (0x003D4620, bytes.fromhex(
+                "ddd8ddd858598b359c71a9003beb0f8c9428d3ffe94227d3ff09f70001f70001ff00000001020303040404"
+                "04050001010203040505060606476133133d0aae07f608850b8180803700010038cccccccccccccccccccccccc")),
+        )
+        img = XbeImage(current)
+        pre_r3 = qb._transform(
+            current,
+            [(f"pre_guard_{va:#x}", va, img.read(va, len(old)), old) for va, old in pre_guard_sites],
+            restoring=False,
+        )
+        pre_r2 = qb._transform(
+            pre_r3,
+            [("revert_unclassed_td", scoring.UNCLASSED_TD_VA, scoring.ENABLED_UNCLASSED_TD, scoring.RETAIL_UNCLASSED_TD)],
+            restoring=False,
+        )
+        for label, legacy, expected_params, expected_rev in (
+            ("pre_guard_rev3", pre_r3, {"breakaway_stop_beyond": 48.0, "outcomes_guard": False}, 3),
+            ("pre_guard_rev2", pre_r2, {"breakaway_stop_beyond": 48.0, "revision": 2, "outcomes_guard": False}, 2),
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(scoring.installed(legacy), ("applied", expected_params))
+                self.assertEqual(scoring.status(legacy), "applied")
+                self.assertEqual(scoring.read_settings(legacy)["revision"], expected_rev)
+                self.assertEqual(qb.read_settings(legacy)["status"], "applied")
+                upgraded, receipt = qb.apply(legacy, "realistic")
+                self.assertEqual(receipt["status"], "applied")
+                self.assertGreater(receipt["changed_bytes"], 0)
+                self.assertEqual(upgraded, current)
+                self.assertEqual(scoring.installed(upgraded), ("applied", {"breakaway_stop_beyond": 48.0}))
+                self.assertEqual(qb.apply(upgraded, "realistic")[1]["status"], "already_applied")
+                self.assertEqual(qb.apply(legacy, "retail")[0], qb.apply(current, "retail")[0])
+                self.assertEqual(scoring.status(qb.apply(legacy, "retail")[0]), "retail")
+
+
     def test_foreign_kicking_bytes_are_refused(self):
         from mod_editor.core import nfl2k5_sim_qb_injuries as qb
         source = self.standard()
@@ -228,6 +279,65 @@ class InPlaceRoutes(unittest.TestCase):
         self.assertEqual(len(seen), 1)
         self.assertEqual(aim.status(seen[0]), "applied")
         self.assertEqual(XbeImage(seen[0]).read(aim.SITE_VA, aim.SITE_SIZE), aim.site_bytes())
+
+    def test_v09_update_upgrades_scoring_to_guarded_rev3(self):
+        """b81 round2 review item 2: upgrading the released v0.9 disc with Realistic installs the guarded rev3 scoring."""
+        disc = os.environ.get("NFL2K5_V09_XISO")
+        if not disc or not Path(disc).is_file():
+            self.skipTest("the released v0.9 disc image is absent")
+        from unittest.mock import patch
+        from mod_editor.core import mod_build
+        seen = []
+        original = mod_build._cpu_kick_aim_with_kicking
+
+        def keep(payload):
+            result = original(payload)
+            seen.append(result[0])
+            return result
+        with tempfile.TemporaryDirectory() as folder:
+            plan = mod_build.v09_disc_update(
+                disc, str(Path(folder) / "copy.iso"), backfield_cards=True, sim_qb_injuries="realistic",
+            )
+            release = mod_build._v09_reference(Path(disc), mod_build._xbe_bytes(Path(disc)))
+            with patch.object(mod_build, "_cpu_kick_aim_with_kicking", new=keep), \
+                    patch("mod_editor.core.modpack.hash_file", return_value=release["image_sha256"]):
+                mod_build._update_v09_disc(plan, lambda *_: None, preflight=True, project=False)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(scoring.installed(seen[0]), ("applied", {"breakaway_stop_beyond": 48.0}))
+        self.assertEqual(scoring.read_settings(seen[0])["revision"], scoring.REVISION)
+        img = XbeImage(seen[0])
+        for name, va, _, enabled in scoring.edits():
+            self.assertEqual(img.read(va, len(enabled)), enabled, name)
+
+    def test_pre_guard_preview_9ae8a19c9_upgrades_in_place_and_restores(self):
+        """b81 round2 review item 2: the real pre-guard 9ae8a19c9 preview executable reads as applied, upgrades in place
+        to guarded rev3 on qb.apply('realistic'), and restores cleanly to retail on qb.apply('retail')."""
+        xbe_env = os.environ.get("NFL2K5_B81_PREVIEW_9AE8A19C9_XBE")
+        disc_env = os.environ.get("NFL2K5_B81_PREVIEW_9AE8A19C9_DISC")
+        from mod_editor.core import mod_build, nfl2k5_sim_qb_injuries as qb
+        if xbe_env and Path(xbe_env).is_file():
+            payload = Path(xbe_env).read_bytes()
+        elif disc_env and Path(disc_env).is_file():
+            payload = mod_build._xbe_bytes(Path(disc_env))
+        else:
+            self.skipTest("preview 9ae8a19c9 executable/disc env var is absent")
+        self.assertEqual(scoring.installed(payload), ("applied", {"breakaway_stop_beyond": 48.0, "outcomes_guard": False}))
+        self.assertEqual(scoring.status(payload), "applied")
+        settings = qb.read_settings(payload)
+        self.assertEqual(settings["status"], "applied")
+        self.assertEqual(settings["mode"], "realistic")
+        upgraded, rec_up = qb.apply(payload, "realistic")
+        self.assertEqual(rec_up["status"], "applied")
+        self.assertGreater(rec_up["changed_bytes"], 0)
+        self.assertEqual(scoring.installed(upgraded), ("applied", {"breakaway_stop_beyond": 48.0}))
+        again, rec_again = qb.apply(upgraded, "realistic")
+        self.assertEqual((again, rec_again["status"], rec_again["changed_bytes"]), (upgraded, "already_applied", 0))
+        restored, rec_ret = qb.apply(payload, "retail")
+        self.assertEqual(rec_ret["status"], "retail")
+        self.assertEqual(scoring.installed(restored), ("retail", None))
+        self.assertTrue(scoring.windows_are_retail(restored))
+        self.assertEqual(restored, qb.apply(upgraded, "retail")[0])
+
 
 
 class BreakawayStopSetting(unittest.TestCase):
