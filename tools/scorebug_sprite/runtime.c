@@ -254,9 +254,12 @@ static u32 FAST element_visible(u32 record) {
  * or FUMBLE (A95BF8). FLAG (A95B18) keeps its own yellow plate.
  * b778 sb2: ball on (A95B88) no longer counts. Retail raises it from the end of a play through play
  * calling (seen in xemu: phase 4, play-call mode [B641B4]=1, ball on and the down element both up), so
- * the play-select screen showed the wordmark where ESPN keeps "3rd & 2". Its plate and text stay blank. */
+ * the play-select screen showed the wordmark where ESPN keeps "3rd & 2". Its plate and text stay blank.
+ * b81 I17a: a punt (play kind [E602BC]=6, nfl2k5_return_coverage) caught during phase 4 ends hang time and drops
+ * espn_mode(), so retail's FC7D0 printed "4th & INCHES" over the return. The punt return has no down to show.
+ * The kind is read as its low byte so the extra test costs no bytes: the owner already fills its 6,336-byte pool. */
 NOINLINE static u32 espn_mode(void) {
- return V(0xe602b4)!=4 || element_visible(0xa95aa8) || element_visible(0xa95bf8);
+ return V(0xe602b4)!=4 || *(volatile u8 *)0xE602BC==6 || element_visible(0xa95aa8) || element_visible(0xa95bf8);
 }
 NOINLINE static u32 timeouts_now(void) {
  u32 t=0;

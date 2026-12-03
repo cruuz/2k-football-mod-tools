@@ -161,7 +161,7 @@ class NativeTests(unittest.TestCase):
                 self.assertEqual(m.events[-1], "close")
                 self.assertEqual(m.get(0xBDBDA4), 0)
                 if failure == "allocation":
-                    self.assertIn(("notice", "Auto Save failed. Save Franchise manually."), m.events)
+                    self.assertIn(("notice", "Auto Save failed. Save MyNFL manually."), m.events)
                 else:
                     self.assertEqual(m.events.count("native_failure"), 1)
                     self.assertEqual(m.dialogs[-1], 0x16BAB0)

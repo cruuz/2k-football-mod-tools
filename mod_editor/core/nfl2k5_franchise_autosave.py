@@ -112,9 +112,9 @@ def read_only_bytes():
     result = bytearray(RO_SIZE)
     for offset, text, limit in (
         (0, "Auto Save", 32),
-        (128, "Auto Save needs a slot. Save Franchise manually once.", 128),
-        (256, "Auto Save could not find this Franchise save. Save manually.", 128),
-        (384, "Auto Save failed. Save Franchise manually.", 128),
+        (128, "Auto Save needs a slot. Save MyNFL manually once.", 128),
+        (256, "Auto Save could not find this MyNFL save. Save manually.", 128),
+        (384, "Auto Save failed. Save MyNFL manually.", 128),
     ):
         encoded = (text + "\0").encode("utf-16le")
         require(len(encoded) <= limit, "Auto Save text exceeds its fixed span")

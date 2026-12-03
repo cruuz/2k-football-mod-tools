@@ -759,7 +759,9 @@ static NI void mode_ticker(void) {
         u16 header[128],last[512]; u32 seconds,args[5];
         float clock=*(float *)(G(0xE6028C)+16);
         seconds=clock>0 && clock<3600?(u32)(clock+.999f):0;
-        args[0]=G(G(0xE5FC28)); args[1]=G(G(0xE5FC68));
+        /* b81 I15: the native scorebug reads away-home (left to right), so the supersim overlay does too:
+         * the old home-away pair printed "0 - 6" beside a scorebug showing "DEN 6 ATL 0". */
+        args[0]=G(G(0xE5FC68)); args[1]=G(G(0xE5FC28));
         args[2]=G(0xE602C4); args[3]=seconds/60; args[4]=seconds%60;
         ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)
             (header,sizeof(header),m3_ff_format,args);
@@ -1359,8 +1361,9 @@ void mode_hud(void) {
     *out=0;
     /* 6BC30 builds the same retail text context used by native HUD text:
      * A90ED8 font4 (12-pixel glyphs), alignment words 3/2, white, z=20.
-     * Native width measurement right-aligns the bounded line at x=620. */
+     * Native width measurement right-aligns the bounded line at x=620.
+     * b81 I27a: y=38 sat on the top-right ESPN watermark (x 550..622, y 15..35); y=48 clears it. */
     i=((u32 (FC *)(u32,const u16 *))0x49410)(G(0xA90ED8),line);
     ((void (FC *)(const u16 *,u32,float,float,float,float,u32,u32,u32,u32))0x6bc30)
-        (line,0,620-(float)i/2,38,20,240,0,0,G(0xA90ED8),0xffffffff);
+        (line,0,620-(float)i/2,48,20,240,0,0,G(0xA90ED8),0xffffffff);
 }

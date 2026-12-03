@@ -196,6 +196,7 @@ HANDLERS = {
     38852: TEAM_HOME, 38860: TEAM_HOME, 38248: TEAM_HOME, 38854: TEAM_HOME,          # 0x139A70
     38851: TEAM_VISITOR, 38859: TEAM_VISITOR, 38247: TEAM_VISITOR, 38853: TEAM_VISITOR,  # 0x139AA0
     50020: ID_OR_99, 512: RAW, 9444: CALLER,
+    38816: RAW, 38802: RAW,                                  # b81 I36: each has one private list; every context skips
     14039: ID_OR_999,                                       # the pregame welcome (nfl2k5_stadium_welcome), 0x137EC0
     # b81 SB1: recaps 0x139C10 / 0x139C70 / 0x139CD0 / 0x139D10 / 0x139D40 and news 0x21BE90 / 0x21BEB0 / 0x21C8F0,
     # each a club pointer into 0x1398E0 (or a constant when there is no club)
@@ -295,6 +296,16 @@ RETAIL_LISTS = {
          "6c006d006e006f0070007100720073007400750076007700780079007a007b007c007d007e007f0080008100820083008400"
          "850086008700880089008a008b008c008d008e008f0090009100920093009400950096009700980099009a009b009c009d00"
          "9e009f00a000a100a200a300a400a500a600a700a800e703"),
+    # b81 I36: Berman's 2004 star-player loading spots (5268) and team/coach outlooks (5192); each list has one key
+    5268: ("02000c0024002900730092009e00d700e500250166019701d20113021602c302c602d50206030a0319031a0350035703b703"
+           "c603f00300042a042e0452046f047c04ab04b704dd041e0520055605660591059405a605cb050b0618061906440666067c06"
+           "b006b306bf06f006f506050765079407a207a307a407a507a607a907aa07ab07ee07fd0705084208720a740a940a980a990a"
+           "9b0aa00aa10aa20aad0ae20ae30ae70ae80aeb0aec0a290bc30bdc0bde0bf90b030c150c180c2a0c2d0c460c480c580c750c"
+           "810c910c920c970cc70c650dcf0de70df50df90d030e090e390e530e5c0e760e830e960e9e0ea20ea50ed60e2211ad13ae13"
+           "c813ec13f1130b14241426143714501467147d14881489141915d318fd1803190b192f194019421968198719a419a819da19"
+           "051a121a151a1c1a"),
+    5192: ("f023f123f223f323f423f523f623f723f823f923fa23fb23fc23fd23fe23ff23002401240224032404240524062407240824"
+           "09240a240b240c240e241524"),
 }
 #: retail display names of the stadium rows a ``row`` condition reads (data/nfl2k5_modern_venues_2026/names.json)
 RETAIL_ROWS = {0: "Arizona Stadium", 1: "The Georgia Dome", 3: "Ralph Wilson Stadium", 6: "Paul Brown Stadium",
@@ -373,6 +384,12 @@ def retail_values(index: int) -> tuple[int, ...]:
     return struct.unpack(f"<{len(raw) // 2}H", raw)
 
 
+# b81 I36: Berman's 2004 star-player loading spots (key 38816, list 5268) and team/coach outlooks (key 38802, list
+# 5192) are 2004-taped, not stale by team: every context on the key's private list is skipped on a 2026 disc.
+RULES[38816] = {ctx: S for ctx in retail_values(5268)}
+RULES[38802] = {ctx: S for ctx in retail_values(5192)}
+
+
 def list_state(index: int, values: tuple[int, ...]) -> str:
     """retail / applied (only rule contexts of its keys set to 0xFFFF) / foreign."""
     retail = retail_values(index)
@@ -388,6 +405,7 @@ def list_state(index: int, values: tuple[int, ...]) -> str:
 #: key -> the retail context lists it uses (one per speaker variant), checked against the disc in plan_lists
 _LIST_KEYS = {
     9453: (2302,), 38506: (4664,), 38550: (4664,), 38502: (4522,), 38800: (5121,), 38803: (5224,),
+    38816: (5268,), 38802: (5192,),                          # b81 I36, one list and one key each
     13850: (2784,), 9455: (2385,), 512: (231,), 1201: (538,), 9414: (1187, 1199), 9427: (1824, 1870),
     9444: (2256,), 9456: (2498,), 9467: (2649,), 9468: (2697,), 50020: (9905,), 9405: (1056,),
     9413: (1056,), 9424: (1234, 1325), 9425: (1234, 1630), 9426: (1234, 1732), 9474: (2745,),
@@ -480,12 +498,18 @@ def now_plays(body: bytes, key: int, context: int) -> dict[str, Any]:
     return out
 
 
-def decide(facts: dict[str, Any]) -> dict[int, dict[int, str]]:
-    """key -> {context: reason} for every rule whose condition holds on this disc."""
+def decide(facts: dict[str, Any], *, keep_washington_redskins: bool = False) -> dict[int, dict[int, str]]:
+    """key -> {context: reason} for every rule whose condition holds on this disc.
+
+    ``keep_washington_redskins`` (b81 stream-redskins, I29 audio side): the build keeps the old name, so the booth
+    lines that name it stay too. The stadium rules still apply; only Washington's own nickname rules (``N``) and the
+    neutral-fallback rules that exist because Washington was renamed (``W``) are skipped."""
     rows, teams, season = facts["rows"], facts["teams"], bool(facts.get("season_2026"))
     out: dict[int, dict[int, str]] = {}
     for key, rule in RULES.items():
         for ctx, cond in rule.items():
+            if keep_washington_redskins and (cond == W or (cond == N and ctx == WASHINGTON)):
+                continue
             team = teams.get(ctx, {})
             if cond == R:
                 why = (f"row s{ctx:02d} shows {rows[ctx]!r}" if ctx in rows and ctx in RETAIL_ROWS
@@ -686,10 +710,12 @@ def _read_body(archive: Any) -> tuple[Any, int, bytes]:
 
 
 def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = (),
+                   keep_washington_redskins: bool = False,
                    progress: Callable[[str], None] | None = None) -> dict[str, Any]:
     """Apply the rules that hold on this built COPY (in place, read back). Idempotent; a context already skipped
     stays skipped; a disc whose roster cannot be read is left alone. ``keep_streams``: lines streams the user's own
-    commentary replaced (left reachable)."""
+    commentary replaced (left reachable). ``keep_washington_redskins``: leave Washington's old-name booth lines alone
+    (the build kept the name; see ``decide``)."""
     from . import nfl2k5_roster_records as rr
     say = progress or (lambda _m: None)
     head = {"owner": OWNER, "schema": SCHEMA, "label": LABEL, "runtime_witnessed": False}
@@ -697,7 +723,8 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
         facts = disc_facts(path)
     except (OSError, ValueError, KeyError, IndexError, AttributeError, struct.error) as exc:
         return {**head, "state": "skipped", "reason": f"no readable roster: {exc}", "changed_bytes": 0}
-    decisions = decide({**facts, "season_2026": season_2026})
+    decisions = decide({**facts, "season_2026": season_2026},
+                       keep_washington_redskins=keep_washington_redskins)
     takes = decide_takes({**facts, "season_2026": season_2026})
     if not decisions and not takes:
         return {**head, "state": "not_needed", "reason": "no rule holds on this disc", "changed_bytes": 0}
@@ -721,12 +748,14 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
             "user_notes": skipped_notes(receipt["takes_skipped"])}
 
 
-def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = ()) -> int:
+def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = (),
+                  keep_washington_redskins: bool = False) -> int:
     """Bytes a fresh apply would still change on this disc (0 = every rule that holds is in place): the late-step
     survival check after the final archive pass."""
     from . import nfl2k5_roster_records as rr
     facts = {**disc_facts(path), "season_2026": season_2026}
-    decisions, takes = decide(facts), decide_takes(facts)
+    decisions = decide(facts, keep_washington_redskins=keep_washington_redskins)
+    takes = decide_takes(facts)
     if not decisions and not takes:
         return 0
     with rr._outer_image()(path) as archive:

@@ -830,6 +830,15 @@ def check_context(payload, edits, *, installed=False, real=None):
         news_page = sportscenter_news.allocation(companions)["va"]
         camera_edits.append(next(site for site in sportscenter_news.sites(news_page, 0)
                                  if site[1] == sportscenter_news.RELOAD_VA))
+    # b81: I17b retargets the play-call tail at 0xACAC3 inside the pinned 0xACA80 career
+    # routine. Accept its exact jump only after the scorebug runtime's complete status reads
+    # applied, then restore the retail tail in this hash view.
+    from . import nfl2k5_scorebug_runtime as scorebug_runtime
+    tail_va, tail_retail, _tail_label, _tail_description = scorebug_runtime.PLAYCALL_TAIL
+    tail_current = image.read(tail_va, len(tail_retail))
+    if tail_current != tail_retail:
+        legacy.require(scorebug_runtime.status(companions) == "applied", "foreign scorebug play-call companion")
+        camera_edits.append(("scorebug_playcall_tail", tail_va, tail_retail, tail_current))
     for va, size, digest in GUARDS:
         raw = bytearray(image.read(va, size))
         # nm1 changes only the collector's label decision, not career control.

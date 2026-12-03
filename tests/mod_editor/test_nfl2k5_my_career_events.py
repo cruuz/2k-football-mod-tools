@@ -254,7 +254,7 @@ class HostBudgetTests(unittest.TestCase):
             # own draft (test_nfl2k5_my_career_mc1).
             # Beta 81 initializes the second UTF-16 menu pool at its assigned linker address.
             'tools/mycareer_mode/runtime.c':
-                '454c3ec1f6a4ebe723fd5559604738a434fe0fb8ac447b0eed62d86fad28608f',
+                '2acae28fe026dd149c28f1b9753742fcb1e13143b91cd3c2bc3ceeaf0f7013f5',
             'tools/mycareer_mode/runtime.S':
                 # b780 n1: mode_camera_dir (the defensive camera read) and five byte-identical size rewrites.
                 # b780 mc1: start_player leaves an injured MyPlayer (+0x20 bit 31) where the game's order has him.
@@ -271,7 +271,7 @@ class HostBudgetTests(unittest.TestCase):
                 # screen chained over the inline footer hooks (runtime code unchanged).
                 # b780-int: b8 + j23 + n1 (defensive camera read and its five byte-identical rewrites).
                 # D11: the native Settings footer explains Supersim and where to save.
-                'e5b1b979eea4f8fc05ed60f098526c7412f234ee0f8b9b913ffe87e0aa61345c',
+                '4d0b030e7978a761638ce2160d5bfcfbfdfc553101dd19e7913290df16eeb068',
             'mod_editor/core/nfl2k5_my_career_code.py':
                 '0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b',
             'mod_editor/core/nfl2k5_my_career_progression.py':

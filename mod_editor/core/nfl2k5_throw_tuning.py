@@ -61,6 +61,7 @@ from . import nfl2k5_edge_rename as edge_rename_patch
 from . import nfl2k5_returner_fix as returner_fix_patch
 from . import nfl2k5_progression as progression_patch
 from . import nfl2k5_franchise_economy as franchise_economy_patch
+from . import nfl2k5_resign_speech as resign_speech_patch  # b81 I13: Wingo reads the economy's dollars
 from . import nfl2k5_modern_positions as scheme_labels_patch
 from . import nfl2k5_camera as camera_patch
 from . import nfl2k5_kick_rules as kick_rules_patch
@@ -2390,6 +2391,16 @@ def _apply_all(payload: bytes, wanted: Mapping[str, Sequence[tuple[float, float]
         else:
             _require(state == "applied", f"{label} sites are {state}; refusing to patch")
             receipt = {**receipt, key: {"already_applied": True}}
+    if franchise_economy:
+        # b81 I13: the economy shows four times the units the speech getters read; scale them so Wingo says $146.8M
+        state = resign_speech_patch.status(patched)
+        if state == "retail":
+            patched, speech_receipt = resign_speech_patch.apply(patched)
+            receipt = {**receipt, "resign_speech_patch": speech_receipt,
+                       "changed_byte_count": int(receipt.get("changed_byte_count", 0)) + int(speech_receipt["changed_bytes"])}
+        else:
+            _require(state == "applied", f"re-signing speech sites are {state}; refusing to patch")
+            receipt = {**receipt, "resign_speech_patch": {"already_applied": True}}
     if draft_ai:
         # b780 b1-draft (row B1): the class half of the draft fixes, economy revision 4's class sites (create vacancies
         # kept, every class from the position mix). With the economy on, the economy installed the same bytes above.
