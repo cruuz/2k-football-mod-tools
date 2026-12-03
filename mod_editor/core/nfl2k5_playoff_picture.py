@@ -337,6 +337,58 @@ def apply(xbe: bytes) -> tuple[bytes, dict[str, object]]:
     return patched, receipt
 
 
+# The Playoff Picture scene stores each seed node's position as three floats.
+# The seven seed nodes share y = -109.0; the seventh seed's node (IFF
+# 0x262E4, x = -274.3, z = 20.0) still carries the six-seed layout's -146.0,
+# which leaves a visible gap in the seed column.  The low two bytes of
+# both values are zero, so the fix is the two high bytes of that float and
+# nothing moves.  The IFF is pack 0's outer entry 18 (444,000 bytes starting
+# at pack-0 0xA57000, sha256 2b21f097…06c7).
+GAP_PACK = "vc_53450030/0"
+GAP_PACK_OFFSET = 0xA7D2E6          # 0xA57000 + 0x262E6, high half of the y float
+GAP_IFF_OFFSET = 0x262E6            # the same byte inside FRANCHISE_SHOW.IFF
+GAP_NODE_OFFSET = 0xA7D2E4          # 0xA57000 + 0x262E4, the whole y float
+GAP_IFF_NODE_OFFSET = 0x262E4
+GAP_RETAIL = b"\x12\xc3"            # -146.0f high half
+GAP_PATCHED = b"\xda\xc2"           # -109.0f high half
+GAP_IFF_SHA256 = "2b21f0977f43540fa9a2a57230d368733d401207e4059139b7e98646b77906c7"
+
+
+def gap_status(pack: bytes) -> str:
+    """'retail', 'applied' or 'foreign' for the seed 6/7 scene float in pack 0."""
+
+    at = GAP_PACK_OFFSET
+    if at + len(GAP_RETAIL) > len(pack):
+        return "foreign"
+    raw = bytes(pack[at:at + len(GAP_RETAIL)])
+    if raw == GAP_RETAIL:
+        return "retail"
+    if raw == GAP_PATCHED:
+        return "applied"
+    return "foreign"
+
+
+def apply_gap(pack: bytes) -> tuple[bytes, dict[str, object]]:
+    """Idempotent two-byte scene fix; refuses anything but the retail float."""
+
+    state = gap_status(pack)
+    receipt: dict[str, object] = {"schema": "nfl2k5_playoff_picture_gap/v1",
+                                  "pack": GAP_PACK, "offset": GAP_PACK_OFFSET,
+                                  "iff_offset": GAP_IFF_OFFSET, "changed_bytes": 0,
+                                  "status": state, "already_applied": state == "applied"}
+    if state == "applied":
+        return bytes(pack), receipt
+    _require(state == "retail", f"the seed 6/7 scene float is {state}")
+    _require(struct.unpack_from("<f", pack, GAP_NODE_OFFSET)[0] == -146.0,
+             "the seed 6/7 scene node is not at -146.0")
+    out = bytearray(pack)
+    out[GAP_PACK_OFFSET:GAP_PACK_OFFSET + len(GAP_PATCHED)] = GAP_PATCHED
+    _require(struct.unpack_from("<f", out, GAP_NODE_OFFSET)[0] == -109.0,
+             "the seed 6/7 scene node did not read back at -109.0")
+    receipt["changed_bytes"] = 2
+    return bytes(out), receipt
+
+
 def main(argv=None) -> int:
     """Headless, copy-only CLI. Input must already carry the bracket patch."""
     import argparse
