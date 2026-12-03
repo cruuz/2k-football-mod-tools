@@ -337,12 +337,13 @@ def apply(xbe: bytes) -> tuple[bytes, dict[str, object]]:
     return patched, receipt
 
 
-# The Playoff Picture scene stores each seed node's position as three floats.
-# The seven seed nodes share y = -109.0; the seventh seed's node (IFF
-# 0x262E4, x = -274.3, z = 20.0) still carries the six-seed layout's -146.0,
-# which leaves a visible gap in the seed column.  The low two bytes of
-# both values are zero, so the fix is the two high bytes of that float and
-# nothing moves.  The IFF is pack 0's outer entry 18 (444,000 bytes starting
+# The Playoff Picture scene keeps a static seed-number label per row ("7.*").
+# Six label rows sit on their team's row (y = -109.0 for the seventh), but that
+# label still carries the six-seed layout's -146.0, which leaves the seventh
+# seed's number 37 units below its team name.  The low two bytes of both values
+# are zero, so the fix is the two high bytes of that float and nothing moves;
+# s7_sportscenter_probe.py decodes the scene and shows [7.*] joining the
+# y=-109 row.  The IFF is pack 0's outer entry 18 (444,000 bytes starting
 # at pack-0 0xA57000, sha256 2b21f097…06c7).
 GAP_PACK = "vc_53450030/0"
 GAP_PACK_OFFSET = 0xA7D2E6          # 0xA57000 + 0x262E6, high half of the y float
