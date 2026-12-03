@@ -160,14 +160,21 @@ class StaticTests(unittest.TestCase):
 
     def test_sites(self):
         rows = hist.sites(0x1600000, 0x1800000, 0x400)
-        self.assertEqual([r[0] for r in rows], ["espn_rows", "schedule_input"])
-        espn, schedule = rows
+        self.assertEqual([r[0] for r in rows], ["espn_rows", "schedule_input", "cpoy_vote", "sa_getter_tbl",
+                                                "sa_title_card", "sa_trophy_tbl", "sa_next_max", "sa_prev_max",
+                                                "sa_title_sub"])
+        espn, schedule = rows[:2]
         self.assertEqual((espn[1], espn[2], espn[3]), (0x525674, struct.pack("<I", 0x5253C0), struct.pack("<I", 0x1800400)))
         self.assertEqual((schedule[1], schedule[2]), (0x24D2E5, bytes.fromhex("f7c320020000")))
         self.assertEqual(schedule[3][0], 0xE8)
         self.assertEqual(schedule[3][5], 0x90)
         self.assertEqual(0x24D2E5 + 5 + struct.unpack_from("<i", schedule[3], 1)[0],
                          hist.labels(0x1600000)["hist_schedule_hook"])
+        cpoy = rows[2]
+        self.assertEqual((cpoy[1], cpoy[2]), (0x115A30, bytes.fromhex("83ec685733")))
+        self.assertEqual(cpoy[3][0], 0xE9)
+        self.assertEqual(0x115A30 + 5 + struct.unpack_from("<i", cpoy[3], 1)[0],
+                         hist.labels(0x1600000)["cpoy_vote_entry"])
 
     def test_the_owner_is_late(self):
         self.assertIn("nfl2k5_history_screen", space.LATE_OWNERS)

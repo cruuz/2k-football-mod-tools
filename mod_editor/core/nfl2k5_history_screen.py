@@ -120,6 +120,18 @@ SITE_TABLE = (
     ("espn_rows", ESPN_ROWS_FIELD, struct.pack("<I", ESPN_ROWS), "rows"),
     ("schedule_input", SCHEDULE_SITE, bytes.fromhex("f7c320020000"), "call"),
 )
+# W5 (Comeback Player of the Year): modern vote at retail 0x115A30 -> AWARDS + 0x57F8, plus 8-entry Season Awards menu
+# tables (index 5 = Comeback Player of the Year -> getter 0x116530). Present on this release's runtime only; b780 keeps
+# these sites retail so released v0.9 recognition ("previous") stays exact.
+CPOY_SITE_TABLE = (
+    ("cpoy_vote", 0x00115A30, bytes.fromhex("83ec685733"), "jmp:cpoy_vote_entry"),
+    ("sa_getter_tbl", 0x0035812A, struct.pack("<I", 0x00AEA06C), "ptr:cpoy_award_getters"),
+    ("sa_title_card", 0x0035820B, struct.pack("<I", 0x00AEA050), "ptr:cpoy_award_titles"),
+    ("sa_trophy_tbl", 0x0035856C, struct.pack("<I", 0x00AEA088), "ptr:cpoy_award_trophies"),
+    ("sa_next_max", 0x00358793, b"\x06", "lit:07"),
+    ("sa_prev_max", 0x003587CD, b"\x06", "lit:07"),
+    ("sa_title_sub", 0x00358C71, struct.pack("<I", 0x00AEA050), "ptr:cpoy_award_titles"),
+)
 
 # Dependencies the runtime calls or reads, pinned by SHA-256 of their retail bytes (sites masked).
 GUARDS = (
@@ -150,6 +162,12 @@ GUARDS = (
     ("club index", 0x000C4CA0, 0x40),
     ("club count", 0x000C6430, 0x30),
     ("cell scores", 0x000C5110, 0x76),
+    ("cpoy vote", 0x00115A30, 0x10),
+    ("season awards getter", 0x00358120, 0x10),
+    ("season awards card title", 0x00358202, 0x0E),
+    ("season awards trophy", 0x00358560, 0x12),
+    ("season awards wrap", 0x00358780, 0x65),
+    ("season awards subbar title", 0x00358C64, 0x12),
 )
 # bytes inside guarded spans that other patches legitimately change: (VA, size): the regular-season length byte read by
 # the schedule accessors is outside every span; none so far.
@@ -637,6 +655,16 @@ def sites(code_va: int, ro_va: int, rows_offset: int, *, template=runtime) -> li
         else:
             after = b"\xe8" + _rel32(va + 5, at["hist_schedule_hook"]) + b"\x90"
         out.append((label, va, before, after))
+    if "cpoy_vote_entry" in at:
+        for label, va, before, kind in CPOY_SITE_TABLE:
+            tag, arg = kind.split(":", 1)
+            if tag == "jmp":
+                after = b"\xe9" + _rel32(va + 5, at[arg])
+            elif tag == "ptr":
+                after = struct.pack("<I", at[arg])
+            else:
+                after = bytes.fromhex(arg)
+            out.append((label, va, before, after))
     return out
 
 
@@ -707,7 +735,7 @@ _RETAIL_SITES = None
 def _retail_sites():
     global _RETAIL_SITES
     if _RETAIL_SITES is None:
-        _RETAIL_SITES = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE]
+        _RETAIL_SITES = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE + CPOY_SITE_TABLE]
     return _RETAIL_SITES
 
 
@@ -778,6 +806,9 @@ def owned_state(payload: bytes):
                  "foreign history screen code")
         state = "previous"
     _require(rdata.status(payload, sites(code_va, ro_va, rows, template=template)) == "applied", "mixed history screen sites")
+    if state == "previous":
+        cpoy_retail = [(label, va, before, before) for label, va, before, _kind in CPOY_SITE_TABLE]
+        _require(rdata.status(payload, cpoy_retail) == "retail", "mixed history screen cpoy sites")
     _require(state == "previous" or not earlier_companion,
              "foreign history screen dependency: this release's screen beside an earlier release's MyCareer")
     return state, found
@@ -804,7 +835,7 @@ def refusal(payload: bytes) -> str | None:
 
 def reservations(payload: bytes) -> list[dict]:
     rows = [r for r in space.reservations(payload) if r["owner"] == OWNER]
-    edits = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE]
+    edits = [(label, va, before, before) for label, va, before, _kind in SITE_TABLE + CPOY_SITE_TABLE]
     return rows + [dict(owner=OWNER, start=hex(va), end=hex(va + len(before)), size=len(before),
                         basis="pinned live " + label + "; not a cave") for label, va, before, _after in edits]
 
@@ -906,6 +937,12 @@ GUARD_PINS: dict[str, str] = {
     "club index": "b9492612c41c8ebe2f6a64de893f9b72e03124f3738564c3c4de9678a5c48a53",
     "club count": "b954682454bbc2d4da9b59fa5a1212d82a45f0507204723663cf6a5bb4bc8c34",
     "cell scores": "02f2a4cd1ddb47cf01d772c45a8deb4c9220724049e09fe3033ff521f1ca1914",
+    "cpoy vote": "9953ece821d4dcd3d971edc4b7149d25c8e2fb69af6ad390e5523e238d900e18",
+    "season awards getter": "b9d880d29e4fb394f60ae575f7e97821cc467b88334cb9df21e737de6b23593c",
+    "season awards card title": "da76ea02702c34083d59969c73a8306e85533832d0b2ac40dc77539bd6d98884",
+    "season awards trophy": "47146d8c9eaeccacf1ddc39ade11148d3986623bf5bdf20bf4f9fd36ea7e22b3",
+    "season awards wrap": "3997a1c33ccb15f76c0325601f9463df8efc5f58eddc1fd84980d5642928b6df",
+    "season awards subbar title": "6b9ca16934fac29f6c117f446810e21d1345ef5277da116db3b6dddaa69757a1",
 }
 
 __all__ = ["OWNER", "REQUESTS", "UI_LABEL", "HELP_TEXT", "BUILD_CAPTION", "HistoryScreenError", "build_ro", "code_for",

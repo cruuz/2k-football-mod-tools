@@ -1737,3 +1737,107 @@ u32 hist_card_bio(void) {
     text_at(text, 198.0f, 154.0f, 8, 1, DIM);
     return 1;
 }
+
+/* ---- Comeback Player of the Year vote (W5, retail 0x115A30 -> AWARDS + 0x57F8) ------------------------------ */
+#define CPOY_STAT      ((i32 (FC *)(u32, u32))0x0014EE40)
+#define CPOY_AGO       ((i32 (FC *)(u32, u32, u32))0x0014EF20)
+#define CPOY_CLASS_SET ((void (FC *)(u32))0x0014EDB0)
+#define CPOY_FIRST     ((u32 (FC *)(u32))0x000C3E70)
+#define CPOY_NEXT      ((u32 (FC *)(u32, u32))0x000C3E80)
+#define CPOY_IR_COUNT  ((u32 (FC *)(u32))0x00246E50)
+#define CPOY_IR_GET    ((u32 (FC *)(u32, u32))0x00246EC0)
+#define CPOY_WINS      ((u32 (FC *)(u32))0x000C7720)
+#define CPOY_LOSSES    ((u32 (FC *)(u32))0x000C7750)
+#define CPOY_TIES      ((u32 (FC *)(u32))0x000C7780)
+#define CPOY_CLASS     0x00BD7F98u
+#define CPOY_AWARDS    0x00E5A2F0u
+
+static i32 cpoy_rd(u32 p, u32 f, u32 ago) {
+    return ago ? CPOY_AGO(p, f, ago) : CPOY_STAT(p, f);
+}
+
+/* Normalized 0..1000+ award score for current (ago=0) or previous (ago=1) season, matching nfl2k5_awards scales. */
+static u32 cpoy_score_season(u32 p, u32 pos, u32 ago) {
+    /* position refs: QB K P WR CB FS SS HB FB TE OLB ILB C G T DT DE (offense in pts, defense in tenths of def_pts) */
+    static const u16 ref[17] = {460, 0, 0, 315, 65, 70, 70, 355, 250, 310, 75, 75, 0, 0, 0, 110, 184};
+    u32 r = pos < 17 ? ref[pos] : 0;
+    if (!r)
+        return 0;
+    i32 pts;
+    if ((0x0389u >> pos) & 1u) {
+        pts = cpoy_rd(p, 8, ago) * 4 + cpoy_rd(p, 9, ago) * 400 - cpoy_rd(p, 10, ago) * 200
+            + cpoy_rd(p, 2, ago) * 10 + cpoy_rd(p, 3, ago) * 600
+            + cpoy_rd(p, 13, ago) * 10 + cpoy_rd(p, 12, ago) * 50 + cpoy_rd(p, 14, ago) * 600;
+    } else {
+        pts = cpoy_rd(p, 19, ago) * 50 + cpoy_rd(p, 107, ago) * 20 + cpoy_rd(p, 20, ago) * 200
+            + cpoy_rd(p, 21, ago) * 60 + cpoy_rd(p, 18, ago) * 3;
+    }
+    return pts > 0 ? (u32)pts * 10u / r : 0;
+}
+
+void cpoy_vote(void) {
+    u32 saved = G(CPOY_CLASS), teams = team_count();
+    u32 best_sc = 0, best_p = 0, best_t = 0;
+    u32 fb_sc = 0, fb_p = 0, fb_t = 0;
+    CPOY_CLASS_SET(0);
+    for (u32 i = 0; i < teams && i < 32; i++) {
+        u32 team = TEAM_AT(i);
+        if (!team)
+            continue;
+        u32 w = CPOY_WINS(team), l = CPOY_LOSSES(team), t = CPOY_TIES(team), g = w + l + t;
+        u32 pct = g ? (2u * w + t) * 500u / g : 500u;
+        u32 tf = 80u + 20u * (pct > 750u ? 750u : pct) / 750u;
+        u32 ir_n = TEAM_INDEX(team) < 32 ? CPOY_IR_COUNT(team) : 0;
+        for (u32 active = CPOY_FIRST(team), j = 0; active || j < ir_n;
+             active ? (active = CPOY_NEXT(team, active)) : j++) {
+            u32 p = active ? active : CPOY_IR_GET(team, j);
+            if (!p)
+                continue;
+            u32 yp = (G(p + 0x24) >> 8) & 31u;
+            u32 pos = B(p + 0x35);
+            if (yp < 2 || pos >= 17 || !((0x18FF9u >> pos) & 1u))
+                continue;
+            i32 g_now = CPOY_STAT(p, 0);
+            if (g_now <= 0)
+                continue;
+            u32 now = cpoy_score_season(p, pos, 0);
+            u32 prev = cpoy_score_season(p, pos, 1);
+            u32 fb = now > prev ? now - prev : now;
+            if (fb > fb_sc) {
+                fb_sc = fb;
+                fb_p = p;
+                fb_t = team;
+            }
+            if (g_now < 10 || now <= prev)
+                continue;
+            u32 min_now = ((0x0389u >> pos) & 1u) ? 400u : 450u;
+            if (now < min_now)
+                continue;
+            i32 g_prev = CPOY_AGO(p, 0, 1);
+            if (g_prev < 0)
+                g_prev = 0;
+            u32 mult;
+            if (g_prev <= 6)
+                mult = yp >= 3 ? 150u : 110u;
+            else if (g_prev <= 10)
+                mult = yp >= 3 ? 130u : 105u;
+            else if (prev * 2u <= now)
+                mult = 100u;
+            else
+                continue;
+            u32 sc = (now - prev) * mult / 100u * tf / 100u;
+            if (sc > best_sc) {
+                best_sc = sc;
+                best_p = p;
+                best_t = team;
+            }
+        }
+    }
+    CPOY_CLASS_SET(saved);
+    if (!best_p) {
+        best_p = fb_p;
+        best_t = fb_t;
+    }
+    G(CPOY_AWARDS + 0x57F8) = best_p;
+    G(CPOY_AWARDS + 0x57FC) = best_t;
+}
