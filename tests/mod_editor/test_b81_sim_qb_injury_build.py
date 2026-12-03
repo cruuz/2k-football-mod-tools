@@ -114,6 +114,9 @@ class ProjectSettings(unittest.TestCase):
                     self.assertEqual(faces.xbe_status(result), "applied")
                     # b81 squads: the copy carries the 16-man practice squads (capacity runtime, economy), before ot-crash
                     result = mod_build._squads_upgrade(result)[0]
+                    # b81 economy2 (LA8, merged at 1c4a9ac2a): the halfback carry rotation's current revision, as the route
+                    # does after squads (missing here since that merge)
+                    result = mod_build._sim_rb_injuries_upgrade(result)[0]
                     # b81 ot-crash review D3: then the playoff overtime crash fix (both discs: overtime "previous")
                     result, crash_fix = mod_build._overtime_crash_fix_upgrade(result)
                     self.assertEqual(receipt["sim_qb_source_update"], {
@@ -121,6 +124,7 @@ class ProjectSettings(unittest.TestCase):
                         "source_simulator": source_state, "simulator_upgraded": source_state == "legacy",
                         "settings": medical.read_settings(current), "pass_protection_upgraded": True,
                         "rookie_faces_upgraded": True, "league_aging_upgraded": True, "history_pool_upgraded": True,
+                        "sim_rb_injuries_upgraded": True,      # b81 economy2 (LA8): the route's step since 1c4a9ac2a
                         "overtime_crash_fix": sorted(crash_fix) if crash_fix else [],
                         "settings": medical.read_settings(current),
                         "sim_outcomes_added": not outcomes["already_applied"],
@@ -351,7 +355,8 @@ class StudioControls(unittest.TestCase):
         self.assertIn("Simulated injuries (Retail)", panel.selected_labels())
         # An earlier revision (slices 1, 2 and 3, and revision 4 since the kicker and punter rows) at the same mode is
         # still a change: Build upgrades it in place.
-        for revision, labelled in ((1, True), (2, True), (3, True), (4, True), (5, False)):
+        # b81 stream-yards: revision 6 (QBMEDv6, mutable state off the code pages) makes revision 5 an earlier one too
+        for revision, labelled in ((1, True), (2, True), (3, True), (4, True), (5, True), (6, False)):
             with self.subTest(installed_revision=revision):
                 panel.apply_state({**self.retail_state, "sim_qb_injuries": "applied", "sim_qb_injury_settings": {
                     "status": "applied", "mode": "realistic", "custom_rate": .310, "revision": revision}})
