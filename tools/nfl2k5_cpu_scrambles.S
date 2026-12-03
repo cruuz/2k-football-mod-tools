@@ -50,6 +50,8 @@ done:
     pop eax
     popfd
     ret
+.ifndef BETA80                        /* the beta 80 template stays byte for byte what beta 80 installed */
 .align 4
 clean_factor:
     .float 0.50                       /* twice retail: an open lane after the reads are exhausted */
+.endif

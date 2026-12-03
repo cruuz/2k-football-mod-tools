@@ -505,15 +505,33 @@ class ScrambleTests(unittest.TestCase):
         self.assertTrue(all(not b or a for b, a in zip(before, after)))
         self.assertEqual((sum(before), sum(after)), (21, 25))
 
-    def test_clean_pocket_reads_then_uses_retail_and_early_native_gate(self):
+    def test_clean_pocket_reads_then_takes_the_open_lane_and_early_native_gate(self):
+        # b81 I46: after the 2.5 s of reads a clean pocket (pressure under 0.70) uses the 0.50 factor, twice retail's
+        # 0.25 (41 of 100 draws against 21); the first 2.5 s stay at no lottery and 0.70 pressure keeps 0.3125 (25).
+        # fail-first: the revision before I46 returned the retail factor here, (21, 21) for the third row.
         m, p = EscapeMachine(self.retail), EscapeMachine(self.payload)
         for settings, expected in ((dict(pressure=0.0, elapsed=1.0), (21, 0)),
                                    (dict(pressure=0.69, elapsed=2.49), (21, 0)),
-                                   (dict(pressure=0.0, elapsed=2.5), (21, 21)),
+                                   (dict(pressure=0.0, elapsed=2.5), (21, 41)),
+                                   (dict(pressure=0.69, elapsed=2.5), (21, 41)),
+                                   (dict(pressure=0.0, elapsed=9.0), (21, 41)),
                                    (dict(pressure=0.7, elapsed=1.0), (21, 25)),
+                                   (dict(pressure=0.7, elapsed=9.0), (21, 25)),
                                    (dict(timer=.25), (0, 0)), (dict(attempt=False), (0, 0))):
             self.assertEqual(tuple(sum(machine.escape(i, **settings) for i in range(100))
                                    for machine in (m, p)), expected, settings)
+
+    def test_clean_pocket_open_lane_is_a_superset_of_retail_draws_and_never_for_humans(self):
+        m, p = EscapeMachine(self.retail), EscapeMachine(self.payload)
+        before = [m.escape(i, pressure=0.0, elapsed=3.0) for i in range(100)]
+        after = [p.escape(i, pressure=0.0, elapsed=3.0) for i in range(100)]
+        self.assertTrue(all(a or not b for a, b in zip(after, before)))      # every retail escape is still an escape
+        self.assertGreater(sum(after), sum(before))
+        for settings in (dict(cpu=False), dict(position=3)):
+            self.assertEqual([EscapeMachine(self.retail).escape(i, pressure=0.0, elapsed=3.0, **settings)
+                              for i in range(100)],
+                             [EscapeMachine(self.payload).escape(i, pressure=0.0, elapsed=3.0, **settings)
+                              for i in range(100)])
 
     def test_human_non_qb_and_non_live_inputs_keep_retail(self):
         for settings in (dict(cpu=False), dict(position=3), dict(phase=2), dict(state=13)):

@@ -6,7 +6,9 @@ value is between 0.8125 and 0.925 and an earlier lottery passed (0x19C09D, 0x19C
 game's smoothed pocket pressure (0xBE47C0): below 0.70 in the first 2.5 seconds after the snap, while that reading is
 still building, there is no escape lottery; at 0.70 or more the factor is 0.3125; below 0.70 after 2.5 seconds the
 pocket is clean and the factor is 0.50 (b81 I46: after the reads are exhausted, take the open lane instead of standing
-in a clean pocket). This is not calibrated to NFL game averages.
+in a clean pocket). The clean-pocket factor therefore only matters on snaps where the game's own threat value has already
+entered the window above; whether that happens in a truly clean pocket has to be witnessed in a played game. This is
+not calibrated to NFL game averages.
 Neither the roster parity bit nor the slow-QB acceleration owner is changed.
 """
 from __future__ import annotations
@@ -20,6 +22,8 @@ OWNER = "nfl2k5_cpu_scrambles"
 REQUESTS = ((OWNER, "code", 128, 16), (OWNER, "read_only", 4, 4))
 DEFAULTS = {}
 RETAIL_FACTOR, MODERN_FACTOR = 0.25, 0.3125
+# b81 I46: the escape factor after 2.5 s in a clean pocket; the float lives in the code (``clean_factor`` in the .S)
+CLEAN_FACTOR = struct.unpack_from("<f", assembly.CODE, assembly.LABELS["clean_factor"])[0]
 BETA80_FACTOR = struct.pack("<f", 0.50)
 # b81 I46: the revision that shipped on the beta 81 preview disc and in v0.8 (0.3125 under pressure, 0.25 late clean).
 _PRE_I46 = SimpleNamespace(
@@ -96,43 +100,44 @@ def _legacy_code_for(places, body):
 def _revision(payload):
     """'current', 'pre_i46' (beta 81 preview / v0.8) or 'previous' (beta 80); None when not installed.
 
-    Same checks the shared rules inspector makes for this owner: its own hook installed, the code and factor of one
-    revision, and every guarded prerequisite byte-identical once its own hook and the verified neighbour hooks are
-    normalized.
+    Same checks the shared rules inspector makes for this owner, and they run whether or not the owner is allocated: its
+    own hook is exactly the installed call (or exactly retail), the code and factor are one revision's, every guarded
+    prerequisite byte is identical once its own hook and the verified neighbour hooks are normalized, and the
+    defensive-try call neighbour is retail or that owner's complete install. An executable that is not retail and not
+    this owner's therefore reads foreign, never retail.
     """
     import hashlib
     from .nfl2k5_cave_oracle import XbeImage
     from . import nfl2k5_era_rules as era
     payload = era.underlying_view(payload)
-    if not any(a["owner"] == OWNER for a in patch.space.layout(payload)["allocations"]):
-        return None
-    places = patch.allocations(payload, sys.modules[__name__])
+    if not (isinstance(payload, bytes) and len(payload) <= patch.space.SCALE_FILE_SIZE):
+        raise ValueError("Expected bounded default.xbe bytes")
     image = XbeImage(payload)
-    code = image.read(places["code"]["va"], places["code"]["size"])
-    factor = image.read(places["read_only"]["va"], 4)
-    if code == b"\xcc" * places["code"]["size"]:
-        if factor != bytes(4):
-            raise ValueError("Mixed CPU scramble options/code")
-        return None
-    beta80 = previous(places)[0][0]
-    body = code.rstrip(b"\xcc")
-    beta80_short = len(body) <= 66 and code[:len(body)] == beta80[:len(body)]
+    installed = any(a["owner"] == OWNER for a in patch.space.layout(payload)["allocations"])
+    places = patch.allocations(payload, sys.modules[__name__]) if installed else None
     revision = None
-    for name, expected_code, expected_factor in (
-            ("current", code_for(places), encode_options()),
-            ("pre_i46", _legacy_code_for(places, _PRE_I46), encode_options())):
-        if code == expected_code:
-            revision = name
-            break
-    if revision is None and (code == beta80 or beta80_short):
-        revision, expected_factor = "previous", BETA80_FACTOR
-    if revision is None:
-        raise ValueError("Foreign rules code, relocation or padding")
-    if factor != expected_factor:
-        raise ValueError("Mixed CPU scramble revision and threshold")
+    if places:
+        code = image.read(places["code"]["va"], places["code"]["size"])
+        factor = image.read(places["read_only"]["va"], 4)
+        if code == b"\xcc" * places["code"]["size"]:
+            if factor != bytes(4):
+                raise ValueError("Mixed CPU scramble options/code")
+        else:
+            beta80 = previous(places)[0][0]
+            for name, expected_code, expected_factor in (
+                    ("current", code_for(places), encode_options()),
+                    ("pre_i46", _legacy_code_for(places, _PRE_I46), encode_options()),
+                    ("previous", beta80, BETA80_FACTOR)):
+                if code == expected_code:
+                    revision = name
+                    break
+            if revision is None:
+                raise ValueError("Foreign rules code, relocation or padding")
+            if factor != expected_factor:
+                raise ValueError("Mixed CPU scramble revision and threshold")
     own = sites(places)
     for _name, va, before, after in own:
-        if image.read(va, len(before)) != after:
+        if image.read(va, len(before)) != (after if revision else before):
             raise ValueError("Mixed/foreign CPU scramble hook")
     neighbors = neighbor_sites(payload)
     for va, size, digest in GUARDS:
@@ -142,6 +147,7 @@ def _revision(payload):
                 blob[hook - va:hook - va + len(before)] = before
         if hashlib.sha256(blob).hexdigest() != digest:
             raise ValueError(f"Foreign CPU scramble prerequisite at {va:#x}")
+    validate_neighbors(payload, image)
     return revision
 
 
@@ -154,24 +160,28 @@ def status(payload):
 
 def verify(payload):
     revision = _revision(payload)
+    # modern_factor: the escape factor when the pocket is under pressure (the read-only float); clean_factor: after
+    # 2.5 s in a clean pocket. beta 80 used one factor (0.50) for both, the beta 81 preview 0.3125 / retail 0.25.
+    modern = {"previous": 0.50}.get(revision, MODERN_FACTOR)
+    clean = {"previous": 0.50, "pre_i46": RETAIL_FACTOR}.get(revision, CLEAN_FACTOR)
     return dict(status="applied" if revision else "retail", settings={} if revision else None,
                 experimental=True, runtime_witnessed=False, option_source="build_time",
-                retail_factor=RETAIL_FACTOR,
-                modern_factor=0.50 if revision == "previous" else (0.25 if revision == "pre_i46" else MODERN_FACTOR),
+                retail_factor=RETAIL_FACTOR, modern_factor=modern, clean_factor=clean,
                 nfl_average_calibrated=False)
 
 
 def apply(payload):
     from . import nfl2k5_xbe_space as space
+    from .nfl2k5_cave_oracle import XbeImage
     module = sys.modules[__name__]
-    if _revision(payload) == "pre_i46":
+    revision = _revision(payload)
+    if revision == "pre_i46":
         places = patch.allocations(payload, module)
         result, code = space.install_code(payload, OWNER, code_for(places),
                                           previous=_legacy_code_for(places, _PRE_I46))
         return result, dict(**verify(result), owner=OWNER, upgraded=True, edits=code["edits"],
                             changed_bytes=space.count_differing_bytes(payload, result))
-    if _revision(payload) == "previous":
-        from .nfl2k5_cave_oracle import XbeImage
+    if revision == "previous":
         places = patch.allocations(payload, module)
         old_code = XbeImage(payload).read(places["code"]["va"], places["code"]["size"])
         result, code = space.install_code(payload, OWNER, code_for(places), previous=old_code)
