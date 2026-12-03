@@ -21,6 +21,13 @@ that non-trade row is overwritten instead; older years' trades are overwritten a
 ledger limits keep looking back about one league year. 16 bytes of RW state live in the owner's data allocation. The
 SportsCenter news owner, which pins the retail writer 0x2BFDF0..0x2BFE62, recognises exactly this jump
 (``ledger_site``) and judges the writer with retail's first instruction. The ring stays 600 rows; no save change.
+
+b81 FIX-FIRST (review I07): the weekly auto-depth's first instruction (0x2BDCF0) jumps to ``depth``
+(docs/mod_editor/nfl2k5_front_office_depth.S): on every computer-run club, a rank-locked starter and each rank-locked
+teammate charted below him who is 3+ points better both lose their rank/side locks before the depth-lock owner's sort
+runs, so the better man starts (D+ Gordon over B+ Achane, D Herman over B+ Larson). Clubs a person runs are skipped
+(his depth chart choices stay); a lone lock with only unlocked teammates is untouched (a benched preference
+survives). The depth-lock owner pins 0x2BDCF0..0x2BDDDF and recognises exactly this jump (``depth_site``).
 """
 from __future__ import annotations
 
@@ -28,7 +35,7 @@ import hashlib
 import struct
 
 OWNER = "nfl2k5_front_office_delegation"
-CODE_SIZE = 448
+CODE_SIZE = 720
 DATA_SIZE = 16
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16))
 BUILD_CAPTION = "Front Office fixes: delegation keeps Auto Sign flags, Transactions keep the year's trades (experimental)"
@@ -44,6 +51,16 @@ LEDGER_WRITER = 0x002BFDF0           # mov eax, [0xE3F06C]: the ledger writer's 
 LEDGER_RESUME = 0x002BFDF5
 LEDGER_RETAIL = bytes.fromhex("a16cf0e300")
 LEDGER_DATA_PLACEHOLDER = 0x0BADDA7A
+DEPTH_ENTRY = 0x002BDCF0             # sub esp, 0x24; push esi; xor esi, esi: the weekly auto-depth's first 6 bytes
+DEPTH_RESUME = 0x002BDCF6
+DEPTH_RETAIL = bytes.fromhex("83ec245633f6")
+# docs/mod_editor/nfl2k5_front_office_depth.S, assembled by GNU as 2.42 like the ledger cave. Position independent.
+DEPTH_CAVE = bytes.fromhex(
+    "9c6081ec88000000b8e04b0c00ffd089c531db39eb0f8dd900000083fb200f83d000000089d9b8504c0c00ffd089c789c1b830ec1300ffd0"
+    "85c00f85ae00000031c0b92200000089448cfce2fa31f60fb6871c01000039c673328b0cb785c97428f64152017422f641291c751c0fb641"
+    "3583f8107713890c84506a015ab8806d2400ffd058d95c844446ebc331f60fb6871c01000039c673558b0cb785c9744bf64152017445f641"
+    "291c743f0fb6413583f8107736833c8400743050516a015ab8806d2400ffd05958d9448444d805480f4f00d8d9dfe0ddd89e770f0fb64135"
+    "806152fc8b1484806252fc46eba043e91fffffff81c488000000619d83ec245631f6")
 # docs/mod_editor/nfl2k5_front_office_ledger.S, assembled by GNU as 2.42 (--32; objcopy -O binary -j .text). The test
 # reassembles the source and compares. Position independent; the data address is patched at install.
 LEDGER_CAVE = bytes.fromhex(
@@ -62,9 +79,12 @@ HOOKS = (
     ("free_agency_no_set", 0x0024CF62, "c7053c01e60000000000", "fa_set0"),
     ("free_agency_no_restore", 0x0024CF91, "8bcde818b1ffff", "fa_restore"),
     ("ledger_writer", LEDGER_WRITER, LEDGER_RETAIL.hex(), "ledger"),
+    ("depth_entry", DEPTH_ENTRY, DEPTH_RETAIL.hex(), "depth"),
 )
 GUARDS = ((0x0024CEB0, 0x00F0, "3a2750cf7813846d53cdefdea4d9fcf04cb1c8dcb9e5c41185b5cb27cdfc5740"),
           (0x002BFDF0, 0x0073, "478f3d0a472078f333ab503f12d7733659d8a678385a41759072d9744c04dd0a"))  # the ledger writer
+# The weekly auto-depth entry is pinned by nfl2k5_depth_locks (its sort frame 0x2BDCF0..0x2BDDDF, with its own sites);
+# this owner checks only its six displaced bytes there (HOOKS) and the depth-lock owner checks the rest.
 _ERRORS = (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, AttributeError)
 
 
@@ -131,6 +151,10 @@ def _build(code_va=0, data_va=0):
     a.label("ledger")
     a.b(_ledger_cave(data_va).hex())                       # docs/mod_editor/nfl2k5_front_office_ledger.S
     a.jmp_abs(LEDGER_RESUME)
+
+    a.label("depth")
+    a.b(DEPTH_CAVE.hex())                                  # docs/mod_editor/nfl2k5_front_office_depth.S
+    a.jmp_abs(DEPTH_RESUME)
     return a.assemble(), a.labels
 
 
@@ -168,6 +192,24 @@ def allocations(payload):
 
 def allocation(payload):
     return allocations(payload)["code"]
+
+
+def _site(payload, va, retail, label):
+    from . import nfl2k5_xbe_space as space
+    try:
+        if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):
+            return None
+        code_va = allocation(payload)["va"]
+    except _ERRORS:
+        return None
+    _body, labels = _build(0)
+    return va, retail, _cave_jump(va, code_va + labels[label], len(retail), label)
+
+
+def depth_site(payload):
+    """(va, retail bytes, installed bytes) of the weekly auto-depth entry jump when this owner has an allocation, else
+    None. The depth-lock owner's frame check over 0x2BDCF0 uses it to judge the frame with retail's first bytes."""
+    return _site(payload, DEPTH_ENTRY, DEPTH_RETAIL, "depth")
 
 
 def ledger_site(payload):
@@ -261,5 +303,6 @@ def apply(payload):
 
 
 __all__ = ["OWNER", "REQUESTS", "CODE_SIZE", "DATA_SIZE", "HOOKS", "GUARDS", "FLAG_SIGN", "FLAG_FA", "LEDGER_WRITER",
-           "LEDGER_CAVE", "code_for", "sites", "allocation", "allocations", "ledger_site", "status", "apply",
+           "LEDGER_CAVE", "DEPTH_ENTRY", "DEPTH_CAVE", "code_for", "sites", "allocation", "allocations", "ledger_site",
+           "depth_site", "status", "apply",
            "FrontOfficeDelegationError"]

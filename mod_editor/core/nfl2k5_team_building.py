@@ -325,7 +325,7 @@ def reserved(payload: bytes) -> bytes:
     scale-out with it); unchanged when the page is already there."""
     space = _space()
     page, _row = _page_state(payload)
-    if page == "foreign":
+    if page == "foreign" and _page_sha256(payload) != PREVIOUS_PAGE_SHA256:   # an earlier template's page upgrades
         raise TeamBuildingError("the pace page at 0x1535000 is foreign")
     if page == "absent":
         if space.status(payload) == "retail":

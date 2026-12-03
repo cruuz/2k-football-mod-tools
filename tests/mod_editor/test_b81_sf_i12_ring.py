@@ -60,6 +60,10 @@ class StaticTests(unittest.TestCase):
             except (OSError, subprocess.CalledProcessError) as exc:
                 self.skipTest(f"GNU as/objcopy unavailable: {exc}")
             self.assertEqual(Path(d, "l.bin").read_bytes(), fo.LEDGER_CAVE)
+            depth = ROOT / "docs/mod_editor/nfl2k5_front_office_depth.S"     # b81 I07, the same owner
+            subprocess.run(["as", "--32", "-o", f"{d}/p.o", str(depth)], check=True, capture_output=True)
+            subprocess.run(["objcopy", "-O", "binary", "-j", ".text", f"{d}/p.o", f"{d}/p.bin"], check=True)
+            self.assertEqual(Path(d, "p.bin").read_bytes(), fo.DEPTH_CAVE)
 
     def test_the_sportscenter_guard_accepts_the_combined_executable(self):
         # Fails on the first version: its 0x2BFE56 hook made sc._guards raise "foreign ... prerequisite at 0x2bfdf0".

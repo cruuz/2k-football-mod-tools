@@ -40,7 +40,7 @@ class StaticTests(unittest.TestCase):
     def test_the_cave_fits_and_has_all_four_paths(self):
         self.assertLessEqual(len(delegation._build(0)[0]), delegation.CODE_SIZE)
         labels = delegation._build(0)[1]
-        self.assertEqual(set(labels), {"sign", "sign_no", "fa", "fa_set0", "fa_restore", "ledger"})
+        self.assertEqual(set(labels), {"sign", "sign_no", "fa", "fa_set0", "fa_restore", "ledger", "depth"})
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
@@ -111,6 +111,32 @@ class GameTests(unittest.TestCase):
                                probe=lambda machine: machine.get(delegation.FLAG_SIGN))
         self.assertEqual(noted, [1])
         self.assertEqual(m.get(delegation.FLAG_SIGN), 3)
+
+
+class ProviderBundleTests(unittest.TestCase):
+    """FIX-FIRST review I18 (2): mod_build loads this owner by name (_core_module) and every preset turns it on, but it
+    was neither pinned nor in the provider import closure, so the isolated provider bundle a release build runs from
+    had no copy and _apply_front_office_delegation raised. Fails on 795452ba4 (no pin, not imported)."""
+
+    def test_the_owner_is_pinned_and_staged_in_the_isolated_provider_bundle(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+        from mod_editor.core.providers import Nfl2k5UnifiedVisualProvider, _pinned_execution_bundle
+        root = Path(__file__).resolve().parents[2]
+        provider = Nfl2k5UnifiedVisualProvider()
+        relative = "mod_editor/core/nfl2k5_front_office_delegation.py"
+        self.assertIn(relative, provider.module_pins)
+        with _pinned_execution_bundle(root, {**provider.module_pins, **provider.data_pins}, provider.backend_module,
+                                      "NFL unified visual backend") as entry:
+            bundle = next(p for p in entry.parents if (p / relative).is_file())
+            self.assertEqual((bundle / relative).read_bytes(), (root / relative).read_bytes())
+            probe = ("import sys; sys.path.insert(0, sys.argv[1]); from mod_editor.core import mod_build; "
+                     "m = mod_build._core_module('nfl2k5_front_office_delegation'); "
+                     "print(m is not None and m.__file__.startswith(sys.argv[1]))")
+            done = subprocess.run((sys.executable, "-B", "-c", probe, str(bundle)), capture_output=True, text=True,
+                                  cwd="/", timeout=600)
+            self.assertEqual(done.stdout.strip().splitlines()[-1:], ["True"], done.stderr[-2000:])
 
 
 if __name__ == "__main__":

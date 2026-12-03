@@ -34,7 +34,7 @@ human_tap_burst_spill qb_accuracy letter_grades cpu_money_downs_late decided_clo
 classic_teams module_loader cpu_passer_iq db_ball_play sim_cb_tackles period_goalposts cpu_third_down return_coverage
 ball_carrier_ai scramble_tuning run_blocking cpu_scrambles widescreen_menus force_out roster_storage zone_drop
 team_logo_swap star_retention practice_injuries contract_college_guard coverage_slider letter_grades_progress
-preseason_warning moment_context cpu_money_downs_late_state front_office_delegation""".split())
+preseason_warning moment_context cpu_money_downs_late_state""".split())
 V08_ONLY_OFF = ("history_screen", "standings_records", "audible_legend", "cpu_clock2", "protection_calls", "cpu_passer_iq")
 
 

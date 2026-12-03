@@ -273,8 +273,14 @@ class Install(unittest.TestCase):
         if tb.status(x) != "retail" or not tb.needs_met(x):
             self.skipTest("the fixture is not a retail team-building image with its needs")
         fresh = tb.apply(x)[0]
-        self.assertEqual(old["PAGE"], tb._code().PAGE)                    # #49 leaves the pace page as #45 wrote it
-        buf = bytearray(fresh)
+        # #49 left the pace page as #45 wrote it; b81 stream-franchise I42 (tb_qb_age) changed it, so the #45 image
+        # carries that earlier page (PREVIOUS_PAGE_SHA256) and the upgrade rewrites it in place.
+        old_page = old["PAGE"] + bytes(tb._code().STATE_SIZE)
+        self.assertEqual(hashlib.sha256(old_page).hexdigest(), tb.PREVIOUS_PAGE_SHA256)
+        from mod_editor.core import nfl2k5_xbe_space as space
+        fresh_page = tb._page_content()
+        with_old_page, _ = space.install_code(fresh, space.TEAM_BUILDING_PACE_OWNER, old_page, previous=fresh_page)
+        buf = bytearray(with_old_page)
         for va, blob in old["WINDOWS"].items():
             at = tb._offset(fresh, va)
             buf[at:at + len(blob)] = blob

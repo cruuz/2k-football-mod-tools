@@ -227,8 +227,11 @@ class GameTests(unittest.TestCase):
 
     @staticmethod
     def heal(m, p):
-        m.put(p + 0x20, m.get(p + 0x20) & ~(0xFF << 22) & 0x7FFFFFFF)
-        m.put(p + 0x24, m.get(p + 0x24) & 0x8FFFFFFF)
+        # b81 stream-franchise FIX-FIRST: the game's own recovery, 0xE6680 (the week countdown's clear): status off,
+        # weeks and the injured bit off, bit 30 set, and the injury type (+0x28 bits 0..9) cleared. The hand-written
+        # version left the type, which the modern IR now fills at placement (I06), so a "healed" man still carried
+        # an always-Out diagnosis the game itself never leaves behind.
+        m.call(0xE6680, ecx=p)
 
     @staticmethod
     def club(m, c):
@@ -300,7 +303,11 @@ class GameTests(unittest.TestCase):
         self.assertIn(p, self.roster(m, c))
         self.assertLessEqual(len(self.roster(m, c)), 53)
 
-    def test_a_clearly_better_returner_takes_a_locked_starters_job(self):
+    def test_a_return_from_ir_leaves_the_injury_type_and_depth_bits_alone(self):
+        # b81 stream-franchise FIX-FIRST: the first I07 version's promote_returner wrote "rows" into +0x28 bits 0..5,
+        # which hold the injury type (bits 0..9; the depth rows are bits 10..15), on the returner and on a starter.
+        # I07 is now the Front Office owner's locked-starter pass before the weekly sort; a return writes no +0x28 bit
+        # (diagnose() only fills an empty type at placement).
         c = 5
         m = self.boot(human=0)
         roster = self.roster(m, c)
@@ -309,28 +316,29 @@ class GameTests(unittest.TestCase):
             groups.setdefault(m.uc.mem_read(i + 0x35, 1)[0], []).append(i)
         p, q = next(v for v in groups.values() if len(v) > 1)[:2]
         self.hurt(m, p, 6)
-        self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
-        # Make the returner clearly better than the locked starter at his position (same record, attributes 100 vs 0).
-        high = bytearray(m.uc.mem_read(q, 84))
-        for off in range(0x36, 0x51):
-            high[off] = 100
-        m.uc.mem_write(p, bytes(high))
-        m.put(p + 0x28, 7 | (7 << 3))
-        m.put(q + 0x28, 0 | (0 << 3))
-        m.put(q + 0x52, m.get(q + 0x52) | 1)
-        m.put(p + 0x52, m.get(p + 0x52) & ~3 & 0xFFFFFFFF)
+        # the shape the first version acted on: his type's low bits 7, a locked teammate's 0, and he rates far higher
+        high = bytearray(m.uc.mem_read(p, 84))
         low = bytearray(m.uc.mem_read(q, 84))
         for off in range(0x36, 0x51):
-            low[off] = 0
-        m.uc.mem_write(q, bytes(low))
-        m.put(q + 0x28, 0 | (0 << 3))
+            high[off], low[off] = 100, 0
+        m.uc.mem_write(p + 0x36, bytes(high[0x36:0x51]))
+        m.uc.mem_write(q + 0x36, bytes(low[0x36:0x51]))
+        m.uc.mem_write(p + 0x28, struct.pack("<H", (m.get(p + 0x28) & 0xFC00) | 23 | (13 << 5)))
+        m.uc.mem_write(q + 0x28, struct.pack("<H", (m.get(q + 0x28) & 0xFC00) | 8 | (5 << 5)))
         m.put(q + 0x52, m.get(q + 0x52) | 1)
+        self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
+        word_p = m.get(p + 0x28) & 0xFFFF
+        word_q = m.get(q + 0x28) & 0xFFFF
+        self.assertEqual(word_p & 0x3FF, 23 | (13 << 5))     # a real diagnosis is kept at placement
         self.heal(m, p)
         self.play(m, c, 4)
         self.week(m)
-        self.assertEqual(m.get(p + 0x28) & 7, 0)
-        self.assertEqual(m.get(q + 0x28) & 7, 7)
-        self.assertFalse(m.get(q + 0x52) & 1)
+        self.assertIn(p, self.roster(m, c))                  # he is back
+        self.assertEqual(m.get(p + 0x28) & 0x3FF, 0)          # the game's own recovery cleared his type (0xE6680)
+        self.assertEqual(m.get(q + 0x28) & 0x3FF, word_q & 0x3FF)   # the teammate's injury type is untouched
+        # (with the hand-written heal that kept his type, the first version's promote_returner wrote 0x3F/0 into
+        # bits 0..5 of both words: 439 -> 384 on 795452ba4; the game itself never leaves a type behind, so there
+        # the code was dead, and now it is gone)
 
     def test_preseason_placement_uses_four_regular_games_with_or_without_a_cold_load(self):
         for reload in (False, True):

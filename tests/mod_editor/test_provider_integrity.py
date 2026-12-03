@@ -225,7 +225,10 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [655, 10, 8, 9, 8, 9]
+            [658, 10, 8, 9, 8, 9]
+            # b81 stream-franchise FIX-FIRST (12/03): 658 = 655 + 3: the Front Office owner (I18 delegation, I12 ledger,
+            # I07 locked-starter pass; mod_build loads it by name, throw_tuning imports it) and the frozen runtimes
+            # nfl2k5_injured_reserve_code_b81_pre_sf and nfl2k5_franchise_autosave_code_b81_pre_sf ("previous").
             # b81 combined #47k3 + def-credit rev 6b + DPOY rev 8 (12/02): 655 = 648 + 7 (the frozen award page
             # revisions 1..7, nfl2k5_awards_code_b81v1.._b81v7, read "previous" and upgraded in place to rev 8).
             # b81 economy2 (12/02): 648 = 647 + the frozen 2%-rotation RB injury owner nfl2k5_sim_rb_injuries_b81

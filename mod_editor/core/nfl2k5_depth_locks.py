@@ -517,6 +517,12 @@ def _context(payload: bytes) -> tuple[XbeImage, str]:
         raise DepthLockError("unknown or mixed retail/SPECIAL depth-chart layout")
     layout = "special" if rows_state in ("applied", "previous") else "retail"  # previous: an older SPECIAL role table
     frame = bytearray(image.read(0x2BDCF0, 0xF0))
+    # b81 stream-franchise I07: the Front Office owner's exact jump at the auto-depth's first instruction (its
+    # locked-starter pre-pass, which then runs these six retail bytes) is judged as the retail bytes it displaced.
+    from . import nfl2k5_front_office_delegation as front_office
+    entry = front_office.depth_site(payload)
+    if entry is not None and bytes(frame[:len(entry[2])]) == entry[2]:
+        frame[:len(entry[1])] = entry[1]
     at = HUMAN_VA - 0x2BDCF0
     if frame[at:at + len(PATCHED_HUMAN)] == PATCHED_HUMAN:
         frame[at:at + len(RETAIL_HUMAN)] = RETAIL_HUMAN  # revision 2 owns this one branch
