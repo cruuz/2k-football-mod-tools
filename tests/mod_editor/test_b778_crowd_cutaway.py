@@ -39,9 +39,11 @@ MODELS = (("allegiant", None), ("att", None), ("everbank", None), ("gillette", N
           ("metlife", "s19"))
 #: MetLife keeps the retail Giants Stadium record (free air in front of its upper deck), yaw -90 degrees
 RETAIL_NOSEBLEED = (50.75, 19.5, 25.0)
-#: every model's vertex count before sd2 (776e4d9b4): the crowd fixes only move or take out billboards
+#: every model's vertex count before sd2 (776e4d9b4): the crowd fixes only move or take out billboards. b81
+#: stream-stadium: Mercedes-Benz 20,882 -> 24,918, all of it the skyline's towers on their OSM outlines with their tops
+#: (mb_skyline 2,376 -> 6,317) and the window's six-row glass and side walls; its bowl and crowd did not grow
 VERTICES_BEFORE = {"allegiant": 20655, "att": 18942, "everbank": 15940, "gillette": 15733, "hard_rock": 16353,
-                   "highmark": 20618, "lambeau": 14117, "levis": 17075, "lucas_oil": 22710, "mercedes_benz": 20882,
+                   "highmark": 20618, "lambeau": 14117, "levis": 17075, "lucas_oil": 22710, "mercedes_benz": 24918,
                    "state_farm": 18506, "usbank": 22883, "sofi:s23": 24738, "sofi:s24": 24738, "metlife:s18": 22155,
                    "metlife:s19": 21805}
 
