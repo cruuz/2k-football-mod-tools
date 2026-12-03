@@ -239,7 +239,9 @@ static u32 place(u8 *p, u8 *club, u32 how) {
     k->n++;
     mirror(c);
     REMOVE(club, p, 0, 0);
-    LOG_TXN(0xC, p, club, 0, 0, 1);
+    /* b81 I12: 162 opening-day IR places burned 27% of the fixed 600-row transaction ring before Week 1.
+       Keep the roster edit; skip the log entry when this is the Day-1 IR snapshot. */
+    if (how != HOW_START) LOG_TXN(0xC, p, club, 0, 0, 1);
     RECOUNT(club);
     if (how == HOW_CPU) S->placed_cpu++;
     else if (how == HOW_START) S->placed_start++;

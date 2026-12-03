@@ -193,7 +193,7 @@ class GameTests(unittest.TestCase):
         cls.body = retail_roster()
 
     # ---------------------------------------------------------------- helpers
-    def boot(self, payload=None, *, human=None, injure=()):
+    def boot(self, payload=None, *, human=None, injure=(), txn=None):
         m = Machine(payload or self.payload, trace_writes=False)
         m.load_retail_roster(self.body)
         m.seed(4242)
@@ -201,6 +201,12 @@ class GameTests(unittest.TestCase):
             m.put(address, value)
         m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
         m.told = []
+        m.txn = []
+        if txn is not None:
+            def log():
+                m.txn.append(m.get(m.reg("ESP") + 4))
+                m.ret(pop=24)
+            m.leaf(0x2BFDF0, log, reason="transaction log: only the kind argument is recorded")
 
         def tell():
             m.told.append(bytes(m.uc.mem_read(m.reg("EDX"), 400)).decode("utf-16-le", "replace").split("\0")[0])
@@ -447,6 +453,12 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.stats(m)[2], 1)                               # placed at the start
         p_long = entries[0][0]
         self.assertNotIn(p_long, self.roster(m, 3))
+
+    def test_the_franchise_start_does_not_burn_transaction_log_rows(self):
+        # b81 I12: 162 opening-day IR places filled 27% of the 600-row ring before Week 1.
+        m = self.boot(human=None, injure=((3, 1, 10), (3, 2, 9)), txn=True)
+        self.assertEqual(self.store(m, 3)[0], 2)        # both players are on IR
+        self.assertEqual(m.txn, [])                     # and neither wrote a kind-0xC row
 
     # ---------------------------------------------------------------- the save
     def office(self, m):
