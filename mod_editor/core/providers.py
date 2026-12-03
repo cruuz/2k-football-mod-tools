@@ -1034,7 +1034,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_46b.py": "1ef441ae18b914f4d694dd0757b49415aafaecb5ecf8f193afdab0e06035a7cb",  # b81 trades-ledger: frozen #46b template (cb688cea9; "previous" since trades-ledger)
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_36.py": "1e6daba875d3eb1053083370edb227fb2d4a057e42f2a133722d2440d13af9c0",  # b81 trades-ledger: frozen queue-36 template (39a2db96f; "previous" since trades-ledger)
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "03eb7c8d10d60d62fa7027cfec30f0a0184cdadd1e99b2182d6d1afebe1f9caa",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
-        "mod_editor/core/nfl2k5_sportscenter_news.py": "fa109d548b5c032dd7ce776dbebb4bf42025c2bd9d928d62f2177aa0ac1ada76",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
+        "mod_editor/core/nfl2k5_sportscenter_news.py": "b7166ba3bcea4a76388ba06e544d5307643e2a29ca7f0c82f7c303a84e07345b",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "709940dd6ef1fad6bd1f6dc15657b29e41c176824434c3269c2263c949a79d33",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state

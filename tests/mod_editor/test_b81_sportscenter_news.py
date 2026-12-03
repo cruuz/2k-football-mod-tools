@@ -523,6 +523,351 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(self._load(self.original, (367, 332, 408)), (0, 0, 408))
 
 
+@unittest.skipUnless(_have_unicorn(), "unicorn is not installed")
+class TradeSegmentAndLedgerTests(unittest.TestCase):
+    """b81 stream-sc: SportsCenter trade segment (0x21B1F0 / 0x21B5F0 -> 0x6C0B0) and ledger iterator wrap (0x2BFED0 /
+    0x2BFF40). Fails on 9ae8a19c9 (SCNEWS2), passes on SCNEWS3."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tools import franchise_invariants as fi
+        _path, cls.original = _fixture("NFL2K5_B81_SC_XBE", CANDIDATE_SHA)
+        image, _ = _fixture("NFL2K5_B81_SC_IMAGE", IMAGE_SHA)
+        cls.regions = fi.load_memory(image).regions
+        cls.patched = sc.apply(rb.apply(cls.original)[0])[0]
+
+    def _machine(self, xbe):
+        f = _Franchise(xbe, self.original, self.regions)
+        # 0x21B1F0 touches 0x02F00000 in director event dispatch if not mapped
+        try:
+            f.m.uc.mem_map(0x02F00000, 0x10000)
+        except Exception:
+            pass
+        return f
+
+    def _write_rows(self, f, start, rows, *, last_window=None):
+        """Write (d0, player, team) rows starting at ring slot ``start`` and set THIS_WINDOW / LAST_WINDOW / CURSOR."""
+        n = len(rows)
+        for off, (d0, player, team) in enumerate(rows):
+            slot = (start + off) % 600
+            f.m.uc.mem_write(LEDGER + 12 * slot, struct.pack("<III", d0, player, team))
+        end = (start + n) % 600
+        f.m.put(THIS_WINDOW, start)
+        f.m.put(LAST_WINDOW, start if last_window is None else last_window)
+        f.m.put(CURSOR, end)
+
+    def _clear_ledger(self, f):
+        f.m.uc.mem_write(LEDGER, bytes(12 * 600))
+
+    def _setup_badge_renderer(self, f):
+        """Wire a minimal non-NULL badge renderer at [0xA84484] and stub its 4 scene-graph calls (0x68FD0, 0x21930,
+        0x21970, 0x21900) so 0x6C0B0 executes past its null-renderer early exit into the real badge branches."""
+        m = f.m
+        obj = m.ARENA + 0x7100
+        ctx = m.ARENA + 0x7200
+        dummy = m.ARENA + 0x7300
+        m.uc.mem_write(obj, bytes(0x80))
+        m.uc.mem_write(ctx, bytes(0x80))
+        m.uc.mem_write(dummy, bytes(0x80))
+        m.put(obj + 0x1C, 0)
+        m.put(obj + 0x24, 1)
+        m.put(obj + 0x28, ctx)
+        m.put(0x00A84484, obj)
+        for fn, code in (
+            (0x00068FD0, b"\xb8" + struct.pack("<I", dummy) + b"\xc3"),
+            (0x00021930, b"\x31\xc0\xc3"),
+            (0x00021970, b"\x31\xc0\xc3"),
+            (0x00021900, b"\x31\xc0\xc3"),
+        ):
+            page = fn & ~0xFFF
+            m.uc.mem_protect(page, 0x1000, m.u.UC_PROT_READ | m.u.UC_PROT_WRITE | m.u.UC_PROT_EXEC)
+            m.uc.mem_write(fn, code)
+        m.uc.ctl_flush_tb()
+
+    def _call_badge(self, f, badge_kind, player, team, *, hi_stack=False):
+        """Call 0x0006C0B0(__fastcall badge_kind=ecx, player=edx, stack: team, matrix, alpha).
+        Returns (reached_body: bool, esp_delta: int)."""
+        from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESP
+        m = f.m
+        self._setup_badge_renderer(f)
+        mat = m.ARENA + 0x7000
+        m.uc.mem_write(mat, bytes(64))
+        if hi_stack:
+            hi = 0xD0080000
+            try:
+                m.uc.mem_map(hi, 0x4000)
+            except Exception:
+                pass
+            sp = hi + 0x3F00
+        else:
+            sp = m.STACK
+        # Stack args for __fastcall ret 0xC: [ret, team, mat, alpha=1.0f]
+        m.uc.mem_write(sp, struct.pack("<IIII", m.STOP, team, mat, 0x3F800000))
+        m.reg("ESP", sp)
+        m.uc.reg_write(UC_X86_REG_ECX, badge_kind)
+        m.uc.reg_write(UC_X86_REG_EDX, player)
+        if badge_kind == 0 or player != 0:
+            # Stop right after the entry guard passes at 0x0006C0B6 (valid draws continue into the game renderer)
+            m.uc.emu_start(0x0006C0B0, 0x0006C0B6, count=100_000)
+            return m.uc.reg_read(UC_X86_REG_EIP) == 0x0006C0B6, 0
+        # For NULL player with badge_kind != 0: run all the way to m.STOP (ret 0xC) or fault at 0x6C367/0x6C241!
+        m.uc.emu_start(0x0006C0B0, m.STOP, count=100_000)
+        esp_after = m.uc.reg_read(UC_X86_REG_ESP)
+        return False, esp_after - (sp + 4)
+
+    def test_player_for_pick_trade_badge_null_player_does_not_crash(self):
+        """Primary stream hang (9ae8a19c9): b81 CPU/QB trades are 1-player-for-1-draft-pick, leaving side1.best_player
+        (0xC12FA4) = NULL. 0x21B5F0 calls 0x6C0B0 with ecx=1 (jersey) and ecx=2 (position) and edx=0, which dereferences
+        NULL at 0x6C367 / 0x6C241 and freezes the game. SCNEWS3 returns cleanly (ret 0xC) for ecx!=0 && edx==0 while
+        keeping team logos (ecx=0) and real player badges (edx!=0) untouched."""
+        from unicorn import UcError
+        from unicorn.x86_const import UC_X86_REG_EIP
+
+        # 1. Fail-first on retail/pre-fix XBE: both ecx=1 and ecx=2 with edx=0 fault at 0x6C367 / 0x6C241
+        f_old = self._machine(self.original)
+        clubs = f_old.clubs()
+        t0, t1 = clubs[0], clubs[1]
+        p0 = f_old.roster(t0)[0]
+        self._clear_ledger(f_old)
+        # Seller sends p0; buyer sends round-4 pick (player=0, a16=4, b10=0, end=1)
+        self._write_rows(f_old, 100, [(7, p0, t0), (7 | (4 << 5) | (1 << 31), 0, t1)])
+        f_old.m.call(0x21B1F0, ecx=0, budget=20_000_000)
+        self.assertEqual(f_old.get(0xC12F68), 1)
+        self.assertEqual(f_old.get(0xC12F74), p0)
+        self.assertEqual(f_old.get(0xC12FA4), 0)
+        for kind, expected_eip in ((1, 0x0006C367), (2, 0x0006C241)):
+            with self.subTest(phase="before", badge_kind=kind):
+                with self.assertRaises(UcError):
+                    self._call_badge(f_old, kind, 0, t0)
+                self.assertEqual(f_old.m.uc.reg_read(UC_X86_REG_EIP), expected_eip)
+
+        # 2. On patched XBE: ecx=1 and ecx=2 with edx=0 return cleanly (ret 0xC -> esp_delta == 12),
+        # including on Xbox console stack 0xD0080000; team logo (ecx=0) and valid player badges still reach 0x6C0B6
+        f = self._machine(self.patched)
+        self._clear_ledger(f)
+        self._write_rows(f, 100, [(7, p0, t0), (7 | (4 << 5) | (1 << 31), 0, t1)])
+        f.m.call(0x21B1F0, ecx=0, budget=20_000_000)
+        self.assertEqual(f.get(0xC12F68), 1)
+        self.assertEqual((f.get(0xC12F70), f.get(0xC12F74), f.get(0xC12F9C)), (t0, p0, 1))
+        self.assertEqual((f.get(0xC12FA0), f.get(0xC12FA4), f.get(0xC12FCC)), (t1, 0, 1))
+        for hi_stack in (False, True):
+            for kind in (1, 2):
+                with self.subTest(phase="after", badge_kind=kind, hi_stack=hi_stack):
+                    reached, esp_delta = self._call_badge(f, kind, 0, t0, hi_stack=hi_stack)
+                    self.assertFalse(reached)
+                    self.assertEqual(esp_delta, 12)
+        # Team logo with NULL player (ecx=0, edx=0) still renders; valid player badges (edx=p0) still render
+        self.assertTrue(self._call_badge(f, 0, 0, t0)[0])
+        self.assertTrue(self._call_badge(f, 0, p0, t1)[0])
+        self.assertTrue(self._call_badge(f, 1, p0, t1)[0])
+        self.assertTrue(self._call_badge(f, 2, p0, t1)[0])
+
+    def test_all_b81_trade_shapes_render_safely(self):
+        """Every trade shape b81 can write (single player-for-pick, pick-for-pick, multi-player + picks, and
+        reserve/practice-squad player-for-pick) populates 0xC12F68..0xC12FD0, answers all Wingo voice getters, and
+        passes all 6 prism badge calls to 0x6C0B0 without faulting."""
+        f = self._machine(self.patched)
+        clubs = f.clubs()
+        t0, t1 = clubs[0], clubs[1]
+        r0, r1 = f.roster(t0), f.roster(t1)
+        # Use a reserve/late-roster slot player to mirror practice-squad / tail-roster pointers
+        ps_player = r0[-1]
+        shapes = {
+            "single_player_for_pick": [
+                (7, r0[0], t0),
+                (7 | (3 << 5) | (1 << 31), 0, t1),
+            ],
+            "pick_for_pick": [
+                (7 | (2 << 5), 0, t0),
+                (7 | (5 << 5) | (1 << 21) | (1 << 31), 0, t1),
+            ],
+            "multi_player_and_picks": [
+                (7, r0[0], t0),
+                (7, r0[1], t0),
+                (7 | (4 << 5), 0, t0),
+                (7, r1[0], t1),
+                (7 | (2 << 5), 0, t1),
+                (7 | (6 << 5) | (1 << 21) | (1 << 31), 0, t1),
+            ],
+            "practice_squad_player_for_pick": [
+                (7, ps_player, t0),
+                (7 | (7 << 5) | (1 << 31), 0, t1),
+            ],
+        }
+        for name, rows in shapes.items():
+            with self.subTest(shape=name):
+                self._clear_ledger(f)
+                self._write_rows(f, 200, rows)
+                f.m.call(0x21B1F0, ecx=0, budget=20_000_000)
+                self.assertEqual(f.get(0xC12F68), 1)
+                bp0, bp1 = f.get(0xC12F74), f.get(0xC12FA4)
+                # Voice getters (pick count, player count, best player pos, team id) must never fault
+                for fn in (0x21B980, 0x21B9A0, 0x21B9C0, 0x21B9E0, 0x21BA00, 0x21BA20, 0x21BE90, 0x21BEB0):
+                    f.m.call(fn, budget=2_000_000)
+                # All 6 prism badge calls that 0x21B5F0 makes
+                for kind, bp, tm in (
+                    (0, bp1, t0), (1, bp1, t0), (2, bp1, t0),
+                    (0, bp0, t1), (1, bp0, t1), (2, bp0, t1),
+                ):
+                    reached, esp_delta = self._call_badge(f, kind, bp, tm)
+                    if kind == 0 or bp != 0:
+                        self.assertTrue(reached)
+                    else:
+                        self.assertFalse(reached)
+                        self.assertEqual(esp_delta, 12)
+
+    def test_ledger_iterators_terminate_when_cursor_is_zero(self):
+        """Retail infinite loop: when LEDGER_CURSOR == 0 and THIS_WINDOW != 0, 0x2BFED0 and 0x2BFF40 wrap 600 -> 0
+        without checking against CURSOR == 0 and loop forever. SCNEWS3 exits cleanly at CURSOR == 0 while preserving
+        normal wrap-around when CURSOR > 0."""
+        from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP
+
+        # 1. Fail-first on retail XBE: 0x2BFED0 with THIS_WINDOW=580, CURSOR=0 exhausts budget (infinite loop)
+        f_old = self._machine(self.original)
+        self._clear_ledger(f_old)
+        f_old.m.put(THIS_WINDOW, 580)
+        f_old.m.put(LAST_WINDOW, 560)
+        f_old.m.put(CURSOR, 0)
+        with self.assertRaisesRegex(AssertionError, "instruction budget exhausted"):
+            f_old.m.call(0x2BFED0, ecx=7, edx=0, budget=200_000)
+
+        # 2. On patched XBE: empty window at CURSOR == 0 returns NULL cleanly
+        f = self._machine(self.patched)
+        self._clear_ledger(f)
+        f.m.put(THIS_WINDOW, 580)
+        f.m.put(LAST_WINDOW, 560)
+        f.m.put(CURSOR, 0)
+        res = f.m.call(0x2BFED0, ecx=7, edx=0, budget=200_000)
+        self.assertEqual(f.m.uc.reg_read(UC_X86_REG_EIP), f.m.STOP)
+        self.assertEqual(res, 0)
+
+        # 3. Match at slot 595 and match at slot 599 with CURSOR == 0: 0x2BFED0 finds it, 0x2BFF40 returns NULL
+        for match_slot in (595, 599):
+            with self.subTest(match_slot=match_slot):
+                self._clear_ledger(f)
+                f.m.uc.mem_write(LEDGER + 12 * match_slot, struct.pack("<III", 7 | (1 << 31), 0, 0x164457C))
+                f.m.put(THIS_WINDOW, 580)
+                f.m.put(LAST_WINDOW, 560)
+                f.m.put(CURSOR, 0)
+                first = f.m.call(0x2BFED0, ecx=7, edx=0, budget=200_000)
+                self.assertEqual(first, LEDGER + 12 * match_slot)
+                nxt = f.m.call(0x2BFF40, ecx=first, budget=200_000)
+                self.assertEqual(f.m.uc.reg_read(UC_X86_REG_EIP), f.m.STOP)
+                self.assertEqual(nxt, 0)
+
+        # 4. Normal wrap (THIS_WINDOW=595, CURSOR=5, match at slot 2) still finds slot 2 and stops at 5
+        self._clear_ledger(f)
+        f.m.uc.mem_write(LEDGER + 12 * 2, struct.pack("<III", 7 | (1 << 31), 0, 0x164457C))
+        f.m.put(THIS_WINDOW, 595)
+        f.m.put(LAST_WINDOW, 580)
+        f.m.put(CURSOR, 5)
+        first = f.m.call(0x2BFED0, ecx=7, edx=0, budget=200_000)
+        self.assertEqual(first, LEDGER + 12 * 2)
+        self.assertEqual(f.m.call(0x2BFF40, ecx=first, budget=200_000), 0)
+
+        # 5. Console stack (0xD0080000) test on 0x2BFED0 with CURSOR == 0
+        self._clear_ledger(f)
+        f.m.put(THIS_WINDOW, 580)
+        f.m.put(CURSOR, 0)
+        hi = 0xD0080000
+        try:
+            f.m.uc.mem_map(hi, 0x4000)
+        except Exception:
+            pass
+        sp = hi + 0x3F00
+        f.m.uc.mem_write(sp, struct.pack("<I", f.m.STOP))
+        f.m.reg("ESP", sp)
+        f.m.reg("ECX", 7)
+        f.m.reg("EDX", 0)
+        f.m.uc.emu_start(0x2BFED0, f.m.STOP, count=200_000)
+        self.assertEqual(f.m.uc.reg_read(UC_X86_REG_EAX), 0)
+
+    def test_multi_trade_week_resets_temp_buffer_after_lower_scored_trade(self):
+        """Retail bug at 0x21B3C3 (75 52 -> 75 33): when Trade #2 scores <= Trade #1, retail skips the temp-buffer
+        reset at 0x21B3F8, leaving Trade #2's teams in temp[0..1] so Trade #3 (even with a higher score) is dropped.
+        SCNEWS3 always resets the temp buffers at trade-group end."""
+        f_old = self._machine(self.original)
+        clubs = f_old.clubs()
+        # Pick 3 players with strictly ordered 0xE6670 scores: low < med < high
+        scored = []
+        for idx, c in enumerate(clubs[:6]):
+            for p in f_old.roster(c)[:5]:
+                s = f_old.m.call(0xE6670, ecx=p, budget=2_000_000)
+                scored.append((s, p, c, clubs[idx + 6]))
+        scored.sort(key=lambda x: x[0])
+        # Pick 3 distinct pairs of clubs with low < med < high
+        low = scored[0]
+        high = next(x for x in reversed(scored) if x[2] not in (low[2], low[3]) and x[3] not in (low[2], low[3]))
+        med = next(x for x in scored if low[0] < x[0] < high[0]
+                   and x[2] not in (low[2], low[3], high[2], high[3])
+                   and x[3] not in (low[2], low[3], high[2], high[3]))
+        # Order in ledger: Trade 1 = med, Trade 2 = low (loses to med), Trade 3 = high (must win!)
+        rows = [
+            (7, med[1], med[2]), (7 | (5 << 5) | (1 << 31), 0, med[3]),
+            (7, low[1], low[2]), (7 | (7 << 5) | (1 << 31), 0, low[3]),
+            (7, high[1], high[2]), (7 | (1 << 5) | (1 << 31), 0, high[3]),
+        ]
+        # Before fix: Trade 3 is dropped because Trade 2 skipped temp reset -> med stays selected
+        self._clear_ledger(f_old)
+        self._write_rows(f_old, 300, rows)
+        f_old.m.call(0x21B1F0, ecx=0, budget=20_000_000)
+        self.assertEqual(f_old.get(0xC12F74), med[1], "expected retail bug to drop Trade #3")
+
+        # After fix: Trade 3 (highest-rated player) wins cleanly!
+        f = self._machine(self.patched)
+        self._clear_ledger(f)
+        self._write_rows(f, 300, rows)
+        f.m.call(0x21B1F0, ecx=0, budget=20_000_000)
+        self.assertEqual((f.get(0xC12F70), f.get(0xC12F74), f.get(0xC12FA0), f.get(0xC12FA4)),
+                         (high[2], high[1], high[3], 0))
+
+    def test_k02_cold_load_then_sportscenter_trade_segment(self):
+        """K02 path (SportsCenter immediately after loading a franchise save):
+        Before R3, loading a save left THIS_WINDOW=0 while restoring CURSOR, resurfacing any older player-for-pick
+        trade in slots 0..CURSOR; with R3, loading restores THIS_WINDOW from the save, preserving a trade-week's
+        player-for-pick trade. In both cases retail 0x6C0B0 crashed at 0x6C367/0x6C241; SCNEWS3 restores THIS_WINDOW
+        and renders all 6 badge calls cleanly."""
+        from unicorn import UcError
+        from unicorn.x86_const import UC_X86_REG_EIP
+
+        # Prepare a franchise with an older trade in slots 10..11 and a current-window trade in slots 100..101
+        f_old = self._machine(self.original)
+        clubs = f_old.clubs()
+        t0, t1, t2, t3 = clubs[0], clubs[1], clubs[2], clubs[3]
+        p_old, p_cur = f_old.roster(t0)[0], f_old.roster(t2)[0]
+        for xbe, is_patched in ((self.original, False), (self.patched, True)):
+            f = self._machine(xbe)
+            self._clear_ledger(f)
+            f.m.uc.mem_write(LEDGER + 12 * 10, struct.pack("<III", 7, p_old, t0))
+            f.m.uc.mem_write(LEDGER + 12 * 11, struct.pack("<III", 7 | (3 << 5) | (1 << 31), 0, t1))
+            f.m.uc.mem_write(LEDGER + 12 * 100, struct.pack("<III", 7, p_cur, t2))
+            f.m.uc.mem_write(LEDGER + 12 * 101, struct.pack("<III", 7 | (5 << 5) | (1 << 31), 0, t3))
+            # Simulate cold load: zero THIS_WINDOW/LAST_WINDOW/CURSOR, run loader 0x2D0EE3..0x2D0EEE
+            block = f.m.ARENA + 0x1000
+            f.m.uc.mem_write(block + 0x3324, struct.pack("<III", 100, 80, 102))
+            for at in (THIS_WINDOW, LAST_WINDOW, CURSOR):
+                f.m.put(at, 0)
+            f.m.reg("EBP", block)
+            f.m.reg("ESP", f.m.STACK)
+            f.m.uc.emu_start(0x2D0EE3, 0x2D0EEE, count=10_000)
+            # Immediately enter SportsCenter trade segment begin
+            f.m.call(0x21B1F0, ecx=0, budget=20_000_000)
+            self.assertEqual(f.get(0xC12F68), 1)
+            self.assertEqual(f.get(0xC12FA4), 0)
+            if not is_patched:
+                self.assertEqual(f.get(THIS_WINDOW), 0)
+                with self.assertRaises(UcError):
+                    self._call_badge(f, 1, 0, f.get(0xC12F70))
+                self.assertEqual(f.m.uc.reg_read(UC_X86_REG_EIP), 0x0006C367)
+            else:
+                self.assertEqual(f.get(THIS_WINDOW), 100)
+                self.assertEqual(f.get(0xC12F74), p_cur)
+                for kind in (1, 2):
+                    reached, esp_delta = self._call_badge(f, kind, 0, f.get(0xC12F70))
+                    self.assertFalse(reached)
+                    self.assertEqual(esp_delta, 12)
+
+
 class OwnerTests(unittest.TestCase):
     """Recognition and install on real executables."""
 
@@ -540,10 +885,12 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(late[late.index(sc.OWNER) + 1:late.index(sc.OWNER) + 4],
                          (space.QB_ROOM_OWNER, space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER))
         va = space.SPORTSCENTER_NEWS_VA
-        self.assertEqual([s[1] for s in sc.sites(va, 0)], [sc.RELOAD_VA])
+        always = [sc.RELOAD_VA, sc.BADGE_NULL_VA, sc.LEDGER_FIRST_WRAP_VA, sc.LEDGER_NEXT_WRAP_VA, sc.TRADE_RESET_VA]
+        self.assertEqual([s[1] for s in sc.sites(va, 0)], always)
         self.assertEqual([s[1] for s in sc.sites(va, sc.MODE_IR)],
-                         [sc.RELOAD_VA, sc.IR_PAGE_VA, sc.IR_SKIP_VA, sc.CLUB_VA,
-                          sc.DUR_WEEKS_VA, sc.ROW_WEEKS_VA, sc.MAJOR_WEEKS_VA, sc.CARD_WEEKS_VA, sc.VOICE_WEEKS_VA])
+                         always + [sc.IR_PAGE_VA, sc.IR_SKIP_VA, sc.CLUB_VA,
+                                   sc.DUR_WEEKS_VA, sc.ROW_WEEKS_VA, sc.MAJOR_WEEKS_VA, sc.CARD_WEEKS_VA,
+                                   sc.VOICE_WEEKS_VA])
         for _label, _va, retail, after in sc.sites(va, sc.MODE_IR):
             self.assertEqual(len(retail), len(after))
         for mode in (0, sc.MODE_IR):
@@ -619,6 +966,18 @@ class OwnerTests(unittest.TestCase):
         upgraded_sc, receipt = sc.apply(v1_xbe)
         self.assertEqual((sc.status(upgraded_sc), receipt["upgraded_from"]), ("applied", "previous"))
         self.assertEqual(upgraded_sc, fresh_sc)
+        # Build a synthetic SCNEWS2 install (preview disc 9ae8a19c9) and verify previous -> applied equals fresh
+        from mod_editor.core import nfl2k5_injured_reserve as ir
+        store_va = ir.store_va(xbe)
+        v2_code, _ = space.install_code(with_alloc, sc.OWNER, sc._code_for_v2(code_va, sc.MODE_IR, store_va=store_va))
+        v2_xbe, _ = rdata.apply(v2_code, sc._sites_v2(code_va, sc.MODE_IR), sc.OWNER)
+        self.assertEqual(sc.status(v2_xbe), "previous")
+        self.assertEqual(sc.read_settings(v2_xbe)["status"], "previous")
+        upgraded_v2, receipt_v2 = sc.apply(v2_xbe)
+        self.assertEqual((sc.status(upgraded_v2), receipt_v2["upgraded_from"]), ("applied", "previous"))
+        self.assertEqual(upgraded_v2, fresh_sc)
+        removed_v2, _ = sc.remove(v2_xbe)
+        self.assertEqual(sc.status(removed_v2), "retail")
         # Build a synthetic b81_news RB cave on xbe and verify previous('b81_news') -> applied equals fresh rb.apply(xbe)
         fresh_rb, _ = rb.apply(xbe)
         rb_va = rb.allocation(xbe)["va"]
