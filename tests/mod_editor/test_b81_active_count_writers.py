@@ -123,6 +123,9 @@ CORE_WRITERS = {
         {("mov", "byte ptr [ebx + 0x11c], dl"): 1, ("mov", "byte ptr [ebx + 0x11c], al"): 1},
         "compiled tools/cpu_trades/trades.c accept() (TR5): temporarily subtracts (victim != 0) before read-only "
         "evaluate() and immediately adds it back; club count was checked <= 65 before entry"),
+    "nfl2k5_cpu_trades_code_b81_ledger.py": (      # b81 stream-yards W^X: frozen ledger (9ae8a19c9) template
+        {("mov", "byte ptr [ebx + 0x11c], dl"): 1, ("mov", "byte ptr [ebx + 0x11c], al"): 1},
+        "frozen copy of the 9ae8a19c9 trades page (recognised and upgraded in place): the same accept() pair"),
     "nfl2k5_depth_locks.py": (
         {("mov", "byte ptr [eax + 0x11c], dl"): 1, ("dec", "byte ptr [eax + 0x11c]"): 1},
         f"{_REMOVE}: the retail remove 0xC3A90's own bytes (kept to recognise it; retail site 0xC3AB1) and the same "
@@ -165,6 +168,8 @@ CORE_WRITERS = {
     "nfl2k5_qb_room_code_b81_floor.py": ({("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
     "nfl2k5_qb_room_code_b81_floor_review.py": (
         {("add", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision"),
+    "nfl2k5_qb_room_code_b81_r1bonus.py": (         # b81 stream-yards W^X: frozen 9ae8a19c9 room page
+        {("or", "byte ptr [0x11c], al"): 1}, "the same artifact, earlier revision (9ae8a19c9 preview)"),
     "nfl2k5_roster_arena_code.py": (
         {("inc", "byte ptr [ebx + 0x11c]"): 2, ("mov", "byte ptr [esi + 0x11c], al"): 6,
          ("mov", "byte ptr [ecx + 0x11c], al"): 4, ("mov", "byte ptr [edi + 0x11c], bl"): 2,

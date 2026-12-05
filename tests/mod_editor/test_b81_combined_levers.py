@@ -55,9 +55,9 @@ REALISTIC_XBE = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19a6eb9669c
 # b81 round2-fixes added the 0x106480 outcomes-installed guard to rz_gate/catch_gate, then d2c61a77 / 699c55e6).
 # b81 stream-yards (QBMEDv6, W^X): the bank's mutable state moved to its data-only page 2 (no table value changed), so
 # qb.apply on the base re-pinned these two again (ef2a0d44 / ec3f996a on stream-yards' own base; integrator r3 re-pinned
-# them on the round-2 head with both changes in the merge-fix commit that follows).
-LEVER_FREE_V5_XBE = "ef2a0d44428c71d7953b60fab67256a5b885ac81ebaa792693cc95ed3ac407ce"
-REALISTIC_V5_XBE = "ec3f996a3f4e571de1bb7164e63cc7810271f575f672d30bca42a21b43c0fb04"
+# them on the merged round-3 head with both changes: 02ca399a / 3c5534a6).
+LEVER_FREE_V5_XBE = "02ca399a94408b1564df392811cae65cafeee3d6e73fe26d21a9ae69c911838c"
+REALISTIC_V5_XBE = "3c5534a6c22cc58525c271eb341017a6dc5ed7a75c3ffe24ad79a4e60fcfd8e0"
 LEGACY_INSTALLS = (("NFL2K5_B81_STABILITY_FIXTURES", "default.xbe", BASE_XBE),
                    ("NFL2K5_V08_XBE", None, "5f987568"),
                    ("NFL2K5_V09_XBE", None, "1a476d94"))
