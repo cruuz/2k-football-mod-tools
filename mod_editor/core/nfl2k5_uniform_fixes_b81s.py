@@ -1,6 +1,6 @@
-"""I35(b/c/d) (b81 stream-art): Falcons Nike swoosh relocation, Ravens smooth numbers, and Vikings Nordic numbers.
+"""I35(b/c) (b81 stream-art): Falcons Nike swoosh relocation and Ravens smooth numbers.
 
-Three in-place, retail-free uniform fixes applied directly to kit IFF packages (``TSET`` and ``TXTR`` chunks)
+Two in-place, retail-free uniform fixes applied directly to kit IFF packages (``TSET`` and ``TXTR`` chunks)
 while preserving exact chunk spans, headers, wrappers, and mip chains:
 
 1. **Falcons Nike swoosh (``01H0``, ``01A0``, ``01H9``, ``01A9``)**: Falcons were omitted from
@@ -12,11 +12,9 @@ while preserving exact chunk spans, headers, wrappers, and mip chains:
    digit at 8x supersampling via Gaussian signed-distance contour smoothing, preserving the authentic
    Baltimore Ravens serifed silhouette while eliminating 1-bit jagged stair-stepping on curved strokes
    (0, 2, 3, 5, 6, 8, 9) and producing a smooth uniform outline + soft anti-aliased alpha edge.
-3. **Vikings Nordic jersey & arm numbers (``15H0``, ``15A0``, ch 13..22 & 33..42)**: renders 8x supersampled
-   streamlined Nordic beveled numerals with the Vikings' signature curved upper-left sail serifs (white on
-   purple for ``15H0``, Vikings purple ``#4F2683`` on white for ``15A0``). Note on retail limit: real Vikings
-   jerseys apply the sail serif only to the leading/left digit of two-digit numbers; retail shares one 0-9
-   digit atlas across tens and ones, so this is the closest achievable in the shared atlas.
+
+The Vikings (``15H0``, ``15A0``) keep their own digits: Noah 12/5, "old vikings digits are fine, dont update" (the
+I35d Nordic numerals were taken out; no Vikings texture is written here).
 
 Every edit is naturally idempotent and verified by read-back.
 """
@@ -266,122 +264,6 @@ def smooth_ravens_digit(rgba: np.ndarray, *, is_home: bool) -> np.ndarray:
     return np.asarray(res, dtype=np.uint8)
 
 
-# -------------------------------------------------------------------------------- Vikings Nordic digits (I35d)
-
-def render_vikings_digit(digit: int, fill_rgb: tuple[int, int, int]) -> np.ndarray:
-    """Render a 64x64 Vikings streamlined Nordic numeral with signature curved upper-left sail serif (8x AA)."""
-    d_char = str(digit)
-    S = 8
-    W, H = 64 * S, 64 * S
-    im = Image.new("L", (W, H), 0)
-    dr = ImageDraw.Draw(im)
-    L, R = 132, 386
-    T, B = 24, 488
-    MY = (T + B) // 2
-    SW = 70
-    SH = 66
-    CH = 42
-
-    def bevel_rect(x0, y0, x1, y1, tl=CH, tr=CH, br=CH, bl=CH):
-        pts = [(x0 + tl, y0), (x1 - tr, y0), (x1, y0 + tr), (x1, y1 - br),
-               (x1 - br, y1), (x0 + bl, y1), (x0, y1 - bl), (x0, y0 + tl)]
-        dr.polygon(pts, fill=255)
-
-    def hollow_bevel(x0, y0, x1, y1):
-        bevel_rect(x0, y0, x1, y1, CH, CH, CH, CH)
-        ich = 20
-        ix0, iy0, ix1, iy1 = x0 + SW, y0 + SH, x1 - SW, y1 - SH
-        dr.polygon([(ix0 + ich, iy0), (ix1 - ich, iy0), (ix1, iy0 + ich), (ix1, iy1 - ich),
-                    (ix1 - ich, iy1), (ix0 + ich, iy1), (ix0, iy1 - ich), (ix0, iy0 + ich)], fill=0)
-
-    def add_sail_serif(x0, y0, size_x=48, size_y=42):
-        pts = [
-            (x0 + 48, y0), (x0 + 18, y0),
-            (x0 - size_x, y0 - 8),
-            (x0 - int(size_x * 0.65), y0 + int(size_y * 0.45)),
-            (x0 - int(size_x * 0.20), y0 + int(size_y * 0.85)),
-            (x0 + 12, y0 + size_y + 18), (x0 + 48, y0 + size_y),
-        ]
-        dr.polygon(pts, fill=255)
-
-    if d_char == "0":
-        hollow_bevel(L, T, R, B)
-        add_sail_serif(L, T + 6, 46, 40)
-    elif d_char == "1":
-        cx = (L + R) // 2
-        bevel_rect(cx - SW // 2 - 4, T, cx + SW // 2 + 12, B, 0, 0, 0, 0)
-        dr.polygon([(cx - SW // 2 - 4, T), (cx - SW // 2 - 76, T + 30),
-                    (cx - SW // 2 - 58, T + 92), (cx - SW // 2 - 4, T + 70)], fill=255)
-    elif d_char == "2":
-        bevel_rect(L, T, R, MY + SH // 2, CH, CH, CH, 0)
-        dr.rectangle([L, T + SH, R - SW, MY - SH // 2], fill=0)
-        dr.rectangle([L, MY - SH // 2, R, MY + SH // 2], fill=255)
-        bevel_rect(L, MY - SH // 2, R, B, CH, 0, 0, 0)
-        dr.rectangle([L + SW, MY + SH // 2, R, B - SH], fill=0)
-        dr.rectangle([L, B - SH, R, B], fill=255)
-        add_sail_serif(L, T + 4, 46, 40)
-    elif d_char == "3":
-        bevel_rect(L, T, R, B, CH, CH, CH, CH)
-        dr.rectangle([L, T + SH, R - SW, MY - SH // 2], fill=0)
-        dr.rectangle([L, MY + SH // 2, R - SW, B - SH], fill=0)
-        dr.polygon([(R, MY - 24), (R - 22, MY), (R, MY + 24)], fill=0)
-        add_sail_serif(L, T + 4, 46, 40)
-    elif d_char == "4":
-        dr.rectangle([R - SW - 20, T, R - 20, B], fill=255)
-        dr.rectangle([L - 10, MY + 20, R + 8, MY + 20 + SH], fill=255)
-        dr.polygon([(R - SW - 20, T), (R - 20, T),
-                    (L + SW - 10, MY + 20 + SH), (L - 10, MY + 20 + SH)], fill=255)
-        dr.polygon([(R - SW - 20, T), (R - SW - 68, T + 10),
-                    (R - SW - 44, T + 56), (R - SW - 12, T + 40)], fill=255)
-    elif d_char == "5":
-        bevel_rect(L, T, R, B, 0, 0, CH, CH)
-        dr.rectangle([L + SW, T + SH, R, MY - SH // 2], fill=0)
-        dr.rectangle([L, MY + SH // 2, R - SW, B - SH], fill=0)
-        add_sail_serif(L, T + 4, 46, 40)
-    elif d_char == "6":
-        bevel_rect(L, T, R, B, CH, CH, CH, CH)
-        dr.rectangle([L + SW, T + SH, R, MY - SH // 2], fill=0)
-        ich = 18
-        ix0, iy0, ix1, iy1 = L + SW, MY + SH // 2, R - SW, B - SH
-        dr.polygon([(ix0 + ich, iy0), (ix1 - ich, iy0), (ix1, iy0 + ich), (ix1, iy1 - ich),
-                    (ix1 - ich, iy1), (ix0 + ich, iy1), (ix0, iy1 - ich), (ix0, iy0 + ich)], fill=0)
-        add_sail_serif(L, T + 6, 46, 40)
-    elif d_char == "7":
-        dr.rectangle([L, T, R, T + SH], fill=255)
-        dr.polygon([(R - SW - 6, T + SH - 4), (R, T + SH - 4),
-                    (L + SW + 56, B), (L + 50, B)], fill=255)
-        add_sail_serif(L, T + 4, 50, 44)
-    elif d_char == "8":
-        bevel_rect(L, T, R, B, CH, CH, CH, CH)
-        ich = 16
-        for (iy0, iy1) in ((T + SH, MY - SH // 2), (MY + SH // 2, B - SH)):
-            ix0, ix1 = L + SW, R - SW
-            dr.polygon([(ix0 + ich, iy0), (ix1 - ich, iy0), (ix1, iy0 + ich), (ix1, iy1 - ich),
-                        (ix1 - ich, iy1), (ix0 + ich, iy1), (ix0, iy1 - ich), (ix0, iy0 + ich)], fill=0)
-        dr.polygon([(L, MY - 20), (L + 18, MY), (L, MY + 20)], fill=0)
-        dr.polygon([(R, MY - 20), (R - 18, MY), (R, MY + 20)], fill=0)
-        add_sail_serif(L, T + 6, 46, 40)
-    elif d_char == "9":
-        bevel_rect(L, T, R, B, CH, CH, CH, CH)
-        dr.rectangle([L, MY + SH // 2, R - SW, B - SH], fill=0)
-        ich = 18
-        ix0, iy0, ix1, iy1 = L + SW, T + SH, R - SW, MY - SH // 2
-        dr.polygon([(ix0 + ich, iy0), (ix1 - ich, iy0), (ix1, iy0 + ich), (ix1, iy1 - ich),
-                    (ix1 - ich, iy1), (ix0 + ich, iy1), (ix0, iy1 - ich), (ix0, iy0 + ich)], fill=0)
-        add_sail_serif(L, T + 6, 46, 40)
-
-    im = im.filter(ImageFilter.GaussianBlur(radius=3.0))
-    arr = np.asarray(im, dtype=np.float32) / 255.0
-    alpha = np.clip((arr - 0.5) * 10.0 + 0.5, 0.0, 1.0)
-    hi = np.zeros((H, W, 4), dtype=np.float32)
-    hi[..., 0] = fill_rgb[0]
-    hi[..., 1] = fill_rgb[1]
-    hi[..., 2] = fill_rgb[2]
-    hi[..., 3] = alpha * 255.0
-    res = Image.fromarray(np.clip(np.round(hi), 0, 255).astype(np.uint8), "RGBA").resize((64, 64), Image.LANCZOS)
-    return np.asarray(res, dtype=np.uint8)
-
-
 def _rebuild_digit_txtr(span: bytes, rgba: np.ndarray) -> bytes:
     """Replace a compressed 64x64 P8 digit TXTR (all 4 mips) in place, preserving exact span size."""
     tx, fill, palette_tools = _tools()
@@ -419,19 +301,12 @@ def _rebuild_digit_txtr(span: bytes, rgba: np.ndarray) -> bytes:
     raise ValueError(f"Uniform fixes: could not refit digit {tinfo.name} within {len(span)} bytes")
 
 
-def _digit_matches(cur: np.ndarray, ref: np.ndarray) -> bool:
-    a_diff = float(np.abs(cur[..., 3].astype(np.float32) - ref[..., 3].astype(np.float32)).mean())
-    mask = (cur[..., 3] > 64) | (ref[..., 3] > 64)
-    rgb_diff = float(np.abs(cur[mask, :3].astype(np.float32) - ref[mask, :3].astype(np.float32)).mean()) if mask.any() else 0.0
-    return a_diff < 10.0 and rgb_diff < 18.0
-
-
 def apply_to_image(
     image: Path | str,
     *,
     progress: Callable[[str, int, int], None] | None = None,
 ) -> dict:
-    """Apply Falcons swoosh, Ravens smooth digits, and Vikings Nordic digits in place."""
+    """Apply the Falcons swoosh and Ravens smooth digits in place (the Vikings keep their own digits)."""
     from tools.nfl2k5_playbook_position_recode import OuterImage
 
     tx, _fill, _pt = _tools()
@@ -495,29 +370,6 @@ def apply_to_image(
                 if ravens_needs_smooth(cur, is_home=is_home):
                     sm = smooth_ravens_digit(cur, is_home=is_home)
                     new_sp = _rebuild_digit_txtr(span, sm)
-                    plan.append((e.virtual_offset + ch.offset, span, new_sp, f"{sel}:{t0.name}"))
-
-        # 3. Vikings Nordic jersey & arm numbers (15H0, 15A0)
-        for sel, fill_rgb in (("15H0", (255, 255, 255)), ("15A0", (79, 38, 131))):
-            fn = f"{sel}.IFF"
-            if hs.name_id(fn) not in entries:
-                continue
-            e = entries[hs.name_id(fn)]
-            raw = archive.read(e.virtual_offset, e.size)
-            chunks = tx.parse_chunks(raw, allow_trailing=True)
-            for ci in DIGIT_CHUNKS:
-                if ci >= len(chunks) or chunks[ci].kind != "TXTR":
-                    continue
-                ch = chunks[ci]
-                digit = (ci - 13) if ci < 23 else (ci - 33)
-                span = raw[ch.offset:ch.end_offset]
-                c0 = tx.parse_chunks(span)[0]
-                d0, _ = tx.decode_chunk(span, c0)
-                t0 = tx.parse_texture(d0, c0)
-                cur = np.frombuffer(tx.texture_to_rgba(d0, c0, t0), np.uint8).reshape(t0.height, t0.width, 4)
-                ref = render_vikings_digit(digit, fill_rgb)
-                if not _digit_matches(cur, ref):
-                    new_sp = _rebuild_digit_txtr(span, ref)
                     plan.append((e.virtual_offset + ch.offset, span, new_sp, f"{sel}:{t0.name}"))
 
         try:

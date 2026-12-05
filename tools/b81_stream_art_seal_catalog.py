@@ -13,7 +13,9 @@ that each PNG is in ``packaging/release-allowlist.txt``. It never removes or rel
 * data/nfl2k5_playoff_field_art/{playoff_logo,AFC_shield,NFC_shield}.png: the 2026 playoff sideline and conference
   shield art (I34);
 * data/nfl2k5_captain_patch/art/captain_c_{1..5}.png: the five captain patch textures (W2,
-  tools/nfl2k5_captain_patch_generate.py).
+  tools/nfl2k5_captain_patch_generate.py);
+* data/nfl2k5_menu_helmet_fixes/seahawks_2026/*.png: the Seahawks helmet logo touch-up (12/5, painted in the Design Lab,
+  tools/b81_stream_art_seahawks_touchup.py): 8 Team Select card regions and 4 helmet02 regions.
 
     python3 tools/b81_stream_art_seal_catalog.py [--check]
 """
@@ -36,7 +38,11 @@ PNGS = ("data/nfl2k5_modern_metlife/art/s19/field/center_logo.png",
         "data/nfl2k5_playoff_field_art/playoff_logo.png",
         "data/nfl2k5_playoff_field_art/AFC_shield.png",
         "data/nfl2k5_playoff_field_art/NFC_shield.png",
-        *(f"data/nfl2k5_captain_patch/art/captain_c_{tier}.png" for tier in range(1, 6)))
+        *(f"data/nfl2k5_captain_patch/art/captain_c_{tier}.png" for tier in range(1, 6)),
+        *(f"data/nfl2k5_menu_helmet_fixes/seahawks_2026/{name}.png" for name in (
+            "card_logos128_helm_a26_0", "card_logos128_helm_a26_4", "card_logos128_helm_h26_0", "card_logos128_helm_h26_4",
+            "card_logos_helm_a26_0", "card_logos_helm_a26_4", "card_logos_helm_h26_0", "card_logos_helm_h26_4",
+            "helmet02_26H0_bottom", "helmet02_26H0_top", "helmet02_26H4_bottom", "helmet02_26H4_top")))
 
 
 def row(relative: str) -> dict:

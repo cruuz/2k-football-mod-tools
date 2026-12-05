@@ -92,5 +92,107 @@ class MenuHelmetFixesTests(unittest.TestCase):
             self.assertEqual(set(cleaned_codes), {"23", "26", "30"})
 
 
+class SeahawksLogoTouchUpTests(unittest.TestCase):
+    """Noah 12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo above the eye
+    has a stray line". Painted out in the Design Lab; the touch-up writes the painted regions over the exact art."""
+
+    #: one texel of the stray stroke per target (bright before, shell after)
+    STRAY = {("logos", "helm_h26_0"): (170, 53), ("logos", "helm_a26_0"): (85, 52), ("logos", "helm_h26_4"): (170, 53),
+             ("logos", "helm_a26_4"): (85, 52), ("logos128", "helm_h26_0"): (84, 26), ("logos128", "helm_a26_0"): (42, 26),
+             ("logos128", "helm_h26_4"): (84, 26), ("logos128", "helm_a26_4"): (42, 26)}
+
+    def test_the_pictures_are_their_pins(self):
+        self.assertEqual(len(hf.SEAHAWKS_TOUCHUPS), 12)
+        for row in hf.SEAHAWKS_TOUCHUPS:
+            picture = hf.touchup_picture(row)          # raises when the picture is not its pin
+            self.assertEqual(picture.shape[2], 4)
+            self.assertNotEqual(row["before"], row["after"])
+
+    def test_the_build_runs_the_kit_side_after_the_helmet_cleanup(self):
+        from mod_editor.core import build_steps, mod_build
+        self.assertIn("kit_fixes_2026_b81s", mod_build.OPTIONAL_STEPS)
+        self.assertIn("kit_fixes_2026_b81s", build_steps.STEP_LABELS)
+        source = (Path(mod_build.__file__)).read_text(encoding="utf-8")
+        self.assertLess(source.index("apply_helmets_b81(target"), source.index("apply_helmet_touchups(target)"))
+
+    @unittest.skipUnless(PREVIEW_ISO.is_file(), "needs preview XISO")
+    def test_preview_cards_lose_the_stray_line_and_nothing_else(self):
+        with OuterImage(PREVIEW_ISO) as arch:
+            for (agg, member), (sx, sy) in self.STRAY.items():
+                _, raw = hw.locate(arch, agg, member)
+                base = hf.clean_slot("26", raw)[0] if member.endswith("_0") else raw
+                idx0, pal0, _ = hw.read_slot(base)
+                before = pal0[idx0].astype(np.uint8)
+                self.assertGreater(before[sy, sx, :3].mean(), 110, f"{agg}/{member}: no stray to remove")
+                after_span, records = hf.touch_up_card(agg, member, base)
+                self.assertEqual([r["state"] for r in records], ["applied"], f"{agg}/{member}")
+                self.assertEqual(len(after_span), len(base))
+                idx1, pal1, _ = hw.read_slot(after_span)
+                after = pal1[idx1].astype(np.uint8)
+                np.testing.assert_array_equal(pal0, pal1)
+                self.assertLess(after[sy, sx, :3].mean(), 90, f"{agg}/{member}: stray still there")
+                row = next(r for r in hf.SEAHAWKS_TOUCHUPS if r.get("member") == member and r.get("aggregate") == agg)
+                h, w = hf.touchup_picture(row).shape[:2]
+                x0, y0 = row["box"]
+                outside = (before != after).any(axis=2)
+                outside[y0:y0 + h, x0:x0 + w] = False
+                self.assertEqual(int(outside.sum()), 0, f"{agg}/{member}: texels changed outside the painted box")
+                self.assertEqual(int((before != after).any(axis=2).sum()), row["texels"])
+                again, records2 = hf.touch_up_card(agg, member, after_span)
+                self.assertEqual(again, after_span)
+                self.assertEqual([r["state"] for r in records2], ["already_applied"])
+                if member.endswith("_0"):
+                    self.assertFalse(hf.clean_slot("26", after_span)[1], f"{agg}/{member}: the cleanup moves it again")
+                if member.endswith("_0"):              # any other art (here the card before the cleanup) is left alone
+                    other, records3 = hf.touch_up_card(agg, member, raw)
+                    self.assertEqual(other, raw)
+                    self.assertEqual([r["state"] for r in records3], ["other_art"])
+
+    @unittest.skipUnless(PREVIEW_ISO.is_file(), "needs preview XISO")
+    def test_preview_helmets_lose_the_stray_line_on_both_logos(self):
+        from mod_editor.core import nfl2k5_historic_styles as hs
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        from tools import nfl_txtr as tx
+
+        def planes(span):
+            chunk, decoded, textures = kf.native_textures(span, "txtr")
+            return kf.read_planes(decoded, chunk, textures[0]), kf.read_palette(decoded, chunk, textures[0])
+
+        with OuterImage(PREVIEW_ISO) as arch:
+            entries = {e.name_id: e for e in arch.entries}
+            for sel in ("26H0", "26A0", "26H4", "26A4"):
+                e = entries[hs.name_id(f"{sel}.IFF")]
+                raw = arch.read(e.virtual_offset, e.size)
+                chunk = tx.parse_chunks(raw, allow_trailing=True)[12]
+                span = raw[chunk.offset:chunk.end_offset]
+                rows = [r for r in hf.SEAHAWKS_TOUCHUPS if r["kind"] == "kit" and sel in r["kits"]]
+                self.assertEqual(len(rows), 2)
+                (p0, pal0) = planes(span)
+                new, states = hf.touch_up_kit_span(span, rows)
+                self.assertEqual(states, ["applied", "applied"])
+                self.assertEqual(len(new), len(span))
+                (p1, pal1) = planes(new)
+                np.testing.assert_array_equal(pal0, pal1)
+                l0, l1 = pal0[p0[0]], pal1[p1[0]]
+                for x, y in ((92, 159), (92, 96)):           # the stroke on the right-side and the left-side logo
+                    self.assertGreater(l0[y, x, :3].mean(), 150, f"{sel} ({x},{y})")
+                    self.assertLess(l1[y, x, :3].mean(), 60, f"{sel} ({x},{y})")
+                moved = (l0 != l1).any(axis=2)
+                inside = np.zeros_like(moved)
+                for row in rows:
+                    h, w = hf.touchup_picture(row).shape[:2]
+                    x0, y0 = row["box"]
+                    inside[y0:y0 + h, x0:x0 + w] = True
+                self.assertEqual(int((moved & ~inside).sum()), 0, f"{sel}: level 0 changed outside the painted boxes")
+                self.assertEqual(int(moved.sum()), sum(r["texels"] for r in rows))
+                for level in range(1, len(p0)):
+                    step = 1 << level
+                    foot = inside.reshape(p0[level].shape[0], step, p0[level].shape[1], step).any(axis=(1, 3))
+                    self.assertEqual(int(((p0[level] != p1[level]) & ~foot).sum()), 0, f"{sel} mip {level}")
+                again, states2 = hf.touch_up_kit_span(new, rows)
+                self.assertEqual(again, new)
+                self.assertEqual(states2, ["already", "already"])
+
+
 if __name__ == "__main__":
     unittest.main()

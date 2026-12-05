@@ -120,6 +120,7 @@ STEP_LABELS: dict[str, str] = {
     "kit_fixes_2026_names": "the 2026 nameplate spacing repair",
     "kit_fixes_2026_b81": "the 2026 helmet cleanup",
     "kit_fixes_2026_b81u": "the 2026 uniform pass",
+    "kit_fixes_2026_b81s": "the Seahawks helmet logo touch-up",
     "glyph_fixes_2026_b81u": "the 2026 uniform pass numbers",
     "sideline_2026_b81u": "the 2026 far-player uniforms",
     "relief_2026_b81u": "the 2026 jersey relief",
@@ -259,7 +260,7 @@ STEP_LABELS: dict[str, str] = {
     "alt_fields": "Alternate field art per uniform",
     "menu_helmet_fixes": "SportsCenter and menu helmet card cleanup",
     "jaguars_logo_2026": "Jaguars 2013+ logo across menu cards and helmets",
-    "uniform_fixes_b81s": "Falcons Nike swoosh, Ravens smooth numbers, and Vikings Nordic numbers",
+    "uniform_fixes_b81s": "Falcons Nike swoosh and Ravens smooth numbers",
     "washington_alt_logos": "Washington Commanders logos on alternate style slots",
     "captain_patches": "Per-player NFL captain patches",
     "coach_carousel_pool": "the coaching carousel's hiring pool",
@@ -327,7 +328,7 @@ KEPT: dict[str, str] = {
         "kit_fixes_2026_uf3", "kit_fixes_2026_sea1", "kit_fixes_2026_ov1", "glyph_fixes_2026", "pants_hem_2026",
         "kit_fixes_2026_ku1", "kit_fixes_2026_sw1", "kit_fixes_2026_names", "sideline_2026", "nameplate_fixes_2026",
         "kit_fixes_2026_b81", "kit_fixes_2026_b81u", "glyph_fixes_2026_b81u", "sideline_2026_b81u",
-        "relief_2026_b81u", "relief_2026_classic")},
+        "relief_2026_b81u", "relief_2026_classic", "kit_fixes_2026_b81s")},
     **{step: "Your disc keeps those menu pictures as they were." for step in (
         "menu_icon_uf3", "menu_helmet_w2026", "menu_chiefs_2026")},
 }

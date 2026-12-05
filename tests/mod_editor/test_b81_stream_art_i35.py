@@ -1,4 +1,5 @@
-"""Fail-first tests for I35: Jaguars 2013+ logo, Falcons swoosh, Ravens smooth digits, Vikings Nordic digits, hair scalp tops."""
+"""Fail-first tests for I35: Jaguars 2013+ logo, Falcons swoosh, Ravens smooth digits, hair scalp tops (the Vikings keep
+their own digits: Noah 12/5, "old vikings digits are fine, dont update")."""
 from __future__ import annotations
 
 import os
@@ -89,18 +90,67 @@ class JaguarsLogo2026Tests(unittest.TestCase):
             self.assertTrue(jax.ingame_helmet_is_modern(r1))
 
 
+class _RecordingImage:
+    """Read-only stand-in for OuterImage(writable=True): reads the disc, keeps writes in memory and records them."""
+
+    writes: list[tuple[int, int]] = []
+
+    def __init__(self, path, writable=False):
+        self._inner = OuterImage(path)
+        self._overlay: dict[int, bytes] = {}
+
+    def __enter__(self):
+        self._arch = self._inner.__enter__()
+        self.entries = self._arch.entries
+        return self
+
+    def __exit__(self, *exc):
+        return self._inner.__exit__(*exc)
+
+    def read(self, at, size):
+        data = bytearray(self._arch.read(at, size))
+        for start, chunk in self._overlay.items():
+            lo, hi = max(at, start), min(at + size, start + len(chunk))
+            if lo < hi:
+                data[lo - at:hi - at] = chunk[lo - start:hi - start]
+        return bytes(data)
+
+    def write(self, at, data):
+        self._overlay[at] = bytes(data)
+        type(self).writes.append((at, len(data)))
+        return len(data)
+
+
 class FalconsRavensVikingsTests(unittest.TestCase):
-    def test_vikings_nordic_digits_have_upper_left_sail_serif(self):
-        for d in range(10):
-            rgba = uf.render_vikings_digit(d, (255, 255, 255))
-            self.assertEqual(rgba.shape, (64, 64, 4))
-            self.assertGreater(int((rgba[..., 3] > 200).sum()), 350)
-            # Upper-left sail serif extends left of main body column (x < 16, y < 14) on 0, 2, 3, 5, 6, 7, 8, 9
-            if d in (0, 2, 3, 5, 6, 7, 8, 9):
-                self.assertGreater(int((rgba[2:14, 9:16, 3] > 128).sum()), 5, f"digit {d} missing sail serif")
+    def test_the_vikings_nordic_digits_are_gone(self):
+        # Noah 12/5: "old vikings digits are fine, dont update" (I35d reverted)
+        self.assertFalse(hasattr(uf, "render_vikings_digit"))
+        source = Path(uf.__file__).read_text(encoding="utf-8")
+        self.assertNotIn('"15H0"', source)
+        self.assertNotIn('"15A0"', source)
 
     @unittest.skipUnless(PREVIEW_ISO.is_file(), "needs preview XISO")
-    def test_falcons_swoosh_ravens_digits_vikings_digits_on_preview(self):
+    def test_the_step_writes_no_vikings_texture_on_the_preview(self):
+        import tools.nfl2k5_playbook_position_recode as recode
+        from unittest import mock
+
+        _RecordingImage.writes = []
+        with mock.patch.object(recode, "OuterImage", _RecordingImage):
+            result = uf.apply_to_image(PREVIEW_ISO)
+        labels = result["slots"]
+        self.assertTrue(any(label.startswith("01H0:") for label in labels), labels[:5])
+        self.assertTrue(any(label.startswith("02H0:") for label in labels), labels[:5])
+        self.assertFalse([label for label in labels if label.startswith(("15H0", "15A0"))])
+        with OuterImage(PREVIEW_ISO) as arch:
+            entries = {e.name_id: e for e in arch.entries}
+            for sel in ("15H0", "15A0"):
+                e = entries[hs.name_id(f"{sel}.IFF")]
+                hit = [w for w in _RecordingImage.writes
+                       if w[0] < e.virtual_offset + e.size and w[0] + w[1] > e.virtual_offset]
+                self.assertEqual(hit, [], f"{sel} was written")
+
+    @unittest.skipUnless(PREVIEW_ISO.is_file(), "needs preview XISO")
+    def test_falcons_swoosh_ravens_digits_on_preview(self):
         with OuterImage(PREVIEW_ISO) as arch:
             entries = {e.name_id: e for e in arch.entries}
             # Falcons swoosh
@@ -144,27 +194,6 @@ class FalconsRavensVikingsTests(unittest.TestCase):
                     t1 = tx.parse_texture(d1, c1)
                     r1 = np.frombuffer(tx.texture_to_rgba(d1, c1, t1), np.uint8).reshape(64, 64, 4)
                     self.assertFalse(uf.ravens_needs_smooth(r1, is_home=is_home), f"{sel} ch{ci} not idempotent")
-
-            # Vikings Nordic digits (sample 0, 2, 7 on 15H0 and 15A0)
-            for sel, fill_rgb in (("15H0", (255, 255, 255)), ("15A0", (79, 38, 131))):
-                e = entries[hs.name_id(f"{sel}.IFF")]
-                raw = arch.read(e.virtual_offset, e.size)
-                chunks = tx.parse_chunks(raw, allow_trailing=True)
-                for ci in (13, 15, 20):
-                    sp = raw[chunks[ci].offset:chunks[ci].end_offset]
-                    c0 = tx.parse_chunks(sp)[0]
-                    d0, _ = tx.decode_chunk(sp, c0)
-                    t0 = tx.parse_texture(d0, c0)
-                    r0 = np.frombuffer(tx.texture_to_rgba(d0, c0, t0), np.uint8).reshape(64, 64, 4)
-                    ref = uf.render_vikings_digit(ci - 13, fill_rgb)
-                    self.assertFalse(uf._digit_matches(r0, ref), f"{sel} ch{ci} should start non-Nordic")
-                    sp1 = uf._rebuild_digit_txtr(sp, ref)
-                    self.assertEqual(len(sp1), len(sp))
-                    c1 = tx.parse_chunks(sp1)[0]
-                    d1, _ = tx.decode_chunk(sp1, c1)
-                    t1 = tx.parse_texture(d1, c1)
-                    r1 = np.frombuffer(tx.texture_to_rgba(d1, c1, t1), np.uint8).reshape(64, 64, 4)
-                    self.assertTrue(uf._digit_matches(r1, ref))
 
 
 class HairScalpTopConsistencyTests(unittest.TestCase):
