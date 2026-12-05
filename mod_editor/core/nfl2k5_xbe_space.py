@@ -1236,6 +1236,7 @@ def dormant_union():
             + (SIM_OUTCOMES_R3_REQUEST,)      # b81 sim kickoff R3-1..R3-3: 256-byte RX helper, appended last
             + (SIM_OUTCOMES_STATE_REQUEST, CPU_TRADES_STATE_REQUEST, HELMET_SIDES_STATE_REQUEST,
                GADGET_STATE_REQUEST, QB_ROOM_TAIL_REQUEST)
+            + (ALT_FIELD_REQUEST, CAPTAIN_PATCH_REQUEST)   # b81 stream-art W3/W2 fixed pages (integrator r3: union owns them)
             + (COMP_PICKS_REQUEST, COMP_PICKS_STATE_REQUEST))  # b81 W1: compensatory draft picks (RX + RW data pages)
 
 

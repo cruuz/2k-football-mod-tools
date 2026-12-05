@@ -24,10 +24,13 @@ class FixedPageTable(unittest.TestCase):
                           space.TEAM_BUILDING_PACE_OWNER,
                           space.SIM_OUTCOMES_STATE_OWNER, space.CPU_TRADES_STATE_OWNER,
                           space.HELMET_SIDES_STATE_OWNER, space.GADGET_STATE_OWNER,
-                          space.QB_ROOM_TAIL_OWNER])
+                          space.QB_ROOM_TAIL_OWNER,
+                          space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER,     # b81 stream-art W3 / W2
+                          space.COMP_PICKS_OWNER, space.COMP_PICKS_STATE_OWNER])  # b81 stream-comp-picks W1
         self.assertEqual([va for _owner, va, _size in PAGES],
                          [0x1530000, 0x1531000, 0x1532000, 0x1533000, 0x1534000, 0x1535000,
-                          0x153D000, 0x153E000, 0x153F000, 0x1540000, 0x1541000])
+                          0x153D000, 0x153E000, 0x153F000, 0x1540000, 0x1541000,
+                          0x1544000, 0x1545000, 0x1546000, 0x1547000])
         self.assertGreaterEqual(FIRST, space.FIXED_SPAN_END)
         for (_a, va, size), (_b, next_va, _s) in zip(PAGES, PAGES[1:]):
             self.assertLessEqual(va + size, next_va)
