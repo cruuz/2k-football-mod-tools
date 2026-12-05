@@ -587,6 +587,7 @@ mod_editor/core/nfl2k5_disc_check.py
 mod_editor/core/nfl2k5_freeze_capture.py
 mod_editor/core/nfl2k5_draft_ai.py
 mod_editor/core/nfl2k5_draft_class.py
+mod_editor/core/nfl2k5_edge_badge.py
 mod_editor/core/nfl2k5_edge_rename.py
 mod_editor/core/nfl2k5_equipment_import.py
 mod_editor/core/nfl2k5_equipment_import_intent.py

@@ -225,9 +225,11 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
+            # b81 stream-edge-badge 12/05: 658 = 657 + nfl2k5_edge_badge (EDGE inside the position badge chip,
+            # applied by nfl2k5_throw_tuning right after the EDGE rename).
             # b81 stream-ui-text 12/03: 657 = 655 + 1 (nfl2k5_b81_text_fit, the always-on
             # I24/I26 fixed-text sites) + 1 (a prior lane's pinned module the count had missed).
-            [657, 10, 8, 9, 8, 9]
+            [658, 10, 8, 9, 8, 9]
             # b81 combined #47k3 + def-credit rev 6b + DPOY rev 8 (12/02): 655 = 648 + 7 (the frozen award page
             # revisions 1..7, nfl2k5_awards_code_b81v1.._b81v7, read "previous" and upgraded in place to rev 8).
             # b81 economy2 (12/02): 648 = 647 + the frozen 2%-rotation RB injury owner nfl2k5_sim_rb_injuries_b81

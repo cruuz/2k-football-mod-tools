@@ -598,8 +598,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "adb8af66ca836e02d83c2f00815a16c7a5146925587b3cc8286fee7dfcae8c68",
+        "mod_editor/core/build_steps.py": "f26c45db38bb0ee947b4020b9e7bed97a96e48d106599a424dd8e67ef54cefd7",  # b791-h3: step context and optional steps
+        "mod_editor/core/mod_build.py": "a47f11920fff60e45ff7f8e1589964b1aa885409e97e79af4ea4caf667adc427",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -734,7 +734,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_draft_class.py": "9961548abfb4946225b724b6b4ec18b477d9f4db9a5049909c1a3ec7015a9671",  # b780 b1-draft: imported by throw_tuning (the draft fixes)
         "mod_editor/core/nfl2k5_dynamic_kickoff.py": "4c61ac7e4cd39ef48594864b6ffc215ca39fb7beb62ad3575a2e8f45025c8451",
         "mod_editor/core/nfl2k5_dynamic_kickoff_relocated.py": "65965dcc61ca1ebe85b4532be99a6ae64e504bad13f0d438223c9e5193d6261e",
-        "mod_editor/core/nfl2k5_edge_rename.py": "30e2d4abd06beb0ad4ec3077e3648a78514bb1aae3551307ab722dce06b27293",
+        "mod_editor/core/nfl2k5_edge_rename.py": "15988431bed0b4c80ec26860bee79f9e993e54747b8f0b2bae6def6c38c16dc5",
+        "mod_editor/core/nfl2k5_edge_badge.py": "709632f6a084aef959aee9d77f82fc2b492dcf24ef3999e66503f79ddaa3cf95",  # b81 stream-edge-badge: EDGE inside the position badge chip
         "mod_editor/core/nfl2k5_elbow_options.py": "cd6921f1d7b2942f81c1415fab45eb18f3c4487e3e0aac1fda3a9dbd82760a1f",
         "mod_editor/core/nfl2k5_espn25_scenarios.py": "6a6d2c000f0f78a4e1330186250e80c030751338e0b568d63bc12042bc4e8e79",
         "mod_editor/core/nfl2k5_modern_coaches.py": "6611224f1c7f4853826d7d1530e2debd0f1bb03647e775a1a7e77014716dab27",
@@ -1135,7 +1136,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_logo_swap.py": "d4e46ff301b3449fc78a145548be2bcbc6104caad80563e1d940ef564fd73c12",
         "mod_editor/core/nfl2k5_text_catalog.py": "514706a38b28a4c7189f49e7601813cd55e16f1b9e81c9c8aa3e92c072e962c9",
         "mod_editor/core/nfl2k5_throw_arc.py": "0fbf33d12fe27a0f940fb7e13f375390b88701c4ccb7e89a1de895d8f66b9c3c",
-        "mod_editor/core/nfl2k5_throw_tuning.py": "b39ed223cb89ec9fc3699cc2aebeca40c7b65f68fe6c1d21e445c5ff3fe2f64a",
+        "mod_editor/core/nfl2k5_throw_tuning.py": "e83ce13fb44e50ef4d3685f08a53a20dc41ac066a84800c61563a700d769beb8",
         "mod_editor/core/nfl2k5_resign_speech.py": "82032e90771dbdfcdceca6a8293db7835fee94968f0892102f4956ac0eb3fd9c",
         "mod_editor/core/nfl2k5_trade_deadline.py": "6d06124670e0c360c9c9600ee7010d8afd239df7cd6352e18dd3762fc72297f4",
         "mod_editor/core/nfl2k5_unif_color_writer.py": "5e950cc404e25c1fbeff7ee5aa2a3fad235115aeddd743e95be6862677a88324",

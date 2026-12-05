@@ -13,8 +13,9 @@ hosted elsewhere and the pointers repointed.
 "DE" reaches the screen through five pointer-table entries and one legend string:
 
 * ``.rdata 0x4F2710``  position-enum -> abbreviation table (accessor ``0xE5F90``; menus,
-  rosters, player cards, draft, scouting, franchise screens) — entry 16 (DE).  BADGE TABLE: stays "DE"
-* ``.rdata 0x4F26C8``  16-way variant with OLB/ILB merged into LB (accessor ``0xE5FA0``).  BADGE TABLE: stays "DE"
+  rosters, player cards, draft, scouting, franchise screens) — entry 16 (DE).  BADGE TABLE: nfl2k5_edge_badge
+* ``.rdata 0x4F26C8``  16-way variant with OLB/ILB merged into LB (accessor ``0xE5FA0``; the badge chip).  BADGE TABLE:
+  nfl2k5_edge_badge
 * ``.rdata 0x4F6928``  in-game HUD position table (``0xF9A12``: the "%s %u" position + number
   overlay), entry 12
 * ``.data 0xAAB800``   depth-chart style table (QB P K KH KR ... DE DT OLB LB FS SS DB), entry 12
@@ -23,8 +24,10 @@ hosted elsewhere and the pointers repointed.
 
 Beta 81 (stream item I24): the first two are the position badges (a box about two letters wide: League
 Leaders and Rookie Watch headers, SportsCenter Primetime Players and Season Awards), where "EDGE" printed as
-"DG"/"EDG" and ran into the jersey box ("95EDGE").  They keep the retail two-letter "DE"; only the other three
-tables and the legend are repointed to a new string hosted in the XBE header's boot-logo bitmap (never read by
+"DG"/"EDG" and ran into the jersey box ("95EDGE").  This module leaves them on the retail two-letter "DE"; the badge
+owner ``nfl2k5_edge_badge`` (Noah 12/5: "redraw") condenses four-letter labels on the badge chip and then points both
+tables at the hosted EDGE below, and the Studio always applies it right after this module.  This module repoints the
+other three tables and the legend to a new string hosted in the XBE header's boot-logo bitmap (never read by
 the game; the catch/accel/draft caves already live there): ``|CIRCLE|SWAP EDGE`` at
 ``0x10C88``, whose tail ``EDGE`` at ``0x10CA2`` is the abbreviation.
 
@@ -87,8 +90,9 @@ RETAIL_LOGO_C88 = bytes.fromhex("d3f9330d4b0547130303491373a793070343a3c3a373130
 # The two tables whose consumers draw the abbreviation inside a two-character badge (League Leaders and
 # Rookie Watch header, SportsCenter Primetime Players and Season Awards cards, depth-chart cards).  The badge
 # centres the text in a box about two letters wide, so four-character "EDGE" spilled out of both sides and read
-# "DG" / "EDG" (stream 12/2, item I24).  Both stay on the retail pointer, which keeps the retail two-letter "DE"
-# at VA 0xE69C4C; the wide tables below and every long name keep EDGE.  The label depends on the field, not the screen.
+# "DG" / "EDG" (stream 12/2, item I24).  This module leaves both on the retail pointer (the retail two-letter "DE" at
+# VA 0xE69C4C); nfl2k5_edge_badge then condenses four-letter labels on the badge chip and points both at EDGE_VA
+# (stream-edge-badge, Noah 12/5 "redraw"), so a Studio build shows EDGE in the badge too.
 BADGE_LABEL = "DE"
 BADGE_TABLES: tuple[tuple[str, int, int], ...] = (
     ("abbrev_enum_table", 0x004F2710, 0x00E69C4C),

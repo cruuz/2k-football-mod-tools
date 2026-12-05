@@ -190,6 +190,7 @@ STEP_LABELS: dict[str, str] = {
     "stadium_welcome": "the pregame welcome for renamed stadiums",
     "stale_speech": "the stale team and stadium booth lines",
     "sportscenter_news": "SportsCenter news",
+    "edge_badge": "EDGE inside the position badge",
     "sportscenter_lines": "the SportsCenter playoff picture, sign-off and Primetime Players lines",
     "team_number_scale": "the per-kit jersey number sizes",
     "run_blocking": "Run blocking",

@@ -58,6 +58,7 @@ from . import nfl2k5_accel_ramp as accel_ramp_patch
 from . import nfl2k5_draft_ai as draft_ai_patch
 from . import nfl2k5_draft_class as draft_class_patch  # b780 b1-draft: the class half of the draft fixes
 from . import nfl2k5_edge_rename as edge_rename_patch
+from . import nfl2k5_edge_badge as edge_badge_patch  # b81 stream-edge-badge: EDGE inside the position badge
 from . import nfl2k5_b81_text_fit as b81_text_fit  # b81: fixed text that retail boxes clip
 from . import nfl2k5_returner_fix as returner_fix_patch
 from . import nfl2k5_progression as progression_patch
@@ -2305,6 +2306,15 @@ def _apply_all(payload: bytes, wanted: Mapping[str, Sequence[tuple[float, float]
         else:
             _require(state == "applied", f"EDGE-rename sites are {state}; refusing to patch")
             receipt = {**receipt, "edge_rename_patch": {"already_applied": True}}
+        # b81 stream-edge-badge (Noah 12/5 "redraw"): EDGE inside the position badge chip, and the badge tables on EDGE
+        state = edge_badge_patch.status(patched)
+        _require(state in ("retail", "applied", "absent"), f"EDGE badge sites are {state}; refusing to patch")
+        if state == "absent":       # a reduced synthetic image without the chip renderer: nothing to condense
+            receipt = {**receipt, "edge_badge_patch": {"status": "absent", "changed_bytes": 0}}
+        else:
+            patched, badge_receipt = edge_badge_patch.apply(patched)
+            receipt = {**receipt, "edge_badge_patch": {k: v for k, v in badge_receipt.items() if k != "reservations"},
+                       "changed_byte_count": int(receipt.get("changed_byte_count", 0)) + int(badge_receipt["changed_bytes"])}
     if kick_rules or kick_power:
         _require(not (kick_rules and kick_power), "kick_rules and kick_power are exclusive: modern spots (which include the power fix) or power only")
         state = kick_rules_patch.status(patched)
