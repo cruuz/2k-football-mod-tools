@@ -21,9 +21,13 @@ class FixedPageTable(unittest.TestCase):
         self.assertEqual([owner for owner, _va, _size in PAGES],
                          [space.MODERN_NUMBERS_OWNER, space.AWARDS_OWNER, space.CLASSIC_CROWD_OWNER,
                           space.SPORTSCENTER_NEWS_OWNER, space.SIM_OUTCOMES_OWNER,
-                          space.TEAM_BUILDING_PACE_OWNER])                     # b81 #45: team building's pace page
+                          space.TEAM_BUILDING_PACE_OWNER,
+                          space.SIM_OUTCOMES_STATE_OWNER, space.CPU_TRADES_STATE_OWNER,
+                          space.HELMET_SIDES_STATE_OWNER, space.GADGET_STATE_OWNER,
+                          space.QB_ROOM_TAIL_OWNER])
         self.assertEqual([va for _owner, va, _size in PAGES],
-                         [0x1530000, 0x1531000, 0x1532000, 0x1533000, 0x1534000, 0x1535000])
+                         [0x1530000, 0x1531000, 0x1532000, 0x1533000, 0x1534000, 0x1535000,
+                          0x153D000, 0x153E000, 0x153F000, 0x1540000, 0x1541000])
         self.assertGreaterEqual(FIRST, space.FIXED_SPAN_END)
         for (_a, va, size), (_b, next_va, _s) in zip(PAGES, PAGES[1:]):
             self.assertLessEqual(va + size, next_va)

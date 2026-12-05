@@ -91,9 +91,10 @@ class OwnerShapeTests(unittest.TestCase):
         self.assertEqual(hsn.OWNER, "nfl2k5_helmet_side_numbers")
         self.assertEqual(hsn.ROUTE, 5)
         self.assertEqual(hsn.ROW_FORMAT, "NUMBER_helmet_E_%c")
-        # review 11/22: one fixed page right after the quarterback trades page (the pool is RWX; R lives in it)
-        self.assertEqual(hsn.REQUESTS, ((hsn.OWNER, "code", 0x1000, 0x1000),))
-        self.assertEqual(hsn.REQUESTS, (space.HELMET_SIDES_REQUEST,))
+        # b81 W^X: code on fixed page 0x152D000 + mutable row record R on fixed data page 0x153F000
+        self.assertEqual(hsn.REQUESTS, ((hsn.OWNER, "code", 0x1000, 0x1000),
+                                        (space.HELMET_SIDES_STATE_OWNER, "data", 0x1000, 0x1000)))
+        self.assertEqual(hsn.REQUESTS, (space.HELMET_SIDES_REQUEST, space.HELMET_SIDES_STATE_REQUEST))
         self.assertEqual(space.HELMET_SIDES_VA, space.QB_TRADES_VA + space.QB_TRADES_SIZE)
         self.assertIn(hsn.OWNER, space.LATE_OWNERS)
         self.assertIn(hsn.OWNER, space.FIXED_PAGE_OWNERS)
@@ -101,11 +102,12 @@ class OwnerShapeTests(unittest.TestCase):
     def test_row_record_address(self):
         for code_va in (0x14DA000, 0x152D000):
             row = hsn.row_va(code_va)
-            self.assertEqual(row, code_va + 0x108)
+            self.assertEqual(row, hsn.STATE_VA + hsn.ROW_OFFSET)
             self.assertEqual(row % 16, ROWS_VA % 16)
             self.assertGreater(row, 0xA86E38)                        # the loop's signed bound falls out after it
             self.assertEqual(hsn.row_index(row) * 16 + ROWS_VA, row)
             self.assertGreater(hsn.row_index(row), 13)
+            self.assertNotEqual(row & ~0xFFF, code_va & ~0xFFF)
         with self.assertRaises(ValueError):
             hsn.row_va(0x152D010)                                    # the owner's page is page-aligned
 
@@ -124,9 +126,8 @@ class OwnerShapeTests(unittest.TestCase):
         self.assertEqual(code[:9], bytes.fromhex("8b442418" "3d486ea800"))
         self.assertIn(b"\xc7\x44\x24\x18" + struct.pack("<I", hsn.row_va(code_va)), code)
         self.assertIn(b"\x8d\x84\x40" + struct.pack("<I", hsn.row_va(code_va) + 4), code)
-        # R in the page: the format pointer, then every cell unbound
-        at = hsn.row_va(code_va) - code_va
-        self.assertEqual(code[at:at + 16], struct.pack("<I", hsn.format_va(code_va)) + b"\xff" * 12)
+        # R lives on pure-data page STATE_VA (zero-initialized on disk; cave initializes R[0] = format_va at runtime)
+        self.assertIn(struct.pack("<I", hsn.format_va(code_va)), code)
         self.assertIn(bytes.fromhex("681056e600"), code)
 
     def test_sites(self):
@@ -144,7 +145,7 @@ class OwnerShapeTests(unittest.TestCase):
 
     def test_memory_budget_rows(self):
         key = hsn.OWNER[len("nfl2k5_"):]
-        self.assertEqual(mb.LEGACY_REQUESTS[key], tuple(r[1:] for r in hsn.REQUESTS))
+        self.assertEqual(mb.LEGACY_REQUESTS[key], (hsn.REQUESTS[0][1:],))
         self.assertEqual(mb.OWNER_BYTES[key], (hsn.CODE_SIZE, 0, 0, 0, 0))
         self.assertEqual(mb.OWNER_FIELDS[key], (hsn.BUILD_KEY,))
         self.assertNotIn(key, mb.owners(mb.rc_plan()))               # the v0.9 pack plan does not carry it
@@ -281,8 +282,12 @@ class BaseExecutableTests(unittest.TestCase):
         after = [a for a in space.layout(self.applied)["allocations"] if a["owner"] != space.DIRECTORY_OWNER]
         self.assertTrue(all(a in after for a in before))                         # every existing owner stays put
         added = [a for a in after if a not in before]
+        # b81 stream-yards (W^X): the row record lives on its own data page, never on the code page
         self.assertEqual(sorted((a["owner"], a["kind"], a["va"]) for a in added),
-                         [(hsn.OWNER, "code", space.HELMET_SIDES_VA)])
+                         [(hsn.OWNER, "code", space.HELMET_SIDES_VA),
+                          (hsn.STATE_OWNER, "data", space.HELMET_SIDES_STATE_VA)])
+        self.assertNotEqual(hsn.row_va(found["code"]["va"]) & ~0xFFF if (found := hsn.allocation(self.applied)) else None,
+                            space.HELMET_SIDES_VA & ~0xFFF)
         found = hsn.allocation(self.applied)
         section = XbeImage(self.applied).section(hsn.row_va(found["code"]["va"]), 16)
         self.assertTrue(section.flags & 1, "the row record must be in a writable section")

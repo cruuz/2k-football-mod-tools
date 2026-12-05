@@ -64,14 +64,15 @@ struct pace {
 };
 extern struct pace *volatile pace_day;
 #define PACE_STATE ((struct pace *)0x1536000)   /* the pace allocation's second page (assemble.py checks the size) */
-_Static_assert(sizeof(struct pace) <= 0x6000, "the day state fits its six pages");
+_Static_assert(sizeof(struct pace) <= 0x5FF0, "the day state fits below pace_day at 0x153BFF0");
 unsigned pace_rank_twice(u8 *p);
 float FAST pace_rate(u8 *p, unsigned flag);
 void FAST pace_lists(unsigned on);
 void FAST pace_day_entry(void *menu);
 
 __attribute__((section(".pace_head"), used, naked)) void pace_head(void) {
-    __asm__(".globl pace_day\npace_day: .long 0\n.ascii \"PACE\"\n.long 0, 0\n"
+    /* b81 stream-yards: pace_day lives at 0x153BFF0 on the pure-data page so 0x1535000 is never written at runtime. */
+    __asm__(".long 0\n.ascii \"PACE\"\n.long 0, 0\n"
             "jmp pace_day_entry\n.p2align 3, 0xcc\njmp pace_rank_twice\n.p2align 3, 0xcc\n"
             "jmp pace_rate\n.p2align 3, 0xcc\njmp pace_lists\n.p2align 3, 0xcc\n");
 }

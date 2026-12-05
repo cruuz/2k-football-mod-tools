@@ -914,6 +914,36 @@ LATE_OWNERS += (CPU_LONG_FG_OWNER,)
 SIM_OUTCOMES_R3_OWNER = "nfl2k5_sim_outcomes_r3"
 SIM_OUTCOMES_R3_REQUEST = (SIM_OUTCOMES_R3_OWNER, "code", 288, 16)
 LATE_OWNERS += (SIM_OUTCOMES_R3_OWNER,)
+# b81 stream-yards (W^X data/code separation for xemu TCG 4 KiB SMC safety):
+# Mutable runtime state must never share a 4 KiB page with executing code (writing to a translated code page triggers
+# QEMU/xemu TCG notdirty_write + tb_invalidate_phys_page_fast + cpu_loop_exit_restore, which corrupts lazy x87 fpstt).
+# Four fixed zero-initialized data-only pages (0x153D000..0x1540000) hold mutable state for sim_outcomes, cpu_trades,
+# helmet_side_numbers, and gadget_proof; one fixed code page (0x1541000) holds qb_room's .text.mid/.text.tail so
+# 0x152B000 is pure data. All sit above 0x153C000 (moving no earlier allocation and leaving 0x153C320..0x153CFFF open).
+SIM_OUTCOMES_STATE_OWNER = "nfl2k5_sim_outcomes_state"
+SIM_OUTCOMES_STATE_VA = 0x153D000
+SIM_OUTCOMES_STATE_SIZE = PAGE
+SIM_OUTCOMES_STATE_REQUEST = (SIM_OUTCOMES_STATE_OWNER, "data", SIM_OUTCOMES_STATE_SIZE, PAGE)
+CPU_TRADES_STATE_OWNER = "nfl2k5_cpu_trades_state"
+CPU_TRADES_STATE_VA = 0x153E000
+CPU_TRADES_STATE_SIZE = PAGE
+CPU_TRADES_STATE_REQUEST = (CPU_TRADES_STATE_OWNER, "data", CPU_TRADES_STATE_SIZE, PAGE)
+HELMET_SIDES_STATE_OWNER = "nfl2k5_helmet_side_numbers_state"
+HELMET_SIDES_STATE_VA = 0x153F000
+HELMET_SIDES_STATE_SIZE = PAGE
+HELMET_SIDES_STATE_REQUEST = (HELMET_SIDES_STATE_OWNER, "data", HELMET_SIDES_STATE_SIZE, PAGE)
+GADGET_STATE_OWNER = "nfl2k5_gadget_proof_state"
+GADGET_STATE_VA = 0x1540000
+GADGET_STATE_SIZE = PAGE
+GADGET_STATE_REQUEST = (GADGET_STATE_OWNER, "data", GADGET_STATE_SIZE, PAGE)
+QB_ROOM_TAIL_OWNER = "nfl2k5_qb_room_tail"
+QB_ROOM_TAIL_VA = 0x1541000
+QB_ROOM_TAIL_SIZE = PAGE
+QB_ROOM_TAIL_REQUEST = (QB_ROOM_TAIL_OWNER, "code", QB_ROOM_TAIL_SIZE, PAGE)
+LATE_OWNERS += (SIM_OUTCOMES_STATE_OWNER, CPU_TRADES_STATE_OWNER, HELMET_SIDES_STATE_OWNER,
+                GADGET_STATE_OWNER, QB_ROOM_TAIL_OWNER)
+FIXED_PAGE_OWNERS += (SIM_OUTCOMES_STATE_OWNER, CPU_TRADES_STATE_OWNER, HELMET_SIDES_STATE_OWNER,
+                      GADGET_STATE_OWNER, QB_ROOM_TAIL_OWNER)
 
 
 def _sim_outcomes_at(owner, at, size, align):
@@ -1045,7 +1075,12 @@ POST_SPAN_PAGES = tuple(sorted(((MODERN_NUMBERS_OWNER, MODERN_NUMBERS_VA, MODERN
                                 (CLASSIC_CROWD_OWNER, CLASSIC_CROWD_VA, CLASSIC_CROWD_SIZE),
                                 (SPORTSCENTER_NEWS_OWNER, SPORTSCENTER_NEWS_VA, SPORTSCENTER_NEWS_SIZE),
                                 (SIM_OUTCOMES_OWNER, SIM_OUTCOMES_VA, SIM_OUTCOMES_SIZE),
-                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE)),  # b81 #45
+                                (TEAM_BUILDING_PACE_OWNER, TEAM_BUILDING_PACE_VA, TEAM_BUILDING_PACE_SIZE),  # b81 #45
+                                (SIM_OUTCOMES_STATE_OWNER, SIM_OUTCOMES_STATE_VA, SIM_OUTCOMES_STATE_SIZE),
+                                (CPU_TRADES_STATE_OWNER, CPU_TRADES_STATE_VA, CPU_TRADES_STATE_SIZE),
+                                (HELMET_SIDES_STATE_OWNER, HELMET_SIDES_STATE_VA, HELMET_SIDES_STATE_SIZE),
+                                (GADGET_STATE_OWNER, GADGET_STATE_VA, GADGET_STATE_SIZE),
+                                (QB_ROOM_TAIL_OWNER, QB_ROOM_TAIL_VA, QB_ROOM_TAIL_SIZE)),
                                key=lambda page: page[1]))
 _require(all(a[1] + a[2] <= b[1] for a, b in zip(POST_SPAN_PAGES, POST_SPAN_PAGES[1:]))
          and POST_SPAN_PAGES[0][1] >= FIXED_SPAN_END
@@ -1161,7 +1196,9 @@ def dormant_union():
             + (TEAM_BUILDING_PACE_REQUEST,)   # b81 #45: team building's pace page, appended last (no earlier slot moves)
             + (CPU_KICK_RANGE_REQUEST,)       # b81 sim kickoff (SC3): the CPU kicker range helper, appended last
             + (CPU_LONG_FG_REQUEST,)          # b81 sim kickoff (SC3b): CPU long field goals decision helper, appended last
-            + (SIM_OUTCOMES_R3_REQUEST,))     # b81 sim kickoff R3-1..R3-3: 256-byte RX helper, appended last
+            + (SIM_OUTCOMES_R3_REQUEST,)      # b81 sim kickoff R3-1..R3-3: 256-byte RX helper, appended last
+            + (SIM_OUTCOMES_STATE_REQUEST, CPU_TRADES_STATE_REQUEST, HELMET_SIDES_STATE_REQUEST,
+               GADGET_STATE_REQUEST, QB_ROOM_TAIL_REQUEST))
 
 
 def is_scaleout(payload):
@@ -1329,6 +1366,16 @@ def _scale_allocations(requests):
              "SportsCenter news has one fixed page")
     _require(all(r == SIM_OUTCOMES_REQUEST for r in requests if r[0] == SIM_OUTCOMES_OWNER),
              "the simulated game outcomes have one fixed page")  # b81 game outcomes
+    _require(all(r == SIM_OUTCOMES_STATE_REQUEST for r in requests if r[0] == SIM_OUTCOMES_STATE_OWNER),
+             "the simulated game outcomes state has one fixed data page")
+    _require(all(r == CPU_TRADES_STATE_REQUEST for r in requests if r[0] == CPU_TRADES_STATE_OWNER),
+             "the CPU trades state has one fixed data page")
+    _require(all(r == HELMET_SIDES_STATE_REQUEST for r in requests if r[0] == HELMET_SIDES_STATE_OWNER),
+             "the helmet side numbers state has one fixed data page")
+    _require(all(r == GADGET_STATE_REQUEST for r in requests if r[0] == GADGET_STATE_OWNER),
+             "the gadget play state has one fixed data page")
+    _require(all(r == QB_ROOM_TAIL_REQUEST for r in requests if r[0] == QB_ROOM_TAIL_OWNER),
+             "the quarterback room tail has one fixed code page")
     _require(all(r == TEAM_BUILDING_PACE_REQUEST for r in requests if r[0] == TEAM_BUILDING_PACE_OWNER),
              "team building's pace pages are one fixed request")  # b81 #45
     gadget = tuple(r for r in requests if r[0] == GADGET_OWNER)

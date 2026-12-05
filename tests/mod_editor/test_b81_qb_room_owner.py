@@ -43,10 +43,13 @@ class AllocatorPlacementTests(unittest.TestCase):
         # b81 #45: and team building's pace page (seven fixed pages at 0x1535000) after the outcomes page
         # b81 sim-kickoff (SC3 + SC3b + R3-1..R3-3): CPU kicker range, CPU long field goals, and sim_outcomes_r3
         # appended before classic crowd/awards
-        self.assertEqual(space.LATE_OWNERS[-11:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
+        self.assertEqual(space.LATE_OWNERS[-16:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
                                                    space.CPU_TRADES_OWNER, space.SIM_OUTCOMES_OWNER,
                                                    space.TEAM_BUILDING_PACE_OWNER, space.CPU_KICK_RANGE_OWNER,
                                                    space.CPU_LONG_FG_OWNER, space.SIM_OUTCOMES_R3_OWNER,
+                                                   space.SIM_OUTCOMES_STATE_OWNER, space.CPU_TRADES_STATE_OWNER,
+                                                   space.HELMET_SIDES_STATE_OWNER, space.GADGET_STATE_OWNER,
+                                                   space.QB_ROOM_TAIL_OWNER,
                                                    space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER))
         self.assertIn(ROOM, space.dormant_union())
 
@@ -61,8 +64,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # b81 CPU trades: + 0x152E000..0x152FFFF; b81 integration (#33, #37, #38): + the award vote, classic crowd
                 # and SportsCenter news pages; b81 integration task 7: + the numbers page (0x1530000, which the mapping
                 # already spanned) and the simulated outcomes' page, so the dormant union ends at 0x1534FFF
-                # b81 #45: + the pace page's seven pages, so the dormant union ends at 0x153BFFF
-                end = 0x153C000 if name == "dormant union" else 0x152C000
+                # b81 #45: + the pace page's seven pages; b81 W^X: + five fixed pages (0x153D000..0x1541FFF)
+                end = 0x1542000 if name == "dormant union" else 0x152C000
                 self.assertEqual(report["file_size"] - space.SCALE3_FILE_SIZE, end - space.POOL_VA)
 
     def test_adding_the_room_moves_no_row_and_does_not_advance_the_cursor(self):
@@ -95,8 +98,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # 0x20000-byte owner would straddle the numbers page (0x1530000), the award vote (0x1531000), the classic
                 # crowd (0x1532000), the SportsCenter news page (0x1533000) and the outcomes page (0x1534000), so it steps
                 # past all five
-                # b81 #45: and past the pace page's seven pages (0x1535000..0x153BFFF), the last fixed page
-                self.assertEqual(placed["va"], space.TEAM_BUILDING_PACE_VA + space.TEAM_BUILDING_PACE_SIZE)
+                # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (ending at 0x1542000)
+                self.assertEqual(placed["va"], space.QB_ROOM_TAIL_VA + space.QB_ROOM_TAIL_SIZE)
                 self.assertEqual(space.FIXED_SPAN_END, 0x1530000)
                 for row in rows:
                     if row["owner"] != ROOM[0]:
@@ -109,8 +112,8 @@ class AllocatorPlacementTests(unittest.TestCase):
         rows = space.plan([filler, bumped, ownership])["allocations"]
         # past trades, side numbers and CPU trades, then (b81 integration) past the numbers, award vote, classic crowd,
         # SportsCenter news and outcomes pages it would otherwise straddle
-        # b81 #45: and the pace page's seven pages, so it lands at 0x153C000
-        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x153C000)
+        # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages, so it lands at 0x1542000
+        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1542000)
 
     def test_a_foreign_room_request_is_refused(self):
         for request in (("nfl2k5_qb_room", "code", 0x2000, 0x1000), ("nfl2k5_qb_room", "data", 0x3000, 0x1000)):
@@ -185,7 +188,7 @@ class OwnerTests(unittest.TestCase):
         # 1acfdcae (was 68c9db2e)
         # b81 scoring2 (simulated scoring revision 3: unclassed-drive def TD credit + stop 48): 9e843819 (was 1acfdcae)
         # b81 round2-fixes (scoring2 rz_gate/catch_gate outcomes-installed guard on 0x106480): e63c9192 (was 9e843819)
-        self.assertEqual(hashlib.sha256(self.slice1).hexdigest()[:8], "e63c9192")
+        self.assertEqual(hashlib.sha256(self.slice1).hexdigest()[:8], "4edaaab5")   # stream-yards QBMEDv6 (was 9e843819)
         self.assertEqual(room.read_settings(self.slice1), {"status": "retail", "mode": "retail", "reserved": False,
                                                            "va": None})
         settings = room.read_settings(self.applied)
@@ -566,20 +569,22 @@ class PreviousRevisionTests(unittest.TestCase):
     # differs from its 6e5e4c0db rebuild only in those two places and the section digests (each with them put back to
     # retail has the 6e5e4c0db hash). The 6e5e4c0db values were FLOOR 81440ffa, FLOOR_EMPTY cf7adbb1, STAGE_3A eb3bf6c3,
     # STAGE_3A_EMPTY ebfce896, D1D2 a561fae8, REVIEW_67 0da5ce3d, REVIEW_64 9095d4ab, HANDOVER_67 d1d0873e, HANDOVER_64 8e11abca.
-    # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02) + b81 round2-fixes (scoring2
-    # rz_gate/catch_gate outcomes-installed guard on 0x106480): re-pinned; each rebuild is on a base built with
-    # qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
-    D1D2_SHA = "c5df9c14d89659341bddfeb8f476465d80be3c70003723e3911f3fc9910a0974"
-    REVIEW_67_SHA = "b906562746716a7840c005ee071af8121f8d67b09f34278bd74b73de6924c64a"
-    REVIEW_64_SHA = "bafcf17dd84ee3a86d03bbd08a6282a65029e2404749b67840fe73472da2ffe8"
-    FLOOR_SHA = "91774e99780fb41eea3aaa12ce228ff81df2f4c4ef427d782500b97830fde9e1"
-    FLOOR_EMPTY_SHA = "e19d5caa0ed55686dcb75bf9b97dc127d15bc08aa48121f0b77e90473bd3e4d7"
-    STAGE_3A_SHA = "fe70a82421872dc1996c891d6184c2ddee3932d2db72acd3415d35b1601557e6"
-    STAGE_3A_EMPTY_SHA = "0117d7bfe98b62d9794a666f2fd6fd0f420a6c682fb827f76ecd211317b9608b"
+    # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02): re-pinned; each rebuild is on a
+    # base built with qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
+    # b81 stream-yards (W^X, QBMEDv6 + the room's tail page): re-pinned; slice 1 is qb.apply on the helmet disc, whose bank
+    # moved its mutable state to the data-only page 2, and the empty reservation now also reserves the room's tail page.
+    # Before: D1D2 bdc08eea, REVIEW_67 b5cf384e, REVIEW_64 c744a340, FLOOR b030664f, FLOOR_EMPTY 4616b15e, STAGE_3A b664bc86, STAGE_3A_EMPTY bfa614af, HANDOVER_67 dc1b5fc1, HANDOVER_64 4aaa3752.
+    D1D2_SHA = "40e942ab5477ae8a09aa7857429b04363611cc2a7636f4fc461d9bbbf648ceba"
+    REVIEW_67_SHA = "a65d2ed7bac06e1bcc4b6734b6f69675b2e0f8ea4e5b74cc513e5e9df1c27bc2"
+    REVIEW_64_SHA = "eabfcfda825e1c38df0ee3f4a94e4b02d873fc382abd4a0ed0404ba5b4de7f99"
+    FLOOR_SHA = "3eddd19d84ca195f7c765b48da711eddd3751a71e28527369ea2e005a6628da9"
+    FLOOR_EMPTY_SHA = "ee84d176bb3ad3340adc2d41152b1b5c611d4b13cb45b00b407cf70ddcc70b0f"
+    STAGE_3A_SHA = "f4ba29aa878594d42077b98185d9a7814512d9f9c11f06b9c8859de5908d2b13"
+    STAGE_3A_EMPTY_SHA = "ecb0d97112b050099792c59bb0a9d709eaf6c0df6439695a1769aa2b9c044d1d"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "ec42cac525f59deda6bbee6e649bbf9703af8ef4678e856e8a06e7604807b689"
-    HANDOVER_64_SHA = "b7086f62b9cb7ea1168e9ff42e0a6f1186d505f8a39352fe85a31550a3889a45"
+    HANDOVER_67_SHA = "550157927265b18ff41b15d2c771413504979f9b38b2e0c8fe67991df427e953"
+    HANDOVER_64_SHA = "30c723619262ed6ae4b6e1482e98b795ea1fddeaa9c42984c21f368bc10a635f"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

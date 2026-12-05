@@ -243,6 +243,8 @@ HELP_TEXT = (
     "of a played game you choose to simulate from the pause menu. Ratings and rosters are unchanged.")
 CODE_SIZE = 0x1000
 PLACEHOLDER_VA = 0x1534000      # nfl2k5_xbe_space.SIM_OUTCOMES_VA (checked in apply)
+STATE_OWNER = "nfl2k5_sim_outcomes_state"
+STATE_VA = 0x153D000            # nfl2k5_xbe_space.SIM_OUTCOMES_STATE_VA (revision 5: pure data page, never writes 0x1534000)
 
 # ---- calibration levers (game-outcomes DESIGN.txt; fitted on the calibration roots, frozen before the confirmation) --
 HOME_EDGE = 0.027               # home gains x (1 + edge), away gains x (1 - edge); calibration round 1 (below)
@@ -522,7 +524,7 @@ def two_point_thresholds() -> bytes:
 
 # ------------------------------------------------------------------------------------------------ the page's code
 def _commit_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
     a.label("commit")
     a.b("a1" + _u32(SIM_KIND))                      # mov eax, [kind]
     a.b("85c0")                                     # test eax, eax  (0: a scrimmage play)
@@ -628,8 +630,9 @@ def _commit_code(a: _Asm, page: int) -> None:
     a.b("01ca")
     a.b("0fb6cc")                                   # movzx ecx, ah
     a.b("01ca")
-    a.b("8915" + _u32(state + S_TMP))               # mov [tmp], edx
-    a.b("db05" + _u32(state + S_TMP))               # fild dword [tmp]
+    a.b("52")                                       # push edx
+    a.b("db0424")                                   # fild dword [esp]
+    a.b("5a")                                       # pop edx
     a.b("d825" + _u32(data + D_MEAN))               # fsub dword [510.0]
     a.b("d80d" + _u32(data + D_FORM_UNIT))          # fmul dword [sigma / 147.80]
     a.b("d9e8")                                     # fld1
@@ -677,7 +680,7 @@ def _commit_code(a: _Asm, page: int) -> None:
 
 
 def _try_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
     a.label("try")
     a.b("51")                                       # push ecx  (scratch at [esp])
     a.b("a1" + _u32(SIM_OFFENSE))
@@ -734,7 +737,7 @@ def _try_code(a: _Asm, page: int) -> None:
 
 def _ties_code(a: _Asm, page: int) -> None:
     a.label("ties")
-    a.b("c605" + _u32(page + STATE_OFF + S_PENDING) + "00")   # a new game: no regulation end pending (R8)
+    a.b("c605" + _u32(STATE_VA + S_PENDING) + "00")   # a new game: no regulation end pending (R8)
     a.b("837d1000")                                 # cmp dword [ebp+0x10], 0  (the caller's own allowance)
     a.j8("75", "ties_roll")
     a.b("833d" + _u32(MODE) + "02")                 # franchise
@@ -749,7 +752,7 @@ def _ties_code(a: _Asm, page: int) -> None:
 
 
 def _regulation_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
     # Called at 0x106400 in place of `cmp eax, 4 ; jle 0x106423` (eax = the period index just stored). [esp+0x14] is
     # 0x1061F0's return address (it pushed ecx, ebx, esi, edi).
     a.label("regulation")
@@ -810,7 +813,7 @@ def _rz_code(a: _Asm, page: int) -> None:
     gain is now set (a touchdown: line + 20, which the commit credits as the distance to goal; otherwise u x (line - 0.5),
     which the commit's rounding credits short of the line); eax = 0 otherwise (nothing changed). Draws from the match
     generator, as the breakaway roll it replaces inside the 20 did."""
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
     a.label("rz_model")
     a.b("a1" + _u32(SIM_LINE_TO_GOAL))              # mov eax, [line to goal]  (positive float bits order as numbers)
     a.b("3d" + _f32(RZ_LINE).hex())                 # cmp eax, 20.0
@@ -869,7 +872,7 @@ def _rz_code(a: _Asm, page: int) -> None:
 
 
 def _goal_line_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
     # goal_line(edx -> [the gain call's return, the gain]): eax = 1 when it stopped a touchdown at the 1, else 0.
     # Keeps edx; clobbers ecx; the x87 stack is left as found.
     a.label("goal_line")
@@ -960,7 +963,7 @@ def _third_down_code(a: _Asm, page: int) -> None:
     down's run or completion that the commit would credit as reaching the line to gain, short of the goal line, keeps its
     gain with chance THIRD_DOWN_KEEP[band]; otherwise it gains g from that band's failed third downs (THIRD_DOWN_MISS),
     a yard less until g is short of the line to gain. Keeps edx; clobbers eax and ecx; the x87 stack is left as found."""
-    state = page + STATE_OFF
+    state = STATE_VA
     a.label("third_down")
     a.b("833d" + _u32(SIM_DOWN) + "02")             # cmp dword [down], 2  (0-based: the third)
     a.j8("74", "td_third")
@@ -1034,7 +1037,7 @@ def _third_down_code(a: _Asm, page: int) -> None:
 
 
 def _kick_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
     # try_kickoff: called in place of the try paths' `call 0x105800`. The PAT path's setup first (0x109E3E..0x109E56:
     # [0xA971C8] is already 0 on these paths), then 0x105800 itself (tail jump: it returns to the try path).
     a.label("try_kickoff")
@@ -1052,7 +1055,7 @@ def _kick_code(a: _Asm, page: int) -> None:
 
 
 def _block_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
     # block_exit: called at 0x10A2C7 in place of `pop ebx ; mov [next state], 3`, the block branch's exit. ebx = the
     # second defender the branch picked (0x1035E0 on the defending side), [esp+4] = the routine's saved ebx. The line to
     # goal is still the punting club's: above 100 the ball is behind its goal line.
@@ -1146,7 +1149,7 @@ def _block_code(a: _Asm, page: int) -> None:
 
 
 def _block_gain_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
     # block_gain: called at 0x10A674 in place of `mov [next state], 2` in the return handler, with st0 = the return's
     # gain (0x10A670) and the caller's [esp+0x10] the same gain (the commit's argument at 0x10A6A7). For a block return
     # (pending) the gain becomes 0: the ball is recovered on the goal line (line 0), so the commit scores it and credits
@@ -1172,7 +1175,7 @@ def _block_gain_code(a: _Asm, page: int) -> None:
 
 
 def _onside_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
     # onside_setup: called at 0x1074D4 in place of `call 0x102120` (eax = records - 1, the kick's record; esi = that
     # record, 0x1074A3). It always makes the original call, so the drive table is the original game's byte for byte (the
     # recovering club's drive starts at the kick's record, the kick's own drive is left empty). When the open drive is
@@ -1201,7 +1204,7 @@ def _onside_code(a: _Asm, page: int) -> None:
 
 
 def _touchback_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
     # fair_catch: jumped to from 0x10778D, the post-play case after a punt choosing a fair catch (the receiving club's
     # first down where the ball lies). Behind the receiving goal line (line to goal above 100: the punt came down in
     # the end zone and the touchback draw at 0x107657 failed) it is a touchback: the retail touchback block itself
@@ -1220,7 +1223,7 @@ def _touchback_code(a: _Asm, page: int) -> None:
 
 
 def _end_zone_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
     # end_zone: jumped to from 0x1068D0, the commit's branch for a play that starts and ends behind the offense's goal
     # line (retail: the ball to the 1, line 99, and an early return). ecx = the current state (0x106816). For a return
     # (states 13-16: a kickoff or free kick, a punt, a turnover) the ball is dead in the receiving end zone: a
@@ -1335,7 +1338,7 @@ def _interp_code(a: _Asm, page: int) -> None:
 
 
 def _kick_small_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
 
     def lab(name):
         return page + _LABELS[name]
@@ -1369,7 +1372,7 @@ def _kick_small_code(a: _Asm, page: int) -> None:
 
 
 def _kick_rules_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
 
     def lab(name):
         return page + _LABELS[name]
@@ -1407,10 +1410,10 @@ def _kick_rules_code(a: _Asm, page: int) -> None:
     a.b("50")                                       # push eax
     a.b("d91c24")                                   # fstp dword [esp]
     a.call(FN_FLOAT_TO_INT)                         # eax = truncated (the argument popped)
-    a.b("a3" + _u32(state + S_TMP))
-    a.b("db05" + _u32(state + S_TMP))               # fild dword [tmp]
-    a.b("d91d" + _u32(state + S_TMP))               # fstp dword [tmp]
-    a.b("a1" + _u32(state + S_TMP))
+    a.b("50")                                       # push eax
+    a.b("db0424")                                   # fild dword [esp]
+    a.b("d91c24")                                   # fstp dword [esp]
+    a.b("58")                                       # pop eax
     a.b("c3")
 
     # ko_entry: jumped to from 0x1047E0, the kickoff state (also the free kick after a safety). A kickoff from the
@@ -1537,8 +1540,9 @@ def _kick_rules_code(a: _Asm, page: int) -> None:
     a.b("ba" + _u32(state + S_KO_SEEN))
     a.call(lab("draw"))                             # (revision 4: the shared draw, the same value)
     a.b("c1e808")                                   # shr eax, 8  (24 bits)
-    a.b("a3" + _u32(state + S_TMP))
-    a.b("db05" + _u32(state + S_TMP))
+    a.b("50")                                       # push eax
+    a.b("db0424")                                   # fild dword [esp]
+    a.b("58")                                       # pop eax
     a.b("d80d" + _u32(lab("kt_unit")))              # fmul dword [2^-24]
     a.b("c3")
 
@@ -1568,7 +1572,7 @@ def _kick_rules_code(a: _Asm, page: int) -> None:
 
 
 def _kick_return_code(a: _Asm, page: int) -> None:
-    state = page + STATE_OFF
+    state = STATE_VA
 
     def lab(name):
         return page + _LABELS[name]
@@ -1595,7 +1599,7 @@ def _kick_return_code(a: _Asm, page: int) -> None:
 
 
 def _kick_result_code(a: _Asm, page: int) -> None:
-    data, state = page + DATA_OFF, page + STATE_OFF
+    data, state = page + DATA_OFF, STATE_VA
 
     def lab(name):
         return page + _LABELS[name]
@@ -1842,12 +1846,11 @@ def data_bytes(*, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA, goal_line=GOAL_LIN
 
 
 def code_for(page_va: int, **levers) -> bytes:
-    """The whole page for ``page_va``: code, constants, then the zeroed per-fixture state."""
+    """The whole page for ``page_va``: code, constants, then zero padding (revision 5 keeps mutable state on STATE_VA)."""
     _labels()
     code, _ = _assemble(page_va)
-    state = bytearray(CODE_SIZE - STATE_OFF)
-    state[S_FACTORS:S_FACTORS + 8] = _f32(1.0) * 2   # neutral until the first fixture is seen
-    page = code + data_bytes(**levers) + bytes(state)
+    state = bytes(CODE_SIZE - STATE_OFF)
+    page = code + data_bytes(**levers) + state
     _require(len(page) == CODE_SIZE, "the outcomes page overflows")
     return page
 
@@ -1914,6 +1917,19 @@ def allocation(payload: bytes) -> dict | None:
     return rows[0]
 
 
+def state_allocation(payload: bytes) -> dict | None:
+    space = _space()
+    if not space.is_scaleout(payload) or space.status(payload) != "applied":
+        return None
+    rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == STATE_OWNER]
+    if not rows:
+        return None
+    _require(len(rows) == 1 and tuple(rows[0][k] for k in ("owner", "kind", "size", "align"))
+             == space.SIM_OUTCOMES_STATE_REQUEST and rows[0]["va"] == space.SIM_OUTCOMES_STATE_VA
+             and rows[0].get("owner_offset", 0) == 0, "foreign simulated outcomes state allocation")
+    return rows[0]
+
+
 def _installed_levers(page: bytes) -> dict | None:
     """The levers a page carries, or None when its code or fixed constants are not this revision's."""
     data = page[DATA_OFF:STATE_OFF]
@@ -1927,15 +1943,15 @@ def _installed_levers(page: bytes) -> dict | None:
         expected = code_for(PLACEHOLDER_VA, **levers)
     except SimOutcomesError:
         return None
-    if page[:STATE_OFF] != expected[:STATE_OFF]:
+    if page != expected:
         return None
     return levers
 
 
 def _previous_module():
-    """Revision 3 (b81 sim kickoff, bd3e4c28d), frozen: its page and its 19 sites. It reads revisions 2 and 1 in turn."""
-    from . import nfl2k5_sim_outcomes_b81_r3 as r3
-    return r3
+    """Revision 4 (b81 scoring2 / 9ae8a19c9 preview), frozen: its page and its 19 sites. Chains r3 -> r2 -> r1."""
+    from . import nfl2k5_sim_outcomes_b81_r4 as r4
+    return r4
 
 
 def _added_sites(page_va: int, written) -> list[tuple[str, int, bytes, bytes]]:
@@ -1945,23 +1961,23 @@ def _added_sites(page_va: int, written) -> list[tuple[str, int, bytes, bytes]]:
 
 
 def _previous(payload: bytes, found: dict) -> tuple[int, dict, list] | None:
-    """(revision, levers, its sites) of a revision 1, 2 or 3 page with its own sites applied and the ones this revision
-    adds still retail, else None (revision 4 adds no site: a revision 3 install keeps all of its sites)."""
+    """(revision, levers, its sites) of a revision 1, 2, 3 or 4 page with its own sites applied and the ones this
+    revision adds still retail, else None (revision 5 adds no site: a revision 4 install keeps all of its sites)."""
     from . import nfl2k5_rdata_sites as rdata
-    r3 = _previous_module()
+    r4 = _previous_module()
     try:
-        state, old, levers = r3._state(payload)
+        state, old, levers = r4._state(payload)
         if state == "applied":
-            revision, written = 3, r3.sites(found["va"])
+            revision, written = 4, r4.sites(found["va"])
         elif state == "previous":
             revision, written = old["revision"], old["written"]
         else:
             return None
         added = _added_sites(found["va"], written)
-        if added and rdata.status(payload, added) != "retail":         # revision 3 -> 4 adds none
+        if added and rdata.status(payload, added) != "retail":         # revision 4 -> 5 adds none
             return None
         return revision, {k: levers[k] for k in ("home_edge", "form_sigma", "goal_line")}, written
-    except (r3.SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
+    except (r4.SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
         return None
 
 
@@ -1971,6 +1987,7 @@ def _state(payload: bytes) -> tuple[str, dict | None, dict | None]:
     space = _space()
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     found = allocation(payload)
+    s_found = state_allocation(payload)
     if found is None:
         _require(rdata.status(payload, sites(PLACEHOLDER_VA)) == "retail",
                  "a simulated outcomes site changed without its page")
@@ -1985,21 +2002,22 @@ def _state(payload: bytes) -> tuple[str, dict | None, dict | None]:
         _require(site == "retail", "a simulated outcomes site changed with an empty page")
         return "retail", found, None
     if site != "applied":
-        previous = _previous(payload, found)            # revision 1, 2 or 3: upgraded in place
+        previous = _previous(payload, found)            # revision 1, 2, 3 or 4: upgraded in place
         if previous is not None:
             return "previous", {**found, "revision": previous[0], "written": previous[2]}, previous[1]
     _require(site == "applied", "mixed simulated outcomes sites and page")
     levers = _installed_levers(page)
-    if levers is None:                                  # revision 3: the same sites, its own page (upgraded in place)
+    if levers is None:                                  # revision 4: same sites, old page (upgraded in place)
         previous = _previous(payload, found)
         if previous is not None:
             return "previous", {**found, "revision": previous[0], "written": previous[2]}, previous[1]
     _require(levers is not None, "foreign simulated outcomes page")
+    _require(s_found is not None, "simulated outcomes revision 5 requires its pure-data state page")
     return "applied", found, levers
 
 
 def status(payload: bytes) -> str:
-    """retail / applied / previous (revision 1's, 2's or 3's page and sites: apply() upgrades them in place) / foreign."""
+    """retail / applied / previous (revision 1-4 page and sites: apply() upgrades them in place) / foreign."""
     try:
         return _state(bytes(payload))[0]
     except (SimOutcomesError, ValueError, IndexError, KeyError, TypeError, struct.error, OverflowError):
@@ -2013,16 +2031,18 @@ def read_settings(payload: bytes) -> dict:
         return {"status": "foreign"}
     out = {"status": state}
     if state != "retail":
-        out["revision"] = found["revision"] if state == "previous" else 4
+        out["revision"] = found["revision"] if state == "previous" else 5
     if found is not None:
         out["page_va"] = hex(found["va"])
+    if state == "applied":
+        out["state_va"] = hex(STATE_VA)
     if levers:
         out.update(levers)
     return out
 
 
 def reservations(payload: bytes) -> list[dict]:
-    rows = [r for r in _space().reservations(payload) if r["owner"] == OWNER]
+    rows = [r for r in _space().reservations(payload) if r["owner"] in (OWNER, STATE_OWNER)]
     return rows + [dict(owner=OWNER, start=hex(va), end=hex(va + len(retail)), size=len(retail),
                         basis=f"pinned live site ({label}); not a cave")
                    for label, va, retail, _after in sites(PLACEHOLDER_VA)]
@@ -2030,12 +2050,12 @@ def reservations(payload: bytes) -> list[dict]:
 
 def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
           goal_line=GOAL_LINE_KEEP) -> tuple[bytes, Mapping[str, object]]:
-    """Install the owner (its fixed page, reserved now when the image lacks it, a late owner that moves nobody) and the
-    sites, or re-set the levers of an installed page, or upgrade revision 1's, 2's or 3's page and sites in place.
-    Idempotent."""
+    """Install the owner (its fixed code page and pure-data state page, reserved now when the image lacks them) and the
+    sites, or re-set the levers of an installed page, or upgrade revision 1-4 in place. Idempotent."""
     from . import nfl2k5_rdata_sites as rdata
     space = _space()
     _require(space.SIM_OUTCOMES_VA == PLACEHOLDER_VA, "the outcomes page address changed")
+    _require(space.SIM_OUTCOMES_STATE_VA == STATE_VA, "the outcomes state page address changed")
     state, found, levers = _state(bytes(payload))
     wanted = {"home_edge": round(home_edge, 6), "form_sigma": round(form_sigma, 6),
               "goal_line": tuple(round(v / 65536, 4) for v in _keep_units(goal_line))}
@@ -2043,13 +2063,20 @@ def apply(payload: bytes, *, home_edge=HOME_EDGE, form_sigma=FORM_SIGMA,
     if state == "applied" and levers == wanted:
         return payload, {**common, "status": "applied", "already_applied": True, "changed_bytes": 0}
     before = payload
+    missing = []
     if found is None:
+        missing.append(space.SIM_OUTCOMES_REQUEST)
+    if state_allocation(payload) is None:
+        missing.append(space.SIM_OUTCOMES_STATE_REQUEST)
+    if missing:
         if space.status(payload) == "retail":
-            payload, _ = space.apply(payload, (space.SIM_OUTCOMES_REQUEST,), scaleout=True)
+            payload, _ = space.apply(payload, tuple(missing), scaleout=True)
         else:
-            payload, _ = space.extend_scaleout(payload, (space.SIM_OUTCOMES_REQUEST,))
-        found = allocation(payload)
-    _require(found is not None, "reserve the simulated outcomes page first")
+            payload, _ = space.extend_scaleout(payload, tuple(missing))
+        if found is None:
+            found = allocation(payload)
+    _require(found is not None and state_allocation(payload) is not None,
+             "reserve the simulated outcomes pages first")
     page_va = found["va"]
     from .nfl2k5_cave_oracle import XbeImage
     previous = XbeImage(payload).read(page_va, CODE_SIZE)

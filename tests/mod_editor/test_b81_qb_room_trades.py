@@ -1109,9 +1109,11 @@ class TradesPage(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         exec(compile(old, "room_47d0bf3cc", "exec"), module.__dict__)
         room = _room_code()
-        self.assertEqual(room._TEMPLATE, module._TEMPLATE)
-        self.assertEqual(room._RELOCATIONS, module._RELOCATIONS)
-        self.assertEqual(room.LABELS, module.LABELS)
+        # b81 W^X: frozen pre-W^X module is byte-for-byte 47d0bf3cc; current module keeps identical data layout.
+        from mod_editor.core import nfl2k5_qb_room_code_b81_r1bonus as prewx
+        self.assertEqual(prewx._TEMPLATE, module._TEMPLATE)
+        self.assertEqual(prewx._RELOCATIONS, module._RELOCATIONS)
+        self.assertEqual(prewx.LABELS, module.LABELS)
         self.assertEqual({k: v for k, v in room.COUNTERS.items() if k in module.COUNTERS}, module.COUNTERS)
         self.assertEqual((room.RING_COUNT, room.RING_OFFSET, room.RING_CURSOR), (128, 0x2400, 0x2E00))
 
@@ -1250,7 +1252,8 @@ class TradesOwner(unittest.TestCase):
         self.assertEqual(trades.status(back), "retail")
         self.assertEqual(room.status(back), "retail")
         again, _ = room.install_stages(back, 67)
-        self.assertEqual(again[:len(source)], source[:len(source)] if len(again) == len(source) else again[:len(source)])
+        expected_again, _ = space.extend_scaleout(source, trades.REQUESTS)
+        self.assertEqual(again, expected_again)
         self.assertEqual(trades.status(again), "retail")
 
     def test_trades_bytes_without_bit_16_or_bit_16_without_trades_read_foreign(self):
@@ -1357,8 +1360,8 @@ class StudioTrades(unittest.TestCase):
         room, trades, space = self.room, self.trades, self.space
         back, receipt = room.apply(self.fresh, "retail")
         self.assertEqual((room.status(back), trades.status(back), receipt["restored_stages"]), ("retail", "retail", 383))
-        # Both reservations stay, empty: the room's empty reservation plus the trades page's, nothing else.
-        expected, _ = space.extend_scaleout(self.empty, trades.REQUESTS)
+        # Reservations stay, empty: the room's, the W^X tail's, and the trades page's, nothing else.
+        expected, _ = space.extend_scaleout(self.empty, (*trades.REQUESTS, space.QB_ROOM_TAIL_REQUEST))
         self.assertEqual(back, expected)
         self.assertEqual(room.apply(back, "realistic")[0], self.fresh)
 
@@ -1369,7 +1372,7 @@ class StudioTrades(unittest.TestCase):
         import importlib
         room, trades, space = self.room, self.trades, self.space
         frozen = importlib.import_module("mod_editor.core.nfl2k5_qb_trades_code_b81_383")
-        empty, _ = space.extend_scaleout(self.empty, trades.REQUESTS)
+        empty, _ = space.extend_scaleout(self.empty, (*trades.REQUESTS, space.QB_ROOM_TAIL_REQUEST))
         for shadow in (False, True):
             with self.subTest(trades_shadow=shadow):
                 current = room.install_stages(self.fresh, 383, trades_shadow=True)[0] if shadow else self.fresh
@@ -1636,9 +1639,12 @@ class TradesPreviousRevision(unittest.TestCase):
         self.assertEqual(hashlib.sha256(out).hexdigest(), hashlib.sha256(fresh).hexdigest())
         self.assertNotEqual(self.room_bytes(out)[0], self.room_bytes(source)[0])
         # every allocation row untouched (against the executable room.apply was handed: the route's upgrades of the
-        # needs add their own rows before it)
-        self.assertEqual(space.layout(out)["allocations"], space.layout(source)["allocations"])
-        self.assertEqual(len(out), len(source))
+        # needs add their own rows before it); b81 stream-yards (W^X): the upgrade adds exactly one row, the room's
+        # tail page (code moved off the room's data page 0x152B000), at its fixed address
+        tail = [r for r in space.layout(out)["allocations"] if r["owner"] == room.TAIL_OWNER]
+        self.assertEqual([(r["va"], r["kind"]) for r in tail], [(room.TAIL_VA, "code")])
+        self.assertEqual([r for r in space.layout(out)["allocations"] if r["owner"] != room.TAIL_OWNER],
+                         space.layout(source)["allocations"])
         again, receipt = room.apply(out, "realistic")                                 # readback
         self.assertEqual((again, receipt["status"]), (out, "already_applied"))
 
@@ -1651,8 +1657,18 @@ class TradesPreviousRevision(unittest.TestCase):
         source = self.route
         back = room.apply(source, "retail")[0]
         upgraded, _ = room.apply(source, "realistic")
-        self.assertEqual(room.apply(upgraded, "retail")[0], back)
         self.assertEqual(room.apply(back, "realistic")[0], upgraded)
+        # b81 stream-yards (W^X): Retail after the upgrade is Retail of the previous disc plus the tail page's empty
+        # reservation (the upgrade added it); every other row and byte of the room and trades pages is the same
+        from mod_editor.core import nfl2k5_xbe_space as space
+        again = room.apply(upgraded, "retail")[0]
+        self.assertEqual((room.status(again), trades.status(again)), ("retail", "retail"))
+        self.assertEqual([r for r in space.layout(again)["allocations"] if r["owner"] != room.TAIL_OWNER],
+                         space.layout(back)["allocations"])
+        self.assertEqual((self.page_of(again), self.room_bytes(again)), (self.page_of(back), self.room_bytes(back)))
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        self.assertEqual(XbeImage(again).read(room.TAIL_VA, room.TAIL_SIZE), b"\xcc" * room.TAIL_SIZE)
+        self.assertEqual(room.apply(again, "realistic")[0], upgraded)
 
     def test_a_mixed_or_unknown_trades_page_stays_foreign(self):
         room, trades = self.room, self.trades

@@ -34,7 +34,8 @@ ENTRIES = ("tb_order", "tb_wish_entry")
 # the economy's rank_any name (pace.c's header comment).
 PAGE_VA, PAGE_SIZE = 0x1535000, 0x1000
 STATE_SIZE = 0x6000                    # b81 #45 review L1: the day state, static, in the six pages after the code page
-PAGE_LAYOUT = {"pace_day": 0x00, "pace_head": 0x00}
+PACE_DAY_VA = PAGE_VA + PAGE_SIZE + STATE_SIZE - 16   # 0x153BFF0 on the pure-data tail page (never writes code page)
+PAGE_LAYOUT = {"pace_head": 0x00}
 PAGE_JUMPS = {0x10: "pace_day_entry", 0x18: "pace_rank_twice", 0x20: "pace_rate", 0x28: "pace_lists"}
 CFLAGS = ["-m32", "-Os", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-pie", "-fno-stack-protector",
           "-fno-asynchronous-unwind-tables", "-fno-unwind-tables", "-fno-jump-tables", "-mpreferred-stack-boundary=2",
@@ -116,6 +117,7 @@ def build(source: str | None = None) -> tuple[dict, dict, dict, dict]:
             f".w{va:x} {va:#x} : {{ {' '.join('*(' + n + ')' for n in place[va])} }}\n" for va in sorted(place))
         script += f".pace {PAGE_VA:#x} : {{ *pace.o(.pace_head) *pace.o(.pace) }}\n"
         script += "/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }\n"
+        script += f"pace_day = {PACE_DAY_VA:#x};\n"
         script += "".join(f"{name} = {address:#x};\n" for name, address in info["native"].items())
         (d / "link.ld").write_text(script)
         subprocess.run(["ld", "-m", "elf_i386", "-T", str(d / "link.ld"), "-o", str(elf), str(obj), str(pace)],
@@ -132,6 +134,8 @@ def build(source: str | None = None) -> tuple[dict, dict, dict, dict]:
         for name, offset in PAGE_LAYOUT.items():
             if symbols.get(name) != PAGE_VA + offset:
                 raise ValueError(f"{name} must sit at {PAGE_VA + offset:#x}")
+        if symbols.get("pace_day") != PACE_DAY_VA:
+            raise ValueError(f"pace_day must sit at {PACE_DAY_VA:#x}")
         out = d / "pace.bin"
         subprocess.run(["objcopy", "-O", "binary", "--only-section=.pace", str(elf), str(out)], check=True)
         page = out.read_bytes()

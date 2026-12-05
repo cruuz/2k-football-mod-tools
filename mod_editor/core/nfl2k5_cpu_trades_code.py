@@ -24,19 +24,20 @@ from __future__ import annotations
 import struct
 
 PAGE_SIZE = 0x2000
+STATE_VA = 0x153E000
 CODE_LIMIT = 0x1CD0
 SETTINGS_OFFSET = 0x1CD0
 SETTINGS = struct.Struct("<8sIIIIII")            # magic, mode, stages, flags, p8_ppm, p7_ppm, reserved
 MAGIC = b"CPUTRDv1"
-COUNTERS_OFFSET = 0x1CF0
+COUNTERS_OFFSET = 0x000                          # on pure-data page STATE_VA (0x153E000)
 COUNTERS_LIMIT = 44
-RING_CURSOR = 0x1DA0
-CALL_EVENTS = 0x1DA4                             # ring rows the current call wrote (at most RING_COUNT)
-CURRENT = 0x1DA8                                 # six words: the records of ours during a pending scan (RAM only)
-ROUND_MASK = 0x1DC0                              # clubs in a record of ours or a trade this call: out of round 2 (S8)
-PHASE = 0x1DC4                                   # trades-ledger: key, seen cursor, last row's two words, 32 group counts
+RING_CURSOR = 0x0B0
+CALL_EVENTS = 0x0B4                              # ring rows the current call wrote (at most RING_COUNT)
+CURRENT = 0x0B8                                  # six words: the records of ours during a pending scan (RAM only)
+ROUND_MASK = 0x0D0                               # clubs in a record of ours or a trade this call: out of round 2 (S8)
+PHASE = 0x0D4                                    # trades-ledger: key, seen cursor, last row's two words, 32 group counts
 PHASE_SIZE = 0x30
-RING_OFFSET = 0x1E00
+RING_OFFSET = 0x110
 RING_COUNT = 32
 # year, stage, week, buyer, seller, pool, result, player index, pick word, rating, buyer's percentile, q25, flags
 RING_EVENT = struct.Struct("<HBBBBBBHHBBBB")
@@ -115,15 +116,15 @@ def _set32(page, offset, value):
     struct.pack_into("<I", page, offset, value & 0xFFFFFFFF)
 
 
-def page_bytes(va: int, settings: bytes) -> bytes:
-    """The whole 0x2000-byte image linked for `va` with the 32-byte settings record in place."""
+def page_bytes(va: int, settings: bytes, *, state_va: int = STATE_VA) -> bytes:
+    """The whole 0x2000-byte image linked for `va` (with mutable state on `state_va`) and the 32-byte settings record."""
     _whole(va, 0x1000, 0xFFFFFFFF - PAGE_SIZE + 1, "page address")
     if va % 0x1000:
         raise ValueError("The CPU trades page address must be on a page boundary")
     parse_settings(settings)
     page = bytearray(_TEMPLATE)
     for offset, relative, family, addend in _RELOCATIONS:
-        target = {"page": va, "stock": 0}[family] + addend
+        target = {"page": va, "state": state_va, "stock": 0}[family] + addend
         _set32(page, offset, target - (va + offset) if relative else target)
     page[SETTINGS_OFFSET:SETTINGS_OFFSET + SETTINGS.size] = settings
     return bytes(page)
@@ -338,16 +339,16 @@ _RELOCATIONS = (
     (0x0006, True, 'page', 0x1a24),
     (0x0015, True, 'page', 0x1bdf),
     (0x00af, False, 'page', 0x1ca3),
-    (0x02fe, False, 'page', 0x1da8),
-    (0x0309, False, 'page', 0x1dc0),
-    (0x031e, False, 'page', 0x1da0),
-    (0x032c, False, 'page', 0x1e00),
-    (0x0332, False, 'page', 0x1da4),
-    (0x033d, False, 'page', 0x1d90),
-    (0x0349, False, 'page', 0x1da4),
-    (0x03bd, False, 'page', 0x1da0),
-    (0x03c3, False, 'page', 0x1d80),
-    (0x0452, False, 'page', 0x1d50),
+    (0x02fe, False, 'state', 0xb8),
+    (0x0309, False, 'state', 0xd0),
+    (0x031e, False, 'state', 0xb0),
+    (0x032c, False, 'state', 0x110),
+    (0x0332, False, 'state', 0xb4),
+    (0x033d, False, 'state', 0xa0),
+    (0x0349, False, 'state', 0xb4),
+    (0x03bd, False, 'state', 0xb0),
+    (0x03c3, False, 'state', 0x90),
+    (0x0452, False, 'state', 0x60),
     (0x0630, False, 'page', 0x1c81),
     (0x0785, False, 'page', 0x1c92),
     (0x0850, False, 'page', 0x1c4e),
@@ -355,74 +356,74 @@ _RELOCATIONS = (
     (0x0869, False, 'page', 0x1c5f),
     (0x0983, False, 'page', 0x1c5f),
     (0x09a0, False, 'page', 0x1c92),
-    (0x09ae, False, 'page', 0x1d38),
-    (0x0a22, False, 'page', 0x1d28),
-    (0x0a4c, False, 'page', 0x1d2c),
+    (0x09ae, False, 'state', 0x48),
+    (0x0a22, False, 'state', 0x38),
+    (0x0a4c, False, 'state', 0x3c),
     (0x0a72, False, 'page', 0x1c70),
-    (0x0aac, False, 'page', 0x1d30),
-    (0x0afd, False, 'page', 0x1d34),
-    (0x0b1a, False, 'page', 0x1d3c),
-    (0x0ba0, False, 'page', 0x1d40),
-    (0x0bb3, False, 'page', 0x1d44),
-    (0x0c47, False, 'page', 0x1d04),
-    (0x0cff, False, 'page', 0x1dc0),
+    (0x0aac, False, 'state', 0x40),
+    (0x0afd, False, 'state', 0x44),
+    (0x0b1a, False, 'state', 0x4c),
+    (0x0ba0, False, 'state', 0x50),
+    (0x0bb3, False, 'state', 0x54),
+    (0x0c47, False, 'state', 0x14),
+    (0x0cff, False, 'state', 0xd0),
     (0x0d98, False, 'page', 0x1c81),
-    (0x0f52, False, 'page', 0x1dd4),
-    (0x0f5c, False, 'page', 0x1d10),
-    (0x0f64, False, 'page', 0x1d0c),
+    (0x0f52, False, 'state', 0xe4),
+    (0x0f5c, False, 'state', 0x20),
+    (0x0f64, False, 'state', 0x1c),
     (0x0fb4, False, 'page', 0x1cdc),
-    (0x0ff9, False, 'page', 0x1d14),
-    (0x1007, False, 'page', 0x1d18),
-    (0x1015, False, 'page', 0x1d1c),
-    (0x1021, False, 'page', 0x1d08),
+    (0x0ff9, False, 'state', 0x24),
+    (0x1007, False, 'state', 0x28),
+    (0x1015, False, 'state', 0x2c),
+    (0x1021, False, 'state', 0x18),
     (0x103a, False, 'page', 0x1ce4),
     (0x104d, False, 'page', 0x1c34),
     (0x105b, False, 'page', 0x1ce8),
     (0x1178, False, 'page', 0x1c81),
     (0x1192, False, 'page', 0x1c92),
     (0x11b7, False, 'page', 0x1c12),
-    (0x1305, False, 'page', 0x1d48),
-    (0x131a, False, 'page', 0x1d4c),
+    (0x1305, False, 'state', 0x58),
+    (0x131a, False, 'state', 0x5c),
     (0x1490, False, 'page', 0x1c12),
-    (0x15f0, False, 'page', 0x1d54),
+    (0x15f0, False, 'state', 0x64),
     (0x1659, False, 'page', 0x1ce0),
-    (0x173e, False, 'page', 0x1da8),
-    (0x174e, False, 'page', 0x1dc0),
-    (0x175d, False, 'page', 0x1dc0),
-    (0x176f, False, 'page', 0x1d24),
-    (0x177e, False, 'page', 0x1d20),
-    (0x183a, False, 'page', 0x1dc0),
-    (0x1885, False, 'page', 0x1d70),
-    (0x18df, False, 'page', 0x1d78),
-    (0x19d9, False, 'page', 0x1d88),
-    (0x19e2, False, 'page', 0x1d7c),
-    (0x1a3d, False, 'page', 0x1cf0),
-    (0x1a43, False, 'page', 0x1da4),
-    (0x1a75, False, 'page', 0x1dc8),
-    (0x1a93, False, 'page', 0x1dc4),
-    (0x1aab, False, 'page', 0x1dcc),
-    (0x1aba, False, 'page', 0x1dd0),
-    (0x1ac3, False, 'page', 0x1dc4),
-    (0x1acb, False, 'page', 0x1dd4),
-    (0x1aef, False, 'page', 0x1dd4),
-    (0x1b0e, False, 'page', 0x1dc8),
-    (0x1b16, False, 'page', 0x1dcc),
-    (0x1b1e, False, 'page', 0x1dd0),
+    (0x173e, False, 'state', 0xb8),
+    (0x174e, False, 'state', 0xd0),
+    (0x175d, False, 'state', 0xd0),
+    (0x176f, False, 'state', 0x34),
+    (0x177e, False, 'state', 0x30),
+    (0x183a, False, 'state', 0xd0),
+    (0x1885, False, 'state', 0x80),
+    (0x18df, False, 'state', 0x88),
+    (0x19d9, False, 'state', 0x98),
+    (0x19e2, False, 'state', 0x8c),
+    (0x1a3d, False, 'state', 0x0),
+    (0x1a43, False, 'state', 0xb4),
+    (0x1a75, False, 'state', 0xd8),
+    (0x1a93, False, 'state', 0xd4),
+    (0x1aab, False, 'state', 0xdc),
+    (0x1aba, False, 'state', 0xe0),
+    (0x1ac3, False, 'state', 0xd4),
+    (0x1acb, False, 'state', 0xe4),
+    (0x1aef, False, 'state', 0xe4),
+    (0x1b0e, False, 'state', 0xd8),
+    (0x1b16, False, 'state', 0xdc),
+    (0x1b1e, False, 'state', 0xe0),
     (0x1b23, False, 'page', 0x1cd0),
     (0x1b2f, False, 'page', 0x1cd4),
     (0x1b3b, False, 'page', 0x1cd8),
-    (0x1b44, False, 'page', 0x1cf4),
+    (0x1b44, False, 'state', 0x4),
     (0x1b51, False, 'page', 0x1cdc),
-    (0x1b6c, False, 'page', 0x1cfc),
+    (0x1b6c, False, 'state', 0xc),
     (0x1b79, False, 'page', 0x1cdc),
-    (0x1b8c, False, 'page', 0x1d00),
-    (0x1b94, False, 'page', 0x1cf8),
-    (0x1ba4, False, 'page', 0x1dc0),
+    (0x1b8c, False, 'state', 0x10),
+    (0x1b94, False, 'state', 0x8),
+    (0x1ba4, False, 'state', 0xd0),
     (0x1bba, False, 'page', 0x1ce0),
-    (0x1bc4, False, 'page', 0x1d84),
-    (0x1bec, False, 'page', 0x1da8),
-    (0x1bf7, False, 'page', 0x1da8),
-    (0x1c01, False, 'page', 0x1d8c),
+    (0x1bc4, False, 'state', 0x94),
+    (0x1bec, False, 'state', 0xb8),
+    (0x1bf7, False, 'state', 0xb8),
+    (0x1c01, False, 'state', 0x9c),
 )
 
 LABELS = {

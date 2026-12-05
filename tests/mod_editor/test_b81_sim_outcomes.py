@@ -70,6 +70,7 @@ class _Machine:
         self.uc = Uc(UC_ARCH_X86, UC_MODE_32)
         self.mapped = set()
         self.put(PAGE_VA, page)
+        self.map(so.STATE_VA, PAGE)
         self.map(STACK - 0x4000, 0x8000)
         self.map(RETURN, 16)
         self.map(0x00A96000, 0x2000)
@@ -163,7 +164,7 @@ class CommitHook(unittest.TestCase):
         home, away = _fixture(m)
         self.assertAlmostEqual(self.commit(m, 10.0, side=0), f32(10.0 * home), places=4)
         self.assertAlmostEqual(self.commit(m, 10.0, side=1), f32(10.0 * away), places=4)
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_FIXTURES), 1, "one fixture seen")
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_FIXTURES), 1, "one fixture seen")
 
     def test_home_edge_without_form_is_exactly_one_plus_minus_edge(self):
         m = _Machine(so.code_for(PAGE_VA, home_edge=0.05, form_sigma=0.0))
@@ -180,7 +181,7 @@ class CommitHook(unittest.TestCase):
         self.assertEqual(self.commit(m, 0.0), 0.0)
         self.assertEqual(self.commit(m, 1.5, kind=4, line=2.0), 1.5)  # a two-point try
         self.assertEqual(self.commit(m, 9.0, kind=1), 9.0)            # a kickoff
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_SCALED), 0)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_SCALED), 0)
 
     def test_factor_is_kept_for_the_fixture_and_redrawn_for_the_next(self):
         m = _Machine(so.code_for(PAGE_VA))
@@ -190,7 +191,7 @@ class CommitHook(unittest.TestCase):
         self.assertEqual(self.commit(m, 10.0), first)
         home2, _ = _fixture(m, week=6, w0=0x0BADF00D)
         self.assertAlmostEqual(self.commit(m, 10.0), f32(10.0 * home2), places=4)
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_FIXTURES), 2)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_FIXTURES), 2)
 
     def test_the_match_generator_is_only_read(self):
         m = _Machine(so.code_for(PAGE_VA))
@@ -277,7 +278,7 @@ class GoalLine(unittest.TestCase):
         return m.get_f(STACK - 4)
 
     def counters(self, m):
-        state = PAGE_VA + so.STATE_OFF
+        state = so.STATE_VA
         return m.get_u32(state + so.S_GOAL_SEEN), m.get_u32(state + so.S_GOAL_STOPPED)
 
     def assertStopped(self, got, line):
@@ -365,7 +366,7 @@ class GoalLine(unittest.TestCase):
         for fixture in range(40):
             _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture), w1=mix32(fixture + 1000))
             self.commit(m, 1.0, line=50.0)                 # an ordinary play: the new fixture's seed is current
-            seed = m.get_u32(PAGE_VA + so.STATE_OFF + so.S_SEED)
+            seed = m.get_u32(so.STATE_VA + so.S_SEED)
             for line, bucket in ((1.0, 0), (2.0, 1), (3.0, 2), (5.0, 3)) * 25:
                 seen = self.counters(m)[0]
                 got = self.commit(m, line, line=line)
@@ -452,7 +453,7 @@ class ThirdDown(unittest.TestCase):
         return m.get_f(STACK - 4)
 
     def counters(self, m):
-        state = PAGE_VA + so.STATE_OFF
+        state = so.STATE_VA
         return m.get_u32(state + so.S_TD_SEEN), m.get_u32(state + so.S_TD_DENIED)
 
     def page(self, keep=None):
@@ -506,7 +507,7 @@ class ThirdDown(unittest.TestCase):
         for fixture in range(40):
             _fixture(m, season=fixture % 7, week=fixture, w0=mix32(fixture + 5), w1=mix32(fixture + 2005))
             self.commit(m, 1.0, to_go=10.0, down=0)               # an ordinary play: the new fixture's seed is current
-            seed = m.get_u32(PAGE_VA + so.STATE_OFF + so.S_SEED)
+            seed = m.get_u32(so.STATE_VA + so.S_SEED)
             self.assertEqual(self.counters(m)[0], 0, "the third-down stream starts again with each fixture")
             for band, to_go in ((0, 1.0), (1, 3.0), (2, 5.0), (3, 8.0), (4, 13.0)) * 30:
                 n = self.counters(m)[0]
@@ -565,9 +566,10 @@ class RevisionPins(unittest.TestCase):
     # 0xC0). Revisions 1 (0a81b94d4), 2 (cb688cea9, b81 strict totals) and 3 (bd3e4c28d, b81 sim
     # kickoff) are frozen in nfl2k5_sim_outcomes_b81_r1 / _r2 / _r3 with their own pins. Revision 4 adds no site; since the
     # third-down block (packed page) its jumps into the page land on the new offsets, so the site bytes are re-pinned.
-    PAGE = {(0.045, 0.08): "24aaf273a40532d84f4136a8b191bdad54ebf94b34963e03ef220b752fffc948",
-            (0.07, 0.12): "ef673d0b26d6d02862c9dd95b76b4bea949104971caf346add3a491e8ba2c69c"}
-    SITES = "2e4e08c4b60f68971467686a081b1ee72001d6df5a1b77f26f2bbd08c39897a2"
+    # b81 W^X (revision 5): all mutable state moved to STATE_VA (0x153D000) and kr_line/form/ko_draw use stack slots.
+    PAGE = {(0.045, 0.08): "9f223e6a4a38012f329cbd9bb989d29a1cc7327d30c88e737c8b83b48fefbbeb",
+            (0.07, 0.12): "092d0171a33c443b5e1fcdcc57917ea1fb77a2dd9377e0515873d9892b278e05"}
+    SITES = "d7ac7d69c9370ce34a244707d97ce3754ad12608fbd4b3e03da53a4370ca83f0"
     NAMES = ["commit_entry", "two_point_chooser", "tie_roll_gate", "regulation_end", "state_step",
              "try_kickoff_107f8a", "try_kickoff_109011", "try_kickoff_109788", "blocked_punt", "blocked_punt_return",
              "onside_recovery_drive", "punt_fair_catch_end_zone", "return_held_in_end_zone",
@@ -787,7 +789,7 @@ class RegulationEnd(unittest.TestCase):
     """R8: a regulation end reached from a play's commit is decided on the scores after the play. The routine runs inside
     the real retail tail of 0x1061F0 with the site installed; 0x106427 (game over) stays retail because the expired
     overtime branches jump there."""
-    PENDING = PAGE_VA + so.STATE_OFF + so.S_PENDING
+    PENDING = so.STATE_VA + so.S_PENDING
     RETURN_OF_ROUTINE = 0x00106A40       # a stand-in for 0x1061F0's own return (the ret instructions land here)
     TAIL_END = (0x0010641C + 6, 0x0010644F, 0x00106450 + 10)   # ret 0 (period goes on), ret 5 (over), the kickoff
 
@@ -988,7 +990,7 @@ class TryKickoff(unittest.TestCase):
         self.assertEqual(m.run(PAGE_VA + so.labels()["try_kickoff"], [so.FN_KICKOFF_CHOICE]), so.FN_KICKOFF_CHOICE)
         self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_u32(so.SIM_DOWN), m.get_f(so.SIM_TO_GO),
                           m.get_u32(so.SIM_KICK_CLEAR)), (70.0, 0, 0.0, 0))
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_TRY_KICKOFFS), 1)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_TRY_KICKOFFS), 1)
 
     def test_the_three_try_paths_call_it(self):
         rows = {va: (retail, after) for _l, va, retail, after in so.sites(PAGE_VA)}
@@ -1027,14 +1029,14 @@ class OnsideSetup(unittest.TestCase):
         self.assertEqual((landed, m.reg("ESP"), m.reg("EAX"), m.reg("ESI")), (so.FN_DRIVE_START, STACK - 4, 158, self.KICK))
         self.assertEqual(m.get_u32(self.KICK), (0x0B600A78 & 0xFFFFC07F) | (21 << 7))
         self.assertEqual(m.get_u32(LOG + 0x3C74 + 4 * 21) >> 8 & 0x1FFF, 159)     # 0x102120 then moves it to 158
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 1)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_ONSIDE_KEPT), 1)
 
     def test_any_other_drive_only_gets_the_call(self):
         m, landed = self._run(first=158, records=159)
         self.assertEqual((landed, m.reg("ESP"), m.reg("EAX")), (so.FN_DRIVE_START, STACK - 4, 158))
         self.assertEqual(m.get_u32(STACK - 4), RETURN)
         self.assertEqual(m.get_u32(self.KICK), 0x0B600A78)
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_ONSIDE_KEPT), 0)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_ONSIDE_KEPT), 0)
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
@@ -1055,7 +1057,7 @@ class EndZoneTouchbacks(unittest.TestCase):
                                  landed)
                 if landed == so.FAIR_CATCH_RESUME:
                     self.assertEqual(m.reg("ECX"), struct.unpack("<I", struct.pack("<f", line))[0])
-                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_PUNT_TOUCHBACKS), int(line > 100))
+                self.assertEqual(m.get_u32(so.STATE_VA + so.S_PUNT_TOUCHBACKS), int(line > 100))
 
     OUT = STACK + 0x200
 
@@ -1096,7 +1098,7 @@ class EndZoneTouchbacks(unittest.TestCase):
                 self.assertEqual(m.run(PAGE_VA + so.labels()["end_zone"], [RETURN + 6]), RETURN + 6)
                 self.assertEqual((m.reg("EDI"), m.reg("ESI"), m.reg("EBX"), m.reg("ESP")), (0x7777, 0x6666, 0x5555, STACK + 4))
                 self.assertEqual((m.get_f(so.SIM_LINE_TO_GOAL), m.get_f(self.OUT)), (80.0, 0.0))
-                st = PAGE_VA + so.STATE_OFF
+                st = so.STATE_VA
                 self.assertEqual(m.get_u32(st + so.S_RETURN_TOUCHBACKS), 1)
                 counts = list(bytes(m.uc.mem_read(team + 0x80, 4)))
                 if count_off is None:
@@ -1113,7 +1115,7 @@ class EndZoneTouchbacks(unittest.TestCase):
         """Re-check 2: a new fixture (fx_new) zeroes the held-record pointer with the draw counters."""
         m = _Machine(so.code_for(PAGE_VA))
         _fixture(m)
-        st = PAGE_VA + so.STATE_OFF
+        st = so.STATE_VA
         for off, value in ((so.S_TB_RECORD, 0x00E5F900), (so.S_GOAL_SEEN, 7), (so.S_BLOCK_SEEN, 3), (so.S_KEY, 0x12345)):
             m.u32(st + off, value)
         m.reg("ESP", STACK - 4)
@@ -1126,13 +1128,13 @@ class EndZoneTouchbacks(unittest.TestCase):
         m = _Machine(so.code_for(PAGE_VA))
         record = 0x00E5F900
         m.u32(record + 0xC, 0x3FC0AB07)                       # return bits 22-29 set, +0xD a returner
-        m.u32(PAGE_VA + so.STATE_OFF + so.S_TB_RECORD, record)
+        m.u32(so.STATE_VA + so.S_TB_RECORD, record)
         m.map(so.FN_DISPATCH, 1)
         m.reg("ESP", STACK - 4)
         m.u32(STACK - 4, RETURN)
         self.assertEqual(m.run(PAGE_VA + so.labels()["step"], [so.FN_DISPATCH, RETURN]), so.FN_DISPATCH)
         self.assertEqual(m.get_u32(record + 0xC), 0x00000007)
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_TB_RECORD), 0)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_TB_RECORD), 0)
 
     def test_any_other_play_keeps_retail(self):
         m = _Machine(so.code_for(PAGE_VA))
@@ -1144,7 +1146,7 @@ class EndZoneTouchbacks(unittest.TestCase):
         self.assertEqual((m.reg("EDI"), m.reg("ESI"), m.reg("EBX"), m.reg("ESP")), (0x7777, 0x6666, 0x5555, STACK + 4))
         self.assertEqual(m.get_f(so.SIM_LINE_TO_GOAL), 99.0)
         self.assertEqual(m.get_f(self.OUT), (103.0 - 99.0) + 2.0)       # retail: line - [0x4F6B8C] + gain
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_RETURN_TOUCHBACKS), 0)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_RETURN_TOUCHBACKS), 0)
 
 
 @unittest.skipUnless(HAVE_UC, "Unicorn is required to execute the page")
@@ -1164,7 +1166,7 @@ class BlockedPunt(unittest.TestCase):
         m.f(so.SIM_LINE_TO_GOAL, 99.0)
         self.assertEqual(m.run(PAGE_VA + so.labels()["block_exit"], [RETURN]), RETURN)
         self.assertEqual((m.get_u32(so.SIM_STATE), m.reg("EBX"), m.reg("ESP")), (3, 0x12345678, STACK))
-        self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_SEEN), 0)
+        self.assertEqual(m.get_u32(so.STATE_VA + so.S_BLOCK_SEEN), 0)
 
     def test_the_safety(self):
         """The commit's safety writes, with the punt's record (records - 2, type 7) flagged as the scoring play and the
@@ -1185,7 +1187,7 @@ class BlockedPunt(unittest.TestCase):
                 self.assertEqual((m.get_u32(LOG + 0x74 + 20 * 59), m.get_u32(LOG + 0x74 + 20 * 60)),
                                  (flagged, 0x0000000C))
                 self.assertEqual(m.get_u32(LOG + 0x3C74 + 4 * 40), (0x01400000 & 0xFEBFFFFF) | 0x1E800000)
-                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_SAFETIES), 1)
+                self.assertEqual(m.get_u32(so.STATE_VA + so.S_BLOCK_SAFETIES), 1)
 
     def test_the_touchdown(self):
         """The return from the goal line (line 0: no return yards, review F4) by the recovering defender, and the
@@ -1196,7 +1198,7 @@ class BlockedPunt(unittest.TestCase):
         for off, value in ((0x83, 5), (0x1AC, 1), (0x85, 1)):
             m.put(SIDE_HOME_COLUMNS + off, bytes([value]))
         self.assertEqual(m.run(PAGE_VA + so.labels()["block_exit"], [RETURN]), RETURN)
-        st = PAGE_VA + so.STATE_OFF
+        st = so.STATE_VA
         self.assertEqual((m.get_u32(so.SIM_RETURNER), m.get_u32(so.SIM_TACKLER), m.get_f(so.SIM_PUNT_DISTANCE),
                           m.get_u32(so.SIM_STATE), m.get_u32(st + so.S_BLOCK_PENDING), m.get_u32(st + so.S_BLOCK_TDS)),
                          (0x00B30900, 0x00B30500, 0.0, so.PUNT_RETURN_STATE, 1, 1))
@@ -1211,8 +1213,8 @@ class BlockedPunt(unittest.TestCase):
         for n in range(24):
             m = _block_machine()
             seed = 0x2468ACE1 + 977 * n
-            m.u32(PAGE_VA + so.STATE_OFF + so.S_SEED, seed)
-            m.u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_SEEN, n)
+            m.u32(so.STATE_VA + so.S_SEED, seed)
+            m.u32(so.STATE_VA + so.S_BLOCK_SEEN, n)
             m.f(so.SIM_LINE_TO_GOAL, 103.0)
             m.run(PAGE_VA + so.labels()["block_exit"], [RETURN])
             expect_td = (mix32(((seed ^ so.BLOCK_TAG) + n * so.GOLDEN) & 0xFFFFFFFF) & 0xFFFF) < threshold
@@ -1226,7 +1228,7 @@ class BlockedPunt(unittest.TestCase):
         for pending, gain, expected in ((1, -2.5, 0.0), (1, 3.25, 0.0), (0, -2.5, -2.5), (0, 3.25, 3.25)):
             with self.subTest(pending=pending, gain=gain):
                 m = _Machine(so.code_for(PAGE_VA))
-                m.u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_PENDING, pending)
+                m.u32(so.STATE_VA + so.S_BLOCK_PENDING, pending)
                 out = STACK + 0x100
                 stub = (bytes.fromhex("83ec20") + bytes.fromhex("c7442410") + struct.pack("<f", gain)
                         + bytes.fromhex("d9442410") + b"\xe8" + struct.pack("<i", 0)        # call patched below
@@ -1242,7 +1244,7 @@ class BlockedPunt(unittest.TestCase):
                 m.put(at, bytes(stub))
                 self.assertEqual(m.run(at, [RETURN]), RETURN)
                 self.assertEqual((m.get_f(out), m.get_f(out + 4), m.get_u32(so.SIM_STATE)), (expected, expected, 2))
-                self.assertEqual(m.get_u32(PAGE_VA + so.STATE_OFF + so.S_BLOCK_PENDING), 0)
+                self.assertEqual(m.get_u32(so.STATE_VA + so.S_BLOCK_PENDING), 0)
 
 
 # b81 strict totals: kept mid-game states of root 76003's 2026 season on the 47b candidate a34e4183 (its outcomes page is
@@ -1306,6 +1308,12 @@ class KeptStates(unittest.TestCase):
             if threshold is not None:
                 page[module.DATA_OFF + so.D_BLOCK_TD:module.DATA_OFF + so.D_BLOCK_TD + 4] = struct.pack("<I", threshold)
             m.uc.mem_write(PAGE_VA, bytes(page[:module.STATE_OFF]))
+            if revision == 4:
+                try:
+                    m.uc.mem_map(so.STATE_VA, PAGE)
+                except Exception:
+                    pass
+                m.uc.mem_write(so.STATE_VA, bytes(PAGE))
             prev_after = {}
             if revision == 4:
                 from mod_editor.core import nfl2k5_sim_outcomes_b81_r1 as r1
@@ -1387,7 +1395,7 @@ class KeptStates(unittest.TestCase):
         self.assertEqual((realism.status(built), so.status(built)), ("applied", "previous"))
         up, receipt = mod_build._sim_outcomes_with_realism(built)
         self.assertEqual((so.status(up), so.read_settings(up)["revision"], receipt["upgraded_from"]),
-                         ("applied", 4, "revision 1"))
+                         ("applied", 5, "revision 1"))
         from mod_editor.core import nfl2k5_sim_outcomes_b81_r2 as r2
         two, _ = r2.apply(built)
         self.assertEqual((so.status(two), so.read_settings(two)["revision"]), ("previous", 2))
@@ -2019,6 +2027,20 @@ class BuiltExecutable(unittest.TestCase):
         again, _ = so.apply(back)
         self.assertEqual(again, new, "re-applying after Retail gives the same executable")
 
+    def _same_retail(self, back, from_fresh):
+        """b81 stream-yards (revision 5): Retail from an earlier revision and Retail from a fresh install restore the same
+        sites and the same empty page; the fresh install's Retail also keeps its state page's empty reservation (an
+        earlier revision never had one), so the two executables differ only by that row."""
+        from mod_editor.core import nfl2k5_xbe_space as space
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        rows = lambda x: [r for r in space.layout(x)["allocations"] if r["owner"] != so.STATE_OWNER]
+        self.assertEqual(rows(back), rows(from_fresh))
+        a, b = XbeImage(back), XbeImage(from_fresh)
+        self.assertEqual(a.read(so.PLACEHOLDER_VA, so.CODE_SIZE), b.read(so.PLACEHOLDER_VA, so.CODE_SIZE))
+        for _label, va, retail, _after in so.sites(so.PLACEHOLDER_VA):
+            self.assertEqual((a.read(va, len(retail)), b.read(va, len(retail))), (retail, retail), hex(va))
+        self.assertEqual(b.read(so.STATE_VA, 0x1000), bytes(0x1000)) if b.section(so.STATE_VA, 1) else None
+
     def test_revision_1_reads_previous_and_upgrades_in_place(self):
         """A page and sites revision 1 wrote read "previous"; apply() upgrades them to the bytes a fresh install writes
         (the levers kept as asked), and Retail from revision 1 restores every site and empties the page."""
@@ -2032,9 +2054,9 @@ class BuiltExecutable(unittest.TestCase):
                 fresh, _ = so.apply(self.base, **levers)
                 self.assertEqual(up, fresh, "the upgrade is the fresh install")
                 self.assertEqual((receipt["from"], receipt["upgraded_from"]), ("previous", "revision 1"))
-                self.assertEqual(so.read_settings(up)["revision"], 4)
+                self.assertEqual(so.read_settings(up)["revision"], 5)
                 back, _ = so.remove(old)
-                self.assertEqual(back, so.remove(fresh)[0])
+                self._same_retail(back, so.remove(fresh)[0])
                 self.assertEqual(so.status(back), "retail")
 
     def test_revision_3_reads_previous_and_upgrades_in_place(self):
@@ -2051,10 +2073,10 @@ class BuiltExecutable(unittest.TestCase):
                 fresh, _ = so.apply(self.base, **levers)
                 self.assertEqual(up, fresh, "the upgrade is the fresh install")
                 self.assertEqual((receipt["from"], receipt["upgraded_from"], so.read_settings(up)["revision"]),
-                                 ("previous", "revision 3", 4))
+                                 ("previous", "revision 3", 5))
                 self.assertEqual(r3.status(up), "foreign", "revision 3 does not read revision 4 as its own")
                 back, _ = so.remove(old)
-                self.assertEqual(back, so.remove(fresh)[0])
+                self._same_retail(back, so.remove(fresh)[0])
                 self.assertEqual(so.status(back), "retail")
 
     def test_a_revision_1_page_with_a_changed_new_site_is_foreign(self):

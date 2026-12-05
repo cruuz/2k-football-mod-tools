@@ -184,18 +184,6 @@ weeks:
     .zero 421
 
 .balign 4
-season_year: .long -1
-season_week: .long -1
-club_a: .long -1
-club_b: .long -1
-game_key: .long 0
-sequence_no: .long 0
-gate_sample: .long 0
-ordinary_opps: .long 0
-special_opps: .long 0
-gate_hits: .long 0
-commits: .long 0
-private_rng: .zero 448
 ordinary_thresholds: .zero 1024
 special_thresholds: .zero 1024
 length_thresholds: .zero 1024

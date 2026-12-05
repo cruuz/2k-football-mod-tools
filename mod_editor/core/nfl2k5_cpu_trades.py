@@ -33,7 +33,9 @@ from .nfl2k5_bump_strength import _sections, section_digest
 from .nfl2k5_cave_oracle import XbeImage
 
 OWNER = space.CPU_TRADES_OWNER
-REQUESTS = (space.CPU_TRADES_REQUEST,)
+STATE_OWNER = space.CPU_TRADES_STATE_OWNER
+STATE_VA = space.CPU_TRADES_STATE_VA
+REQUESTS = (space.CPU_TRADES_REQUEST, space.CPU_TRADES_STATE_REQUEST)
 VA = space.CPU_TRADES_VA
 SIZE = space.CPU_TRADES_SIZE
 LEVELS = ("retail", "realistic")
@@ -75,8 +77,22 @@ def _code():
 
 def previous_revisions():
     """(name, frozen template) for each earlier revision whose pages a Studio wrote, newest first."""
-    from . import nfl2k5_cpu_trades_code_b81_36 as b81_36, nfl2k5_cpu_trades_code_b81_46b as b81_46b
-    return (("b81 cpu trades 46b", b81_46b), ("b81 cpu trades 36", b81_36))
+    from . import (nfl2k5_cpu_trades_code_b81_36 as b81_36,
+                   nfl2k5_cpu_trades_code_b81_46b as b81_46b,
+                   nfl2k5_cpu_trades_code_b81_ledger as b81_ledger)
+    return (("b81 cpu trades ledger", b81_ledger), ("b81 cpu trades 46b", b81_46b), ("b81 cpu trades 36", b81_36))
+
+
+def state_allocation(payload):
+    """The pure-data state page's allocator row, or None."""
+    if not space.is_scaleout(payload):
+        return None
+    rows = [r for r in space.layout(payload)["allocations"] if r["owner"] == STATE_OWNER]
+    if not rows:
+        return None
+    _require(len(rows) == 1 and tuple(rows[0][k] for k in ("owner", "kind", "size", "align")) == REQUESTS[1]
+             and rows[0]["va"] == STATE_VA and rows[0]["owner_offset"] == 0, "Unknown CPU trades state allocation")
+    return rows[0]
 
 
 def allocation(payload):
@@ -114,7 +130,10 @@ def _state(payload):
         except ERRORS:
             continue
         if raw == code.page_bytes(VA, record):
-            return ("applied" if name is None else "previous"), settings, name, code
+            if name is None:
+                _require(state_allocation(payload) is not None, "CPU trades requires its pure-data state page")
+                return "applied", settings, None, code
+            return "previous", settings, name, code
     for now, (at, _original, patched) in zip(found, sites):
         _require(now == patched and raw is not None, f"Foreign or half-installed CPU trades bytes at {at:#x}")
     raise CpuTradesError("Foreign CPU trades pages")
@@ -278,15 +297,20 @@ def _install(source, stages, *, shadow, p8_ppm, p7_ppm, receipt, needs=True):
         return source, {**receipt, "status": "already_applied", **wanted, "changed_bytes": 0, "file_growth": 0}
     working = source
     if current in ("applied", "previous"):
-        # another stage set or calibration record, or an earlier revision's pages (upgraded in place, b81 trades-ledger):
+        # another stage set or calibration record, or an earlier revision's pages (upgraded in place):
         # back to the empty reservation first
         if current == "previous":
             receipt["upgraded_from"] = revision(source)
         working, _ = _retail(source)
-    elif allocation(working) is None:
+    missing_reqs = []
+    if allocation(working) is None:
         problem = unowned_problem(working)
         _require(problem is None, problem or "")
-        working, receipt["allocation"] = space.extend_scaleout(working, REQUESTS)
+        missing_reqs.append(REQUESTS[0])
+    if state_allocation(working) is None:
+        missing_reqs.append(REQUESTS[1])
+    if missing_reqs:
+        working, receipt["allocation"] = space.extend_scaleout(working, tuple(missing_reqs))
     empty = working
     result = _patch(working, edits(record, restoring=False))
     confirmed = state(result)

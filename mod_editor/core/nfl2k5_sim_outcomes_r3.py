@@ -51,8 +51,10 @@ REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 C_100 = 0x118
 C_99 = 0x11C
 
-# Fixed state addresses inside nfl2k5_sim_outcomes's fixed writable page (0x1534000).
-SIM_STATE_VA = outcomes.PLACEHOLDER_VA + outcomes.STATE_OFF
+# Fixed state addresses inside nfl2k5_sim_outcomes's pure-data state page (0x153D000).
+# PREVIOUS_SIM_STATE_VA (0x1534F38) is recognized for in-place upgrade from rev 4 / preview 9ae8a19c9.
+SIM_STATE_VA = outcomes.STATE_VA
+PREVIOUS_SIM_STATE_VA = outcomes.PLACEHOLDER_VA + outcomes.STATE_OFF
 VA_TB_LINE = SIM_STATE_VA + outcomes.S_TB_LINE
 VA_KO_LINE = SIM_STATE_VA + outcomes.S_KO_LINE
 VA_KR_TB = SIM_STATE_VA + outcomes.S_KR_TB
@@ -114,8 +116,15 @@ def _rel_jmp6(at: int, target: int) -> bytes:
     return b"\xe9" + struct.pack("<i", target - (at + 5)) + b"\x90"
 
 
-def _assemble(code_va: int) -> tuple[bytes, dict[str, int]]:
+def _assemble(code_va: int, state_va: int | None = None) -> tuple[bytes, dict[str, int]]:
     from .nfl2k5_draft_ai import _Asm
+    st = SIM_STATE_VA if state_va is None else state_va
+    va_tb_line = st + outcomes.S_TB_LINE
+    va_ko_line = st + outcomes.S_KO_LINE
+    va_kr_tb = st + outcomes.S_KR_TB
+    va_from35 = st + outcomes.S_FROM35
+    va_map = st + outcomes.S_MAP
+    va_true_line = st + outcomes.S_TRUE_LINE
     a = _Asm(code_va)
 
     # 1. R3-1(a): OT FG shortcut guard at 0x106B7B
@@ -144,9 +153,9 @@ def _assemble(code_va: int) -> tuple[bytes, dict[str, int]]:
     a.label("tb_net")
     a.b("803d" + _u32(outcomes.KR_TOUCHBACK_SITE) + "d8")   # cmp byte [0xB63AB], 0xD8
     a.j8("74", "tb_retail")
-    a.b("833d" + _u32(VA_FROM35) + "00")                    # cmp dword [S_FROM35], 0
+    a.b("833d" + _u32(va_from35) + "00")                    # cmp dword [S_FROM35], 0
     a.j8("74", "tb_retail")
-    a.b("d905" + _u32(VA_KO_LINE))                          # fld dword [S_KO_LINE]
+    a.b("d905" + _u32(va_ko_line))                          # fld dword [S_KO_LINE]
     a.b("d805" + _u32(outcomes.SIM_LINE_TO_GOAL))           # fadd dword [SIM_LINE_TO_GOAL]
     a.b("d825" + _u32(code_va + C_100))                     # fsub dword [100.0]
     a.b("83ec04")                                           # sub esp, 4
@@ -161,30 +170,30 @@ def _assemble(code_va: int) -> tuple[bytes, dict[str, int]]:
     a.label("onside_sync")
     a.b("803d" + _u32(outcomes.KR_TOUCHBACK_SITE) + "d8")   # cmp byte [0xB63AB], 0xD8
     a.j8("74", "os_not_moved")
-    a.b("8b0d" + _u32(VA_KO_LINE))                          # mov ecx, dword [S_KO_LINE]
+    a.b("8b0d" + _u32(va_ko_line))                          # mov ecx, dword [S_KO_LINE]
     a.b("85c9")                                             # test ecx, ecx
     a.j8("74", "os_not_moved")
     a.b("3b0d" + _u32(outcomes.SIM_LINE_TO_GOAL))           # cmp ecx, dword [SIM_LINE_TO_GOAL]
     a.j8("75", "os_not_moved")
-    a.b("c705" + _u32(VA_FROM35) + _u32(1))                 # mov dword [S_FROM35], 1
-    a.b("8b0d" + _u32(VA_KR_TB))                            # mov ecx, dword [S_KR_TB]
-    a.b("890d" + _u32(VA_TB_LINE))                          # mov dword [S_TB_LINE], ecx
+    a.b("c705" + _u32(va_from35) + _u32(1))                 # mov dword [S_FROM35], 1
+    a.b("8b0d" + _u32(va_kr_tb))                            # mov ecx, dword [S_KR_TB]
+    a.b("890d" + _u32(va_tb_line))                          # mov dword [S_TB_LINE], ecx
     a.j8("eb", "os_done")
     a.label("os_not_moved")
-    a.b("c705" + _u32(VA_FROM35) + _u32(0))                 # mov dword [S_FROM35], 0
-    a.b("c705" + _u32(VA_TB_LINE) + _u32(0))                # mov dword [S_TB_LINE], 0
+    a.b("c705" + _u32(va_from35) + _u32(0))                 # mov dword [S_FROM35], 0
+    a.b("c705" + _u32(va_tb_line) + _u32(0))                # mov dword [S_TB_LINE], 0
     a.label("os_done")
     a.b(ONSIDE_SYNC_RETAIL.hex())                           # mov ecx, dword [0xA97210]
     a.jmp_abs(ONSIDE_SYNC_SITE + len(ONSIDE_SYNC_RETAIL))
 
     # 5. R3-3(b): ko_map START_MAP floor clamp (>= own 1-yard line) at 0x10A67E
     a.label("map_clamp")
-    a.b("833d" + _u32(VA_MAP) + "00")                       # cmp dword [S_MAP], 0 (ko_map cleared it)
+    a.b("833d" + _u32(va_map) + "00")                       # cmp dword [S_MAP], 0 (ko_map cleared it)
     a.j8("75", "mc_done")
-    a.b("833d" + _u32(VA_TRUE_LINE) + "00")                 # cmp dword [S_TRUE_LINE], 0
+    a.b("833d" + _u32(va_true_line) + "00")                 # cmp dword [S_TRUE_LINE], 0
     a.j8("74", "mc_done")
-    a.b("d905" + _u32(VA_TRUE_LINE))                        # fld dword [S_TRUE_LINE]
-    a.b("c705" + _u32(VA_TRUE_LINE) + _u32(0))              # mov dword [S_TRUE_LINE], 0 (consume)
+    a.b("d905" + _u32(va_true_line))                        # fld dword [S_TRUE_LINE]
+    a.b("c705" + _u32(va_true_line) + _u32(0))              # mov dword [S_TRUE_LINE], 0 (consume)
     a.b("d825" + _u32(code_va + C_99))                      # fsub dword [99.0]  (min_gain = true_line - 99)
     a.b("dbf1")                                             # fcomi st(0), st(1)  (min_gain vs gain)
     a.j8("76", "mc_pop")                                    # jbe: min_gain <= gain (already >= own 1)
@@ -268,7 +277,11 @@ def _recognize(payload: bytes) -> tuple[str, dict[str, dict] | None]:
         _require(site_state == "retail", "mixed sim_outcomes_r3 sites with an empty helper")
         return "retail", rows
     _require(site_state == "applied", "mixed sim_outcomes_r3 sites and helper")
-    _require(blob == code_for(code_va), "foreign sim_outcomes_r3 helper bytes")
+    if blob == code_for(code_va):
+        return "applied", rows
+    if blob == _assemble(code_va, PREVIOUS_SIM_STATE_VA)[0]:
+        return "previous", rows
+    _require(False, "foreign sim_outcomes_r3 helper bytes")
     return "applied", rows
 
 
@@ -327,7 +340,8 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
         payload, OWNER, code_for(code_va),
         previous=None if previous == b"\xcc" * CODE_SIZE else previous,
     )
-    payload, _ = rdata.apply(payload, sites(code_va), OWNER)
+    if state != "previous":
+        payload, _ = rdata.apply(payload, sites(code_va), OWNER)
     _require(status(payload) == "applied" and space.status(payload) == "applied",
              "sim_outcomes_r3 postcondition failed")
     return payload, {**common, "status": "applied", "already_applied": False, "from": state,

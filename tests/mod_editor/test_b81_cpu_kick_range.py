@@ -115,7 +115,10 @@ class Helper(unittest.TestCase):
         self.assertEqual(ck.REQUESTS, (space.CPU_KICK_RANGE_REQUEST,))
         self.assertIn(ck.OWNER, space.LATE_OWNERS)
         self.assertIn(space.CPU_KICK_RANGE_REQUEST, space.dormant_union())
-        self.assertEqual(space.dormant_union()[-3:],
+        # b81 stream-yards (W^X): the five state/tail pages follow them in the union, but they are fixed pages (their
+        # own addresses, never pool space), so the pool's last owners are still these three, in this order
+        pool = tuple(r for r in space.dormant_union() if r[0] not in space.FIXED_PAGE_OWNERS)
+        self.assertEqual(pool[-3:],
                          (space.CPU_KICK_RANGE_REQUEST, space.CPU_LONG_FG_REQUEST, space.SIM_OUTCOMES_R3_REQUEST))
 
     def test_a_retail_or_foreign_site_is_refused(self):

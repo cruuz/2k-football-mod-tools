@@ -66,7 +66,7 @@ CLUB_SIZE, PLAYER_SIZE, COACH_SIZE = 500, 0x54, 0xA8
 LEAGUE_CLUBS = 34                       # 32 league clubs and the two all-star sides
 GENERATORS = ((0xB12680, 448), (0xE5FCA0, 448))
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
-PIECE3_RELOCATIONS = "494ec4257a1e63801377d357f91433b3a9e09b27cb02918e594d243106deb502"   # QB2 R1 bonus (C23-1: ed15b075; C23: 1a0dafd5)
+PIECE3_RELOCATIONS = "e351ce0c5676f031888b7b8994a9d7387de7a796a9ffe9e107125f169c191af9"   # b81 W^X tail at 0x1541000 (pre-W^X: 494ec425)
 # Stage 4a runs on a real standard Studio build (retail plus every standard owner, slice 1 Realistic): economy_week
 # at 0x323870, the practice-squad guard and economy gate in front of 0x322BB0, the smart cut at 0x2BF9A0.
 # A private input: the environment names it (b81/env.sh); the shipped file names no host path (release gate).
@@ -198,25 +198,23 @@ class PageInterface(unittest.TestCase):
         self.assertEqual(len(page), room.PAGE_SIZE)
         self.assertEqual(page[0x2000:0x2020], settings)
         self.assertEqual(page[0x2020:0x2040], struct.pack("<I", 0x14FD6D0) + bytes(28))
-        # Counters, the range reserved for code (0x21E0..0x23FF since C23; 0x2200 before), ring, cursor and menu slot are
-        # zero in the file; the second code piece starts at 0x2E10 and ends by the page's end, zeros after it.
+        # b81 W^X: .text.mid and .text.tail moved to TAIL_VA (0x1541000), leaving page 2 (0x2000..0x2FFF) 100% pure data.
         tail, size = room.CODE_TAIL
         mid, mid_size = room.CODE_MID
-        self.assertEqual((tail, mid, room.CODE_RESERVED), (0x2E10, 0x21E0, (0x21E0, 0x2400)))
-        self.assertTrue(0 < size and tail + size <= room.PAGE_SIZE and 0 < mid_size <= 0x220)
-        self.assertEqual(page[0x2040:mid], bytes(mid - 0x2040))
-        self.assertEqual(page[mid + mid_size:tail], bytes(tail - mid - mid_size))
-        self.assertEqual(page[tail + size:], bytes(room.PAGE_SIZE - tail - size))
+        self.assertEqual((tail, size, mid, mid_size, room.CODE_RESERVED), (0, 0, 0, 0, (0x21E0, 0x2400)))
+        self.assertEqual(page[0x2040:], bytes(room.PAGE_SIZE - 0x2040))
         self.assertLess(room.CODE_BYTES, 0x2000)
         self.assertEqual(page[room.CODE_BYTES:0x2000], b"\xcc" * (0x2000 - room.CODE_BYTES))
-        self.assertTrue(all(o < room.CODE_BYTES or mid <= o and o + 4 <= mid + mid_size
-                            or tail <= o and o + 4 <= tail + size for o, *_ in room._RELOCATIONS))
+        self.assertTrue(all(o < room.CODE_BYTES for o, *_ in room._RELOCATIONS))
+        tail_page = room.tail_bytes(VA)
+        self.assertEqual(len(tail_page), room.TAIL_SIZE)
+        self.assertGreater(room.TAIL_BYTES, 0)
         other = room.page_bytes(VA + 0x10000, settings, ir_store_va=0x14FD6D0)
         differ = {n for n in range(room.PAGE_SIZE) if page[n] != other[n]}
         fields = set()
         for offset, relative, family, _ in room._RELOCATIONS:
-            self.assertIn(family, ("page", "stock"))
-            if family == "page" and not relative or family == "stock" and relative:
+            self.assertIn(family, ("page", "stock", "tail"))
+            if family == "page" and not relative or family in ("stock", "tail") and relative:
                 fields.update(range(offset, offset + 4))
         self.assertTrue(differ <= fields)
         self.assertEqual(room.COUNTERS["opening_passes"], 0x2040)
@@ -257,7 +255,7 @@ class PageInterface(unittest.TestCase):
         # same size.)
         self.assertEqual(room.PIECE3_BYTES, 0xF78)
         self.assertEqual(hashlib.sha256(room._TEMPLATE[:room.PIECE3_BYTES]).hexdigest(),
-                         "baed076b5a4a9f21bac430f1613b66fbb0ff2d95f9a4ee4e238357742387ad71")
+                         "0ed736fb92f699c36072adf3be4a95995946a1dc460d12441cafdcaf35a4b13f")
         inside = [r for r in room._RELOCATIONS if r[0] < room.PIECE3_BYTES]
         self.assertEqual(len(inside), 89)
         self.assertEqual(hashlib.sha256(repr(inside).encode()).hexdigest(), PIECE3_RELOCATIONS)
@@ -442,6 +440,7 @@ class League(unittest.TestCase):
                 lo, hi = s.start & ~4095, (s.end + 4095) & ~4095
                 uc.mem_protect(lo, hi - lo, UC_PROT_READ | UC_PROT_EXEC)
         uc.mem_map(VA, room.PAGE_SIZE)
+        uc.mem_map(room.TAIL_VA, room.TAIL_SIZE)
         uc.mem_map(ROOT, 0x400000)
         uc.mem_map(STACK & ~0xFFFF, 0x10000)
         uc.mem_map(STOP, 0x1000)
@@ -484,6 +483,7 @@ class League(unittest.TestCase):
 
     def install(self, settings, *, ir_store_va=0):
         self.uc.mem_write(VA, room.page_bytes(VA, settings, ir_store_va=ir_store_va))
+        self.uc.mem_write(room.TAIL_VA, room.tail_bytes(VA))
         install_picker_sites(self.uc)
 
 

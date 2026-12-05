@@ -52,9 +52,12 @@ REALISTIC_XBE = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19a6eb9669c
 # install upgraded in place equals them.
 # b81 scoring2: simulated scoring revision 3 (the unclassed-drive gate) re-pinned these two from qb.apply on the base
 # (was 569d0065 / 46ce6b20 with revision 1, then d0d81882 / 660da3a0 with revision 2, then 6ce4cee1 / 61caf589 before
-# b81 round2-fixes added the 0x106480 outcomes-installed guard to rz_gate/catch_gate).
-LEVER_FREE_V5_XBE = "d2c61a770c9b06f030a4fcddb3b46bd6c50e87040aa660c1618e41be5930e43e"
-REALISTIC_V5_XBE = "699c55e685c0d92792b76ccaae2c9eac01b2010373234de234ca15d41cb0a424"
+# b81 round2-fixes added the 0x106480 outcomes-installed guard to rz_gate/catch_gate, then d2c61a77 / 699c55e6).
+# b81 stream-yards (QBMEDv6, W^X): the bank's mutable state moved to its data-only page 2 (no table value changed), so
+# qb.apply on the base re-pinned these two again (ef2a0d44 / ec3f996a on stream-yards' own base; integrator r3 re-pinned
+# them on the round-2 head with both changes in the merge-fix commit that follows).
+LEVER_FREE_V5_XBE = "ef2a0d44428c71d7953b60fab67256a5b885ac81ebaa792693cc95ed3ac407ce"
+REALISTIC_V5_XBE = "ec3f996a3f4e571de1bb7164e63cc7810271f575f672d30bca42a21b43c0fb04"
 LEGACY_INSTALLS = (("NFL2K5_B81_STABILITY_FIXTURES", "default.xbe", BASE_XBE),
                    ("NFL2K5_V08_XBE", None, "5f987568"),
                    ("NFL2K5_V09_XBE", None, "1a476d94"))
@@ -267,14 +270,19 @@ def _tables(rate=code.DEFAULT_RATE):
 
 
 def _as_revision_4(bank):
-    """A revision 5 table bank in revision 4's layout, the kicker and punter rows left out (b81 game outcomes). The two
-    revisions' tables are identical outside the positions piece (0x1400-0x1C00); inside, revision 5 adds two classes."""
+    """A revision 6 table bank mapped into revision 4's layout, the kicker and punter rows left out.
+    Revision 6 moved mutable state onto page 2 (shifting RO table offsets) without changing any table value."""
     from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v4 as v4
-    out = bytearray(bank)
-    out[0x1400:0x1C00] = bytes(0x800)
+    out = bytearray(code.CODE_SIZE)
+    for label, size in (("ordinary_thresholds", 1024), ("special_thresholds", 1024), ("length_thresholds", 1024),
+                        ("stab_reference", 52), ("stab_zero", 13), ("stab_year", 40),
+                        ("stab_class", 17), ("stab_mode", 1)):
+        out[v4.LABELS[label]:v4.LABELS[label] + size] = bank[code.LABELS[label]:code.LABELS[label] + size]
     for label, width in (("pos_scale", 4), ("pos_zero", 4), ("pos_accept", 24)):
         out[v4.LABELS[label]:v4.LABELS[label] + 12 * width] = bank[code.LABELS[label]:code.LABELS[label] + 12 * width]
     out[v4.LABELS["pos_enabled"]] = bank[code.LABELS["pos_enabled"]]
+    out[v4.GAIN_TABLE:v4.GAIN_TABLE + 4 * 101] = bank[code.GAIN_TABLE:code.GAIN_TABLE + 4 * 101]
+    out[v4.GAIN_CONSTANTS:v4.GAIN_CONSTANTS + 8] = bank[code.GAIN_CONSTANTS:code.GAIN_CONSTANTS + 8]
     return out
 
 

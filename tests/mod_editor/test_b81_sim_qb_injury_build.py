@@ -354,7 +354,8 @@ class StudioControls(unittest.TestCase):
         self.assertIn("Simulated injuries (Retail)", panel.selected_labels())
         # An earlier revision (slices 1, 2 and 3, and revision 4 since the kicker and punter rows) at the same mode is
         # still a change: Build upgrades it in place.
-        for revision, labelled in ((1, True), (2, True), (3, True), (4, True), (5, False)):
+        # b81 stream-yards: revision 6 (QBMEDv6, mutable state off the code pages) makes revision 5 an earlier one too
+        for revision, labelled in ((1, True), (2, True), (3, True), (4, True), (5, True), (6, False)):
             with self.subTest(installed_revision=revision):
                 panel.apply_state({**self.retail_state, "sim_qb_injuries": "applied", "sim_qb_injury_settings": {
                     "status": "applied", "mode": "realistic", "custom_rate": .310, "revision": revision}})

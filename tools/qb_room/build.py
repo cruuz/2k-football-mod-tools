@@ -21,17 +21,17 @@ DIVIDER = "# Generated from tools/qb_room by build.py.\n"
 GCC_FLAGS = "-m32 -march=i386 -Os -fomit-frame-pointer -fno-builtin -fno-stack-protector -ffreestanding -fno-pic -fno-pie -fno-asynchronous-unwind-tables -Wall -Wextra -Werror".split()
 PAGE_SIZE = 0x3000
 CODE_LIMIT = 0x2000
-# Further code pieces (INTERFACE.md): the tail of page 3 after the cursor and the menu slot holds .text.tail; page +
-# 0x21E0..0x23FF is reserved for code (zero until used), so the counters must end by 0x21E0 (104 counters; C23 moved
-# the middle piece's start down from 0x2200 to give the D3/D4 fixes and C21 room: the room and 4b use 101).
-TAIL_START, TAIL_LIMIT = 0x2E10, 0x3000
-RESERVED_CODE = (0x21E0, 0x2400)              # the middle piece: .text.mid (D1 after review; C23: from 0x21E0)
-# Page data the C code names as extern objects. Offsets are fixed by INTERFACE.md.
+ROOM_VA = 0x1529000
+TAIL_VA = 0x1541000
+TAIL_SIZE = 0x1000
+TAIL_OFFSET = TAIL_VA - ROOM_VA
+# b81 stream-yards: page 2 (0x152B000) is pure data (no code!). .text.mid, .text.tail, and .tail_rodata live on the
+# dedicated executable page QB_ROOM_TAIL_VA (0x1541000).
 DATA = {"qb_settings": 0x2000, "qb_link_ir_store": 0x2020, "qb_counters": 0x2040, "qb_ring": 0x2400,
         "qb_ring_cursor": 0x2E00, "qb_menu": 0x2E04,
         # moves.c's plain (non-volatile) names for the same counters and cursor (it is their only writer in a pass).
         "qb_counters_plain": 0x2040, "qb_ring_cursor_plain": 0x2E00, "qb_seen_healthy": 0x2E08}
-COUNTERS_LIMIT = RESERVED_CODE[0]
+COUNTERS_LIMIT = 0x21E0
 EXPORTED = ("opening_entry", "room_entry", "opening_pass", "room_pass", "emergency_pass", "sign_entry", "sign_after",
             "pregame_entry", "floor_seat", "end_entry", "stage_entry",
             "protected_release")             # C21: the harness snapshots the club at its release call (PR1)
@@ -66,8 +66,8 @@ def compile_page(temp):
     script.write_text("SECTIONS { .text 0 : { *entry.o(.text) *room.o(.text) *room.o(.rodata*) qb_piece3_end = .; "
                       "*moves.o(.text) *moves.o(.rodata*) "
                       "*entry.o(.text.sign) *entry.o(.text.floor) *(.rodata*) *(.data*) *(COMMON) *(.bss*) "
-                      f"qb_main_end = .; . = {RESERVED_CODE[0]:#x}; *(.text.mid) qb_mid_end = .; "
-                      f". = {TAIL_START:#x}; *(.text.tail) *(.tail_rodata) qb_tail_end = .; }} "
+                      "qb_main_end = .; } "
+                      ".tail 0 : { *(.text.mid) *(.text.tail) *(.tail_rodata) qb_tail_end = .; } "
                       "/DISCARD/ : { *(.comment*) *(.note*) *(.eh_frame*) *(.got*) } }")
     subprocess.run(["as", "--32", "-o", entry, HERE / "entry.S"], check=True)
     for source, output in (("room.c", logic), ("moves.c", moves)):
@@ -84,80 +84,99 @@ def compile_page(temp):
 
 def collect(temp):
     body = bytearray(b"\xcc" * CODE_LIMIT + bytes(PAGE_SIZE - CODE_LIMIT))
-    labels, relocations = {}, []
+    tail_body = bytearray(b"\xcc" * TAIL_SIZE)
+    labels, relocations, tail_relocations = {}, [], []
     with compile_page(temp).open("rb") as stream:
         elf = ELFFile(stream)
         text = elf.get_section_by_name(".text")
-        index = elf.get_section_index(".text")
-        stray = [sec.name for sec in elf.iter_sections() if sec["sh_flags"] & 2 and sec.name != ".text" and sec.data_size]
+        tail_sec = elf.get_section_by_name(".tail")
+        text_idx = elf.get_section_index(".text")
+        tail_idx = elf.get_section_index(".tail")
+        stray = [sec.name for sec in elf.iter_sections()
+                 if sec["sh_flags"] & 2 and sec.name not in (".text", ".tail") and sec.data_size]
         if stray:
-            raise ValueError(f"code or data outside the page's .text: {stray}")
+            raise ValueError(f"code or data outside .text/.tail: {stray}")
         data = text.data()
+        tdata = tail_sec.data()
         syms = elf.get_section_by_name(".symtab")
         ends = {s.name: s["st_value"] for s in syms.iter_symbols()
-                if s.name in ("qb_piece3_end", "qb_main_end", "qb_mid_end", "qb_tail_end")}
-        main_end, mid_end, tail_end = ends["qb_main_end"], ends["qb_mid_end"], ends["qb_tail_end"]
+                if s.name in ("qb_piece3_end", "qb_main_end", "qb_tail_end")}
+        main_end, tail_end = ends["qb_main_end"], ends["qb_tail_end"]
         if main_end >= CODE_LIMIT:
             raise ValueError("the code does not fit below the settings record")
-        if mid_end > RESERVED_CODE[1]:
-            raise ValueError(f"the middle piece does not fit page + {RESERVED_CODE[0]:#x}..{RESERVED_CODE[1] - 1:#x}")
-        if tail_end > TAIL_LIMIT or len(data) != tail_end:
-            raise ValueError("the tail piece does not fit page + 0x2E10..0x2FFF")
+        if tail_end > TAIL_SIZE or len(tdata) != tail_end:
+            raise ValueError("the tail piece does not fit its 4 KiB page")
         body[:main_end] = data[:main_end]
-        body[RESERVED_CODE[0]:mid_end] = data[RESERVED_CODE[0]:mid_end]
-        body[TAIL_START:tail_end] = data[TAIL_START:tail_end]
+        tail_body[:tail_end] = tdata[:tail_end]
         for symbol in syms.iter_symbols():
-            if symbol.name and symbol["st_shndx"] == index and symbol["st_info"]["type"] in ("STT_FUNC", "STT_NOTYPE"):
-                labels[symbol.name] = symbol["st_value"]
-        rel = elf.get_section_by_name(".rel.text")
-        for fixup in rel.iter_relocations() if rel else ():
-            field = fixup["r_offset"]
-            if not (field + 4 <= main_end or RESERVED_CODE[0] <= field and field + 4 <= mid_end
-                    or TAIL_START <= field and field + 4 <= tail_end):
-                raise ValueError(f"relocation outside the code pieces at {field:#x}")
-            symbol = syms.get_symbol(fixup["r_info_sym"])
-            section, value = symbol["st_shndx"], symbol["st_value"]
-            addend = struct.unpack_from("<i", data, field)[0] + value
-            if section == index:
-                family = "page"
-            elif section == "SHN_UNDEF" and symbol.name in DATA:
-                family, addend = "page", addend + DATA[symbol.name]
-            elif section in ("SHN_UNDEF", "SHN_ABS") and not symbol.name:
-                family = "stock"
-            else:
-                raise ValueError(f"Unsupported relocation to {symbol.name or section}")
-            kind = fixup["r_info_type"]
-            if kind not in (1, 2):
-                raise ValueError(f"Unsupported i386 relocation {kind}")
-            relocations.append((field, kind == 2, family, addend & 0xFFFFFFFF))
-    return body, (main_end, mid_end - RESERVED_CODE[0], tail_end - TAIL_START, ends["qb_piece3_end"]), \
-        sorted(relocations), \
+            if symbol.name and symbol["st_info"]["type"] in ("STT_FUNC", "STT_NOTYPE"):
+                if symbol["st_shndx"] == text_idx:
+                    labels[symbol.name] = symbol["st_value"]
+                elif symbol["st_shndx"] == tail_idx:
+                    labels[symbol.name] = TAIL_OFFSET + symbol["st_value"]
+
+        def _collect_rel(sec_name, sec_data, sec_end, out_list):
+            rel = elf.get_section_by_name(sec_name)
+            for fixup in rel.iter_relocations() if rel else ():
+                field = fixup["r_offset"]
+                if field + 4 > sec_end:
+                    raise ValueError(f"relocation outside {sec_name} at {field:#x}")
+                symbol = syms.get_symbol(fixup["r_info_sym"])
+                section, value = symbol["st_shndx"], symbol["st_value"]
+                addend = struct.unpack_from("<i", sec_data, field)[0] + value
+                if section == text_idx:
+                    family = "page"
+                elif section == tail_idx:
+                    family = "tail"
+                elif section == "SHN_UNDEF" and symbol.name in DATA:
+                    family, addend = "page", addend + DATA[symbol.name]
+                elif section in ("SHN_UNDEF", "SHN_ABS") and not symbol.name:
+                    family = "stock"
+                else:
+                    raise ValueError(f"Unsupported relocation to {symbol.name or section}")
+                kind = fixup["r_info_type"]
+                if kind not in (1, 2):
+                    raise ValueError(f"Unsupported i386 relocation {kind}")
+                out_list.append((field, kind == 2, family, addend & 0xFFFFFFFF))
+
+        _collect_rel(".rel.text", data, main_end, relocations)
+        _collect_rel(".rel.tail", tdata, tail_end, tail_relocations)
+    return body, tail_body, (main_end, tail_end, ends["qb_piece3_end"]), \
+        sorted(relocations), sorted(tail_relocations), \
         {name: labels[name] for name in EXPORTED}
 
 
 def render():
     with tempfile.TemporaryDirectory(prefix="2k5-qb-room-") as folder:
-        raw, (code_bytes, mid_bytes, tail_bytes, piece3), fixes, labels = collect(Path(folder))
+        raw, tail_raw, (code_bytes, tail_bytes, piece3), fixes, tail_fixes, labels = collect(Path(folder))
     lines = [DIVIDER.rstrip(), f"CODE_BYTES = {code_bytes:#x}",
              f"PIECE3_BYTES = {piece3:#x}             # piece 3's main part (the entries, room.c's code and tables)",
-             f"CODE_TAIL = ({TAIL_START:#x}, {tail_bytes:#x})             # (page offset, bytes): the second code piece",
-             f"CODE_MID = ({RESERVED_CODE[0]:#x}, {mid_bytes:#x})              # (page offset, bytes): the third piece",
-             f"CODE_RESERVED = ({RESERVED_CODE[0]:#x}, {RESERVED_CODE[1]:#x})        # the middle piece's range",
+             "CODE_TAIL = (0, 0)                      # moved off data page 0x152B000 onto QB_ROOM_TAIL_VA (0x1541000)",
+             "CODE_MID = (0, 0)                       # moved off data page 0x152B000 onto QB_ROOM_TAIL_VA (0x1541000)",
+             "CODE_RESERVED = (0x21e0, 0x2400)        # unused gap on data page 0x152B000",
+             f"TAIL_BYTES = {tail_bytes:#x}",
              "", "_TEMPLATE = b''.join(("]
-    pos = 0
 
-    def literal(chunk):
-        for start in range(0, len(chunk), 40):
-            lines.append(f"    bytes.fromhex('{chunk[start:start + 40].hex()}'),")
+    def _emit_blob(buf):
+        pos = 0
+        def literal(chunk):
+            for start in range(0, len(chunk), 40):
+                lines.append(f"    bytes.fromhex('{chunk[start:start + 40].hex()}'),")
+        for match in re.finditer(rb"\x00{12,}|\xcc{12,}", bytes(buf)):
+            literal(buf[pos:match.start()])
+            length = match.end() - match.start()
+            lines.append(f"    bytes({length})," if buf[match.start()] == 0 else f"    b'\\xcc' * {length},")
+            pos = match.end()
+        literal(buf[pos:])
 
-    for match in re.finditer(rb"\x00{12,}|\xcc{12,}", bytes(raw)):
-        literal(raw[pos:match.start()])
-        length = match.end() - match.start()
-        lines.append(f"    bytes({length})," if raw[match.start()] == 0 else f"    b'\\xcc' * {length},")
-        pos = match.end()
-    literal(raw[pos:])
+    _emit_blob(raw)
+    lines += ["))", "", "_TAIL_TEMPLATE = b''.join(("]
+    _emit_blob(tail_raw)
     lines += ["))", "", "# (field offset, PC-relative, address family, offset including ELF addend)", "_RELOCATIONS = ("]
     for offset, relative, family, value in fixes:
+        lines.append(f"    ({offset:#06x}, {relative}, {family!r}, {value:#x}),")
+    lines += [")", "", "_TAIL_RELOCATIONS = ("]
+    for offset, relative, family, value in tail_fixes:
         lines.append(f"    ({offset:#06x}, {relative}, {family!r}, {value:#x}),")
     lines += [")", "", "LABELS = {"]
     lines.extend(f"    {name!r}: {offset:#x}," for name, offset in sorted(labels.items()))

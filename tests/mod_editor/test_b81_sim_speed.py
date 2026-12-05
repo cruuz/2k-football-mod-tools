@@ -41,6 +41,7 @@ STANDARD_XBE = os.environ.get("TEAM_BUILDING_STANDARD_XBE", "")
 IMAGE = os.environ.get("TEAM_BUILDING_IMAGE", "")
 IMAGE_XBE = os.environ.get("TEAM_BUILDING_IMAGE_XBE", "")
 PAGE_VA = 0x1535000
+PACE_DAY_VA = 0x153BFF0
 DAY_SITE = 0x24849A
 
 
@@ -71,7 +72,7 @@ class Layout(unittest.TestCase):
     def test_page_words_and_jump_table(self):
         from mod_editor.core import nfl2k5_team_building_code as code
         page, sym = code.PAGE, code.SYMBOLS
-        self.assertEqual((code.PAGE_VA, len(page), sym["pace_day"], sym["pace_head"]), (PAGE_VA, 0x1000, PAGE_VA, PAGE_VA))
+        self.assertEqual((code.PAGE_VA, len(page), sym["pace_day"], sym["pace_head"]), (PAGE_VA, 0x1000, 0x153BFF0, PAGE_VA))
         self.assertEqual(page[:12], bytes(4) + b"PACE" + bytes(4))
         for offset, name in ((0x10, "pace_day_entry"), (0x18, "pace_rank_twice"), (0x20, "pace_rate"),
                              (0x28, "pace_lists")):
@@ -273,7 +274,7 @@ class Install(unittest.TestCase):
         if tb.status(x) != "retail" or not tb.needs_met(x):
             self.skipTest("the fixture is not a retail team-building image with its needs")
         fresh = tb.apply(x)[0]
-        self.assertEqual(old["PAGE"], tb._code().PAGE)                    # #49 leaves the pace page as #45 wrote it
+        self.assertNotEqual(old["PAGE"], tb._code().PAGE)                 # stream-yards moved pace_day to 0x153BFF0
         buf = bytearray(fresh)
         for va, blob in old["WINDOWS"].items():
             at = tb._offset(fresh, va)
@@ -375,13 +376,13 @@ class Image(unittest.TestCase):
     def _day(self, lists=False):
         """A fresh day (empty memo) at self.DAY, made current; lists built from the live rosters when asked."""
         self.m.uc.mem_write(self.DAY, bytes(0x8000))
-        self.m.put(PAGE_VA, self.DAY)
+        self.m.put(PACE_DAY_VA, self.DAY)
         if lists:
             self.m.call(self.code.SYMBOLS["pace_lists"], ecx=1, budget=50_000_000)
             self.assertEqual(self.m.get(self.DAY), 1, "the lists did not build")
 
     def _no_day(self):
-        self.m.put(PAGE_VA, 0)
+        self.m.put(PACE_DAY_VA, 0)
 
     def _sample(self, k=7):
         return self.rostered[::k] + self.free[::k]
@@ -431,7 +432,7 @@ class Image(unittest.TestCase):
         saved = bytes(m.uc.mem_read(0x324600, 40))
         probe, state = self.PROBE + 0x100, PAGE_VA + 0x1000
         # a stand-in day (0x324600): record the day pointer, its lists word, ECX (the menu) and ESP
-        stub = (b"\xa1" + struct.pack("<I", PAGE_VA) + b"\xa3" + struct.pack("<I", probe)            # mov eax,[day]; mov [probe],eax
+        stub = (b"\xa1" + struct.pack("<I", PACE_DAY_VA) + b"\xa3" + struct.pack("<I", probe)            # mov eax,[day]; mov [probe],eax
                 + b"\x8b\x10\x89\x15" + struct.pack("<I", probe + 4)                                  # mov edx,[eax]; mov [probe+4],edx
                 + b"\x89\x25" + struct.pack("<I", probe + 8)                                          # mov [probe+8],esp
                 + b"\x89\x0d" + struct.pack("<I", probe + 12) + b"\xc3")                              # mov [probe+12],ecx; ret
@@ -439,21 +440,21 @@ class Image(unittest.TestCase):
             m.uc.mem_write(0x324600, stub)
             m.uc.ctl_flush_tb()
             m.uc.mem_write(state, b"\xff" * 0x6000)                    # a dirty day state: the entry must clear it
-            m.put(PAGE_VA, 0)
+            m.put(PACE_DAY_VA, 0)
             m.call(self.code.SYMBOLS["pace_day_entry"], ecx=0x21A0000, budget=5_000_000)
             day, lists, esp, menu = (m.get(probe + k) for k in (0, 4, 8, 12))
             self.assertEqual((day, lists, menu), (state, 0, 0x21A0000))
             known = (state + 4 + 2 * 15 + 2 * 2112 + 2 + 3) & ~3
             self.assertEqual(bytes(m.uc.mem_read(known, 512)), bytes(512))
             self.assertGreater(esp, 0x3008000 - 64)                       # a few bytes of stack, no frame
-            self.assertEqual(m.get(PAGE_VA), 0, "the day pointer is not cleared after the day")
+            self.assertEqual(m.get(PACE_DAY_VA), 0, "the day pointer is not cleared after the day")
             # a day inside a day: the outer state stands (pointer, memo and lists untouched), the menu still arrives
             m.uc.mem_write(self.DAY, b"\x01" + bytes(3))
-            m.put(PAGE_VA, self.DAY)
+            m.put(PACE_DAY_VA, self.DAY)
             m.uc.mem_write(state, b"\xee" * 16)
             m.call(self.code.SYMBOLS["pace_day_entry"], ecx=0x21A0004, budget=5_000_000)
             self.assertEqual((m.get(probe), m.get(probe + 4), m.get(probe + 12)), (self.DAY, 1, 0x21A0004))
-            self.assertEqual((m.get(PAGE_VA), bytes(m.uc.mem_read(state, 16))), (self.DAY, b"\xee" * 16))
+            self.assertEqual((m.get(PACE_DAY_VA), bytes(m.uc.mem_read(state, 16))), (self.DAY, b"\xee" * 16))
         finally:
             m.uc.mem_write(0x324600, saved)
             m.uc.mem_write(state, bytes(0x6000))
@@ -682,7 +683,7 @@ class ProBowl76001(unittest.TestCase):
         from mod_editor.core import nfl2k5_franchise_economy_code as eco
         m = self.machine()
         self.assertEqual((m.get(0xE576A0), m.get(0xE576AC), m.call(0xC4BE0), m.call(0xC6430)), (2, 34, 34, 32))
-        self.assertEqual(m.get(PAGE_VA), 0)
+        self.assertEqual(m.get(PACE_DAY_VA), 0)
         rank_any, value = eco.SYMBOLS["economy_rank_any"], 0x2BD440
         men = self.specialists(m)
         site = bytes(m.uc.mem_read(DAY_SITE, 5))
@@ -707,7 +708,7 @@ class ProBowl76001(unittest.TestCase):
         state, pace_rank, rank_twice = PAGE_VA + 0x1000, self.code.SYMBOLS["pace_rank_twice"], 0x87DC0
         men = self.specialists(m)
         with_pb = [m.call(rank_twice, args=(p,), budget=200_000_000) for p in men]
-        m.put(PAGE_VA, state)
+        m.put(PACE_DAY_VA, state)
         page = [m.call(pace_rank, args=(p,), budget=200_000_000) for p in men]
         m.call(self.code.SYMBOLS["pace_lists"], ecx=1, budget=50_000_000)
         self.assertEqual(m.get(state), 1, "the lists did not build")
@@ -742,7 +743,7 @@ class ProBowl76001(unittest.TestCase):
                 m.put(0xE3C278, 8 * m.get(0xE3C278))
                 if empty:
                     self.empty_pro_bowl(m)
-                self.assertEqual(m.get(PAGE_VA), 0)
+                self.assertEqual(m.get(PACE_DAY_VA), 0)
                 price = lambda p: m.call(value, ecx=p, edx=0, args=(0, 1, 0), budget=200_000_000)
                 got[merged, empty] = (price(him), [price(p) for p in others])
         self.assertEqual(got[True, False], got[True, True])

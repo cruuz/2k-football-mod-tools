@@ -122,6 +122,10 @@ class Image:
             m.uc.mem_map(VA, 0x2000)
         except Exception:                                  # the executable's pool already covers the pages
             pass
+        try:
+            m.uc.mem_map(_code().STATE_VA, 0x1000)
+        except Exception:
+            pass
         m.uc.mem_map(PROBE, 0x1000)
         self.root = m.get(0xB72918)
         self.teams = m.get(self.root + 0x1C)
@@ -131,6 +135,7 @@ class Image:
     def install(self, stages=7, *, shadow=False, p8=1_000_000, p7=1_000_000):
         code = _code()
         self.m.uc.mem_write(VA, code.page_bytes(VA, code.settings_record(stages, shadow=shadow, p8_ppm=p8, p7_ppm=p7)))
+        self.m.uc.mem_write(code.STATE_VA, bytes(0x1000))
         for at, _original, patched in code.sites(VA):
             self.m.uc.mem_write(at, patched)
         self.m.uc.ctl_flush_tb()
@@ -190,7 +195,7 @@ class Image:
         return [bytes(self.m.uc.mem_read(BOARD + RECORD * s, RECORD)) for s in range(15)]
 
     def page(self):
-        return bytes(self.m.uc.mem_read(VA, 0x2000))
+        return bytes(self.m.uc.mem_read(_code().STATE_VA, 0x1000))
 
     def open_places(self, clubs):
         """Give these clubs a vacancy the way the season does (the game's own release 0x2BD900 of their last-listed
@@ -877,7 +882,7 @@ class CpuTradesImage(unittest.TestCase):
     def phase_record(self, x, groups):
         """Write the page's phase record as the season would have left it: this phase, counted up to the current
         ledger cursor, these group counts per club."""
-        m, at = x.m, VA + getattr(_code(), "PHASE", self.PHASE_AT)
+        m, at = x.m, getattr(_code(), "STATE_VA", VA) + getattr(_code(), "PHASE", self.PHASE_AT)
         cursor = m.get(LEDGER_CURSOR)
         last = LEDGER + 12 * ((cursor or 600) - 1)
         key = ((m.get(YEAR) << 4) | m.get(STAGE)) + 1
@@ -1005,15 +1010,18 @@ class CpuTradesImage(unittest.TestCase):
         x = self.fresh()
         x.install(7)
         page_before = x.page()
-        try:
-            x.m.uc.mem_map(VA + 0x2000, 0x1000)       # a guard after the pages (the executable's pool may cover it)
-        except Exception:
-            pass
-        x.m.uc.mem_write(VA + 0x2000, b"\xa5" * 0x40)
-        outside = bytes(x.m.uc.mem_read(VA + 0x2000, 0x40))
+        code_before = bytes(x.m.uc.mem_read(VA, code.PAGE_SIZE))   # stream-yards: the code pages hold no state now
+        guards = (VA + 0x2000, code.STATE_VA + 0x1000)            # after the code pages and after the state page
+        for guard in guards:
+            try:
+                x.m.uc.mem_map(guard, 0x1000)         # a guard (the executable's pool may cover it)
+            except Exception:
+                pass
+            x.m.uc.mem_write(guard, b"\xa5" * 0x40)
+        outside = [bytes(x.m.uc.mem_read(guard, 0x40)) for guard in guards]
 
         def full(*_args):
-            x.m.put(VA + code.CALL_EVENTS, code.RING_COUNT)
+            x.m.put(code.STATE_VA + code.CALL_EVENTS, code.RING_COUNT)     # stream-yards: state on its data page
         handle = x.m.uc.hook_add(x.m.u.UC_HOOK_CODE, full, begin=code.PENDING_SCAN, end=code.PENDING_SCAN)
         x.run()
         x.m.uc.hook_del(handle)
@@ -1029,8 +1037,10 @@ class CpuTradesImage(unittest.TestCase):
         self.assertGreater(counters["events_dropped"], 0)
         self.assertEqual(counters["events_logged"] + counters["events_dropped"], logged["events_logged"])
         self.assertEqual([e for e in code.events(page) if e["flags"] & 0x40], [])     # every after-row was dropped
-        self.assertEqual(bytes(x.m.uc.mem_read(VA + 0x2000, 0x40)), outside)
-        self.assertEqual(page[:code.SETTINGS_OFFSET + 0x20], page_before[:code.SETTINGS_OFFSET + 0x20])  # code, settings
+        self.assertEqual([bytes(x.m.uc.mem_read(guard, 0x40)) for guard in guards], outside)
+        self.assertEqual(bytes(x.m.uc.mem_read(VA, code.PAGE_SIZE)), code_before)          # code and settings unchanged
+        self.assertEqual(page[code.RING_OFFSET + code.RING_COUNT * code.RING_EVENT.size:],
+                         page_before[code.RING_OFFSET + code.RING_COUNT * code.RING_EVENT.size:])   # nothing past the ring
         self.assertEqual(struct.unpack_from("<I", page, code.CALL_EVENTS)[0], code.RING_COUNT)
 
     # ---- trades-ledger step 2 (TR1, TR4, TR5, TR8, TR9, TR10, TR11): helpers for forced cases ---------------------
@@ -1594,7 +1604,7 @@ class CpuTradesImage(unittest.TestCase):
         m.uc.ctl_flush_tb()
 
         def flags(value, ours):                       # Machine.call sets EBP = 0x44444444: that is "the record"
-            m.put(VA + code.CURRENT, 0x44444444 if ours else 0)
+            m.put(code.STATE_VA + code.CURRENT, 0x44444444 if ours else 0)
             m.call(stub, eax=value, budget=200_000)
             return m.get(PROBE + 0x800)
 
@@ -1930,7 +1940,7 @@ class SignedRoundTrip(unittest.TestCase):
 
     @staticmethod
     def page(m):
-        return bytes(m.uc.mem_read(VA, 0x2000))
+        return bytes(m.uc.mem_read(_code().STATE_VA, 0x1000))
 
     def tick(self, m):
         """One native trade pass; (its ring rows, its counters) as the difference to the pages before it."""
@@ -1997,11 +2007,14 @@ class StoryGateOnTheConsoleStack(unittest.TestCase):
         code = _code()
         record = BOARD + RECORD * 3
         page = bytearray(code.page_bytes(VA, code.settings_record(7, p8_ppm=450_000, p7_ppm=1_000_000)))
+        state = bytearray(0x1000)
         if ours:
-            struct.pack_into("<I", page, code.CURRENT, record)
+            struct.pack_into("<I", state, code.CURRENT, record)
         uc = u.Uc(u.UC_ARCH_X86, u.UC_MODE_32)
         uc.mem_map(VA, 0x2000)
         uc.mem_write(VA, bytes(page))
+        uc.mem_map(code.STATE_VA, 0x1000)
+        uc.mem_write(code.STATE_VA, bytes(state))
         stub = 0x100000                                  # call story_entry; jle skip; mov eax, 1; ret; skip: xor eax, eax; ret
         call = struct.pack("<i", VA + code.LABELS["story_entry"] - (stub + 5))
         body = b"\xe8" + call + b"\x7e\x06" + b"\xb8\x01\x00\x00\x00\xc3" + b"\x31\xc0\xc3"
@@ -2015,7 +2028,7 @@ class StoryGateOnTheConsoleStack(unittest.TestCase):
         uc.reg_write(x.UC_X86_REG_EAX, value)
         uc.reg_write(x.UC_X86_REG_EBP, record)
         uc.emu_start(stub, stop, count=10_000)
-        counters = code.counters(bytes(uc.mem_read(VA, 0x2000)))
+        counters = code.counters(bytes(uc.mem_read(code.STATE_VA, 0x1000)))
         return uc.reg_read(x.UC_X86_REG_EAX), counters["stories_forced"]
 
     def test_ours_post_on_the_console_stack_and_others_keep_the_native_test(self):
@@ -2044,7 +2057,7 @@ class PagesAndLayout(unittest.TestCase):
         self.assertEqual((story, story_original), (0x2BB296, bytes.fromhex("3de8030000")))
         self.assertEqual(story + 5 + struct.unpack("<i", story_patched[1:])[0], VA + code.LABELS["story_entry"])
         self.assertEqual(code.RING_EVENT.size, 16)
-        self.assertEqual(code.RING_OFFSET + code.RING_COUNT * code.RING_EVENT.size, 0x2000)
+        self.assertLessEqual(code.RING_OFFSET + code.RING_COUNT * code.RING_EVENT.size, 0x1000)
         self.assertLessEqual(len(code.COUNTER_NAMES), code.COUNTERS_LIMIT)
         self.assertEqual(code.COUNTERS_OFFSET + 4 * code.COUNTERS_LIMIT, code.RING_CURSOR)
         self.assertEqual(code.CURRENT + 4 * code.MAX_POSTS, code.ROUND_MASK)
@@ -2130,7 +2143,8 @@ class Owner(unittest.TestCase):
         # every other owner's allocation is where it was
         before = {(r["owner"], r["kind"]): r["va"] for r in space.layout(self.source)["allocations"]}
         after = {(r["owner"], r["kind"]): r["va"] for r in space.layout(out)["allocations"]}
-        self.assertEqual({k: v for k, v in after.items() if k[0] != ct.OWNER}, before)
+        self.assertEqual({k: v for k, v in after.items() if k[0] not in (ct.OWNER, ct.STATE_OWNER)}, before)
+        self.assertEqual(after[(ct.STATE_OWNER, "data")], ct.STATE_VA)          # stream-yards: its own data page
 
     def test_earlier_revisions_read_previous_upgrade_in_place_and_retail_restores(self):
         """b81 trades-ledger: the pages an earlier Studio wrote (the frozen 36 and 46b templates, same sites) read
@@ -2141,7 +2155,8 @@ class Owner(unittest.TestCase):
         fresh, _ = ct.apply(self.source, "realistic")
         empty, _ = ct.apply(fresh, "retail")
         names = [name for name, _module in ct.previous_revisions()]
-        self.assertEqual(names, ["b81 cpu trades 46b", "b81 cpu trades 36"])
+        # b81 stream-yards (W^X): the trades-ledger page (preview 9ae8a19c9, state on the code page) is previous too
+        self.assertEqual(names, ["b81 cpu trades ledger", "b81 cpu trades 46b", "b81 cpu trades 36"])
         for name, frozen in ct.previous_revisions():
             with self.subTest(name):
                 self.assertEqual(frozen.sites(ct.VA), _code().sites(ct.VA))

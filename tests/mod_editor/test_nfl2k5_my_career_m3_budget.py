@@ -130,9 +130,9 @@ class PlanningTests(unittest.TestCase):
                 self.assertEqual(space.SPORTSCENTER_NEWS_VA, 0x1533000)
                 self.assertEqual(space.SIM_OUTCOMES_VA, space.SPORTSCENTER_NEWS_VA + space.SPORTSCENTER_NEWS_SIZE)
                 self.assertEqual(space.TEAM_BUILDING_PACE_VA, space.SIM_OUTCOMES_VA + space.SIM_OUTCOMES_SIZE)
-                fixed_end = space.TEAM_BUILDING_PACE_VA + space.TEAM_BUILDING_PACE_SIZE
+                fixed_end = space.QB_ROOM_TAIL_VA + space.QB_ROOM_TAIL_SIZE
                 budget_size = space.SCALE3_FILE_SIZE + fixed_end - space.POOL_VA
-                self.assertEqual(budget_size, space.SCALE3_FILE_SIZE + 49 * space.PAGE)
+                self.assertEqual(budget_size, space.SCALE3_FILE_SIZE + 55 * space.PAGE)
                 self.assertGreater(space.AWARDS_VA, space.HELMET_SIDES_VA + space.HELMET_SIDES_SIZE - 1)
                 self.assertLess(space.AWARDS_VA, space.SPORTSCENTER_NEWS_VA)
                 expected_size = {'full': space.SCALE3_FILE_SIZE + 4 * space.PAGE,

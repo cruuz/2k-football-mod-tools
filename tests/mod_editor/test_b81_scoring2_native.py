@@ -57,6 +57,9 @@ class _Machine:
             self.put(outcomes_page.PLACEHOLDER_VA, b"\xcc" * outcomes_page.CODE_SIZE)
         else:
             self.put(outcomes_page.COMMIT_SITE, outcomes_page.COMMIT_RETAIL)
+        if outcomes:
+            # b81 stream-yards (revision 5): the page's state lives on its own data page, zero on the disc
+            self.put(outcomes_page.STATE_VA, bytes(0x1000))
         self.u32(scoring.OFFENSE, HOME_SIDE)
         self.u32(scoring.DEFENSE, AWAY_SIDE)
         self.f(HOME_SIDE + 0xAC, 0.70)
