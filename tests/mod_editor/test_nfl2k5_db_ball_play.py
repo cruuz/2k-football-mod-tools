@@ -4,6 +4,7 @@ The pinned USA retail default.xbe is read from NFL2K5_RETAIL_EXTRACTION (skipped
 optionally names the extracted b775 test-disc default.xbe.
 """
 from pathlib import Path
+import os
 import shutil
 import struct
 import sys
@@ -71,6 +72,63 @@ class WriterTests(unittest.TestCase):
         # the late order is fixed: reads before ball play
         with self.assertRaises(ValueError):
             reads.apply(self.final, recheck=True)
+
+    def test_b81_i37_throttle_is_092_and_the_earlier_cave_differs_by_that_immediate_only(self):
+        # fail-first: the cave used to push 1.0 (0x3F800000); the retune pushes 0.92 (0x3F6B851F)
+        self.assertEqual(ball.THROTTLE_IMM, 0x3F6B851F)
+        self.assertEqual(ball.LEGACY_THROTTLE_IMM, 0x3F800000)
+        self.assertAlmostEqual(struct.unpack("<f", struct.pack("<I", ball.THROTTLE_IMM))[0], 0.92, places=6)
+        code = ball.code_for(0x14F0000)
+        legacy = ball.legacy_code_for(0x14F0000)
+        self.assertEqual(code.count(b"\xb8" + struct.pack("<I", ball.THROTTLE_IMM)), 1)
+        self.assertEqual(legacy.count(b"\xb8" + struct.pack("<I", ball.LEGACY_THROTTLE_IMM)), 1)
+        diff = [i for i, (a, b) in enumerate(zip(code, legacy)) if a != b]
+        self.assertTrue(diff and diff[-1] - diff[0] < 4, diff)             # four immediate bytes at most
+        self.assertEqual(len(code), len(legacy))
+
+    def test_b81_i37_recognizer_is_strict_about_the_point_hook_padding(self):
+        # fail-first: the recognizer accepted any four bytes after the five-byte call (raw[:5] == after[:5])
+        for offset, content in ((5, b"\xde\xad\xbe\xef"), (8, b"\x00"), (5, b"\x90\x90\x90\x91")):
+            bad = repin_edit(self.final, 0x002E978C + offset, content)
+            self.assertEqual(ball.status(bad), "foreign", (offset, content))
+            with self.assertRaises(ValueError):
+                ball.apply(bad)
+        # and the call itself still has to be exactly this owner's call
+        bad = repin_edit(self.final, 0x002E978C + 1, b"\x00\x00\x00\x00")
+        self.assertEqual(ball.status(bad), "foreign")
+
+    def test_b81_i37_upgrade_from_the_one_point_zero_cave_and_replay(self):
+        code_va = ball.allocation(self.final)["va"]
+        # install through the allocator, as an earlier release did (the owner directory is sealed over the cave bytes)
+        old, _ = space.install_code(self.final, ball.OWNER, ball.legacy_code_for(code_va),
+                                    previous=ball.code_for(code_va))
+        self.assertEqual(ball.status(old), "applied")
+        self.assertEqual(ball._recognize(old), "previous")
+        fixed, receipt = ball.apply(old)
+        self.assertEqual(fixed, self.final)
+        self.assertTrue(receipt["upgraded"])
+        self.assertEqual(receipt["status"], "applied")
+        self.assertEqual(ball.apply(fixed)[1]["status"], "already_applied")
+        # a cave that is neither revision stays foreign
+        mixed = repin_edit(old, code_va + 3, b"\x90")
+        self.assertEqual(ball.status(mixed), "foreign")
+
+    def test_b81_i37_released_discs_upgrade_in_place(self):
+        ran = 0
+        for variable in ("NFL2K5_V08_XBE", "NFL2K5_V09_RELEASED_XBE"):
+            path = os.environ.get(variable)
+            if not path or not Path(path).is_file():
+                continue
+            ran += 1
+            released = Path(path).read_bytes()
+            self.assertEqual(ball._recognize(released), "previous", variable)
+            fixed, receipt = ball.apply(released)
+            self.assertTrue(receipt["upgraded"], variable)
+            self.assertEqual(ball._recognize(fixed), "applied", variable)
+            self.assertEqual(len(fixed), len(released), variable)
+            self.assertEqual(ball.apply(fixed)[1]["status"], "already_applied", variable)
+        if not ran:
+            self.skipTest("NFL2K5_V08_XBE / NFL2K5_V09_RELEASED_XBE are not set")
 
     @unittest.skipUnless(shutil.which("as"), "GNU as is required to reproduce the byte template")
     def test_assembler_reproduces_shipped_bytes(self):

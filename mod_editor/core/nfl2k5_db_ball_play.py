@@ -13,8 +13,10 @@ This owner changes two things inside behavior 37 and nothing else:
 * the run-to point becomes the stored catch point when it is valid (0xBF0E08 == 1) for an
   intended receiver ([0xE3C000]), downfield of the line of scrimmage and within 25 yd of him
   (otherwise the retail point);
-* the reaction task's navigation throttle (the push at 0x2E7462) becomes 1.0 instead of 0.84,
-  but only while his run-to point is that catch point; every other reaction keeps 0.84.
+* the reaction task's navigation throttle (the push at 0x2E7462) becomes 0.92 of the full sprint
+  (0x3F6B851F) instead of retail 0.84 (0x3F570A3D), but only while his run-to point is that catch point;
+  every other reaction keeps 0.84. The cave shipped 1.0 (0x3F800000) on beta 80 and the preview base, so
+  ``LEGACY_THROTTLE_IMM`` below is what an older install still has and ``apply`` rewrites it to 0.92.
 
 The reaction lottery, its timer, the native play-the-ball and tackle decisions, catches and
 interceptions are untouched. Settings are build-time only.
@@ -29,7 +31,7 @@ CODE_SIZE = 256
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Defenders break on the thrown ball (experimental)"
 HELP_TEXT = ("EXPERIMENTAL / UNWITNESSED. Off in every preset. After the throw, a defender who reacts to the pass "
-             "(the man covering the target, or a zone defender who reads it) runs at full speed to where the ball "
+             "(the man covering the target, or a zone defender who reads it) runs faster (throttle 0.92, retail 0.84) to where the ball "
              "will come down instead of jogging to a spot near the receiver or the quarterback. Expect more pass "
              "breakups and some more interceptions. Catching and interception chances are unchanged.")
 POINT_HOOK = ("catch_point", 0x002E978C, bytes.fromhex("0f284424200f294620"), "point")
@@ -77,6 +79,18 @@ def code_for(code_va):
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
 
+THROTTLE_IMM = 0x3F6B851F            # b81 I37: 0.92 of the full sprint, what the cave pushes now
+LEGACY_THROTTLE_IMM = 0x3F800000     # 1.0, the throttle this cave shipped with on v0.8 .. the beta 81 preview base
+
+
+def legacy_code_for(code_va):
+    """The earlier cave, byte for byte: the same code with the 1.0 throttle immediate (``b8 <imm32>``, mov eax)."""
+    code = code_for(code_va)
+    needle = b"\xb8" + struct.pack("<I", THROTTLE_IMM)
+    require(code.count(needle) == 1, "Defender ball-play throttle immediate not found exactly once")
+    return code.replace(needle, b"\xb8" + struct.pack("<I", LEGACY_THROTTLE_IMM))
+
+
 def sites(code_va=0):
     from . import nfl2k5_db_ball_play_code as assembly
     result = []
@@ -96,23 +110,28 @@ def _recognize(payload):
     states = set()
     for _name, va, before, after in edits:
         raw = image.read(va, len(before))
+        # Exact bytes only: every earlier release wrote the same padded call (the v0.8, v0.9 and beta 81 preview
+        # discs all read ``e8 <rel32> 90 90 90 90`` at the point hook), so only retail or that call is recognised.
         states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
-        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
-    require(states in ({"retail"}, {"applied"}), "Foreign or mixed defender ball-play sites/code")
+        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"])
+                   else "previous" if raw == legacy_code_for(owned["va"]) else "foreign")
+    require(states in ({"retail"}, {"applied"}, {"previous"}, {"applied", "previous"}),
+            "Foreign or mixed defender ball-play sites/code")
     for va, size, digest in GUARDS:
         content = bytearray(image.read(va, size))
         for _, at, before, _ in edits:
             if va <= at and at + len(before) <= va + size:
                 content[at - va:at - va + len(before)] = before
         require(hashlib.sha256(content).hexdigest() == digest, f"Foreign defender ball-play prerequisite at {va:#x}")
-    return next(iter(states))
+    return "previous" if "previous" in states else next(iter(states))
 
 
 def status(payload):
     try:
-        return _recognize(payload)
+        state = _recognize(payload)
+        return "applied" if state == "previous" else state     # "previous" is the 1.0-throttle cave; apply() upgrades it
     except _ERRORS:
         return "foreign"
 
@@ -133,6 +152,15 @@ def apply(payload):
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
     if state == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    if state == "previous":
+        before = payload
+        owned = allocation(payload)
+        old = XbeImage(payload).read(owned["va"], CODE_SIZE)
+        result, code = space.install_code(payload, OWNER, code_for(owned["va"]), previous=old)
+        require(_recognize(result) == "applied", "Defender ball-play upgrade postcondition failed")
+        return result, dict(common, status="applied", upgraded=True, edits=code["edits"],
+                            changed_bytes=space.count_differing_bytes(before, result), file_growth=0,
+                            allocation={})
     before = payload
     allocation_receipt = {}
     if not any(r["owner"] == OWNER for r in space.layout(payload)["allocations"]):

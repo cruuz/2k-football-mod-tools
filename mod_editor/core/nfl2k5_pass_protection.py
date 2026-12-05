@@ -44,6 +44,19 @@ NOPs. No branch in the executable targets the site's interior (a scan of every r
 pointer), so the jump is the only way past the float. The lever was built at 0.866 (the float32 bits at ``0x4E73E4``, so
 that install simulated bit for bit like the old one) and is fitted to 0.890; the old form reads "legacy" and ``apply``
 updates it in place to this release's centre.
+
+b81 I38 (2026-12-03). A playtest on the stream said "the offensive line should block the user better. You know, they
+should always forcibly engage", and the broadcast clips show the tackle's pass set drifting away from a user edge rusher that is
+never touched. The start roll at ``0x230320`` decides, on the snap, whether the rusher is already past his man: on a
+pass play the defender wins when ``rand < curve(Pass Rush) + 0.25 - curve(Pass Blocking) + leverage``. The 0.25 at the
+``fadd`` operand ``0x230398`` (the retail float ``0x4E696C``) is the head start a rusher needs to skip the engagement
+altogether, and it is why a high-rated edge rusher is unblocked on a large share of snaps whatever the tackle's
+Pass Blocking. For passes the operand now reads this owner's ``k_min`` float, ``START_BONUS = DELAY_MIN`` (0.10,
+``assembly.LABELS["k_min"]``): a rusher must beat the tackle on the ratings and his leverage alone, so the blocker
+engages first and the shed-delay above then decides how long he holds. The gauge is one in-place 4-byte operand, and
+the owner needed no new constant because its 352-byte allocation has none to spare (see above); read with the same
+criteria as the delay, ``START_BONUS`` is the knob. Run plays keep ``0x23034F`` and the run-blocking owner's own
+constant; the retail float at ``0x4E696C`` is left as it is because the simulated-game normaliser reads it.
 """
 from __future__ import annotations
 
@@ -67,8 +80,15 @@ DELAY_BASE, DELAY_SLOPE, DELAY_MIN, DELAY_MAX = 0.60, 1.40, 0.10, 1.80
 TAPER_K, TAPER_START = 0.055, 8   # simulated sacker weight / (1 + TAPER_K * max(0, season half-sacks - TAPER_START))
 DELAY_SPREAD = 0.45      # each engagement draws its hold in mean * (1 - spread .. 1 + spread) from a per-play hash
 RETAIL_DELAY = 0.0       # 0x233162 stores zero; the run constant at 0x23317A is skipped on passes
+# b81 I38: the snap head start the pass start roll (0x230320) gives the rusher. Retail 0.25 at the float 0x4E696C, read
+# by the fadd operand at 0x230398; borrowed from this owner's k_min so it costs no new cave byte (the allocation is full).
+START_HOOK = ("pass_start_bonus", 0x00230398, struct.pack("<I", 0x004E696C), "k_min")
+START_BONUS = DELAY_MIN
 GUARDS = (
     (0x00233040, 0x206, "14efc366e02646094b8ff89a6138538fae51a4c6025b0675ec441cd9149b14ee"),  # shed decision
+    # b81 I38: the start roll that holds the pass start bonus operand (0x230398). Same span and digest the run-blocking
+    # owner guards, with this owner's own sites and the run-blocking sites masked back to retail.
+    (0x00230320, 0x1C7, "33d3890db9f73eb2b9c12362d71e1506aa7dbe88ad0bba8a70601a6ac8300678"),  # start roll
 )
 # --- b779-pr1: simulated games (in place; 0 code, 0 writable, 0 read-only bytes requested) ---
 SIM_LIST_VA = 0x004F6B0C
@@ -188,7 +208,9 @@ def sites(code_va=0):
     from . import nfl2k5_pass_protection_code as assembly
     name, va, before, label = HOOK
     call = b"\xe8" + struct.pack("<i", code_va + assembly.LABELS[label] - va - 5)
-    return [(name, va, before, call.ljust(len(before), b"\x90"))]
+    start, start_va, start_before, start_label = START_HOOK
+    return [(name, va, before, call.ljust(len(before), b"\x90")),
+            (start, start_va, start_before, struct.pack("<I", (code_va + assembly.LABELS[start_label]) & 0xFFFFFFFF))]
 
 
 def _recognize_owner(payload):
@@ -199,9 +221,14 @@ def _recognize_owner(payload):
     owned = allocation(payload) if present else None
     edits = sites(owned["va"] if owned else 0)
     states = set()
-    for _name, va, before, after in edits:
+    for name, va, before, after in edits:
         raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+        state = "retail" if raw == before else "applied" if owned and raw == after else "foreign"
+        # b81 I38: the pass start bonus is a site of its own, so a disc does not have to have been built from this
+        # release to read as applied; a retail start site on an applied owner is the form apply() upgrades in place.
+        if name == START_HOOK[0] and state == "retail" and owned:
+            continue
+        states.add(state)
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
@@ -312,6 +339,36 @@ def read_settings(payload):
     return out
 
 
+def start_bonus_state(payload):
+    """'retail', 'applied' or 'foreign' for the b81 I38 pass start bonus operand (0x230398)."""
+    from . import nfl2k5_pass_protection_code as assembly
+    from .nfl2k5_cave_oracle import XbeImage
+    name, va, before, label = START_HOOK
+    raw = XbeImage(payload).read(va, len(before))
+    owned = _owner_va(payload)
+    if owned is None:       # the owner is not installed: the operand can only be retail (or foreign), never applied
+        return "retail" if raw == before else "foreign"
+    after = struct.pack("<I", (owned + assembly.LABELS[label]) & 0xFFFFFFFF)
+    return "retail" if raw == before else "applied" if raw == after else "foreign"
+
+
+def _write_start_bonus(payload):
+    """Point the pass start roll's fadd operand at this owner's k_min float; only that operand's bytes change."""
+    from . import nfl2k5_pass_protection_code as assembly
+    from .nfl2k5_bump_strength import _sections, section_digest
+    from .nfl2k5_cave_oracle import XbeImage
+    name, va, before, label = START_HOOK
+    after = struct.pack("<I", (allocation(payload)["va"] + assembly.LABELS[label]) & 0xFFFFFFFF)
+    image = XbeImage(payload)
+    off = image.offset(va, len(before))
+    buf = bytearray(payload)
+    require(bytes(buf[off:off + len(before)]) == before, f"Pass-protection start site {va:#x} is not retail")
+    buf[off:off + len(before)] = after
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    return bytes(buf), [(name, va, before, after)]
+
+
 def _apply_owner(payload):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
@@ -392,12 +449,18 @@ def apply(payload):
     except _ERRORS as exc:
         raise PassProtectionError(f"foreign/mixed pass-protection input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
-    if state == "applied":
+    if state == "applied" and start_bonus_state(payload) == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
     before = payload
     allocation_receipt, code_va, labels = {}, None, []
-    if _recognize_owner(payload) == "retail":
+    if state == "retail":
         payload, allocation_receipt, code_va, edits = _apply_owner(payload)
+        labels += [dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits]
+    elif start_bonus_state(payload) == "retail":
+        # b81 I38: an install from before this release (beta 80 and the preview discs) already carries the
+        # played-game hook and the owner's code; only the pass start roll's operand is still retail, so it is
+        # rewritten in place and the rest of the owner keeps its bytes.
+        payload, edits = _write_start_bonus(payload)
         labels += [dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits]
     upgraded_from = None
     sim = _sim_state(payload)
@@ -420,6 +483,7 @@ def apply(payload):
                         reservations=[r for r in space.reservations(result) if r["owner"] == OWNER])
 
 
-__all__ = ["OWNER", "REQUESTS", "GUARDS", "HOOK", "apply", "status", "read_settings", "restore_sim", "sim_centre",
+__all__ = ["OWNER", "REQUESTS", "GUARDS", "HOOK", "START_HOOK", "START_BONUS", "apply", "status", "read_settings",
+           "start_bonus_state", "restore_sim", "sim_centre",
            "allocation", "code_for", "sites", "sim_sites", "sim_hook_sites", "sim_edits", "SIM_HOOKS", "SIM_EDITS",
            "LEGACY_SIM_EDITS", "SIM_CENTRE", "SIM_CENTRE_VA", "LEGACY_CENTRE_VA", "SIM_GUARDS", "DELAY_BASE", "DELAY_SLOPE", "DELAY_MIN", "DELAY_MAX"]

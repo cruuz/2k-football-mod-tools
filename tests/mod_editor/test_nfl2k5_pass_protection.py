@@ -64,13 +64,17 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(image.read(code, pp.CODE_SIZE), pp.code_for(code))
         for _name, at, _before, after in pp.sites(code):
             self.assertEqual(image.read(at, len(after)), after)
-        # the pass start roll and the run shed constant keep every retail byte
-        self.assertEqual(image.read(0x230396, 6), bytes.fromhex("d8056c694e00"))
+        # the pass start roll reads this owner's k_min now (b81 I38); the run shed constant keeps every retail byte
+        self.assertEqual(image.read(0x230396, 2), bytes.fromhex("d805"))
+        self.assertEqual(struct.unpack("<I", image.read(0x230398, 4))[0], code + assembly.LABELS["k_min"])
+        self.assertAlmostEqual(struct.unpack_from("<f", pp.code_for(code), assembly.LABELS["k_min"])[0],
+                               pp.START_BONUS, places=6)
         self.assertEqual(image.read(0x23317A, 8), bytes.fromhex("c7442418cdcc4c3d"))
         self.assertEqual(image.read(0x4E696C, 4), struct.pack("<f", 0.25))
         self.assertEqual(self.receipt["runtime_witnessed"], False)
         self.assertEqual({e["label"] for e in self.receipt["edits"]},
-                         {"pass_delay"} | {name for name, *_ in pp.SIM_EDITS} | {name for name, *_ in pp.SIM_HOOKS})
+                         {"pass_delay", "pass_start_bonus"} | {name for name, *_ in pp.SIM_EDITS}
+                         | {name for name, *_ in pp.SIM_HOOKS})
         self.assertEqual(space.status(self.final), "applied")
 
     def test_only_owned_bytes_change_in_text_and_rdata(self):
@@ -91,6 +95,29 @@ class WriterTests(unittest.TestCase):
                 self.assertEqual(set(changed), expected)
             self.assertTrue(changed, name)
 
+    def test_start_bonus_upgrades_an_older_install(self):
+        """b81 I38: an install from before this release (hook + code applied, start operand retail) reads as applied
+        and apply() rewrites only that operand."""
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+        image = XbeImage(self.final)
+        off = image.offset(0x230398, 4)
+        assert image.read(0x230398, 4) != struct.pack("<I", 0x004E696C)
+        buf = bytearray(self.final)
+        buf[off:off + 4] = struct.pack("<I", 0x004E696C)
+        for section in _sections(buf):
+            buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+        older = bytes(buf)
+        self.assertEqual(pp.status(older), "applied")
+        self.assertEqual(pp.start_bonus_state(older), "retail")
+        fixed, receipt = pp.apply(older)
+        self.assertEqual(receipt["status"], "applied")
+        self.assertEqual([e["label"] for e in receipt["edits"]], ["pass_start_bonus"])
+        self.assertEqual(receipt["changed_bytes"], 24)
+        self.assertEqual(pp.status(fixed), "applied")
+        self.assertEqual(pp.start_bonus_state(fixed), "applied")
+        self.assertEqual(XbeImage(fixed).read(0x230398, 4), image.read(0x230398, 4))
+        self.assertEqual(pp.apply(fixed)[1]["status"], "already_applied")
+
     def test_replay_and_foreign_refusal_before_mutation(self):
         again, receipt = pp.apply(self.final)
         self.assertEqual(again, self.final)
@@ -102,13 +129,42 @@ class WriterTests(unittest.TestCase):
                                      "shed entry": (0x233041, b"\x90"),
                                      "simulated pass block": (0x108430, b"\x90"),
                                      "simulated sacker draw": (0x103800, b"\x90"),
-                                     "simulated category weights": (0x514E51, b"\x90")}.items():
+                                     "simulated category weights": (0x514E51, b"\x90"),
+                                     # b81 I38: the start roll that holds the pass start operand
+                                     "start roll opcode": (0x230396, b"\x90\x90"),
+                                     "start roll tail": (0x2303C8, b"\x90")}.items():
             bad = repin_edit(self.final, va, content)
             self.assertEqual(pp.status(bad), "foreign", label)
             with self.assertRaises(pp.PassProtectionError):
                 pp.apply(bad)
         half = repin_edit(self.retail, 0x233162, bytes.fromhex("e80000000090909000"))
         self.assertEqual(pp.status(half), "foreign")
+
+    def test_start_roll_is_guarded_on_a_retail_image_too(self):
+        # b81 I38 fail-first: before the guard on 0x230320 an overwritten fadd opcode beside the start operand
+        # still read "retail", so apply() would have built on a foreign start roll.
+        for label, va, content in (("opcode", 0x230396, b"\x90\x90"), ("operand", 0x230398, b"\x00\x00\x00\x00"),
+                                   ("next instruction", 0x23039C, b"\x90")):
+            bad = repin_edit(self.retail, va, content)
+            self.assertEqual(pp.status(bad), "foreign", label)
+            with self.assertRaises(pp.PassProtectionError, msg=label):
+                pp.apply(bad)
+
+    def test_start_bonus_state_on_retail_and_foreign_images(self):
+        # b81 I38 fail-first: the public helper raised "Missing or foreign pass-protection allocation" on retail
+        self.assertEqual(pp.start_bonus_state(self.retail), "retail")
+        self.assertEqual(pp.start_bonus_state(self.final), "applied")
+        self.assertEqual(pp.start_bonus_state(repin_edit(self.retail, 0x230398, b"\x01\x02\x03\x04")), "foreign")
+        self.assertEqual(pp.start_bonus_state(repin_edit(self.final, 0x230398, b"\x01\x02\x03\x04")), "foreign")
+
+    def test_shipped_text_names_no_person_or_scratch_path(self):
+        # the patterns are split so this file does not name the owner or a host path itself
+        banned = ("No" "ah", "/ho" "me/", "/me" "dia/", "/tm" "p/", "B8" "1/")
+        for path in (Path(pp.__file__), ROOT / "tools" / "nfl2k5_pass_protection.S"):
+            if path.exists():
+                text = path.read_text()
+                for needle in banned:
+                    self.assertNotIn(needle, text, (path.name, needle))
 
 
 class PlanTests(unittest.TestCase):
