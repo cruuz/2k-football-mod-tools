@@ -1776,10 +1776,70 @@
       "size": 12570,
       "width": 256
     },
-    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_skyline.png": {
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_bronze.png": {
       "height": 64,
-      "sha256": "736fe4512a1a3d2a044de69a0893c33846010151c49c3a4c5da5bb371c1fedac",
-      "size": 3022,
+      "sha256": "4dfb1c4cd7365775ea0b47e8eebc3ec3814988c63a1d2bc2b1fa55fbe4d63c15",
+      "size": 835,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_bronze_n.png": {
+      "height": 64,
+      "sha256": "4b5f6f8c93df6e09dbbff286ba992bab2f8ee2d523aa0daf6940a3b34ced2c1e",
+      "size": 1626,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_glass.png": {
+      "height": 64,
+      "sha256": "a027784dbec45882332d364831f5770eefe049ec308fec4961b0788dcb0d5db1",
+      "size": 965,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_glass_n.png": {
+      "height": 64,
+      "sha256": "000fda195ae30b1fce7befc2b722bf4c90132ece3f94bbf02fac29f5b4e610a8",
+      "size": 1793,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_gold.png": {
+      "height": 16,
+      "sha256": "221ff0ebc3182306bd79317d64d9c0684a46faa5d487040ff3d5d3babf560ca9",
+      "size": 360,
+      "width": 16
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_granite.png": {
+      "height": 64,
+      "sha256": "14f2007ee67ce7adb42ac46a326a5dd5ef03ba61d6dc7e55545f96162dc5bee3",
+      "size": 707,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_granite_n.png": {
+      "height": 64,
+      "sha256": "552e43aec1d0a517d5b86aa50309cafdc4dcdbf394097390a3652c44600bd9a1",
+      "size": 1828,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_resi.png": {
+      "height": 64,
+      "sha256": "125e0fec47076ccb13d0c6687d520732b26fb8b3640525701c678815b6ace6b4",
+      "size": 1137,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_resi_n.png": {
+      "height": 64,
+      "sha256": "b91b1c8faff6b7d044c6f94f5ede03874b9194e8fe7fb4c5d091296a516e42c6",
+      "size": 2671,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_stone.png": {
+      "height": 64,
+      "sha256": "d6da21251ca055cb17b44046b3bf517559ac62e689dc987ef8a3660b3de1eb3b",
+      "size": 795,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_stone_n.png": {
+      "height": 64,
+      "sha256": "862f4c07d21358526f2cba8131345b290948a2bd6af7ae05412d8c676c1fbea5",
+      "size": 1327,
       "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_window.png": {
@@ -1812,11 +1872,11 @@
       "size": 166,
       "width": 64
     },
-    "data/nfl2k5_mercedes_benz_model/art/mb_dark.png": {
-      "height": 32,
-      "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f",
-      "size": 100,
-      "width": 32
+    "data/nfl2k5_mercedes_benz_model/art/mb_frame.png": {
+      "height": 64,
+      "sha256": "7129783332f1036b22096ad9d1152d06fd21c7179d3e30fbc6c0378fc79e10c4",
+      "size": 287,
+      "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_glass_base.png": {
       "height": 64,
@@ -1862,8 +1922,8 @@
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_ring.png": {
       "height": 64,
-      "sha256": "5e80dfaed80072299170ed9a3f8f51a0477c097356a4ea93a932a5fad47280d1",
-      "size": 2640,
+      "sha256": "63d7b8158cd49c52750aa20d19ebfecad1564bf171ec42a196912ec630355890",
+      "size": 4228,
       "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_roof_top.png": {
@@ -1925,6 +1985,12 @@
       "sha256": "9fe99fa88ae48ac327b37dcc35eb953451fbd46ba809faf15bb96ef6689cdb15",
       "size": 243,
       "width": 128
+    },
+    "data/nfl2k5_mercedes_benz_model/art/mb_skylight.png": {
+      "height": 64,
+      "sha256": "d827d3c35e9cfb13e919e4a59803bdbb81f2a1405cba28babf350cfd9292b174",
+      "size": 1784,
+      "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_wall.png": {
       "height": 32,

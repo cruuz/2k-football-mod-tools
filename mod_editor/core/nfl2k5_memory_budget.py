@@ -261,7 +261,9 @@ ROSTER_CAPACITY = 0xCA000 + 0x80     # the capacity arena (4,096 records) the pa
 # venue: (2026 name, RC charge, retail charge, the field that changes it in the RC)
 VENUES = {
     "s00": ("State Farm Stadium", 2_695_552, 2_643_328, "modern_state_farm"),
-    "s01": ("Mercedes-Benz Stadium", 2_437_760, 2_619_008, "modern_mercedes_benz"),
+    # b81 stream-stadium: the model's decoded scene grew by 147,072 B (the towers' outlines, facades and landmark tops;
+    # 1,708,544 B decoded against retail's 1,742,720 B), still under retail
+    "s01": ("Mercedes-Benz Stadium", 2_584_832, 2_619_008, "modern_mercedes_benz"),
     "s02": ("M&T Bank Stadium", 2_806_016, 2_808_832, "modern_venues_2026"),
     "s03": ("Highmark Stadium", 2_530_816, 2_726_400, "modern_highmark"),
     "s04": ("Bank of America Stadium", 2_667_392, 2_676_224, "modern_venues_2026"),
