@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "adb8af66ca836e02d83c2f00815a16c7a5146925587b3cc8286fee7dfcae8c68",
+        "mod_editor/core/mod_build.py": "0597e20c0187769b6d1943e90c282b27d17faf0b0353874d37674e9d8332675c",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -681,7 +681,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_arrowhead.py": "0bd6686db5572940b95b0c75211a89ddfb1c8d30aeb278a5ccf6921fca524b17",
         "mod_editor/core/nfl2k5_modern_color.py": "07ba4a7667d28c989cb59d12da91e0e0e8189c68e8c1a971d39289ee0d03617e",
         "mod_editor/core/nfl2k5_bump_strength.py": "79f9264fbe0813db9be66f22e35f8944e35b92ae415132d819eda50920e41bb0",
-        "mod_editor/core/nfl2k5_b81_text_fit.py": "3f02363dfa691f4f21e462dc5c50f2038a99fbd5332f6a25c0bc28c36350aa62",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
+        "mod_editor/core/nfl2k5_b81_text_fit.py": "6566bea28ec9c16f52b9394fbe4e6cab04f4bffd90651e0073fa9483cdc28c94",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
         "mod_editor/core/nfl2k5_calendar_engine.py": "3085f0ba5466ead94a3f102cbbdc614aa6f0479cecbc73c5dd1ff9d5a9918859",
         "mod_editor/core/nfl2k5_calendar_engine_code.py": "9b43e835f1df76f85ecb13e7ef593d2eee884a1fa82fe41ea3d813186445ca22",
         "mod_editor/core/nfl2k5_later_schedule.py": "3bcf96d22a24338d02c7f930151d27c1d812612036a38fadfc0797f2a0e446ef",  # b780-season1
@@ -896,7 +896,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_playbook_route_writer.py": "87ac9ab729e15c665774223c406a248931b77a05ca2fa258b04e1f0cd06674c5",
         "mod_editor/core/nfl2k5_player_star.py": "6907c77e277b88dbbfc068370a62bdcf3be96ec0f4c776b57ac72c9e34778d03",
         "mod_editor/core/nfl2k5_player_tags.py": "19f01e1be1a41ebefadbd1801aba0d83da8954d7a9f19d5fa8d43984c64df45b",
-        "mod_editor/core/nfl2k5_playoff_picture.py": "34ae81be1534e01d8852a6d0fe107d2e996271de6ff1531e3a98a2e1f0f4a720",
+        "mod_editor/core/nfl2k5_playoff_picture.py": "b1d69350fdb5cf158d5df4847459dbd92666f631b894605ac91016c6038d7871",
         "mod_editor/core/nfl2k5_playoffs14.py": "d8c490d6d37d118355db80de95c924db52f03ba897b4fbd85432d1840a14051d",
         "mod_editor/core/nfl2k5_lineup_iterator.py": "b8b0c21ca736d411fb1288a6f4cddd5c84929b1c57962c455756e51f1eae7c0c",
         "mod_editor/core/nfl2k5_disc_extents.py": "2a1c1fe06a67139bcac469fd2cbc3cced1f523bac96b226094a296793bce3625",
@@ -1103,7 +1103,7 @@ class Nfl2k5UnifiedVisualProvider:
         'tools/nfl2k5_scorebug_template_proof.py': '6f21bd9fc54d472db03ad5e84d8344cfdb358c7e2e6c950134d80e5cf345bcc2',
         'tools/nfl_main_menu_font.py': '64ae881a6ccaede10d15dc3d68277d061c5ccb9f94ccdee5208095ca31316d60',
         'tools/nfl_normshort3_positions.py': '925147094fdf03d91ee0e0487b0dee3b632438c333fbb9f2b8ecb54a15cf19e3',
-        "mod_editor/core/nfl2k5_scorebug_runtime.py": "4193698026eab91e2912f593422ea2ecd3f852896927233ae1943ded60017b9a",
+        "mod_editor/core/nfl2k5_scorebug_runtime.py": "18f242c4d6cff1971ec33716c3d5055223107d082ceea36d35b4ca911d589f28",
         "mod_editor/core/nfl2k5_scorebug_runtime_b779.py": "11e77fcd5105353eeb89132f1fcbe73528cb503b46c4be13f7e9b45d8a7b29a5",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_scorebug_sprite_code_b779.py": "9bbfcb2bd87febab32a6545413f679d422d423b484958ec969150bdbf4c3aa9f",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_scorebug_sprite_code_r16.py": "a5f78258fdf74a8558d7cf38f049492b9b06f6ba202a890bf3694b33f3577af2",  # b780 pres2: frozen owner revision 16 engine (b780 gc1), recognition only

@@ -24,6 +24,8 @@ position in its list. Saying the key takes two steps.
    * ``id_or_999`` (0x137EC0 the stadium number, 0x138FC0 and 0x10CCE0 a club): the value if recorded, else 999.
    * ``id_or_99`` (0x138200, key 50020): the home club's speech id if recorded, else 99.
    * ``raw`` (0x138BE0, key 512): the speech id of the club whose side of the field the ball is on, as it is.
+   * ``player`` (0xD2600, keys 38267 and 38816): the featured player's id (u16 at [[0xB72E6C]+4]) as it is, or, when
+     id + 10000*k (k = 1..5) is recorded, one of those taken at random (0x48B50); the first unrecorded k ends the walk.
    * ``highlight`` (0x2B3C10 -> 0x2B3B90, keys 38502/38506/38550): context 1 while [0xA99884] is clear; while it is
      set, the scheduled game's home club's id if recorded, else 997 if 998 is recorded, else 999.
    * ``caller``: key 9444 has no row in the table; its context comes from its caller, which is not traced.
@@ -186,6 +188,7 @@ TAKES: dict[int, tuple[int, int, int, str]] = {
 }
 TEAM, TEAM_HOME, TEAM_VISITOR = "team", "team:home", "team:visitor"
 ID_OR_999, ID_OR_99, RAW, HIGHLIGHT, CALLER = "id_or_999", "id_or_99", "raw", "highlight", "caller"
+PLAYER = "player"
 #: key -> its context handler kind (the table at 0x4FC850; see the module docstring)
 HANDLERS = {
     9453: ID_OR_999, 38800: ID_OR_999, 13850: ID_OR_999, 9456: ID_OR_999,           # 0x137EC0, 0x10CCE0, 0x138FC0
@@ -196,7 +199,10 @@ HANDLERS = {
     38852: TEAM_HOME, 38860: TEAM_HOME, 38248: TEAM_HOME, 38854: TEAM_HOME,          # 0x139A70
     38851: TEAM_VISITOR, 38859: TEAM_VISITOR, 38247: TEAM_VISITOR, 38853: TEAM_VISITOR,  # 0x139AA0
     50020: ID_OR_99, 512: RAW, 9444: CALLER,
-    38816: RAW, 38802: RAW,                                  # b81 I36: each has one private list; every context skips
+    # b81 I36: Berman's loading-screen spots, each with one private list whose every context skips on a 2026 disc.
+    # Their rows in the table at 0x4FC850: 38816 -> 0xD2600 (the featured player), 38802-38803 -> 0x139A40 (a club,
+    # home or visiting at random, then 0x139A00 / 0x139A20).
+    38816: PLAYER, 38802: TEAM,
     14039: ID_OR_999,                                       # the pregame welcome (nfl2k5_stadium_welcome), 0x137EC0
     # b81 SB1: recaps 0x139C10 / 0x139C70 / 0x139CD0 / 0x139D10 / 0x139D40 and news 0x21BE90 / 0x21BEB0 / 0x21C8F0,
     # each a club pointer into 0x1398E0 (or a constant when there is no club)
@@ -209,7 +215,7 @@ HANDLER_ADDRESSES = {
            0x139C10, 0x139C70, 0x139CD0, 0x139D10, 0x139D40, 0x21BE90, 0x21BEB0, 0x21C8F0),   # b81 SB1
     TEAM_HOME: (0x139A00, 0x139A70),
     TEAM_VISITOR: (0x139A20, 0x139AA0), ID_OR_999: (0x137EC0, 0x138FC0, 0x10CCE0), ID_OR_99: (0x138230,),
-    RAW: (0x138BE0,), HIGHLIGHT: (0x2B3C10,), CALLER: (),
+    RAW: (0x138BE0,), HIGHLIGHT: (0x2B3C10,), CALLER: (), PLAYER: (0xD2600,),
 }
 #: context list index -> its retail values (u16 little-endian, hex); the pin every edit is checked against
 RETAIL_LISTS = {
@@ -467,7 +473,9 @@ def spoken(body: bytes, key: int, context: int, side: str) -> tuple[int, list[in
         ctx = context if recorded(context) else GENERIC_LINE
     elif kind == ID_OR_99:
         ctx = context if recorded(context) else NO_CLUB_LINE
-    elif kind == RAW:
+    elif kind in (RAW, PLAYER):
+        # PLAYER: the id itself; when id + 10000*k is recorded the game may pick one of those at random instead, which
+        # only matters for a list that still has them (every context of the I36 lists is skipped)
         ctx = context
     else:                                       # HIGHLIGHT, with [0xA99884] set (otherwise the context is always 1)
         ctx = context if context != GENERIC_LINE and recorded(context) else (

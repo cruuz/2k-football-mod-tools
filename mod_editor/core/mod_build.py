@@ -9659,8 +9659,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             progress("Showing the seven-seed playoff picture and previews", 0, 0)
             xbe, picture_receipt = picture.apply(xbe)
             _write_xbe_bytes(target, xbe)
-            pstate_xbe = picture.status(_xbe_bytes(target))
-            if pstate_xbe != "applied":
+            if picture.status(_xbe_bytes(target)) != "applied":
                 raise ValueError("the seven-seed playoff presentation failed its read-back")
         elif pstate_xbe == "applied":
             picture_receipt = {"already_applied": True}
@@ -9710,29 +9709,6 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 note = _identity_note(target, pack0=pack)
                 raise ValueError(f"pack-0 schedule template is {pstate.get('state')}: "
                                  f"{pstate.get('reason', '')}. {note}".rstrip())
-            # I25: the seven-seed scene still puts the seventh seed's node at the six-seed
-            # layout's y (-146.0 instead of -109.0), which opens a gap in the seed column.
-            # It is two bytes of that float inside FRANCHISE_SHOW, and only a disc whose
-            # executable carries the seven-seed picture may take it.
-            gap_state = picture.gap_status(pack)
-            if pstate_xbe == "applied" and gap_state == "retail":
-                progress("Closing the Playoff Picture's seed 6/7 gap", 0, 0)
-                _gap_pack, gap_receipt = picture.apply_gap(pack)
-                platform_compat.pwrite(fd, _gap_pack[picture.GAP_PACK_OFFSET:
-                                                     picture.GAP_PACK_OFFSET + len(picture.GAP_PATCHED)],
-                                       pack_offset + picture.GAP_PACK_OFFSET)
-                os.fsync(fd)
-                if picture.gap_status(platform_compat.pread(
-                        fd, len(picture.GAP_PATCHED), pack_offset + picture.GAP_PACK_OFFSET)) != "applied":
-                    raise ValueError("the Playoff Picture seed 6/7 gap did not read back")
-                gap_receipt["written_bytes"] = len(picture.GAP_PATCHED)
-            elif gap_state == "applied":
-                gap_receipt = {"already_applied": True}
-            elif pstate_xbe == "applied":
-                raise ValueError(f"the Playoff Picture scene gap is {gap_state}; refusing")
-            else:
-                gap_receipt = {"skipped": f"playoff picture is {pstate_xbe}"}
-            season_receipt = {**season_receipt, "picture_gap": gap_receipt}
         finally:
             os.close(fd)
         receipt["steps"].append({"step": "season_2026", "xbe": {k: v for k, v in season_receipt.items() if k != "edits"},

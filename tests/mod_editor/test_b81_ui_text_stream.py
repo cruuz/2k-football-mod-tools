@@ -166,8 +166,8 @@ class StaleLoadingAudioTests(unittest.TestCase):
 
         facts = {"rows": {}, "teams": {}, "season_2026": True}
         decided = speech.decide(facts)
-        for key, index in ((38816, 5268), (38802, 5192)):
-            self.assertEqual(speech.HANDLERS[key], speech.RAW)
+        for key, index, kind in ((38816, 5268, speech.PLAYER), (38802, 5192, speech.TEAM)):
+            self.assertEqual(speech.HANDLERS[key], kind)          # the rows of the table at 0x4FC850
             self.assertEqual(set(decided[key]), set(speech.retail_values(index)))
         off_season = speech.decide({**facts, "season_2026": False})
         self.assertNotIn(38816, off_season)

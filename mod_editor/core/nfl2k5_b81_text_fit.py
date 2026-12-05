@@ -30,6 +30,15 @@ Sites:
   about 36 units right of the retail limit, so nothing overlaps; the cap only matters to names wider than 190, and
   keep_washington_redskins needs no gate (the eight-letter Redskins already fits).
 
+* default.xbe ``.text`` penalty banner distance (I16, stream 0:29:42): the "Now ATL 2nd & 11" line of the penalty
+  banner (0x117C50) rounded the line-to-gain minus ball distance to the nearest yard (0x117AD0), while the scorebug
+  (0xFB980), the play-call bar (0x8B960) and the other down/distance converters (0xCB7B0, 0x131C60) all turn each
+  endpoint into a yard line (ceil of field units * 0.010936 + 49.9) and subtract, so a 2nd & 7 plus a five-yard
+  penalty read "2nd & 12" on the scorebug and "2nd & 11" on the banner.  The banner now calls 0xFB980 with its own
+  (already direction-signed) ball and line and a direction of 1.0, saving ecx/edx around the call (the formatter
+  keeps the down index in edx and the team in ecx), and its second rounding call reuses that result.  30 bytes at
+  two sites, nothing else moves; the scorebug and every other converter keep their retail bytes.
+
 The XBE half is patched by unique UTF-16 search inside the ``.string_``
 section, so an executable whose sections moved is still patched; the retail
 file offset is pinned only as a sanity check.  The pack half is written at the
@@ -105,6 +114,24 @@ INJURIES_TITLE_POINTER = 0x00540AD0
 XBE_POINTER_SITES: tuple[tuple[str, int, int, int], ...] = (
     ("injuries_bar_title", INJURIES_TITLE_POINTER, 0x00EA5AAC, 0x00E7E990),   # "Team Name" -> "Injury Report"
 )
+
+# Penalty banner distance (I16): (label, code VA, retail bytes, new bytes).  At 0x117E79 the banner had
+#   fld [esp+8]; fmul [0x4E72A8]; fstp [esp+0xC]; mov esi,[esp+0xC]; push esi; call 0x117AD0   (round(dist yards))
+# and it becomes
+#   push edx; push ecx; push 1.0f; push [esp+0x34] (line*dir); push [esp+0x28] (ball*dir); call 0xFB980;
+#   pop ecx; pop edx; mov esi,eax
+# (0xFB980 is stdcall, ret 0xC).  At 0x117EB9 "push esi; call 0x117AD0" becomes "mov eax,esi" + four nops.
+PENALTY_SCOREBUG_DISTANCE = 0x000FB980
+PENALTY_CALL_AT = 0x00117E79 + 15
+XBE_CODE_SITES: tuple[tuple[str, int, bytes, bytes], ...] = (
+    ("penalty_distance_as_scorebug", 0x00117E79,
+     bytes.fromhex("d9442408d80da8724e00d95c240c8b74240c56e83ffcffff"),
+     bytes.fromhex("5251680000803fff742434ff742428e8")
+     + ((PENALTY_SCOREBUG_DISTANCE - (PENALTY_CALL_AT + 5)) & 0xFFFFFFFF).to_bytes(4, "little")
+     + bytes.fromhex("595a8bf0")),
+    ("penalty_distance_reuse", 0x00117EB9, bytes.fromhex("56e811fcffff"), bytes.fromhex("8bc690909090")),
+)
+
 
 # FRANCHISE_SHOW.IFF is pack 0 outer entry 18 at pack-0 0xA57000 (sha256 2b21f097...06c7).  The box score's team
 # headers: (label, widget record pack offset, width float pack offset).  Retail 190.0 -> 222.0.
@@ -184,6 +211,21 @@ def _pointer_state(payload: bytes) -> str | None:
     return states.pop() if len(states) == 1 else "foreign"
 
 
+def _code_state(payload: bytes) -> str | None:
+    """'retail', 'applied', 'foreign', or None when the image has no code section there (a reduced synthetic image)."""
+
+    states = set()
+    for _label, va, old, new in XBE_CODE_SITES:
+        offset = _pointer_site_offset(payload, va)
+        if offset is None:
+            continue
+        got = bytes(payload[offset:offset + len(old)])
+        states.add("retail" if got == old else "applied" if got == new else "foreign")
+    if not states:
+        return None
+    return states.pop() if len(states) == 1 else "foreign"
+
+
 def _site_offset(payload: bytes, label: str, old: str, new: str) -> int:
     old_bytes, new_bytes = _utf16(old), _utf16(new)
     if old_bytes in payload:
@@ -193,32 +235,53 @@ def _site_offset(payload: bytes, label: str, old: str, new: str) -> int:
     return payload.find(new_bytes)
 
 
-def status(payload: bytes) -> str:
-    """'retail', 'applied', 'foreign' or 'absent' (none of the strings exist) for the default.xbe half.
+def _part_states(payload: bytes) -> dict[str, str]:
+    """State of each XBE part: strings, the Injuries title pointer and the penalty banner code.
 
     A fitted string can be a substring of the retail one ("pinched elbow" of
     "pinched elbow nerve"), so presence of the retail text decides first.
+    Strings that are absent altogether give {"strings": "absent"} (a reduced synthetic image).
+    """
+
+    states = set()
+    present = 0
+    for label, old, new, _offset in XBE_SITES:
+        old_bytes, new_bytes = _utf16(old), _utf16(new)
+        if old_bytes in payload:
+            states.add("retail")
+            present += 1
+        elif new_bytes in payload:
+            states.add("applied")
+            present += 1
+        else:
+            states.add("foreign")
+    if not present:
+        return {"strings": "absent"}
+    parts = {"strings": states.pop() if len(states) == 1 else "foreign"}
+    pointer = _pointer_state(payload)
+    if pointer is not None:
+        parts["pointer"] = pointer
+    code = _code_state(payload)
+    if code is not None:
+        parts["code"] = code
+    return parts
+
+
+def status(payload: bytes) -> str:
+    """'retail', 'applied', 'partial', 'foreign' or 'absent' (none of the strings exist) for the default.xbe half.
+
+    'partial' means every part is either retail or applied but not all alike: an executable fitted before the
+    penalty banner part existed (strings and pointer applied, banner code retail).  apply() completes it.
     """
 
     try:
-        states = set()
-        present = 0
-        for label, old, new, _offset in XBE_SITES:
-            old_bytes, new_bytes = _utf16(old), _utf16(new)
-            if old_bytes in payload:
-                states.add("retail")
-                present += 1
-            elif new_bytes in payload:
-                states.add("applied")
-                present += 1
-            else:
-                states.add("foreign")
-        if not present:
-            return "absent"     # a reduced synthetic image that carries none of these strings: nothing to fit
-        pointer = _pointer_state(payload)
-        if pointer is not None:
-            states.add(pointer)
-        return states.pop() if len(states) == 1 else "foreign"
+        parts = _part_states(payload)
+        if parts == {"strings": "absent"}:
+            return "absent"
+        states = set(parts.values())
+        if "foreign" in states:
+            return "foreign"
+        return states.pop() if len(states) == 1 else "partial"
     except (ValueError, IndexError, TextFitError):
         return "foreign"
 
@@ -232,36 +295,50 @@ def _string_site_offset(payload: bytes) -> int:
 
 
 def apply(payload: bytes) -> tuple[bytes, dict[str, object]]:
-    """Patch the .string_ sites in a default.xbe payload."""
+    """Patch the .string_ sites, the Injuries title pointer and the penalty banner code in a default.xbe payload."""
 
     _require(payload[:4] == b"XBEH", "Expected a default.xbe payload")
     state = status(payload)
-    _require(state != "foreign", "The injury text matches neither retail nor the fitted patch")
+    _require(state != "foreign", "The fitted text or penalty banner bytes match neither retail nor this patch")
     if state == "absent":
         return payload, {"schema": SCHEMA, "status": "absent", "already_applied": False,
                          "changed_bytes": 0, "sites": []}
     if state == "applied":
         return payload, {"schema": SCHEMA, "status": "applied", "already_applied": True,
                          "changed_bytes": 0, "sites": []}
+    parts = _part_states(payload)
     buf = bytearray(payload)
     writes = []
-    for label, old, new, _pinned in XBE_SITES:
-        offset = _site_offset(payload, label, old, new)
-        allocation = 2 * len(old) + 2
-        replacement = _fixed(new, allocation, label)
-        buf[offset:offset + allocation] = replacement
-        writes.append({"label": label, "file_offset": f"0x{offset:x}", "allocation": allocation,
-                       "before": old, "after": new})
+    touched = set()
     import struct
-    touched = {_string_section(payload, _string_site_offset(payload)).index}
-    for label, va, old, new in XBE_POINTER_SITES:
-        offset = _pointer_site_offset(payload, va)
-        if offset is None:
-            continue
-        _require(struct.unpack_from("<I", payload, offset)[0] == old, f"{label}: pointer is not the retail target")
-        struct.pack_into("<I", buf, offset, new)
-        touched.add(_section_for_offset(_sections(payload), offset).index)
-        writes.append({"label": label, "file_offset": f"0x{offset:x}", "before": hex(old), "after": hex(new)})
+    if parts["strings"] == "retail":
+        for label, old, new, _pinned in XBE_SITES:
+            offset = _site_offset(payload, label, old, new)
+            allocation = 2 * len(old) + 2
+            replacement = _fixed(new, allocation, label)
+            buf[offset:offset + allocation] = replacement
+            writes.append({"label": label, "file_offset": f"0x{offset:x}", "allocation": allocation,
+                           "before": old, "after": new})
+        touched.add(_string_section(payload, _string_site_offset(payload)).index)
+    if parts.get("pointer") == "retail":
+        for label, va, old, new in XBE_POINTER_SITES:
+            offset = _pointer_site_offset(payload, va)
+            if offset is None:
+                continue
+            _require(struct.unpack_from("<I", payload, offset)[0] == old, f"{label}: pointer is not the retail target")
+            struct.pack_into("<I", buf, offset, new)
+            touched.add(_section_for_offset(_sections(payload), offset).index)
+            writes.append({"label": label, "file_offset": f"0x{offset:x}", "before": hex(old), "after": hex(new)})
+    if parts.get("code") == "retail":
+        for label, va, old, new in XBE_CODE_SITES:
+            offset = _pointer_site_offset(payload, va)
+            if offset is None:
+                continue
+            _require(bytes(payload[offset:offset + len(old)]) == old, f"{label}: code is not the retail bytes")
+            buf[offset:offset + len(new)] = new
+            touched.add(_section_for_offset(_sections(payload), offset).index)
+            writes.append({"label": label, "va": f"0x{va:x}", "file_offset": f"0x{offset:x}",
+                           "before": old.hex(), "after": new.hex()})
     for section in _sections(payload):
         if section.index in touched:
             digest_at = section.header_offset + 36
@@ -270,7 +347,7 @@ def apply(payload: bytes) -> tuple[bytes, dict[str, object]]:
     _require(status(result) == "applied", "post-apply text state is not applied")
     changed = sum(1 for a, b in zip(payload, result) if a != b)
     return result, {"schema": SCHEMA, "status": "applied", "already_applied": False,
-                    "changed_bytes": changed, "sites": writes}
+                    "upgraded_from": state, "changed_bytes": changed, "sites": writes}
 
 
 def _scene_site_state(read, site) -> str:

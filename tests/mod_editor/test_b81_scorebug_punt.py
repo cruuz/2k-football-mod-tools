@@ -39,28 +39,6 @@ class PuntDownTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
-class DistanceRoundingTests(unittest.TestCase):
-    def test_i16_the_scorebug_rounds_like_the_penalty_graphic(self):
-        sites = {va: (before, after) for va, before, after, _label in owner.DISTANCE_ROUND_SITES}
-        self.assertEqual(sites[0xFB9BE], (bytes.fromhex("8d5101"), bytes.fromhex("8d5100")))
-        self.assertEqual(sites[0xFBA24], (bytes.fromhex("8d4101"), bytes.fromhex("8d4100")))
-        self.assertEqual(sites[0x4EEAAC], (bytes.fromhex("9a994742"), bytes.fromhex("9a994942")),
-                         "the field offset must gain 0.5 so truncation rounds to nearest")
-
-    @unittest.skipUnless(NATIVE, "pinned USA retail XBE and Unicorn required")
-    def test_i16_an_11_4_yard_gap_prints_11(self):
-        from tests.mod_editor.test_nfl2k5_qb_spy_unicorn import Machine
-        from unicorn import x86_const as x86
-        from mod_editor.core.nfl2k5_scorebug_runtime import apply
-
-        patched = apply(sprite.NativePreview().payload)[0]
-        machine = Machine(patched, patched=False)
-        f = lambda value: struct.unpack("<I", struct.pack("<f", value))[0]
-        machine.run(0xFB980, args=(f(0.0), f(1042.4), f(1.0)), count=200)
-        self.assertEqual(machine.uc.reg_read(x86.UC_X86_REG_EAX), 11,
-                         "11.4 yards must round to 11, not ceil to 12")
-
-
 class PlaycallTailTests(unittest.TestCase):
     def test_i17b_the_second_playcall_hide_points_at_the_owner(self):
         content, labels = owner.code_for(0xE80000, 0xE90000)
