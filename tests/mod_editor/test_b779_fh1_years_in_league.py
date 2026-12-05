@@ -145,7 +145,7 @@ class CreatedHistoryTests(unittest.TestCase):
 
     def test_data_pin_and_sources(self):
         self.assertEqual(ch.load_data()["schema"], ch.SCHEMA)
-        self.assertEqual(len(HISTORY["players"]), 763)
+        self.assertEqual(len(HISTORY["players"]), 763 + HISTORY["backfill"]["players_added"])   # b81 stream-career backfill tier
         for pin in HISTORY["sources"].values():
             self.assertRegex(pin["sha256"], "^[0-9a-f]{64}$")
             self.assertTrue(pin["url"].startswith("https://github.com/nflverse/nflverse-data/releases/download/"))
@@ -233,7 +233,7 @@ class CreatedHistoryTests(unittest.TestCase):
         self.assertEqual(levels["none"], 0)
         self.assertEqual(levels["latest"], 0)
         self.assertGreaterEqual(levels["full"], 26)                      # the 26 hand-checked players
-        self.assertEqual(sum(levels.values()), 763)
+        self.assertEqual(sum(levels.values()), len(HISTORY["players"]))
         self.assertEqual(levels["full"] + levels["base"], sum(1 for _, _, w, _ in self.items() if w) + sum(1 for _, _, w, _ in self.items() if not w))
 
     def test_every_player_keeps_a_clean_latest_season_with_team_and_totals_stay_whole(self):

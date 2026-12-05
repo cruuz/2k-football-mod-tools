@@ -400,6 +400,11 @@ def _guard_digest(image, va, size):
         a = CARD_POSITION_TABLE + pos
         if va <= a < va + size:
             content[a - va] = 6
+    from . import nfl2k5_history_pool as history_pool
+    for _label, sva, before, _after in history_pool.applied_sites(image):
+        lo, hi = max(va, sva), min(va + size, sva + len(before))
+        if lo < hi:
+            content[lo - va:hi - va] = before[lo - sva:hi - sva]
     return hashlib.sha256(bytes(content)).hexdigest()
 
 

@@ -1174,13 +1174,15 @@ def _site_state(payload: bytes, va: int, before: bytes | str | None, after: byte
 
 
 def _guards_hold(payload: bytes) -> bool:
-    hooks = [(AGING_CALL_VA, RETAIL_AGING_CALL), (MINI_LOAD_VA, RETAIL_MINI_LOAD)]
+    from . import nfl2k5_history_pool as history_pool
+    hooks = [(AGING_CALL_VA, RETAIL_AGING_CALL), (MINI_LOAD_VA, RETAIL_MINI_LOAD)] + history_pool.compatible_edits(payload)
     for va, size, digest in GUARDS:
         off = _offset(payload, va)
         content = bytearray(payload[off: off + size])
         for at, retail in hooks:
-            if va <= at and at + len(retail) <= va + size:
-                content[at - va: at - va + len(retail)] = retail
+            lo, hi = max(va, at), min(va + size, at + len(retail))
+            if lo < hi:
+                content[lo - va: hi - va] = retail[lo - at: hi - at]
         if hashlib.sha256(content).hexdigest() != digest:
             return False
     return True

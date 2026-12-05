@@ -4420,7 +4420,9 @@ def _history_pool_upgrade(payload):
     history = _core_module("nfl2k5_history")
     hist_state = None if history is None else history.status(payload)
     club = hist_state in ("applied", "previous")
-    if state == "applied" and (module.variant(payload) == "club") == club and hist_state != "previous":
+    prs = _core_module("nfl2k5_pass_rush_stats")
+    prs_upgrade = prs is not None and prs.can_upgrade_in_place(payload)
+    if state == "applied" and (module.variant(payload) == "club") == club and hist_state != "previous" and not prs_upgrade:
         return payload, None
     hist_receipt = None
     if hist_state == "previous":
@@ -4432,6 +4434,9 @@ def _history_pool_upgrade(payload):
                         "already_applied": True, "edits": [], "changed_bytes": 0}
     if hist_receipt is not None:
         pool_receipt = {**dict(pool_receipt), "history_upgraded": True}
+    if prs_upgrade:
+        payload, _prs_receipt = prs.apply(payload)
+        pool_receipt = {**dict(pool_receipt), "pass_rush_stats_upgraded": True}
     return payload, pool_receipt
 
 

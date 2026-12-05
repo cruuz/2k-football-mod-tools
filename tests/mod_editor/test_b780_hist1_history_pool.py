@@ -90,13 +90,14 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual([(label, va) for label, va, _b, _a in hp.SITES],
                          [("site_a", 0x14E8B0), ("site_b", 0x14E930), ("site_c", 0x14E9D0), ("site_d", 0x14EFE0),
                           ("site_e", 0x14F16F), ("site_f", 0x14F249), ("site_g", 0x14F239), ("site_h", 0x14EDA8),
-                          ("site_i", 0x14F170), ("site_j", 0x14EFB0), ("site_k", 0x14EBC0)])
+                          ("site_i", 0x14F170), ("site_j", 0x14EFB0), ("site_k", 0x14EBC0), ("site_l", 0x14EF20),
+                          ("site_m", 0x14EC70), ("site_n", 0x14EDC0), ("site_o", 0x14EF50), ("site_p", 0x14F3B0)])
         for label, va, before, after in hp.SITES:
             self.assertEqual(len(before), len(after), label)
             self.assertNotEqual(before, after, label)
         self.assertEqual(hp._digest(hp.SITES), hp.PATCHED_SHA256)
-        # b81: A +49, B +63, C +105, F +92, G 5, H 5, I 176, J 48, K 155
-        self.assertEqual(sum(len(a) for _l, _v, _b, a in hp.SITES), 1671)
+        # b81 stream-career: A 126, B 160, C 495, D 391, E 1, F 110, G 5, H 5, I 176, J 48, K 155, L 48, M 238, N 16, O 91, P 128
+        self.assertEqual(sum(len(a) for _l, _v, _b, a in hp.SITES), 2193)
         self.assertEqual(hp.PLAYOFF_RESERVE, 512)
         sites = dict((label, after) for label, _va, _b, after in hp.SITES)
         # reserve_cap: `cmp dword [0xE576A4], 9` (the playoffs) and `sub eax, RESERVE` carry the module's numbers
@@ -143,12 +144,13 @@ class TemplateTests(unittest.TestCase):
                 self.assertEqual(after[:len(old)], old, label)          # unchanged (site A only grows: reserve_cap)
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_SITES],
                          [("site_a", 0x14E8B0, 126), ("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495),
-                          ("site_d", 0x14EFE0, 390), ("site_f", 0x14F249, 110), ("site_g", 0x14F239, 5),
+                          ("site_d", 0x14EFE0, 391), ("site_f", 0x14F249, 110), ("site_g", 0x14F239, 5),
                           ("site_h", 0x14EDA8, 5), ("site_i", 0x14F170, 176), ("site_j", 0x14EFB0, 48),
-                          ("site_k", 0x14EBC0, 155)])
+                          ("site_k", 0x14EBC0, 155), ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238),
+                          ("site_n", 0x14EDC0, 16), ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         # site C: the compaction is unchanged up to room's full branch (0x14EB31), room gains its free-agent test and
-        # fold_base follows it; site D changes exactly the 13 bytes that computed years pro; site F only grows (fa_fold
-        # in the dead tail of retail's full-pool path, before the retail write path at 0x14F2BB); site G is the
+        # fold_base follows it; site D gains fold_base, age_ok and merge_sum on 16-bit overflow; site F only grows
+        # (fa_fold in the dead tail of retail's full-pool path, before the retail write path at 0x14F2BB); site G is the
         # writer's capacity call (retail call 0x14E7E0 -> call reserve_cap)
         up = {label: (va, was, now) for label, va, was, now in hp.UPGRADE_SITES}
         (_v, was_c, now_c), (va_d, was_d, now_d), (va_f, was_f, now_f) = up["site_c"], up["site_d"], up["site_f"]
@@ -159,14 +161,9 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(now_c[0x15E:0x16E], bytes.fromhex("8b54242c83fafc740485d27819394140"))
         self.assertEqual(now_f[:18], was_f[:18])
         self.assertLessEqual(va_f + len(now_f), 0x14F2B7)
-        # fold_base's call (13 bytes) and the age test, which now calls age_ok after the field is known (24 bytes, padded
-        # with a 3-byte nop so every later instruction keeps its address)
-        changed = [va_d + i for i in range(390) if was_d[i] != now_d[i]]
-        self.assertEqual([a for a in changed if a < 0x14F040], list(range(0x14F014, 0x14F021)))
-        self.assertTrue(all(0x14F045 <= a <= 0x14F05C for a in changed if a >= 0x14F040))
-        self.assertEqual(now_d[0x7D:], was_d[0x7D:])                    # from 0x14F05D on: the same bytes
-        # call fold_base; test eax, eax; jz .Lf_nextplayer (0x14F13C: the man a negative depth does not fold)
-        self.assertEqual(now_d[0x34:0x41], bytes.fromhex("e84afbffff85c00f841b010000"))
+        self.assertLessEqual(va_d + len(now_d), 0x14F168)
+        # call fold_base; test eax, eax; jz .Lf_nextplayer (the man a negative depth does not fold)
+        self.assertEqual(now_d[0x34:0x3C], bytes.fromhex("e84afbffff85c00f"))
         # the drop path keeps its address (harnesses watch it)
         self.assertEqual(hp.DROP_VA, 0x14F249 + 13)
 
@@ -174,15 +171,17 @@ class TemplateTests(unittest.TestCase):
         # coordinator's ruling (11/24): 570cd7c16 (the free-agent resort without the playoff reserve) upgrades in place too
         self.assertEqual([row[0] for row in hp.REVISIONS],
                          ["beta-80", "b81 570cd7c16", "b81 26d92bde0", "b81 f27dd95a6", "b81 3947e61b6",
-                          "b81 57d432682 club", "b81 cb688cea9", "b81 cb688cea9 club"])
+                          "b81 57d432682 club", "b81 cb688cea9", "b81 cb688cea9 club",
+                          "b81 211325ed0", "b81 211325ed0 club"])
         self.assertEqual(hp._digest(hp.REVISION_570CD7C16_SITES), hp.REVISION_570CD7C16_SHA256)
         self.assertEqual(hp.REVISION_570CD7C16_SHA256, "7b61e3e99770293913efdb989b8d097a8bf2b2ef4a03b1a54e7d972f0144ddae")
         self.assertEqual(sum(len(a) for _l, _v, _b, a in hp.REVISION_570CD7C16_SITES), 1142)
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_570CD7C16_SITES],
                          [("site_a", 0x14E8B0, 126), ("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495),
-                          ("site_d", 0x14EFE0, 390), ("site_f", 0x14F249, 110), ("site_g", 0x14F239, 5),
+                          ("site_d", 0x14EFE0, 391), ("site_f", 0x14F249, 110), ("site_g", 0x14F239, 5),
                           ("site_h", 0x14EDA8, 5), ("site_i", 0x14F170, 176), ("site_j", 0x14EFB0, 48),
-                          ("site_k", 0x14EBC0, 155)])
+                          ("site_k", 0x14EBC0, 155), ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238),
+                          ("site_n", 0x14EDC0, 16), ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         old = {label: after for label, _va, _b, after in hp.REVISION_570CD7C16_SITES}
         for label, _va, _before, after in hp.SITES:
             if label == "site_e":
@@ -197,8 +196,10 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(sum(len(a) for _l, _v, _b, a in hp.REVISION_26D92BDE0_SITES), 1182)
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_26D92BDE0_SITES],
                          [("site_a", 0x14E8B0, 126), ("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495),
-                          ("site_d", 0x14EFE0, 390), ("site_f", 0x14F249, 110), ("site_h", 0x14EDA8, 5),
-                          ("site_i", 0x14F170, 176), ("site_j", 0x14EFB0, 48), ("site_k", 0x14EBC0, 155)])
+                          ("site_d", 0x14EFE0, 391), ("site_f", 0x14F249, 110), ("site_h", 0x14EDA8, 5),
+                          ("site_i", 0x14F170, 176), ("site_j", 0x14EFB0, 48), ("site_k", 0x14EBC0, 155),
+                          ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238), ("site_n", 0x14EDC0, 16),
+                          ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         old = {label: after for label, _va, _b, after in hp.REVISION_26D92BDE0_SITES}
         for label, _va, _before, after in hp.SITES:
             if label in ("site_e", "site_g"):
@@ -213,12 +214,12 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(sum(len(a) for _l, _v, _b, a in hp.REVISION_F27DD95A6_SITES), 1428)
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_F27DD95A6_SITES],
                          [("site_a", 0x14E8B0, 126), ("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495),
-                          ("site_d", 0x14EFE0, 390), ("site_f", 0x14F249, 110), ("site_h", 0x14EDA8, 5),
-                          ("site_i", 0x14F170, 176), ("site_j", 0x14EFB0, 48), ("site_k", 0x14EBC0, 155)])
+                          ("site_d", 0x14EFE0, 391), ("site_f", 0x14F249, 110), ("site_h", 0x14EDA8, 5),
+                          ("site_i", 0x14F170, 176), ("site_j", 0x14EFB0, 48), ("site_k", 0x14EBC0, 155),
+                          ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238), ("site_n", 0x14EDC0, 16),
+                          ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         old = {label: after for label, _va, _b, after in hp.REVISION_F27DD95A6_SITES}
         for label, _va, _before, after in hp.SITES:
-            if label == "site_d":                                              # round 5: room's call displacement
-                self.assertEqual(sum(a != b for a, b in zip(after, old[label])), 1)
             if label in ("site_e", "site_g"):
                 self.assertEqual(after, old[label], label)
             if label in ("site_a", "site_f"):                                  # only grow: playoff_staged, playoff_fold
@@ -227,9 +228,9 @@ class TemplateTests(unittest.TestCase):
     def test_the_club_variant_differs_from_the_default_in_site_d_only(self):
         # b81 HP1b: without franchise history an executable carries the default SITES only; the club variant changes
         # site D only, inside the fold's 392 bytes, and is pinned on its own
-        self.assertEqual(hp.PATCHED_SHA256, "14d7e57af64ed4aa2758ecc65f2c718c8028dbeea52016d91a1e2dd7334d92d6")
+        self.assertEqual(hp.PATCHED_SHA256, "383c793bc3873a646895acdb3b3e0646019b37f7ae048291850a69185de26106")
         self.assertEqual(hp._digest(hp.CLUB_SITES), hp.CLUB_PATCHED_SHA256)
-        self.assertEqual(hp.CLUB_PATCHED_SHA256, "25b973fbe49cfefabcd31c4569de5549ba60caf0773ed9054aac035b7f46c6cf")
+        self.assertEqual(hp.CLUB_PATCHED_SHA256, "7df166ff0261e97f8fe4f649ece57d2227dbb9e19e70de449421aa7f3dc7d13d")
         self.assertEqual([row[0] for row in hp.CLUB_SITES], [row[0] for row in hp.SITES])
         for plain, club in zip(hp.SITES, hp.CLUB_SITES):
             if plain[0] != "site_d":
@@ -238,33 +239,31 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual((va, len(after)), (0x14EFE0, 391))
         self.assertLessEqual(va + len(after), 0x14F168)                  # RULE, the honors owner's site, follows
         self.assertEqual(before, XbeImage(_retail()).read(va, 391) if _retail() else before)
-        # cmp esi, 87; jne .Lf_add; call club_merge; jmp .Lf_have_value; .Lf_add: add ecx, edx
-        self.assertIn(bytes.fromhex("83fe577507e87afbffffeb0f01d1"), after)
+        self.assertIn(bytes.fromhex("83fe577507e8"), after)              # cmp esi, 87; jne .Lf_add; call club_merge
         self.assertIn(bytes.fromhex("832424"), after)                    # and dword ptr [esp], 0
         self.assertNotIn(bytes.fromhex("832424"), dict((r[0], r[3]) for r in hp.SITES)["site_d"])
 
     def test_the_fourth_b81_revision_is_pinned_and_upgrades_in_place(self):
         # round 5: 3947e61b6 (round 4, reviewed; the panel executable 7bb7ea9a and the xemu witness disc carry it)
-        # upgrades in place: review F1 (room) and F2 (gc_chunk) change sites C and B, site D one call displacement, plus site K
+        # upgrades in place: sites B, C, D, K plus b81 stream-career sites L..P
         self.assertEqual(hp._digest(hp.REVISION_3947E61B6_SITES), hp.REVISION_3947E61B6_SHA256)
         self.assertEqual(hp.REVISION_3947E61B6_SHA256, "9e8e9f792d6734174f875473f2eea789fb312462d28318f18dee7c37ac78ec5d")
         self.assertIn("b81 3947e61b6", [row[0] for row in hp.REVISIONS])
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_3947E61B6_SITES],
-                         [("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495), ("site_d", 0x14EFE0, 390),
-                          ("site_k", 0x14EBC0, 155)])
-        old = dict((label, after) for label, _va, _b, after in hp.REVISION_3947E61B6_SITES)
-        new = dict((label, after) for label, _va, _b, after in hp.SITES)
-        self.assertEqual(sum(a != b for a, b in zip(old["site_d"], new["site_d"])), 1)
+                         [("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495), ("site_d", 0x14EFE0, 391),
+                          ("site_k", 0x14EBC0, 155), ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238),
+                          ("site_n", 0x14EDC0, 16), ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
 
     def test_the_club_form_57d432682_built_is_a_known_earlier_revision(self):
         # round 6 (review R6.4): a disc built by 57d432682 with franchise history on carries that commit's club form;
-        # it reads previous and upgrades in place to this release's club form (sites B, C, D and K)
+        # it reads previous and upgrades in place to this release's club form
         self.assertEqual(hp._digest(hp.REVISION_57D432682_CLUB_SITES), hp.REVISION_57D432682_CLUB_SHA256)
         self.assertEqual(hp.REVISION_57D432682_CLUB_SHA256,
                          "7bfcf9c320406f46eba347282984c4c2ba6df6189299276f6c5ea84d4eab65a2")
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_57D432682_CLUB_SITES],
                          [("site_b", 0x14E930, 160), ("site_c", 0x14E9D0, 495), ("site_d", 0x14EFE0, 391),
-                          ("site_k", 0x14EBC0, 155)])
+                          ("site_k", 0x14EBC0, 155), ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238),
+                          ("site_n", 0x14EDC0, 16), ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         retail = _retail()
         if retail is None:
             return
@@ -282,14 +281,20 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(hp.REVISION_CB688CEA9_CLUB_SHA256,
                          "e622bd2b17732480aa6e8ac691f508a8379170731a02a2ab9ad6101e1dd42234")
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_CB688CEA9_SITES],
-                         [("site_b", 0x14E930, 160), ("site_k", 0x14EBC0, 155)])
+                         [("site_b", 0x14E930, 160), ("site_d", 0x14EFE0, 391), ("site_k", 0x14EBC0, 155),
+                          ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238), ("site_n", 0x14EDC0, 16),
+                          ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         self.assertEqual([(label, va, len(after)) for label, va, _b, after in hp.UPGRADE_CB688CEA9_CLUB_SITES],
-                         [("site_b", 0x14E930, 160), ("site_d", 0x14EFE0, 391), ("site_k", 0x14EBC0, 155)])
+                         [("site_b", 0x14E930, 160), ("site_d", 0x14EFE0, 391), ("site_k", 0x14EBC0, 155),
+                          ("site_l", 0x14EF20, 48), ("site_m", 0x14EC70, 238), ("site_n", 0x14EDC0, 16),
+                          ("site_o", 0x14EF50, 91), ("site_p", 0x14F3B0, 128)])
         retail = _retail()
         if retail is None:
             return
         for name, own, club in (("b81 cb688cea9", hp.REVISION_CB688CEA9_SITES, False),
-                                ("b81 cb688cea9 club", hp.REVISION_CB688CEA9_CLUB_SITES, True)):
+                                ("b81 cb688cea9 club", hp.REVISION_CB688CEA9_CLUB_SITES, True),
+                                ("b81 211325ed0", hp.REVISION_211325ED0_SITES, False),
+                                ("b81 211325ed0 club", hp.REVISION_211325ED0_CLUB_SITES, True)):
             earlier = rdata.apply(retail, own, name)[0]
             self.assertEqual((hp.status(earlier), hp.installed_revision(earlier)), ("previous", name))
             self.assertEqual(hp.apply(earlier, club=club)[0], hp.apply(retail, club=club)[0])
@@ -336,13 +341,21 @@ class TemplateTests(unittest.TestCase):
         # tail after site E's ret, before the writer 0x14F220
         self.assertEqual((spans[7][0], spans[7][1]), (0x14EDA8, 0x14EDAD))
         self.assertTrue(0x14F170 <= spans[8][0] and spans[8][1] <= 0x14F220)
-        # round 4: site J is the second half of the retail routine 0x14EF90 nothing calls (0x14EFB0..0x14EFDF, before the
-        # fold at 0x14EFE0); its first half stays retail because star career pins 0x14EF20..0x14EFAF (its stat getter
-        # guard): a first build at 0x14EF90 read star career and every owner over it foreign on the released v0.9 disc
+        # b81 stream-career: site_l (0x14EF20 HIST_AGO) and site_o (0x14EF50 team_stat_now + dead 0x14EF90) lie inside
+        # star_career/awards/progression/pass_rush_stats stat-getter guards; those owners mask history_pool.applied_sites
+        # (matching defensive_try and honors) so they coexist cleanly on both fresh builds and released discs.
+        # 0x14ED60 (delete_all) and 0x14EEC0 (average_reader) remain completely untouched.
         self.assertTrue(spans[9][0] == 0x14EFB0 and spans[9][1] <= 0x14EFE0)
-        from mod_editor.core import nfl2k5_star_career as star
-        for va, size, _digest in star.GUARDS:
-            self.assertFalse([row[0] for row, (a, b) in zip(hp.SITES, spans) if a < va + size and va < b], hex(va))
+        for lo, hi in spans:
+            self.assertFalse(lo < 0x14ED90 and 0x14ED60 < hi, hex(lo))              # retail 0x14ED60 untouched
+            self.assertFalse(lo < 0x14EF00 and 0x14EEC0 < hi, hex(lo))              # retail 0x14EEC0 untouched
+        retail = _retail()
+        if retail is not None:
+            from mod_editor.core import (nfl2k5_awards as awards, nfl2k5_pass_rush_stats as prs,
+                                         nfl2k5_progression as prog, nfl2k5_star_career as star)
+            patched = hp.apply(retail)[0]
+            for owner in (star, awards, prog, prs):
+                self.assertEqual(owner.status(patched), "retail", owner.__name__)
 
     def test_help_and_caption(self):
         self.assertLessEqual(len(hp.BUILD_CAPTION), 60)
@@ -580,7 +593,7 @@ class RetailExecutableTests(unittest.TestCase):
         self.assertEqual(hp.status(self.retail), "retail")
         patched, receipt = hp.apply(self.retail)
         self.assertEqual(hp.status(patched), "applied")
-        self.assertEqual(receipt["changed_bytes"], 1634)
+        self.assertEqual(receipt["changed_bytes"], 2128)
         again, receipt2 = hp.apply(patched)
         self.assertEqual(again, patched)
         self.assertTrue(receipt2["already_applied"])
@@ -1052,6 +1065,108 @@ class NativeTests(unittest.TestCase):
         self.assertGreaterEqual(len(folded), 2)                           # the overflow keeps its own folded row
         self.assertTrue(all(21 - ((w >> 23) & 31) >= 3 for w in pm.stream(prec) if (w >> 16) & 127 == 8 and w & FOLDED))
         pm.check([prec])
+
+    def test_folded_overflow_packs_into_one_pre_row_with_zero_phantom_rows_and_exact_hist_ago(self):
+        # b81 stream-career fail-first: old b81 211325ed0 strands >32767 overflow in phantom older slots (so 0x14EF20
+        # returns a truncated pre-YYYY total and leaves fake "YYYY --" rows with 0 games); our fix carry-packs all words
+        # into ONE folded slot and 0x14EF20 returns the full 32-bit sum (passing >32767, >65535, punting >32767,
+        # negative overflow < -32768, and exact zero-cancellation).
+        old_xbe = rdata.apply(self.retail, hp.REVISION_211325ED0_SITES, "b81 211325ed0")[0]
+        cousins = [word(8, s, 3725) for s in range(12)] + [word(0, s, 15) for s in range(12)]     # 44,700 pass yds
+        stafford = [word(8, s, 4500) for s in range(16)] + [word(0, s, 16) for s in range(16)]    # 72,000 pass yds (>65535)
+        hekker = [word(33, s, 4100) for s in range(12)] + [word(0, s, 17) for s in range(12)]     # 49,200 punt yds
+        neg_qb = [word(8, s, -5000) for s in range(8)] + [word(0, s, 16) for s in range(8)]       # -40,000 (negative overflow)
+        cancel_qb = ([word(8, 0, 20000), word(8, 1, 20000), word(8, 2, -20000), word(8, 3, -20000)]
+                     + [word(0, s, 16) for s in range(4)])                                        # exact zero cancellation
+        roster_spec = [(15, cousins), (19, stafford), (15, hekker), (11, neg_qb), (7, cancel_qb)]
+
+        old_m = Machine(old_xbe)
+        old_recs = old_m.roster(roster_spec)
+        new_m = Machine(self.patched)
+        new_recs = new_m.roster(roster_spec)
+        for m in (old_m, new_m):
+            for depth in range(18, 3, -1):
+                m.call(0x14EFE0, stack=(depth,))
+
+        # Fail-first on old 211325ed0: Cousins/Stafford/Hekker have phantom rows at depth > 3 and truncated depth-3 YDS
+        self.assertLess(old_m.call(0x14EF20, ecx=old_recs[0], edx=8, stack=(3,)), 44700)
+        self.assertTrue(any(old_m.call(0x14EF20, ecx=old_recs[0], edx=8, stack=(d,)) > 0 for d in range(4, 16)))
+        self.assertLess(old_m.call(0x14EF20, ecx=old_recs[1], edx=8, stack=(3,)), 72000)
+        self.assertGreaterEqual(
+            sum(1 for d in range(4, 16) if old_m.call(0x14EF20, ecx=old_recs[1], edx=8, stack=(d,)) > 0), 2)
+        self.assertTrue(any(old_m.call(0x14EF20, ecx=old_recs[2], edx=33, stack=(d,)) > 0 for d in range(4, 16)))
+
+        # Fixed: ONE folded slot (depth 3), ZERO phantom words at depth > 3, exact 32-bit 0x14EF20 and 0x14EE60
+        for rec, fld, expected in ((new_recs[0], 8, 44700), (new_recs[1], 8, 72000),
+                                   (new_recs[2], 33, 49200), (new_recs[3], 8, -40000), (new_recs[4], 8, 0)):
+            got_ago = new_m.call(0x14EF20, ecx=rec, edx=fld, stack=(3,))
+            if got_ago >= 0x80000000:
+                got_ago -= 0x100000000
+            got_tot = new_m.call(0x14EE60, ecx=rec, edx=fld)
+            if got_tot >= 0x80000000:
+                got_tot -= 0x100000000
+            self.assertEqual((got_ago, got_tot), (expected, expected))
+            for d in range(4, 16):
+                self.assertEqual(new_m.call(0x14EF20, ecx=rec, edx=fld, stack=(d,)), 0, (fld, d))
+        new_m.check(new_recs)
+
+    def test_legacy_phantom_overflow_rows_repair_on_player_card_enter_and_console_stack(self):
+        # Legacy b81 preview save streams with stranded phantom rows repair in place when Player Card enters
+        # (0x320323 -> 0x14EDC0 -> ret 0x320328), leave non-card 0x14EDC0 callers untouched, and work with the Xbox
+        # console high-bit stack (0xD00xxxxx).
+        from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EAX
+        cousins = [word(0, 12, 174, folded=True), word(8, 12, 12107, folded=True), word(8, 11, 32593, folded=True)]
+        stafford = [word(0, 15, 239, folded=True), word(8, 15, 4707, folded=True),
+                    word(8, 14, 29506, folded=True), word(8, 13, 30365, folded=True)]
+        hekker = [word(0, 12, 195, folded=True), word(33, 12, 10015, folded=True), word(33, 11, 31631, folded=True)]
+        m = Machine(self.patched)
+        recs = m.roster([(15, cousins), (18, stafford), (15, hekker)])
+        pool_before = bytes(m.uc.mem_read(Machine.POOL, m.used() * 4))
+
+        # Non-card caller of 0x14EDC0 must NOT modify the pool
+        self.assertEqual(m.call(0x14EDC0), 0)
+        self.assertEqual(bytes(m.uc.mem_read(Machine.POOL, m.used() * 4)), pool_before)
+
+        # Card enter (ret == 0x320328) with console high-bit stack (0xD001FC00) repairs every player's phantom rows
+        hi_stack = 0xD0010000
+        m.uc.mem_map(hi_stack, 0x20000)
+        esp = hi_stack + 0x1FC00
+        m.uc.mem_write(esp, struct.pack("<I", 0x00320328))
+        m.uc.reg_write(UC_X86_REG_ESP, esp)
+        m.uc.emu_start(0x0014EDC0, 0x00320328)
+        self.assertEqual(m.uc.reg_read(UC_X86_REG_EAX), 0)
+        for rec, fld, expected in ((recs[0], 8, 44700), (recs[1], 8, 64578), (recs[2], 33, 41646)):
+            self.assertEqual(m.call(0x14EF20, ecx=rec, edx=fld, stack=(3,)), expected)
+            self.assertEqual(m.call(0x14EE60, ecx=rec, edx=fld), expected)
+            self.assertEqual(m.call(0x14EF20, ecx=rec, edx=fld, stack=(4,)), 0)
+            self.assertEqual(m.call(0x14EF20, ecx=rec, edx=fld, stack=(5,)), 0)
+        m.check(recs)
+
+        # Second enter is a byte-identical no-op
+        pool_repaired = bytes(m.uc.mem_read(Machine.POOL, m.used() * 4))
+        m.uc.mem_write(esp, struct.pack("<I", 0x00320328))
+        m.uc.reg_write(UC_X86_REG_ESP, esp)
+        m.uc.emu_start(0x0014EDC0, 0x00320328)
+        self.assertEqual(bytes(m.uc.mem_read(Machine.POOL, m.used() * 4)), pool_repaired)
+
+    def test_compacted_helpers_keep_retail_abi(self):
+        # Verify compacted 0x14EC70 (delete_first), 0x14EF50 (team_stat_now), 0x14F3B0 (set_stat_slot),
+        # and untouched 0x14EEC0 (average_reader).
+        m = Machine(self.patched)
+        recs = m.roster([(5, [word(8, 5, 3100), word(8, 4, 2900)]), (5, [word(8, 5, 4200)])])
+        team_va = Machine.HEAP + 0x400
+        m.put(team_va, recs[0])
+        m.put(team_va + 4, recs[1])
+        m.uc.mem_write(team_va + 0x11C, bytes([2]))
+        self.assertEqual(m.call(0x14EF50, ecx=team_va, edx=8), 7300)
+        self.assertEqual(m.call(0x14EEC0, ecx=recs[0], edx=8), 3000)
+        self.assertEqual(m.call(0x14F3B0, ecx=recs[0], edx=8, stack=(5, 3500)), 1)
+        self.assertEqual(m.call(0x14EF20, ecx=recs[0], edx=8, stack=(0,)), 3500)
+        self.assertEqual(m.call(0x14F3B0, ecx=recs[0], edx=8, stack=(5, 0)), 1)
+        self.assertEqual(m.call(0x14EF20, ecx=recs[0], edx=8, stack=(0,)), 0)
+        self.assertEqual(m.call(0x14EC70, ecx=recs[0], edx=8, stack=(4,)), 1)
+        self.assertEqual(m.call(0x14EC70, ecx=recs[0], edx=8, stack=(4,)), 0)
+        self.assertEqual(m.call(0x14EF20, ecx=recs[0], edx=8, stack=(1,)), 0)
 
     def test_the_fold_frees_what_retail_frees_when_nothing_overflows(self):
         rng = random.Random(780)
@@ -1965,7 +2080,20 @@ class FullFranchiseImageTests(unittest.TestCase):
         used = new.get(root + 0x40)
         self.assertLessEqual(used, 50000 - hp.PLAYOFF_RESERVE - hp.PLAYOFF_ROOM)  # round 4: the staged fold's room
         self.assertGreater(used, 50000 - 6000)                                  # (45,360 here; round 3 took 43,048)
-        self.assertEqual(self.close_view(new), view)                            # the season close reads the same words
+        after_view = self.close_view(new)
+        # b81 stream-career: legacy v0.9 phantom overflow words (fields > 32767) merge into their folded pre-YYYY slot,
+        # preserving exact 32-bit career totals per field and leaving all non-overflow players word-for-word identical.
+        def _field_totals(words):
+            out = collections.Counter()
+            for w in words:
+                out[(w >> 16) & 127] += s16(w)
+            return out
+        self.assertEqual(set(after_view), set(view))
+        for p in view:
+            self.assertEqual(_field_totals(after_view[p]), _field_totals(view[p]), hex(p))
+            if after_view[p] != view[p]:
+                changed_fields = {f for f, tot in _field_totals(view[p]).items() if abs(tot) > 0x7FFF}
+                self.assertTrue(changed_fields, f"non-overflow close_view diff for {p:#x}")
         new.put(CLASS, 0)
         new.call(0x14F430, ecx=player, edx=103, args=(1,), budget=2_000_000_000)          # a Pro Bowl honor: kept
         self.assertEqual(self.stat(new, player, 103), 1)
@@ -1989,7 +2117,18 @@ class FullFranchiseImageTests(unittest.TestCase):
             streams, _ = self.streams(m)
             ends[revision] = {p: collections.Counter(w for w in words if not w & (DELETED | POST))
                               for p, words in streams.items()}
-        self.assertEqual(ends["b81"], ends["v0.9"])
+        # b81 stream-career: every man ends with identical 32-bit field totals to v0.9, and differs in raw words ONLY
+        # where v0.9 left >32767 overflow split across phantom older slots while b81 packs it into one folded slot.
+        self.assertEqual(set(ends["b81"]), set(ends["v0.9"]))
+        for p in ends["v0.9"]:
+            t09, t81 = collections.Counter(), collections.Counter()
+            for w in ends["v0.9"][p].elements():
+                t09[(w >> 16) & 127] += s16(w)
+            for w in ends["b81"][p].elements():
+                t81[(w >> 16) & 127] += s16(w)
+            self.assertEqual(t81, t09, hex(p))
+            if ends["b81"][p] != ends["v0.9"][p]:
+                self.assertTrue(any(abs(v) > 0x7FFF for v in t09.values()), f"non-overflow diff for {p:#x}")
 
     def test_with_franchise_history_the_career_rows_club_is_right_more_often_and_never_less(self):
         # b81 round 5 (coordinator's ruling: fix the main club, gated on franchise history; 27 better / 0 worse on the
@@ -2128,7 +2267,15 @@ class FullFranchiseImageTests(unittest.TestCase):
         self.assertGreater(len(agents), 500)
         changed = [p for p in before if before[p] != after[p]]
         self.assertTrue(changed)
-        self.assertFalse([p for p in changed if p not in agents and p != player])          # only free agents moved
+        # b81 stream-career: besides free agents and the written player, legacy v0.9 rostered veterans whose stream
+        # already had >32767 phantom overflow words get ONLY those phantom rows healed into their folded slot.
+        for p in changed:
+            if p not in agents and p != player:
+                b_tot = collections.Counter()
+                for w in before[p]:
+                    if not w & (DELETED | POST):
+                        b_tot[(w >> 16) & 127] += s16(w)
+                self.assertTrue(any(abs(v) > 0x7FFF for v in b_tot.values()), f"unexpected non-FA change {p:#x}")
         self.assertEqual(len(after[player]), len(before[player]) + 1)
         for p in changed:                                                       # their career totals stay whole
             if p == player:
@@ -2142,14 +2289,23 @@ class FullFranchiseImageTests(unittest.TestCase):
             self.assertEqual(sums(after[p]), sums(before[p]), hex(p))
             yp = (new.get(p + 0x24) >> 8) & 0x1F
             rows = {((w >> 16) & 127, (w >> 23) & 31): s16(w) for w in after[p] if not w & (DELETED | POST)}
-            # nothing left that could merge: a word 2+ seasons old stays only where the next season has no such field,
-            # or where the sum would not fit the 16-bit cell; round 4: the free-agent resort leaves the season close's
-            # fields and the honors to v0.9's own collection (they stay as v0.9 has them)
-            self.assertFalse([(f, s) for (f, s), v in rows.items() if yp - s >= 2 and (f, s + 1) in rows
+            # nothing left that could merge: free agents folded down to depth 2 (rostered club players only down to
+            # depth 3); round 4: the free-agent resort leaves the season close's fields and the honors to v0.9's own
+            # collection (they stay as v0.9 has them)
+            min_d = 2 if p in agents else 3
+            self.assertFalse([(f, s) for (f, s), v in rows.items() if yp - s >= min_d and (f, s + 1) in rows
                               and f not in hp.CLOSE_FIELDS + hp.HONOR_FIELDS
                               and (f in MAX_FIELDS or -0x8000 <= v + rows[f, s + 1] <= 0x7FFF)])
-            self.assertEqual([w for w in after[p] if (w >> 16) & 127 in hp.CLOSE_FIELDS + hp.HONOR_FIELDS],
-                             [w for w in before[p] if (w >> 16) & 127 in hp.CLOSE_FIELDS + hp.HONOR_FIELDS], hex(p))
+            kept = set(hp.CLOSE_FIELDS + hp.HONOR_FIELDS)
+            before_kept = [w for w in before[p] if (w >> 16) & 127 in kept]
+            after_kept = [w for w in after[p] if (w >> 16) & 127 in kept]
+            if after_kept != before_kept:
+                b_sums = sums(before_kept)
+                self.assertEqual(sums(after_kept), b_sums, hex(p))
+                # Only fields whose career sum exceeds signed 16-bit (healed legacy phantom rows) may change words
+                overflow_f = {f for f, v in b_sums.items() if abs(v) > 0x7FFF}
+                self.assertEqual([w for w in after_kept if (w >> 16) & 127 not in overflow_f],
+                                 [w for w in before_kept if (w >> 16) & 127 not in overflow_f], hex(p))
         print(f"\n[b81 history pool] 68001/2032 week 22: field {field} kept; {len(changed) - 1} free agents folded, "
               f"pool {50000} -> {used} words")
 

@@ -101,11 +101,29 @@ class ApplyTests(unittest.TestCase):
         payload, _ = space.install_code(payload, old.OWNER, old.code_for(cv, dv, rv))
         payload, _ = rdata.apply(payload, old.sites(cv) + old.data_edits(cv, rv), old.OWNER)
         self.assertEqual(prs.status(payload), "previous")
+        self.assertFalse(prs.can_upgrade_in_place(payload))
         with self.assertRaisesRegex(ValueError, "retail game"):
             prs.apply(payload)
         damaged = bytearray(payload)
         damaged[XbeImage(payload).offset(cv)+256] ^= 1
         self.assertEqual(prs.status(bytes(damaged)), "foreign")
+
+    def test_b81_preview_revision_upgrades_in_place_to_exact_fresh_install(self):
+        from mod_editor.core import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        payload, _ = space.apply(self.retail, prs.REQUESTS, scaleout=True)
+        alloc = prs.allocations(payload)
+        cv, rv, dv = [alloc[k]["va"] for k in ("code", "read_only", "data")]
+        ro = prs.read_only_bytes(XbeImage(payload), cv, rv, prs.source_lists(payload), b81prev)
+        payload, _ = space.install_read_only(payload, prs.OWNER, ro)
+        payload, _ = space.install_code(payload, prs.OWNER, prs.code_for(cv, dv, rv, b81prev))
+        payload, _ = rdata.apply(payload, prs.sites(cv, b81prev) + prs.data_edits(cv, rv, b81prev), prs.OWNER)
+        self.assertEqual(prs.status(payload), "previous")
+        self.assertTrue(prs.can_upgrade_in_place(payload))
+        upgraded, rec = prs.apply(payload)
+        self.assertEqual(prs.status(upgraded), "applied")
+        self.assertEqual(rec.get("upgraded_from"), "b81prev")
+        self.assertEqual(upgraded, prs.apply(self.retail)[0])
 
     def test_changed_dependency_is_refused(self):
         image = XbeImage(self.retail)
@@ -480,6 +498,106 @@ class CardTests(unittest.TestCase):
         self.assertEqual(text(9, prs.TARGETS_SELECTOR), "0")
         self.assertEqual(text(12, 50 + 0x80, seasons=0), "")             # not a column of this owner: blank before
         del p
+
+    def test_pre_history_veterans_blank_folded_and_total_while_rookies_show_all_rows_and_console_stack(self):
+        # b81 stream-career fail-first: old b81prev displays partial 1-year TGT (201) next to career REC (689) on a
+        # veteran's folded "pre 2026" row and Total: (555 < 979), and partial PRS/QBH/PA/HA/SA for veteran DEF/OL.
+        # Fixed runtime blanks folded/Total for pre-franchise veterans, never displays TGT < REC, preserves full display
+        # for 2026+ rookies (yp <= seasons + 1), and works on an Xbox console 0xD00xxxxx stack.
+        from mod_editor.core import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        FOLDED = 0x40000000
+        END = 0x80000000
+
+        def mkword(field, slot, val, *, folded=False, end=False):
+            return ((FOLDED if folded else 0) | (END if end else 0)
+                    | ((slot & 31) << 23) | ((field & 127) << 16) | (val & 0xFFFF))
+
+        def run_text(g, player_words, yp, bank, sid, seasons, *, hi_stack=False):
+            m = g.m
+            p = m.HEAP + 0x48000
+            stream = m.HEAP + 0x48100
+            m.uc.mem_write(p, bytes(0x54))
+            m.put(p + 0x24, (yp & 31) << 8)
+            m.put(p + 0x2C, stream)
+            ws = list(player_words)
+            ws[-1] |= END
+            m.uc.mem_write(stream, struct.pack(f"<{len(ws)}I", *ws))
+            m.put(0x00C90248, p)
+            m.put(0x00C90254, bank)
+            m.put(0x00E576B8, seasons)
+            trampoline, res = m.HEAP + 0x47000, m.HEAP + 0x47100
+            m.uc.mem_write(trampoline, b"\xe8" + struct.pack("<i", g.at["prs_card_text"] - (trampoline + 5))
+                           + b"\xa3" + struct.pack("<I", res) + b"\xc3")
+            if hi_stack:
+                from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_ECX, UC_X86_REG_EDX
+                hi = 0xD0020000
+                try:
+                    m.uc.mem_map(hi, 0x10000)
+                except Exception:
+                    pass
+                esp = hi + 0xF000
+                m.uc.mem_write(esp, struct.pack("<I", m.STOP))
+                m.uc.reg_write(UC_X86_REG_ESP, esp)
+                m.uc.reg_write(UC_X86_REG_ECX, 0)
+                m.uc.reg_write(UC_X86_REG_EDX, sid)
+                m.uc.emu_start(trampoline, m.STOP)
+            else:
+                m.call(trampoline, ecx=0, edx=sid)
+            return m.wide(m.get(res))
+
+        # Veteran WR (Ja'Marr Chase shape in 2028, yp=7, seasons=2): 2028 (slot 7), 2027 (slot 6), folded pre 2026 (slot 5)
+        chase_words = [
+            mkword(0, 7, 17), mkword(12, 7, 150), mkword(50, 7, 180),
+            mkword(0, 6, 14), mkword(12, 6, 140), mkword(50, 6, 174),
+            mkword(0, 5, 95, folded=True), mkword(12, 5, 689, folded=True), mkword(50, 5, 201, folded=True),
+        ]
+        # Fail-first on old b81prev: shows TGT 201 < REC 689 on pre 2026 and TGT 555 < REC 979 on Total:
+        old_img, _ = space.apply(retail(), prs.REQUESTS, scaleout=True)
+        oa = prs.allocations(old_img)
+        ocv, orv, odv = [oa[k]["va"] for k in ("code", "read_only", "data")]
+        old_img, _ = space.install_read_only(old_img, prs.OWNER,
+                                             prs.read_only_bytes(XbeImage(old_img), ocv, orv, prs.source_lists(old_img), b81prev))
+        old_img, _ = space.install_code(old_img, prs.OWNER, prs.code_for(ocv, odv, orv, b81prev))
+        old_img, _ = rdata.apply(old_img, prs.sites(ocv, b81prev) + prs.data_edits(ocv, orv, b81prev), prs.OWNER)
+        old_g = Game(old_img)
+        old_g.at = prs.labels(ocv, b81prev)
+        self.assertEqual(run_text(old_g, chase_words, 7, 13, prs.TARGETS_SELECTOR, 2), "201")
+        self.assertEqual(run_text(old_g, chase_words, 7, 9, prs.TARGETS_SELECTOR, 2), "555")
+
+        # Fixed runtime: veteran WR blanks folded pre 2026 and Total:, shows franchise seasons 2028 and 2027
+        self.assertEqual(run_text(self.g, chase_words, 7, 11, prs.TARGETS_SELECTOR, 2), "180")
+        self.assertEqual(run_text(self.g, chase_words, 7, 12, prs.TARGETS_SELECTOR, 2), "174")
+        self.assertEqual(run_text(self.g, chase_words, 7, 13, prs.TARGETS_SELECTOR, 2, hi_stack=True), "")
+        self.assertEqual(run_text(self.g, chase_words, 7, 9, prs.TARGETS_SELECTOR, 2, hi_stack=True), "")
+
+        # Veteran DEF (PRS/QBH) and OL (PA/HA/SA) blank folded pre-row and Total:, show franchise seasons
+        vet_def = [mkword(0, 7, 17), mkword(106, 7, 65), mkword(107, 7, 22),
+                   mkword(0, 5, 110, folded=True), mkword(106, 5, 40, folded=True), mkword(107, 5, 12, folded=True)]
+        self.assertEqual(run_text(self.g, vet_def, 7, 11, 106, 2), "65")
+        self.assertEqual(run_text(self.g, vet_def, 7, 13, 106, 2), "")
+        self.assertEqual(run_text(self.g, vet_def, 7, 9, 106, 2), "")
+        self.assertEqual(run_text(self.g, vet_def, 7, 9, 107, 2), "")
+
+        vet_ol = [mkword(0, 7, 17), mkword(108, 7, 9), mkword(109, 7, 5), mkword(110, 7, 2),
+                  mkword(0, 5, 140, folded=True), mkword(108, 5, 11, folded=True)]
+        self.assertEqual(run_text(self.g, vet_ol, 7, 11, 108, 2), "9")
+        self.assertEqual(run_text(self.g, vet_ol, 7, 13, 108, 2), "")
+        self.assertEqual(run_text(self.g, vet_ol, 7, 9, 108, 2), "")
+
+        # 2026 rookie (yp == seasons + 1) keeps ALL rows including folded pre YYYY and Total:
+        rookie_wr = [
+            mkword(0, 5, 17), mkword(12, 5, 80), mkword(50, 5, 115),
+            mkword(0, 4, 17), mkword(12, 4, 75), mkword(50, 4, 110),
+            mkword(0, 3, 45, folded=True), mkword(12, 3, 180, folded=True), mkword(50, 3, 260, folded=True),
+        ]
+        self.assertEqual(run_text(self.g, rookie_wr, 5, 11, prs.TARGETS_SELECTOR, 4), "115")
+        self.assertEqual(run_text(self.g, rookie_wr, 5, 13, prs.TARGETS_SELECTOR, 4), "260")
+        self.assertEqual(run_text(self.g, rookie_wr, 5, 9, prs.TARGETS_SELECTOR, 4), "485")
+
+        # Belt-and-suspenders: TGT < REC on any individual row is always blanked
+        corrupt_row = [mkword(0, 3, 17), mkword(12, 3, 90), mkword(50, 3, 40)]
+        self.assertEqual(run_text(self.g, corrupt_row, 3, 11, prs.TARGETS_SELECTOR, 2), "")
 
     def test_card_columns_are_text_columns_through_the_owner(self):
         image = XbeImage(self.data)

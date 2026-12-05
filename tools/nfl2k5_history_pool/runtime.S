@@ -504,9 +504,12 @@ fold:
 .Lf_add:
 .endif
         add     ecx, edx
-        lea     eax, [ecx+0x8000]
-        cmp     eax, 0xFFFF
-        ja      .Lf_advance             /* would wrap: keep this word as it is */
+        movsx   eax, cx
+        cmp     eax, ecx
+        je      .Lf_have_value
+        mov     eax, [esp+8]            /* overflow: carry-pack across dst words or move ebx in place */
+        call    merge_sum
+        jmp     .Lf_restart
 .Lf_have_value:
         mov     [esp+16], ecx
         test    ebp, ebp
@@ -538,17 +541,8 @@ fold:
         mov     eax, ebp
         call    delete_at
         jmp     .Lf_drop_source
-.ifdef CLUB_RULE
 2:      mov     word ptr [ebp], cx
         or      byte ptr [ebp+3], 0x40
-.else
-2:      mov     eax, [ebp]
-        and     eax, 0xFFFF0000
-        movzx   ecx, cx
-        or      eax, ecx
-        or      eax, FOLDED
-        mov     [ebp], eax
-.endif
 .Lf_drop_source:
         mov     ecx, [esp+8]
         mov     eax, ebx
@@ -579,7 +573,10 @@ fold:
         ret     4
 .ifdef CLUB_RULE
         /* pad to 391 B so CLUB_SITE_D stays >= earlier club revisions' length (never executed) */
-        .fill   12, 1, 0xCC
+        .fill   4, 1, 0xCC
+.else
+        /* pad to 391 B so default site D stays >= earlier revisions' length (never executed) */
+        .fill   10, 1, 0xCC
 .endif
 
 /* ---- site E: the rule-table load at 0x14F168 (7 bytes, retail or the honors owner's) returns here ------------ */
@@ -873,3 +870,270 @@ decode_club:
    revision's site to fit inside this release's). Never executed. */
         .section .site_c, "ax"
         int3
+
+/* ---- site L (b81 stream-career): 0x14EF20..0x14EF4F (retail HIST_AGO, 48 B): sum all live words of (field, slot)
+   so folded "pre YYYY" rows whose totals exceed signed 16-bit (+/-32767) return their full 32-bit value. --------- */
+        .section .site_l, "ax"
+        .globl hist_ago
+hist_ago:
+        push    esi
+        push    edi
+        mov     esi, edx                /* field */
+        movzx   edx, byte ptr [ecx+0x25]
+        and     edx, 31                 /* years pro */
+        sub     edx, [esp+12]           /* slot = years pro - depth */
+        xor     edi, edi                /* sum = 0 */
+        js      2f
+        xchg    eax, ecx                /* eax = player */
+        call    FIRST
+1:      test    eax, eax
+        jz      2f
+        movsx   ecx, word ptr [eax]
+        add     edi, ecx
+        call    NEXT
+        jmp     1b
+2:      mov     eax, edi
+        pop     edi
+        pop     esi
+        ret     4
+
+/* ---- site M (b81 stream-career): 0x14EC70..0x14ED5F (240 B: compact delete_first + repair_orphans + get_class_hook).
+   Retail 0x14EC70..0x14ED5F is delete_first (called only inside the history engine); 0x14ED60 is untouched. -------- */
+        .section .site_m, "ax"
+/* delete_first (0x14EC70): exact retail ABI (ecx=player, edx=field|0xFF, [esp+4]=slot|0xFF -> eax 1/0, ret 4). */
+        .globl delete_first
+delete_first:
+        push    esi
+        push    ecx
+        mov     esi, edx
+        mov     edx, [esp+12]
+        xchg    eax, ecx
+        call    FIRST
+        pop     ecx
+        pop     esi
+        test    eax, eax
+        jz      1f
+        call    delete_at
+        xor     eax, eax
+        inc     eax
+1:      ret     4
+
+/* get_class_hook (jumped to from site N at 0x14EDC0): when Player Card enters (ret addr 0x320328), repair any
+   legacy b780/b81 phantom overflow rows before the card builds its row list. */
+        .set CARD_ENTER_RET, 0x00320328
+        .globl get_class_hook
+get_class_hook:
+        mov     eax, [CLASS]
+        cmp     dword ptr [esp], CARD_ENTER_RET
+        je      repair_orphans
+        ret
+
+/* repair_orphans: fold any legacy orphan sum-field word (< 87) strictly older than a player's FOLDED Games (field 0)
+   row into that folded row via merge_sum. Zero writes on clean saves; compacts once if any word was deleted.
+   Preserves all registers (including eax = [CLASS] when tail-jumped from get_class_hook). */
+repair_orphans:
+        pushad
+        mov     eax, [ROSTER]
+        test    eax, eax
+        jz      .Lro_ret
+        xor     ecx, ecx
+        xchg    ecx, [CLASS]
+        push    ecx                     /* [esp+8] = saved CLASS */
+        push    0                       /* [esp+4] = repaired flag */
+        push    dword ptr [eax]         /* [esp] = remaining players */
+        mov     ebp, [eax+4]            /* ebp = player* */
+.Lro_player:
+        dec     dword ptr [esp]
+        js      .Lro_done
+        mov     esi, [ebp+0x2C]
+        test    esi, esi
+        jz      .Lro_next
+        mov     ebx, esi                /* save stream head for pass 2 */
+        or      edi, -1                 /* edi = highest FOLDED field-0 slot */
+1:      lodsd
+        xor     eax, FOLDED
+        test    eax, 0x707F0000         /* FOLDED==1, POST==0, DEL==0, field==0 */
+        jnz     2f
+        mov     ecx, eax
+        shl     ecx, 1
+        shr     ecx, 24                 /* slot (bits 27..23, since bits 30..28 are 0) */
+        cmp     ecx, edi
+        jle     2f
+        mov     edi, ecx
+2:      test    eax, eax
+        jns     1b
+        test    edi, edi
+        js      .Lro_next
+.Lro_w: mov     eax, [ebx]
+        push    eax                     /* save orig word (for END bit) */
+        test    eax, 0x30000000         /* DELETED | POST */
+        jnz     3f
+        mov     esi, eax
+        shr     esi, 16
+        and     esi, 127                /* field */
+        cmp     esi, FIELD_TEAM
+        jae     3f
+        shr     eax, 23
+        and     eax, 31                 /* slot */
+        cmp     eax, edi
+        jge     3f
+        call    RULE
+        test    eax, eax
+        jz      3f
+        push    ebp
+        mov     eax, ebp
+        mov     edx, edi
+        call    FIRST
+        mov     ebp, eax
+        movsx   edx, word ptr [ebx]
+        mov     eax, [esp]
+        call    merge_sum
+        pop     ebp
+        inc     dword ptr [esp+8]
+3:      pop     eax
+        add     ebx, 4
+        test    eax, eax
+        jns     .Lro_w
+.Lro_next:
+        add     ebp, 0x54
+        jmp     .Lro_player
+.Lro_done:
+        pop     eax
+        pop     eax
+        test    eax, eax
+        jz      4f
+        push    0
+        call    compact
+4:      pop     dword ptr [CLASS]
+.Lro_ret:
+        popad
+        ret
+
+/* ---- site O (b81 stream-career): 0x14EF50..0x14EFAF (96 B: compact retail team_stat_now + dead 0x14EF90):
+   team_stat_now at 0x14EF50 (exact retail ABI), plus merge_sum_inplace and merge_sum_fit. -------------------------- */
+        .section .site_o, "ax"
+        .set STAT_NOW, 0x0014EF00
+/* team_stat_now (0x14EF50): ecx=team, edx=field -> eax = sum of STAT_NOW(team->players[i], field). */
+        .globl team_stat_now
+team_stat_now:
+        push    ebx
+        push    esi
+        push    edi
+        mov     esi, ecx
+        mov     ebx, edx
+        movzx   edi, byte ptr [esi+0x11C]
+        xor     eax, eax
+        jmp     2f
+1:      push    eax
+        mov     ecx, [esi+edi*4]
+        mov     edx, ebx
+        call    STAT_NOW
+        pop     ecx
+        add     eax, ecx
+2:      dec     edi
+        jns     1b
+        pop     edi
+        pop     esi
+        pop     ebx
+        ret
+
+merge_sum_inplace:
+        mov     eax, edi
+        or      al, 0x80                /* bit 7 -> bit 30 (FOLDED) after shl 23 */
+        shl     eax, 23
+        and     word ptr [ebx+2], 0xA07F /* keep END, POST, field; clear FOLDED, DEL, slot */
+        mov     word ptr [ebx], dx
+        or      [ebx], eax
+        pop     eax
+        ret
+
+merge_sum_fit:
+        test    ecx, ecx
+        jnz     2f
+        mov     ecx, [esp]
+        mov     eax, ebp
+        call    delete_at
+        jmp     3f
+2:      mov     word ptr [ebp], cx
+        or      byte ptr [ebp+3], 0x40
+3:      pop     ecx
+        mov     eax, ebx
+        jmp     delete_at
+
+/* ---- site P (b81 stream-career): 0x14F3B0..0x14F42F (128 B: compact retail set_stat_slot + merge_sum loop):
+   set_stat_slot at 0x14F3B0 (exact retail ABI), plus merge_sum entry and carry-packing loop. ----------------------- */
+        .section .site_p, "ax"
+/* set_stat_slot (0x14F3B0): ecx=player, edx=field, [esp+4]=slot, [esp+8]=val -> eax=1 (or APPEND ret), ret 8. */
+        .globl set_stat_slot
+set_stat_slot:
+        push    esi
+        push    edi
+        mov     edi, ecx
+        mov     esi, edx
+        mov     edx, [esp+12]
+        xchg    eax, ecx
+        call    FIRST
+        mov     ecx, [esp+16]
+        test    eax, eax
+        jz      .Lss_add
+        jecxz   .Lss_del
+        mov     [eax], cx
+        jmp     .Lss_one
+.Lss_del:
+        mov     ecx, edi
+        call    delete_at
+.Lss_one:
+        xor     eax, eax
+        inc     eax
+        jmp     .Lss_out
+.Lss_add:
+        jecxz   .Lss_one
+        and     edx, 31
+        shl     edx, 7
+        and     esi, 127
+        or      edx, esi
+        shl     edx, 16
+        mov     dx, cx
+        mov     ecx, edi
+        call    APPEND
+.Lss_out:
+        pop     edi
+        pop     esi
+        ret     8
+
+/* merge_sum: merge src word* ebx (signed value edx, field esi) into dst_slot edi of player eax.
+   ebp = first live word* at (player, field, edi) or 0. Saturates existing dst words to +32767/-32768 while carrying
+   remainder; if remainder fits in an existing word (or cancels to 0), updates/deletes it and deletes ebx; otherwise
+   rewrites ebx IN PLACE to (slot=edi, FOLDED=1, val=rem, keeping END/POST/field). Zero pool allocation.
+   Preserves ebx, esi, edi; clobbers eax, ecx, edx, ebp. */
+        .globl merge_sum
+merge_sum:
+        push    eax                     /* [esp] = player */
+.Lms_loop:
+        test    ebp, ebp
+        jz      merge_sum_inplace
+        movsx   ecx, word ptr [ebp]
+        add     ecx, edx
+        movsx   eax, cx
+        cmp     eax, ecx
+        je      merge_sum_fit
+        call    sat16                   /* +32767 if ecx >= 0 else -32768 */
+        mov     word ptr [ebp], ax
+        or      byte ptr [ebp+3], 0x40  /* FOLDED */
+        sub     ecx, eax                /* rem = sum - sat */
+        push    ecx
+        xchg    eax, ebp
+        mov     edx, edi
+        call    NEXT
+        pop     edx
+        xchg    eax, ebp
+        jmp     .Lms_loop
+
+/* ---- site N (b81 stream-career): 0x14EDC0..0x14EDCF (16 B, retail get_class): jmp get_class_hook + sat16 -------- */
+        .section .site_n, "ax"
+        jmp     get_class_hook
+sat16:
+        mov     eax, ecx
+        sar     eax, 31
+        xor     eax, 0x7FFF
+        ret

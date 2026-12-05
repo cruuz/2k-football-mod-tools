@@ -46,6 +46,7 @@ enum { S_PRS, S_QBH, S_PA, S_HA, S_SA };
 #define STAGE      ((u32 (*)(void))0x000C4BB0)
 #define CLASS_SET  ((void (FC *)(u32))0x0014EDB0)
 #define HIST_GET   ((i32 (FC *)(u32, u32))0x0014EE40)      /* current season slot value */
+#define HIST_FIND  ((const volatile u32 *(FC *)(u32, u32, u32))0x0014EE20) /* first live word of (field, slot) */
 #define HIST_SET   ((void (FC *)(u32, u32, u32))0x0014F430)
 #define HIST_AGO   ((i32 (FC *)(u32, u32, u32))0x0014EF20) /* value N seasons ago */
 #define CLASS 0x00BD7F98u                                   /* history class: 0 regular season, 1 postseason */
@@ -79,12 +80,12 @@ typedef struct {
 
 extern volatile State prs_state;
 
-static void bump(u32 code, u32 stat) {
+static __attribute__((noinline)) void FC bump(u32 code, u32 stat) {
     if (code < NCODE && prs_state.cnt[code][stat] < 255)
         prs_state.cnt[code][stat]++;
 }
 
-static u32 actor_code(u32 actor) {
+static u32 FC actor_code(u32 actor) {
     if (!actor)
         return 0;
     u32 rec = G(actor + 0x3C);
@@ -95,7 +96,7 @@ static u32 actor_code(u32 actor) {
 }
 
 /* the blocker this rusher beat on the current play, or 0 */
-static u32 beaten_by(u32 rusher) {
+static __attribute__((noinline)) u32 FC beaten_by(u32 rusher) {
     if (!rusher || rusher >= NCODE)
         return 0;
     u32 b = prs_state.beaten[rusher];
@@ -227,7 +228,7 @@ static u32 chance(float p) {             /* true with probability p (0..1) */
         return 1;
     return (next() >> 8) < (u32)(p * 16777216.0f);
 }
-static u32 binomial(u32 n, float mean) {
+static __attribute__((noinline)) u32 FC binomial(u32 n, float mean) {
     float p = mean / (float)n;
     u32 k = 0;
     for (u32 i = 0; i < n; i++)
@@ -242,8 +243,8 @@ static u32 binomial(u32 n, float mean) {
    100, 2024 Garrett and Hendrickson 83, Greenard 80, Verse 77, tenth about 63) through prs_rush_share, and raised the
    interior line (PFF's best interior rushers reach 60-70 a season) from 0.15 + 1.80 to 0.20 + 2.40. Index by position
    code 0..16. */
-static const float rush_base[17] = {0, 0, 0, 0, 0.02f, 0.05f, 0.06f, 0, 0, 0, 0.25f, 0.10f, 0, 0, 0, 0.20f, 0.25f};
-static const float rush_scale[17] = {0, 0, 0, 0, 0.15f, 0.35f, 0.45f, 0, 0, 0, 2.80f, 1.10f, 0, 0, 0, 2.40f, 2.80f};
+static const u8 rush_base_100[17] = {0, 0, 0, 0, 2, 5, 6, 0, 0, 0, 25, 10, 0, 0, 0, 20, 25};
+static const u8 rush_scale_20[17] = {0, 0, 0, 0, 3, 7, 9, 0, 0, 0, 56, 22, 0, 0, 0, 48, 56};
 extern volatile float prs_rush_share, prs_hit_share, prs_ol_per_game, prs_ol_hit_share, prs_ol_sack_share;
 
 static float rush_curve(u32 rating) {
@@ -264,7 +265,7 @@ static u32 depth_rank(u32 player) {
 }
 
 /* the stats object of a live record ([[live+0x30]], the one FUN_001334B0 merges), or 0 */
-static u32 stats_of(u32 live) {
+static __attribute__((noinline)) u32 FC stats_of(u32 live) {
     u32 p = live ? G(live + 0x30) : 0;
     return p ? G(p) : 0;
 }
@@ -286,7 +287,7 @@ static u32 game_sacked(u32 live) {
     return GB(G(s + 8) + 0x23);
 }
 
-static void add(u32 player, u32 stat, u32 value) {
+static void FC add(u32 player, u32 stat, u32 value) {
     if (!value)
         return;
     i32 cur = HIST_GET(player, FIELD0 + stat);
@@ -354,9 +355,9 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
             }
             continue;
         }
-        if (rush_scale[pos] == 0.0f)
+        if (!rush_scale_20[pos])
             continue;
-        float e = rush_base[pos] + rush_scale[pos] * rush_curve(GB(player + 0x48));
+        float e = (float)rush_base_100[pos] / 100.0f + ((float)rush_scale_20[pos] / 20.0f) * rush_curve(GB(player + 0x48));
         if (depth_rank(player) >= 2)
             e *= 0.45f;
         u32 sacks = (game_half_sacks(rec) + 1) / 2;   /* whole sacks credited by the engine this game */
@@ -378,9 +379,9 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
             if (f > 1.6f)
                 f = 1.6f;
         }
-        u32 pa[MAXOL], ha[MAXOL], sa[MAXOL];
-        for (u32 i = 0; i < ol_n; i++)
-            pa[i] = ha[i] = sa[i] = 0;
+        u8 ol_cnt[MAXOL][3];
+        for (u32 i = 0; i < ol_n * 3; i++)
+            ((u8 *)ol_cnt)[i] = 0;
         u32 charged = binomial(16, prs_ol_per_game * f);
         u32 sacks_charged = 0;
         for (u32 k = 0; k < team_sacked && k < 16; k++)
@@ -391,19 +392,17 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
                 r -= ol_weight[i];
                 i++;
             }
-            pa[i]++;
+            ol_cnt[i][0]++;
             if (k >= charged) {
-                ha[i]++;
-                sa[i]++;
+                ol_cnt[i][1]++;
+                ol_cnt[i][2]++;
             } else if (chance(prs_ol_hit_share)) {
-                ha[i]++;
+                ol_cnt[i][1]++;
             }
         }
-        for (u32 i = 0; i < ol_n; i++) {
-            add(ol_player[i], S_PA, pa[i]);
-            add(ol_player[i], S_HA, ha[i]);
-            add(ol_player[i], S_SA, sa[i]);
-        }
+        for (u32 i = 0; i < ol_n; i++)
+            for (u32 s = 0; s < 3; s++)
+                add(ol_player[i], S_PA + s, ol_cnt[i][s]);
     }
     CLASS_SET(0);
     if (side)
@@ -412,22 +411,31 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
 
 /* ---- read a field for a native stat bank: 8/9 career, 10/11 the current season, 12..26 that many seasons ago (the
    native bank numbering of 0xCB240; live-game banks 0..7 read 0, the counters are committed after the game) -------- */
-static i32 bank_int(u32 player, u32 field, u32 bank) {
+static __attribute__((noinline)) i32 FC bank_int(u32 player, u32 field, u32 bank) {
     i32 v = 0;
     if (!player)
         return 0;
     if (bank == 8 || bank == 9) {
-        /* career: every live word of this field in the current class (the native search 0x14E800's filter) */
+        /* career: every live word of this field in the current class (the native search 0x14E800's filter).
+           Special pseudo-field 0xFE: returns 1 iff player has any live field-0 word before first_slot or FOLDED. */
         const volatile u32 *w = (const volatile u32 *)G(player + 0x2C);
         u32 cls = G(CLASS), years_pro = (G(player + 0x24) >> 8) & 31;
         u32 elapsed = G(SEASONS);
+        u32 pre_check = field == 0xFE;
+        u32 want_field = pre_check ? 0 : field;
         /* Games played qualifies zero-allowed linemen only in seasons tracked by this franchise. */
-        u32 first_slot = field == 0 && years_pro > elapsed ? years_pro - elapsed : 0;
+        u32 first_slot = want_field == 0 && years_pro > elapsed ? years_pro - elapsed : 0;
         for (u32 n = 0; w && n < 50000; n++, w++) {
             u32 word = *w;
-            if (((word >> 16) & 0x7F) == field && ((word >> 29) & 1) == cls && !(word & 0x10000000)
-                && ((word >> 23) & 31) >= first_slot)
-                v += (i32)(short)(word & 0xFFFF);
+            if (((word >> 16) & 0x7F) == want_field && ((word >> 29) & 1) == cls && !(word & 0x10000000)) {
+                u32 slot = (word >> 23) & 31;
+                if (pre_check) {
+                    if (slot < first_slot || (word & 0x40000000))
+                        return 1;
+                } else if (slot >= first_slot) {
+                    v += (i32)(short)(word & 0xFFFF);
+                }
+            }
             if (word & 0x80000000)
                 break;
         }
@@ -456,10 +464,26 @@ static float bank_value(u32 player, u32 field, u32 bank) {
 #define FORMAT_D 0x00E83A84u
 static const u16 empty_text[1] = {0};
 const u16 *FC prs_card_text(u32 row, u32 field) {
+    u32 player = G(CARD_PLAYER);
     u32 bank = G(CARD_BANKS + 4 * row);
     u32 f = field == 0x38 ? 50 : field;
-    i32 v = (f == 50 || (f >= FIELD0 && f < FIELD0 + NSTAT)) ? bank_int(G(CARD_PLAYER), f, bank) : 0;
-    if (!v && bank >= 12 && bank <= 26 && bank - 11 > G(SEASONS))
+    i32 v = (f == 50 || (f >= FIELD0 && f < FIELD0 + NSTAT)) ? bank_int(player, f, bank) : 0;
+    u32 elapsed = G(SEASONS);
+    u32 yp = player ? ((G(player + 0x24) >> 8) & 31) : 0;
+    u32 veteran = yp > elapsed + 1;
+    if (bank >= 12 && bank <= 26) {
+        u32 depth = bank - 11;
+        if (!v && depth > elapsed)
+            return empty_text;
+        if (veteran && yp >= depth) {
+            const volatile u32 *g = HIST_FIND(player, 0, yp - depth);
+            if (g && (*g & 0x40000000))
+                return empty_text;
+        }
+    } else if (bank == 9 && veteran && bank_int(player, 0xFE, 9)) {
+        return empty_text;
+    }
+    if (f == 50 && v < bank_int(player, 12, bank))
         return empty_text;
     SWPRINTF(prs_state.text, FORMAT_D, &v);
     return (const u16 *)prs_state.text;
@@ -506,7 +530,7 @@ static u32 clubs(void) {
     return n < 32 ? n : 32;
 }
 
-static u32 club_of(u32 player) {
+static __attribute__((noinline)) u32 FC club_of(u32 player) {
     for (u32 i = 0, n = clubs(); i < n; i++) {
         u32 team = TEAM_AT(i);
         for (u32 j = 0; team && j < GB(team + 0x11C); j++)
@@ -517,7 +541,7 @@ static u32 club_of(u32 player) {
 }
 
 /* completed games of a club (any club with club == 0xFF) in the class's rows */
-static u32 grid_games(u32 club, u32 playoffs) {
+static __attribute__((noinline)) u32 FC grid_games(u32 club, u32 playoffs) {
     const volatile u8 *cell = (const volatile u8 *)GRID;
     u32 weeks = GB(WEEKS_BYTE), n = 0;
     for (u32 row = 0; row < 22; row++)
