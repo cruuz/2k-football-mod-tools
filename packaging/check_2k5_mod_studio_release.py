@@ -319,7 +319,7 @@ REVIEWED_ICON_SHA256 = (
 # V10's new pixel art is distributable; retail PNGs remain forbidden. Each
 # exception is an exact reviewed path, byte count, hash and PNG dimension.
 SCOREBUG_TEMPLATE_PNG_CATALOG = "packaging/nfl2k5_scorebug_template_pngs.json"
-SCOREBUG_TEMPLATE_PNG_CATALOG_SHA256 = "8cbdbecfa3149f60ca44ef8656af090969aaf98031a2a8f1ce87064399498862"  # b778-sb5 merge: the merged catalog
+SCOREBUG_TEMPLATE_PNG_CATALOG_SHA256 = "6eab24074a0da509716bc2e23980fbfaf99347fc2d6faa2ae7233c4818c0d5a3"  # b778-sb5 merge: the merged catalog
 
 # Anniversary paint is authored or cropped from publicly sourced references.
 # Retail wordmarks/shields/scenes are read from the user's disc at compile time

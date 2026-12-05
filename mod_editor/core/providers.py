@@ -598,8 +598,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "98c4785fdb619d0e602d03fb72acc39013f1f5ca71d2158796867b0366f91b69",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "e87ce32984a3b05107f2e3731c5838c809daf2e8e7e006b641c544668e9e9cb0",
+        "mod_editor/core/build_steps.py": "ead0f5e0ae13c905b33741773249ce0446cdc14e4108dd984f8ef720eeb7cc4f",  # b791-h3: step context and optional steps
+        "mod_editor/core/mod_build.py": "4cd4c928173d73488637ba4f9f9cb90a916bcf6d12e9c26b213ac3017f81a465",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list

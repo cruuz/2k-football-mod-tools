@@ -1776,6 +1776,78 @@
       "size": 166,
       "width": 64
     },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_a26_0.png": {
+      "height": 4,
+      "sha256": "7acdec3def235f472094790d042b3d3b8a87d821acd1c196c46c88c6e47b4e1b",
+      "size": 116,
+      "width": 9
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_a26_4.png": {
+      "height": 4,
+      "sha256": "0f867b97ca4cf04c008834cb8cdb6847b5d0f72fe2875e6187f3e4266fce8044",
+      "size": 125,
+      "width": 10
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_h26_0.png": {
+      "height": 5,
+      "sha256": "a80bb6a65c0998eb8dea66044f0742d8d69b6e29b34bd395eb74003463f266a3",
+      "size": 156,
+      "width": 10
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_h26_4.png": {
+      "height": 5,
+      "sha256": "2295f949818b1f5202cf2d36ae1c79c4529acf4ce7f876ea1c658df1f0b0f180",
+      "size": 145,
+      "width": 10
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_a26_0.png": {
+      "height": 9,
+      "sha256": "3b0a2c5b91460710592474aecc7ab7fba25ac25ff7f0e325ee2d4ed6de422986",
+      "size": 198,
+      "width": 22
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_a26_4.png": {
+      "height": 10,
+      "sha256": "00a35f772dabf046cfc21b9c32080ef43289dda4892447f7e65d64d218978133",
+      "size": 236,
+      "width": 22
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_h26_0.png": {
+      "height": 9,
+      "sha256": "09a602fbe3d194684d767b0299f944240f554183c4fee1f54db0e5f25fda6a3d",
+      "size": 228,
+      "width": 26
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_h26_4.png": {
+      "height": 9,
+      "sha256": "4083002a3600aef3720568bc3febc1f5f8e91dba503a3b684a2beacc99cc288f",
+      "size": 223,
+      "width": 26
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H0_bottom.png": {
+      "height": 7,
+      "sha256": "a20e6c3b4fdf95485c167df2111fb85e5908aeb2dd5d5a6e2be518449784e3c4",
+      "size": 298,
+      "width": 19
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H0_top.png": {
+      "height": 7,
+      "sha256": "774dfa9e0540c5bf9df4fc614feb717f987dca6959dd5f15b456f48264090068",
+      "size": 294,
+      "width": 19
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H4_bottom.png": {
+      "height": 7,
+      "sha256": "529255947febd6d129b969d5feaa5d57e719b6c5c24cf02180014d4f143231a8",
+      "size": 294,
+      "width": 19
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H4_top.png": {
+      "height": 7,
+      "sha256": "d87218d0b646e7897ffe3f8e47720cdc0e6c9bdf2cfa331dcb92ea21da9e012b",
+      "size": 286,
+      "width": 19
+    },
     "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_column.png": {
       "height": 128,
       "sha256": "019addad81a38f40b3082db96f0d7ddca63384abfba8b573119b9f0ba83565c0",
