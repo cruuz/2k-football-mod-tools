@@ -2695,6 +2695,10 @@ class BuildPanel(QWidget):
                     "keep_washington_redskins",
                     *BUILD_KEYS):
             gate(getattr(self, key + "_check"), key, needs_image=True)
+        if str(state.get("keep_washington_redskins")) == "applied":
+            # b81 stream-redskins: this source already keeps the Redskins, so a rebuild from it keeps them too (the
+            # box reads "Already installed" and stays disabled; tick it so plan() does not silently convert them).
+            self.keep_washington_redskins_check.setChecked(True)
         gate(self.trim_intro_videos_check, "trim_intro_videos", needs_image=True)
         # b780 studio1: CPU ball carrier vision is the wider sideline taper of the carrier owner, which can only be chosen
         # when the owner is first written (nfl2k5_ball_carrier_ai.apply refuses the other taper on an installed one). The box

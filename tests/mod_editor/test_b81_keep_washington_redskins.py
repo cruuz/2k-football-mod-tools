@@ -93,6 +93,24 @@ class BuildPanelTests(unittest.TestCase):
         finally:
             panel.deleteLater()
 
+    def test_a_disc_that_already_keeps_the_redskins_ticks_the_box_off_the_rebuild(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        try:
+            panel.apply_state({"container": "xiso", "path": "/tmp/keep-washington.iso",
+                               "screen_timing_details": {"level": panel.screen_timing_combo.currentText()},
+                               "keep_washington_redskins": "applied"})
+            self.assertTrue(panel.keep_washington_redskins_check.isChecked())
+            self.assertFalse(panel.keep_washington_redskins_check.isEnabled())
+            self.assertTrue(panel.plan().keep_washington_redskins)
+            panel.apply_state({"container": "xiso", "path": "/tmp/keep-washington.iso",
+                               "screen_timing_details": {"level": panel.screen_timing_combo.currentText()},
+                               "keep_washington_redskins": "retail"})
+            self.assertFalse(panel.keep_washington_redskins_check.isChecked())
+            self.assertTrue(panel.keep_washington_redskins_check.isEnabled())
+        finally:
+            panel.deleteLater()
+
     def test_the_build_panel_has_a_plain_checkbox_and_wires_it_to_the_plan(self):
         panel = (ROOT / "mod_editor/gui/build_panel_qt.py").read_text(encoding="utf-8")
         self.assertIn('self.keep_washington_redskins_check = self._option(', panel)
