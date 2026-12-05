@@ -43,14 +43,17 @@ class AllocatorPlacementTests(unittest.TestCase):
         # b81 #45: and team building's pace page (seven fixed pages at 0x1535000) after the outcomes page
         # b81 sim-kickoff (SC3 + SC3b + R3-1..R3-3): CPU kicker range, CPU long field goals, and sim_outcomes_r3
         # appended before classic crowd/awards
-        self.assertEqual(space.LATE_OWNERS[-16:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
+        # integrator round 3: + comp picks' two pages (W1) and stream-art's alternate-field and captain pages (W3, W2)
+        self.assertEqual(space.LATE_OWNERS[-20:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
                                                    space.CPU_TRADES_OWNER, space.SIM_OUTCOMES_OWNER,
                                                    space.TEAM_BUILDING_PACE_OWNER, space.CPU_KICK_RANGE_OWNER,
                                                    space.CPU_LONG_FG_OWNER, space.SIM_OUTCOMES_R3_OWNER,
                                                    space.SIM_OUTCOMES_STATE_OWNER, space.CPU_TRADES_STATE_OWNER,
                                                    space.HELMET_SIDES_STATE_OWNER, space.GADGET_STATE_OWNER,
                                                    space.QB_ROOM_TAIL_OWNER,
-                                                   space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER))
+                                                   space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER,
+                                                   space.COMP_PICKS_OWNER, space.COMP_PICKS_STATE_OWNER,
+                                                   space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER))
         self.assertIn(ROOM, space.dormant_union())
 
     def test_the_room_alone_and_in_the_dormant_union_sits_at_its_fixed_pages(self):
@@ -65,7 +68,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # and SportsCenter news pages; b81 integration task 7: + the numbers page (0x1530000, which the mapping
                 # already spanned) and the simulated outcomes' page, so the dormant union ends at 0x1534FFF
                 # b81 #45: + the pace page's seven pages; b81 W^X: + five fixed pages (0x153D000..0x1541FFF)
-                end = 0x1542000 if name == "dormant union" else 0x152C000
+                # integrator round 3: + stream-art 0x1544000/0x1545000 and comp picks 0x1546000/0x1547000
+                end = 0x1548000 if name == "dormant union" else 0x152C000
                 self.assertEqual(report["file_size"] - space.SCALE3_FILE_SIZE, end - space.POOL_VA)
 
     def test_adding_the_room_moves_no_row_and_does_not_advance_the_cursor(self):
@@ -98,8 +102,9 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # 0x20000-byte owner would straddle the numbers page (0x1530000), the award vote (0x1531000), the classic
                 # crowd (0x1532000), the SportsCenter news page (0x1533000) and the outcomes page (0x1534000), so it steps
                 # past all five
-                # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (ending at 0x1542000)
-                self.assertEqual(placed["va"], space.QB_ROOM_TAIL_VA + space.QB_ROOM_TAIL_SIZE)
+                # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (ending at 0x1542000); integrator
+                # round 3: the 0x20000-byte owner would then straddle the art and comp-picks pages, so it ends past them
+                self.assertEqual(placed["va"], space.COMP_PICKS_STATE_VA + space.COMP_PICKS_STATE_SIZE)
                 self.assertEqual(space.FIXED_SPAN_END, 0x1530000)
                 for row in rows:
                     if row["owner"] != ROOM[0]:
@@ -112,8 +117,9 @@ class AllocatorPlacementTests(unittest.TestCase):
         rows = space.plan([filler, bumped, ownership])["allocations"]
         # past trades, side numbers and CPU trades, then (b81 integration) past the numbers, award vote, classic crowd,
         # SportsCenter news and outcomes pages it would otherwise straddle
-        # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages, so it lands at 0x1542000
-        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1542000)
+        # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (0x1542000); integrator round 3: and past
+        # the art (0x1544000, 0x1545000) and comp-picks (0x1546000, 0x1547000) pages, so it lands at 0x1548000
+        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1548000)
 
     def test_a_foreign_room_request_is_refused(self):
         for request in (("nfl2k5_qb_room", "code", 0x2000, 0x1000), ("nfl2k5_qb_room", "data", 0x3000, 0x1000)):

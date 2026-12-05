@@ -754,5 +754,29 @@
   "code",
   4096,
   4096
+ ],
+ [
+  "s47art_alt_field",
+  "code",
+  4096,
+  4096
+ ],
+ [
+  "s47art_captain_patch",
+  "code",
+  4096,
+  4096
+ ],
+ [
+  "s47comp_picks",
+  "code",
+  4096,
+  4096
+ ],
+ [
+  "s47comp_picks_state",
+  "data",
+  4096,
+  4096
  ]
 ]
