@@ -67,6 +67,7 @@ OPTIONAL_STEPS = frozenset({
     "sportscenter_news", "sportscenter_lines",
     # b81 W1: compensatory draft picks (128 MB scale-out)
     "compensatory_picks",
+    "player_faces_b81",
 })
 ROOT = Path(__file__).resolve().parents[2]
 PACK0_SIZE = 193_710_080   # vc_53450030/0 (retail); the schedule template lives in its ROST resource
@@ -7914,6 +7915,24 @@ def _apply_modern_numbers(plan, target, receipt, progress):
     receipt["result"]["modern_numbers"] = want
 
 
+@_core_step("player_faces_b81")
+def _apply_player_faces_b81(plan, target, receipt, progress):
+    """b81 stream-faces I23: Fernando Mendoza (1782) live face + Patrick Mahomes (0214) face refresh."""
+    if not getattr(plan, "season_2026", False) or not tt.is_disc_image(target):
+        return
+    mod = _core_module("nfl2k5_player_faces_b81")
+    if mod is None or not mod.available():
+        return
+    with _optional(receipt, target, progress, "player_faces_b81"):
+        progress("Beta 81 player faces (Mendoza 1782, Mahomes 0214)", 0, 0)
+        pf_receipt = mod.apply_to_image(
+            target, _xbe_bytes, _write_xbe_bytes,
+            progress=lambda message: progress(message, 0, 0),
+        )
+        receipt["steps"].append({"step": "player_faces_b81", **pf_receipt})
+        receipt["result"]["player_faces_b81"] = pf_receipt["state"]
+
+
 def _verify_modern_numbers_final(plan, target, receipt):
     """b81 modern numbers: on the finished executable, the state the plan asked for survived the final passes."""
     level = _modern_numbers_level(plan)
@@ -11141,6 +11160,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                                  progress=lambda message: progress(message, 0, 0))
             receipt["steps"].append({"step": "alien_prospect", **alien_receipt})
             receipt["result"]["alien_prospect"] = alien_receipt["state"]
+    if is_image:
+        _apply_player_faces_b81(plan, target, receipt, progress)
     # Last resource pass, still inside build()'s disposable output transaction.
     if plan.trim_intro_videos:
         _step("trim_intro_videos")

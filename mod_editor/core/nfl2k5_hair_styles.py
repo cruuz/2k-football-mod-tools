@@ -853,6 +853,24 @@ def _texture_spans(payload: bytes) -> dict[str, tuple[int, bytes]]:
     return found
 
 
+#: pre-b81 hair texture span pins recognised as ``previous`` so existing v0.9/preview discs upgrade cleanly in place
+LEGACY_TEXTURE_PINS: dict[str, tuple[str, ...]] = {
+    "locs_light": ("0fd45c47c07c74dd0815c496d11f60e4ce4b7db65913a05f47f8b416bbb2b1a7",),
+}
+
+
+def _texture_span_state(textures: Mapping[str, tuple[int, bytes]], pins: Mapping[str, Any]) -> str:
+    """'textures' when every trailing hair texture matches its current pin, 'previous' when only legacy pins differ."""
+    saw_legacy = False
+    for key, (_i, span) in textures.items():
+        digest = sha(span)
+        if digest == pins["textures"][key]:
+            continue
+        require(digest in LEGACY_TEXTURE_PINS.get(key, ()), "a hair texture differs from its pin")
+        saw_legacy = True
+    return "previous" if saw_legacy else "textures"
+
+
 def collection_status(payload: bytes, pins: Mapping[str, Any] | None = None) -> str:
     """retail / applied / previous / foreign for the hair part of outer 3 (Modern helmets' in-place scene writes
     accepted).
@@ -881,13 +899,13 @@ def collection_status(payload: bytes, pins: Mapping[str, Any] | None = None) -> 
             require(set(textures) == set(TEXTURES), "some hair textures are missing")
             indices = sorted(i for i, _s in textures.values())
             require(indices == list(range(len(chunks) - len(TEXTURES), len(chunks))), "the hair textures moved")
-            require(all(sha(span) == pins["textures"][key] for key, (_i, span) in textures.items()),
-                    "a hair texture differs from its pin")
-            states.add("textures")
+            states.add(_texture_span_state(textures, pins))
     except (HairStylesError, ValueError, IndexError, KeyError, struct.error):
         return "foreign"
-    if states == {"applied", "textures"} or states == {"previous", "textures"}:
-        return (states - {"textures"}).pop()
+    if states == {"applied", "textures"}:
+        return "applied"
+    if states <= {"applied", "previous", "textures"} and "previous" in states:
+        return "previous"
     return states.pop() if len(states) == 1 and states != {"textures"} else "foreign"
 
 
@@ -915,6 +933,14 @@ def compile_collection(payload: bytes, *, document: Mapping[str, Any] | None = N
         replace[index] = new
         rec.update(chunk=index, span_before=len(span), span_after=len(new), sha256=sha(new))
         receipt["scenes"].append(rec)
+    template = _chunk_span(payload, chunks[DREAD_CHUNK])
+    if state == "previous":
+        for key, (idx, cur_span) in _texture_spans(payload).items():
+            if sha(cur_span) != pins["textures"][key]:
+                raw = compile_texture(key, template)
+                require(sha(raw) == pins["textures"][key], f"hair_{key}: the texture differs from its pin")
+                replace[idx] = raw
+                receipt["textures"].append({"name": texture_name(key), "bytes": len(raw), "sha256": sha(raw)})
     out = bytearray()
     cursor = 0
     for chunk in chunks:
@@ -924,7 +950,6 @@ def compile_collection(payload: bytes, *, document: Mapping[str, Any] | None = N
         cursor = chunk.offset + len(span)
     tail = bytes(payload[cursor:])
     require(not any(tail), "outer 3 has trailing bytes")
-    template = _chunk_span(payload, chunks[DREAD_CHUNK])
     for key in TEXTURES if state == "retail" else ():     # b81: a "previous" collection already ends with them
         raw = compile_texture(key, template)
         require(sha(raw) == pins["textures"][key], f"hair_{key}: the texture differs from its pin")

@@ -4613,3 +4613,14 @@ tests/mod_editor/test_b780_hunt5_specialist_slots.py
 tests/mod_editor/test_b780_hunt5_special_rows.py
 mod_editor/core/nfl2k5_third_down_back.py
 tests/mod_editor/test_b780_sub1_third_down_back.py
+# b81 stream-faces: Fernando Mendoza (1782) live face, Patrick Mahomes (0214) face refresh, Zion Bowman blonde dreads
+mod_editor/core/nfl2k5_player_faces_b81.py
+data/nfl2k5_player_faces_b81/pins.json
+data/nfl2k5_player_faces_b81/f1782.png
+data/nfl2k5_player_faces_b81/h1782.png
+data/nfl2k5_player_faces_b81/n1782.png
+data/nfl2k5_player_faces_b81/f0214.png
+data/nfl2k5_player_faces_b81/h0214.png
+data/nfl2k5_player_faces_b81/n0214.png
+tests/mod_editor/test_b81_stream_faces_hair.py
+tests/mod_editor/test_b81_stream_faces_player_faces.py
