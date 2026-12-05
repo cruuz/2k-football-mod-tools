@@ -59,6 +59,11 @@ PATCHES = (
      "Washington Commanders) and every team's 2026 menu colours; the game's team lookups are patched to keep "
      "finding every team, and playbook files and team art keep their names. Existing saves keep their names. "
      "EXPERIMENTAL / UNWITNESSED."),
+    ("keep_washington_redskins", "Keep Washington Redskins",
+     "Retail: a SOFTDRINK build renames Washington to the Commanders on the team-select and history screens, the "
+     "menu colours, the field and stadium boards, the crowd, the menu helmet card, the scorebug and the booth and PA "
+     "lines. Patch: this box leaves all of that at retail, so the disc keeps Washington's Redskins name, colours, "
+     "logos, stadium art and commentary while every other change still applies. Needs a full disc image."),
     ("coverage_slider", "Coverage slider response (experimental)", tt.coverage_slider_patch.HELP_TEXT),
     ("scramble_tuning", "Slow-QB acceleration (experimental)", tt.scramble_tuning_patch.HELP_TEXT),
     ("chop_block_toggle", "Repair Chop Block toggle (experimental)", tt.penalties_patch.CHOP_BLOCK_HELP),
@@ -368,6 +373,7 @@ NEEDS_IMAGE = {"camera", "seven_on_seven", "music_shuffle", "practice_squad_scre
 PATCHES = (*PATCHES, *r62_ui.OPTIONS)
 NEEDS_IMAGE.update(r62_ui.KEYS)
 NEEDS_IMAGE.add("position_pools")
+NEEDS_IMAGE.add("keep_washington_redskins")  # b81 W4: the keep-Redskins box reads team names and XBE pointers from the image
 NEEDS_IMAGE.update(("espn25_plan", "weather_plan", "cpu_scrambles"))
 NEEDS_IMAGE.add("espn25_rosters")
 
@@ -690,6 +696,18 @@ class GameplayPatchesPanel(QWidget):
                 self.badges[key].setVisible(bool(badge))
                 continue
             check = self.checks[key]
+            if key == "keep_washington_redskins":
+                # b81 W4: like the Build tab's box, a disc that already keeps the Redskins shows it ticked and locked.
+                enabled = value == "retail"
+                check.setEnabled(enabled)
+                check.setChecked(value == "applied")
+                check.setToolTip("This disc already keeps Washington as the Redskins; a rebuild from it keeps them."
+                                 if value == "applied" else
+                                 (check.accessibleDescription() if enabled else NOT_RECOGNIZED_TIP))
+                self.badges[key].setText("Already installed" if value == "applied"
+                                         else NOT_RECOGNIZED_BADGE if not enabled else "")
+                self.badges[key].setVisible(value != "retail")
+                continue
             if key == "weather_haze":
                 enabled = value in ("retail", "applied")
                 check.setEnabled(enabled)

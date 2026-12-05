@@ -27,7 +27,7 @@ class GameplayPatchesPanelTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_three_patches_with_explanations_and_gating(self) -> None:
-        self.assertEqual([k for k, _l, _e in PATCHES], ['catch_slider', 'accel_ramp', 'momentum', 'momentum_contact', 'team_names_2026', 'coverage_slider', 'scramble_tuning', 'chop_block_toggle', 'flatter_deep_ball', 'all_stadiums', 'music_shuffle', 'practice_squad_screen', 'abilities', 'qb_spy', 'defensive_try', 'zone_drop_cap', 'draft_ai', 'returner_fix', 'progression', 'team_column', 'kick_rules', 'dynamic_kickoff', 'overtime', 'camera', 'position_row', 'probowl_order', 'penalties', 'uniform_choice', 'kick_laces', 'punter_holder', 'prospect_names', 'franchise_practice', 'player_star', 'position_pools', 'depth_roles', 'depth_chart_rows', 'practice_squad', 'xbe_space', 'kickoff_relocated', 'helmet_finish', 'screen_timing', 'music_policy', 'music_unlock', 'music_userlist', 'scorebug', 'scorebug_runtime', 'guardian_cap', 'season_cap', 'depth_locks', 'espn25_plan', 'espn25_rosters', 'load_user_team_guard', 'weather_plan', 'weather_haze', 'cpu_scrambles', 'momentum_collisions', 'read_option_runtime', 'screen_hooks', 'coverage_trail', 'coverage_hitch_brake', 'franchise_edit_player', 'cpu_money_downs', 'accelerated_clock', 'coach_ai', 'playbook_pair', 'deep_zone_facing', 'deep_zone_bail', 'weekly_prep', 'weekly_prep_cpu', 'weekly_prep_remember', 'franchise_2026_rules', 'senior_bowl', 'guardian_overlay', 'my_career', 'franchise_autosave', 'crib_reclaim', 'modern_naming', 'reserves_16', 'created_teams_extra', 'coin_defer', 'decided_clock', 'historic_teams_quick_game', 'kickoff_return_blocking', 'espn25_more_moments', 'k128_memory', 'k128_roster_heap', 'k128_early', 'letter_grades', 'honors_page'])
+        self.assertEqual([k for k, _l, _e in PATCHES], ['catch_slider', 'accel_ramp', 'momentum', 'momentum_contact', 'team_names_2026', 'keep_washington_redskins', 'coverage_slider', 'scramble_tuning', 'chop_block_toggle', 'flatter_deep_ball', 'all_stadiums', 'music_shuffle', 'practice_squad_screen', 'abilities', 'qb_spy', 'defensive_try', 'zone_drop_cap', 'draft_ai', 'returner_fix', 'progression', 'team_column', 'kick_rules', 'dynamic_kickoff', 'overtime', 'camera', 'position_row', 'probowl_order', 'penalties', 'uniform_choice', 'kick_laces', 'punter_holder', 'prospect_names', 'franchise_practice', 'player_star', 'position_pools', 'depth_roles', 'depth_chart_rows', 'practice_squad', 'xbe_space', 'kickoff_relocated', 'helmet_finish', 'screen_timing', 'music_policy', 'music_unlock', 'music_userlist', 'scorebug', 'scorebug_runtime', 'guardian_cap', 'season_cap', 'depth_locks', 'espn25_plan', 'espn25_rosters', 'load_user_team_guard', 'weather_plan', 'weather_haze', 'cpu_scrambles', 'momentum_collisions', 'read_option_runtime', 'screen_hooks', 'coverage_trail', 'coverage_hitch_brake', 'franchise_edit_player', 'cpu_money_downs', 'accelerated_clock', 'coach_ai', 'playbook_pair', 'deep_zone_facing', 'deep_zone_bail', 'weekly_prep', 'weekly_prep_cpu', 'weekly_prep_remember', 'franchise_2026_rules', 'senior_bowl', 'guardian_overlay', 'my_career', 'franchise_autosave', 'crib_reclaim', 'modern_naming', 'reserves_16', 'created_teams_extra', 'coin_defer', 'decided_clock', 'historic_teams_quick_game', 'kickoff_return_blocking', 'espn25_more_moments', 'k128_memory', 'k128_roster_heap', 'k128_early', 'letter_grades', 'honors_page'])
         new_help = {
             "uniform_choice": ("choice form", "Build also offers rule", "Controller Assign",
                                "exhibition Team Select", "retail Cowboys rule", "UNWITNESSED"),
@@ -83,6 +83,30 @@ class GameplayPatchesPanelTests(unittest.TestCase):
             finally:
                 panel.deleteLater()
                 self.app.processEvents()
+
+    def test_keep_redskins_box_is_ticked_only_on_a_disc_that_already_keeps_them(self) -> None:
+        """b81 W4: the Gameplay Patches page offers the same Keep Washington Redskins box as Build."""
+        panel = GameplayPatchesPanel()
+        try:
+            base = {"path": "/tmp/keep-redskins.xiso.iso", "container": "xiso", "team_names_2026": "retail"}
+            panel.apply_state({**base, "keep_washington_redskins": "retail"})
+            check = panel.checks["keep_washington_redskins"]
+            self.assertTrue(check.isEnabled())
+            self.assertFalse(check.isChecked())
+            check.setChecked(True)
+            self.assertTrue(panel.plan().keep_washington_redskins)
+            panel.apply_state({**base, "keep_washington_redskins": "applied"})
+            self.assertTrue(check.isChecked())
+            self.assertFalse(check.isEnabled())
+            self.assertIn("already keeps Washington as the Redskins", check.toolTip())
+            # a loose default.xbe cannot carry the team-name edits, so the box says so instead of writing them
+            panel.apply_state({"path": "/tmp/default.xbe", "container": "xbe",
+                               "keep_washington_redskins": "n/a"})
+            self.assertFalse(check.isEnabled())
+            self.assertIn("Not recognized by this Studio", check.toolTip())
+        finally:
+            panel.deleteLater()
+            self.app.processEvents()
 
 
 if __name__ == "__main__":
