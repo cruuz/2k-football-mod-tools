@@ -830,8 +830,9 @@ def stage_team_panel_v8(span: bytes, team: str, *, side: str = "away") -> tuple[
                   "runtime_bound":False,"experimental":True,"witnessed":False}
 
 
-def stage_team_panel(span: bytes, team: str, *, side: str = "away") -> tuple[bytes, dict]:
-    data = exact.panel(span, team, side).tobytes()
+def stage_team_panel(span: bytes, team: str, *, side: str = "away",
+                     keep_washington: bool = False) -> tuple[bytes, dict]:
+    data = exact.panel(span, team, side, keep_washington=keep_washington).tobytes()
     return data, dict(schema="nfl2k5_scorebug_team_panel/v2", version=VERSION,
                       team=team, side=side, source=TEAM_LOGOS[team], width=128, height=32,
                       format="RGBA8", sha256=digest(data), runtime_bound=False,

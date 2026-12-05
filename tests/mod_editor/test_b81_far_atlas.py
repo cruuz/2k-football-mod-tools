@@ -152,8 +152,8 @@ class BuildHook(unittest.TestCase):
         self.assertIn("sideline_2026_b81u", mod_build.OPTIONAL_STEPS)
         self.assertEqual(build_steps.STEP_LABELS["sideline_2026_b81u"], "the 2026 far-player uniforms")
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        atlas_at = source.index("apply_sideline_b81u(target)")
-        self.assertLess(source.index("apply_uniforms_b81(target)"), atlas_at)
+        atlas_at = source.index("apply_sideline_b81u(target")
+        self.assertLess(source.index("apply_uniforms_b81(target"), atlas_at)
         self.assertLess(source.index("apply_digits_b81(target)"), atlas_at)
         self.assertLess(atlas_at, source.index("apply_relief_b81u(target"))
 

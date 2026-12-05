@@ -1356,6 +1356,11 @@ class BuildPanel(QWidget):
             "team; playbook files and team art keep their names. Existing saves keep their names. "
             "EXPERIMENTAL / UNWITNESSED.",
             needs_image=True, details=self._team_names_details())
+        self.keep_washington_redskins_check = self._option(
+            f, "keep_washington_redskins", "Keep Washington Redskins", "Leave Washington's retail Redskins name, colours, logos, stadium and booth lines as they are.",
+            needs_image=True, details="The 2026 conversion normally renames Washington to the Commanders and repaints their menu "
+                                    "colours, artwork, stadium and commentary. With this on, every other club still takes its 2026 "
+                                    "conversion while Washington stays exactly as the retail disc has it.")
         self.season_cap_check = self._option(
             f, "season_cap", "128-season franchise (experimental)",
             tt.calendar_engine_patch.UI_TEXT, badge=NOT_TESTED, needs_image=True)
@@ -2684,8 +2689,11 @@ class BuildPanel(QWidget):
         self._set_badge("hires_pack", str(state.get("hires_pack", "requires image")))
         gate(self.catch_check, "catch_slider")
         gate(self.accel_check, "accel_ramp")
-        for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026", "coverage_slider", "scramble_tuning",
-                    "music_shuffle", "practice_squad_screen", "abilities", "qb_spy", *BUILD_KEYS):
+        for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026",
+                    "coverage_slider", "scramble_tuning",
+                    "music_shuffle", "practice_squad_screen", "abilities", "qb_spy",
+                    "keep_washington_redskins",
+                    *BUILD_KEYS):
             gate(getattr(self, key + "_check"), key, needs_image=True)
         gate(self.trim_intro_videos_check, "trim_intro_videos", needs_image=True)
         # b780 studio1: CPU ball carrier vision is the wider sideline taper of the carrier owner, which can only be chosen
@@ -3388,6 +3396,7 @@ class BuildPanel(QWidget):
             **{key: getattr(self, key + "_check") for key in (
                 "scorebug_runtime", "music_policy", "music_unlock", "music_userlist", "music_project", "music_library",
                 "momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026", "coverage_slider", "scramble_tuning",
+                "keep_washington_redskins",
                 "music_shuffle", "practice_squad_screen", "abilities", "qb_spy", *BUILD_KEYS)},
             "edge_rename": self.edge_check, "scorebug": self.scorebug_check, "guardian_cap": self.guardian_cap_check, "screen_timing": self.screen_timing_check, "scheme_labels": self.scheme_labels_check,
             "camera": self.camera_check, "kick_rules": self.kick_rules_check, "kick_power": self.kick_power_check,
@@ -3537,6 +3546,7 @@ class BuildPanel(QWidget):
             chop_block_toggle=self.chop_block_toggle_check.isChecked(),
 
             team_names_2026=self.team_names_2026_check.isChecked(),
+            keep_washington_redskins=self.keep_washington_redskins_check.isChecked(),
             catch_slider=self.catch_check.isChecked(), accel_ramp=self.accel_check.isChecked(),
             draft_ai=self.draft_check.isChecked(), edge_rename=self.edge_check.isChecked(),
             returner_fix=self.returner_check.isChecked(), progression=self.progression_check.isChecked(),
@@ -5975,7 +5985,8 @@ class BuildPanel(QWidget):
             if platform_compat.paths_alias(plan.source, self._facade.source_path):
                 from mod_editor.core import nfl2k5_team_names_2026 as names
                 names.catalog_overrides(self._facade.text_catalog_snapshot(progress), enabled=True,
-                                        value_lookup=self._facade.text_value)
+                                        value_lookup=self._facade.text_value,
+                                        keep_washington=plan.keep_washington_redskins)
         if softdrink_project:
             if include_session:
                 raise ValueError("Save the open project's edits, then start a clean session to build the SOFTDRINK source project, or turn off Include SOFTDRINK league artwork.")

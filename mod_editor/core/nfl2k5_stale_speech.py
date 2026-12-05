@@ -480,12 +480,17 @@ def now_plays(body: bytes, key: int, context: int) -> dict[str, Any]:
     return out
 
 
-def decide(facts: dict[str, Any]) -> dict[int, dict[int, str]]:
-    """key -> {context: reason} for every rule whose condition holds on this disc."""
+def decide(facts: dict[str, Any], *, keep_washington: bool = False) -> dict[int, dict[int, str]]:
+    """key -> {context: reason} for every rule whose condition holds on this disc.
+
+    ``keep_washington`` leaves Washington's own nickname and stadium lines at retail (the coach line still applies:
+    a kept Redskins team is still coached by someone other than the 2004 coach)."""
     rows, teams, season = facts["rows"], facts["teams"], bool(facts.get("season_2026"))
     out: dict[int, dict[int, str]] = {}
     for key, rule in RULES.items():
         for ctx, cond in rule.items():
+            if keep_washington and ctx == WASHINGTON and cond in (N, S):
+                continue
             team = teams.get(ctx, {})
             if cond == R:
                 why = (f"row s{ctx:02d} shows {rows[ctx]!r}" if ctx in rows and ctx in RETAIL_ROWS
@@ -686,7 +691,8 @@ def _read_body(archive: Any) -> tuple[Any, int, bytes]:
 
 
 def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = (),
-                   progress: Callable[[str], None] | None = None) -> dict[str, Any]:
+                   progress: Callable[[str], None] | None = None,
+                   keep_washington: bool = False) -> dict[str, Any]:
     """Apply the rules that hold on this built COPY (in place, read back). Idempotent; a context already skipped
     stays skipped; a disc whose roster cannot be read is left alone. ``keep_streams``: lines streams the user's own
     commentary replaced (left reachable)."""
@@ -697,7 +703,7 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
         facts = disc_facts(path)
     except (OSError, ValueError, KeyError, IndexError, AttributeError, struct.error) as exc:
         return {**head, "state": "skipped", "reason": f"no readable roster: {exc}", "changed_bytes": 0}
-    decisions = decide({**facts, "season_2026": season_2026})
+    decisions = decide({**facts, "season_2026": season_2026}, keep_washington=keep_washington)
     takes = decide_takes({**facts, "season_2026": season_2026})
     if not decisions and not takes:
         return {**head, "state": "not_needed", "reason": "no rule holds on this disc", "changed_bytes": 0}
@@ -721,12 +727,13 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
             "user_notes": skipped_notes(receipt["takes_skipped"])}
 
 
-def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = ()) -> int:
+def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = (),
+                  keep_washington: bool = False) -> int:
     """Bytes a fresh apply would still change on this disc (0 = every rule that holds is in place): the late-step
     survival check after the final archive pass."""
     from . import nfl2k5_roster_records as rr
     facts = {**disc_facts(path), "season_2026": season_2026}
-    decisions, takes = decide(facts), decide_takes(facts)
+    decisions, takes = decide(facts, keep_washington=keep_washington), decide_takes(facts)
     if not decisions and not takes:
         return 0
     with rr._outer_image()(path) as archive:

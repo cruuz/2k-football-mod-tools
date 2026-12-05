@@ -55,6 +55,7 @@ FIRST_STREAM = 18029                     # lines.bin stream of the list's first 
 RETAIL_VALUES = tuple(range(0, 33)) + (36, 37, 48) + tuple(range(51, 72)) + tuple(range(73, 86))
 SKIP = 0xFFFF
 #: stadium number -> (the recorded welcome, the retail display name of its row)
+WASHINGTON = 29
 STALE = {
     0: ("Arizona Stadium", "Arizona Stadium"),
     1: ("the Georgia Dome", "The Georgia Dome"),
@@ -142,10 +143,12 @@ def list_state(body: bytes) -> tuple[str, list[int]]:
     return ("applied" if skipped else "retail"), skipped
 
 
-def stale_rows(stadiums: dict[int, str]) -> list[int]:
+def stale_rows(stadiums: dict[int, str], *, keep_washington: bool = False) -> list[int]:
     """The stale stadium numbers whose row on this disc shows another name than retail (``stadiums``: number ->
-    display name read from the built disc's main roster)."""
-    return sorted(n for n, (_said, retail) in STALE.items() if n in stadiums and not same_name(stadiums[n], retail))
+    display name read from the built disc's main roster). ``keep_washington`` leaves Washington's (29) welcome."""
+    return sorted(n for n, (_said, retail) in STALE.items()
+                  if n in stadiums and not same_name(stadiums[n], retail)
+                  and not (keep_washington and n == WASHINGTON))
 
 
 def kept_for_user(stadiums: list[int], keep_streams: Any = ()) -> list[int]:
@@ -184,21 +187,22 @@ def _stadium_names(path: Path | str) -> dict[int, str]:
     return names
 
 
-def status(path: Path | str, keep_streams: Any = ()) -> dict[str, Any]:
+def status(path: Path | str, keep_streams: Any = (), *, keep_washington: bool = False) -> dict[str, Any]:
     from . import nfl2k5_roster_records as rr
     with rr._outer_image()(path) as archive:
         entry = archive.entries[SPCI_OUTER_INDEX]
         raw = archive.read(entry.virtual_offset, entry.size)
     at = find_spci(raw)
     state, skipped = list_state(raw[at + 0x20:at + 0x20 + SPCI_STORED])
-    stale = stale_rows(_stadium_names(path))
+    stale = stale_rows(_stadium_names(path), keep_washington=keep_washington)
     kept = kept_for_user(stale, keep_streams)
     return {"state": state, "skipped": skipped, "stale_rows": stale, "kept_for_user_recordings": kept,
             "expected": sorted(set(stale) - set(kept))}
 
 
 def apply_to_image(path: Path | str, *, keep_streams: Any = (),
-                   progress: Callable[[str], None] | None = None) -> dict[str, Any]:
+                   progress: Callable[[str], None] | None = None,
+                   keep_washington: bool = False) -> dict[str, Any]:
     """Skip the welcome for every stale stadium whose row this disc renamed (in place on a built COPY, read back).
 
     A disc whose main roster has no stadium rows this module can read, or that renamed none of the 18 stadiums, is left
@@ -211,7 +215,7 @@ def apply_to_image(path: Path | str, *, keep_streams: Any = (),
         names = _stadium_names(path)
     except (OSError, ValueError, KeyError, IndexError, struct.error) as exc:
         return {**head, "state": "skipped", "reason": f"no readable stadium rows: {exc}", "changed_bytes": 0}
-    stale = stale_rows(names)
+    stale = stale_rows(names, keep_washington=keep_washington)
     kept = kept_for_user(stale, keep_streams)
     skip = sorted(set(stale) - set(kept))
     if not skip:

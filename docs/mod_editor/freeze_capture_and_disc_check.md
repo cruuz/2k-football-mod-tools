@@ -25,6 +25,8 @@ The check reads the game files across the entire disc and can take several minut
 
 For a script, pass `--json` to the same command. The existing `damaged` state covers both small differences and truncation. A nonempty `cut_short` list identifies a file that actually runs past the end of the image.
 
+The report also names the **NFL history games** count and whether the **Anniversary field art** files are present. These explain the difference between the 128 MB SOFTDRINK install (50 games, 51 field files), the 64 MB edition and a Build & Share preset (25 games, original fields) without calling a smaller edition damaged. See [Only 25 NFL history games, or missing field art](troubleshooting_history_field_art.md).
+
 ## 2. Capture a freeze
 
 xemu has a built-in debugger port. When it is on, the capture tool can ask a frozen game where it stopped

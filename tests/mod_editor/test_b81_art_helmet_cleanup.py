@@ -398,7 +398,7 @@ class BuildHook(unittest.TestCase):
         self.assertIn("kit_fixes_2026_b81", build_steps.STEP_LABELS)
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
         at = source.index("apply_helmets_b81(target, ")
-        for earlier in ("kit_fixes.apply_sideline(target)", "moment_kits.apply_to_image(target",
+        for earlier in ("kit_fixes.apply_sideline(target", "moment_kits.apply_to_image(target",
                         "classic.apply_to_image(target, retail)", "scans.apply_to_image(target, scans_source)"):
             self.assertLess(source.index(earlier), at, earlier)
 

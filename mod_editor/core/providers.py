@@ -525,7 +525,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_allegiant_venue.py": "adf75beb901280fa9ddb2e5a0e88364fa178437bd39345598f02793b7b0ae4c1",
         "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
         "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
-        "mod_editor/core/nfl2k5_board_kit.py": "cbe5cdc3fbf4c4ca36fc7fd2ed6acce524f319d8970c0c152eaeab5d9528ad27",
+        "mod_editor/core/nfl2k5_board_kit.py": "b6d9aeed63b527cda95fe6f4e1723ecd4aeb2f1c1165f521ea9dcb061fb7e35c",
         "mod_editor/core/nfl2k5_everbank_model.py": "bd276b34b476e433f351a456b8d53a8a0d155ee040551c72869cf588e61b8a24",
         "mod_editor/core/nfl2k5_everbank_venue.py": "c9800b21db596449d88efb36e3308db953ad8c8a840090e15ccfef4f98451a8c",
         "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
@@ -548,7 +548,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_metlife.py": "66ab7312df3d0e62881935a744cb9661c948b326302790063694dc44c5102fc2",
         "mod_editor/core/nfl2k5_modern_surfaces.py": "09885beed3b0341854fd9d9ab6be10d0ae1ef444bcf88cd43501a61700c89535",
         "mod_editor/core/nfl2k5_broadcast_greens.py": "1819a3085508cfc6493241ee87b6f53fed1a1b8ed6aaa64eaada77603eee7802",
-        "mod_editor/core/nfl2k5_modern_venues_2026.py": "096e9d3082f69cfe3dac2c319bfb222bdd35a2fa274e898c0b1919db4d9dea08",
+        "mod_editor/core/nfl2k5_modern_venues_2026.py": "55e9089eb5c74397039d4eeb6b90c3e72254680b418d032498795d5ee4f137d7",
         "mod_editor/core/nfl2k5_scne_builder.py": "28357fe693ded37f4f48808ad264d3378a6e923c5d27604b1b9a952020d404d7",
         "mod_editor/core/nfl2k5_sofi_crowd.py": "a3d8c12bf3da19bc35ab115c7e04220b5fd5e36e8ba272c91c9ac2b156c106dc",
         "mod_editor/core/nfl2k5_sofi_model.py": "c015932eca880ce0661cad8cb6f5b16de8e7d51ecfd41be121a7394f65a7355b",
@@ -599,10 +599,10 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "6860b7e1e1ab35d55cfc8b562768e7d631ad768155243be94cc7ce9b1571205d",
+        "mod_editor/core/mod_build.py": "b651c1de1de68b2f9e7e8f5d99276d4e1d58adb9e32d1c36b1dfc41f588f1861",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
-        "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
+        "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
         "mod_editor/core/model.py": "292f0c5444e32f5cea000fd3cabd6963d7d805a5434dcbc364a36ca2c0f0d228",
         "mod_editor/core/modpack.py": "2c833db37955f5d86d7eb371552a39193b136f8b15f53a7eadec59237a004889",
         "mod_editor/core/modpack_files.py": "62d7cf1f6d7a6e9d6bc4899d2820213c6cfa848776e05d36e50b533af32125ce",
@@ -633,9 +633,9 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_ausb_build_adapter.py": "138eccfa097da8005dca74d43c0a10808558c4a4f1702c31e8f009cc49a7ecc7",
         "mod_editor/core/nfl2k5_ausb_fixed_slots.py": "56a39ad842d3552dd26e2089d3c859cba8b59fd61701e63f2f9265db20422d4a",
         "mod_editor/core/nfl2k5_boot_logo.py": "9ee25b1fb49859951ba4780ec2b4a3d71773f7199d5a308338acf51f84bdb257",
-        "mod_editor/core/nfl2k5_build_service.py": "cdff75f2ceb2da2ad18d38b7c8f1915193f91075ac2275cb204474765d27dcc7",
-        "mod_editor/core/nfl2k5_build_settings.py": "30fe3aad706ba516ccfad7d12bc967a42c31ab36e8e66d5a97597680627a7521",
-        "mod_editor/core/nfl2k5_build_service.py": "cdff75f2ceb2da2ad18d38b7c8f1915193f91075ac2275cb204474765d27dcc7",
+        "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
+        "mod_editor/core/nfl2k5_build_settings.py": "bfb78a3ad9a666eba5c2fcc61dbf4a2ed44f83e01fe45c3ce1ac7a1c82fe81fb",
+        "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
         "mod_editor/core/nfl2k5_midfield_art.py": "da5ff3541f2d7a7674cd3fc715c831379ecbe17c307951ce547ecaf8d3b4ab89",
         "mod_editor/core/nfl2k5_split_endzone_art.py": "c135625db5663efa13f3f446f98e7cfe8d071148f7b892ea378d18a05d845957",
         "mod_editor/core/exact_math.py": "31b977deeda09cbb68dcde7561ea54c9ebfad2cb4ff74f6601d681e3f4d68564",
@@ -643,7 +643,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_allegiant_venue.py": "adf75beb901280fa9ddb2e5a0e88364fa178437bd39345598f02793b7b0ae4c1",
         "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
         "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
-        "mod_editor/core/nfl2k5_board_kit.py": "cbe5cdc3fbf4c4ca36fc7fd2ed6acce524f319d8970c0c152eaeab5d9528ad27",
+        "mod_editor/core/nfl2k5_board_kit.py": "b6d9aeed63b527cda95fe6f4e1723ecd4aeb2f1c1165f521ea9dcb061fb7e35c",
         "mod_editor/core/nfl2k5_everbank_model.py": "bd276b34b476e433f351a456b8d53a8a0d155ee040551c72869cf588e61b8a24",
         "mod_editor/core/nfl2k5_everbank_venue.py": "c9800b21db596449d88efb36e3308db953ad8c8a840090e15ccfef4f98451a8c",
         "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
@@ -666,7 +666,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_metlife.py": "66ab7312df3d0e62881935a744cb9661c948b326302790063694dc44c5102fc2",
         "mod_editor/core/nfl2k5_modern_surfaces.py": "09885beed3b0341854fd9d9ab6be10d0ae1ef444bcf88cd43501a61700c89535",
         "mod_editor/core/nfl2k5_broadcast_greens.py": "1819a3085508cfc6493241ee87b6f53fed1a1b8ed6aaa64eaada77603eee7802",
-        "mod_editor/core/nfl2k5_modern_venues_2026.py": "096e9d3082f69cfe3dac2c319bfb222bdd35a2fa274e898c0b1919db4d9dea08",
+        "mod_editor/core/nfl2k5_modern_venues_2026.py": "55e9089eb5c74397039d4eeb6b90c3e72254680b418d032498795d5ee4f137d7",
         "mod_editor/core/nfl2k5_scne_builder.py": "28357fe693ded37f4f48808ad264d3378a6e923c5d27604b1b9a952020d404d7",
         "mod_editor/core/nfl2k5_sofi_crowd.py": "a3d8c12bf3da19bc35ab115c7e04220b5fd5e36e8ba272c91c9ac2b156c106dc",
         "mod_editor/core/nfl2k5_sofi_model.py": "c015932eca880ce0661cad8cb6f5b16de8e7d51ecfd41be121a7394f65a7355b",
@@ -910,7 +910,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_moment_scans.py": "99445768a0d0ff24576aab37c5cae3d9ffcb2816034f447cd93d3092d18c616c",
         "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
         "mod_editor/core/nfl2k5_nyg_numbers.py": "812f042c6293db1e66567d940228af53acf0955ab9eeec0ff936f64bc243587b",
-        "mod_editor/core/nfl2k5_kit_fixes_2026.py": "a329f12afdb8ae6a120424da790c1f44ba41f3b9c8147d53c3e048d29800a595",
+        "mod_editor/core/nfl2k5_kit_fixes_2026.py": "69be0acdb97a9d7a1293d56d21349e9bb41ad53f09b140f03622e3c574e6674a",
         "mod_editor/core/nfl2k5_kit_rule_emblem.py": "5950b7fabb434f2aeaa59c7495db380593c600a1aa0d2c89af319a2903f268c8",
         "mod_editor/core/nfl2k5_kit_rule_fill.py": "cc53076d5a2f8015bf0503ba39b995226eac848a95afbc334a523827b40ffe5a",
         "mod_editor/core/nfl2k5_kit_rule_recolour.py": "c2209ac28148ca3eaee4104163d98b35bdc365d8917dd92e5c987f4a000a3913",
@@ -1041,7 +1041,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
         "mod_editor/core/nfl2k5_sim_realism.py": "52a9f459ceffc5900e54e058465515b1be320437fe7e9447ce166f8d4b8c5e2f",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "28e22e8e6041168d5791bcf9606eeb6e0401b5e5e8be99af39418556c7f4665c",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
-        "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
+        "mod_editor/core/nfl2k5_modern_fans.py": "7ff0dac39ab6432418613dc8c5e572b596cf72fcfd01b1923a6ee24eaa2df6c3",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "580219b2ca239ce084ccf71072b14745a537969240b981919e3cef1e71593a9a",  # b81 game outcomes: rides with Simulated season realism
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r1.py": "412d8c4aa57baf848fd1c2a4a26c540175971fb480a80d50800438f737989bc8",  # b81 strict totals: frozen revision 1 page, read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r2.py": "85e372f31c60147971e962ea8b18644d7499b50fcb7f1bfe68c6c6e22c7b4dbc",  # b81 sim kickoff: frozen revision 2 page (cb688cea9), read "previous" and upgraded in place
@@ -1086,11 +1086,11 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_scorebar_v3.py": "4e3d58f8fdc71d6da202d1367826fec5e32350470dd88089ecfcb7d272ba67bf",
         "mod_editor/core/runtime_dependencies.py": "326c47fbd24a2cbd5e360b32fd8754434a8433d21bea7efda23bebbc0e9343ac",
         "mod_editor/core/nfl2k5_scorebug_assets.py": "9d7036c1a426faee7671337e976d6ef21ae8a7d4e01b03b9f1791651b75f6293",
-        "mod_editor/core/nfl2k5_scorebug_exact.py": "2d6f954868d78bb08c179ea3fb092f1de19f75c4087dd2ea58f75f4923c50a09",
+        "mod_editor/core/nfl2k5_scorebug_exact.py": "5882126b8216d9d21e8d8b0f022f43879179c0ec71816d7253bed80507355b14",
         "mod_editor/core/nfl2k5_scorebug_fonts.py": "b292f93b7bc25b64a379069b77c9172c1b92cf79553bfe4a7be835d1ad7119e9",
         "mod_editor/core/nfl2k5_indicator_names.py": "6d55f821ae030d506a20b0c863bf060b9bc2285ba063535ac9a49dbbfed809ec",
-        "mod_editor/core/nfl2k5_scorebug_ingame.py": "facc8a7697073a8a18a949175640df9b7c0bef0e614fac061829395257ad17d8",
-        "mod_editor/core/nfl2k5_team_names_2026.py": "dbc2b15d73e7750fb4cf1f184690f976942695d4e5f555ce63f12ca8ac6a07be",
+        "mod_editor/core/nfl2k5_scorebug_ingame.py": "ab7189afd506db9294998fb779e205038c415a2a3d847009d83db296c9e4240f",
+        "mod_editor/core/nfl2k5_team_names_2026.py": "f5fb65eb55dd1d8da5d87c1c249d218262ac8dc75cdec50909dc88d0055deccc",
         "mod_editor/core/nfl2k5_scorebug_mnf_font.py": "4aab9c01ea57c255671d7c3dde9e473173cf1b28fdd0004a4e2c053330415709",
         "mod_editor/core/nfl2k5_scorebug_resources.py": "5f8ce5d164a98d96bc8a996c98a03b676200752f97f2e7ab6a52a0c142eabe11",
         'mod_editor/core/nfl2k5_scorebug_sprite.py': '910940968c835f8ebcc219ac67dc880132719f67efa707f60fbd80af67ddbda4',

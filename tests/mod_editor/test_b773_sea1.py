@@ -175,8 +175,8 @@ class Refusals(unittest.TestCase):
 
     def test_build_runs_sea1_after_uf3(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        self.assertLess(source.index("kit_fixes.apply_finish(target)"), source.index("kit_fixes.apply_seattle(target)"))
-        self.assertLess(source.index("kit_fixes.apply_seattle(target)"), source.index('_core_module("nfl2k5_menu_icon_uf3")'))
+        self.assertLess(source.index("kit_fixes.apply_finish(target"), source.index("kit_fixes.apply_seattle(target"))
+        self.assertLess(source.index("kit_fixes.apply_seattle(target"), source.index('_core_module("nfl2k5_menu_icon_uf3")'))
 
     def test_partial_or_foreign_kit_is_left_alone_in_studio_and_refused_strict(self):
         row = [r for r in fixes.seattle()["textures"] if r["kind"] == "palette"][0]

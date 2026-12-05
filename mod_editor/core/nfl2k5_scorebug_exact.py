@@ -373,6 +373,13 @@ NICKNAMES = dict(zip(
     "CARDINALS FALCONS RAVENS BILLS PANTHERS BEARS BENGALS BROWNS COWBOYS BRONCOS LIONS PACKERS TEXANS COLTS JAGUARS CHIEFS CHARGERS RAMS RAIDERS DOLPHINS VIKINGS PATRIOTS SAINTS GIANTS JETS EAGLES STEELERS SEAHAWKS 49ERS BUCCANEERS TITANS COMMANDERS".split()))
 
 
+def nickname(team, *, keep_washington=False):
+    """The small-caps short name the scorebug panel draws; Washington is REDSKINS only when kept."""
+    if team == "WAS" and keep_washington:
+        return "REDSKINS"
+    return NICKNAMES[team]
+
+
 def wordmark(text):
     from PIL import Image
     im = Image.new("RGBA", (6 * len(text) - 1, 7))
@@ -384,7 +391,7 @@ def wordmark(text):
     return im
 
 
-def panel(span, team, side, *, timeouts=3):
+def panel(span, team, side, *, timeouts=3, keep_washington=False):
     from PIL import Image
     from math import exp
     from . import nfl2k5_scorebug_ingame as r
@@ -428,7 +435,7 @@ def panel(span, team, side, *, timeouts=3):
         # RAIDERS already exists in the actual shield. Every other team gets
         # authored small caps in its outer panel, above the logo body.
         if team != "LV" and (team != "HOU" or STYLE["wordmark_hou"]):
-            mark = wordmark(NICKNAMES[team])
+            mark = wordmark(nickname(team, keep_washington=keep_washington))
             if STYLE["wordmark_weight"]:
                 from PIL import ImageFilter
                 mark.putalpha(mark.getchannel("A").filter(ImageFilter.MaxFilter(3) if STYLE["wordmark_weight"] > 0 else ImageFilter.MinFilter(3)))

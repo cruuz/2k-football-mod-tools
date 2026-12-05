@@ -239,8 +239,8 @@ class Refusals(unittest.TestCase):
 
     def test_build_runs_the_alternates_after_the_home_away_pass(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        self.assertLess(source.index("kit_fixes.apply_to_image(target)"),
-                        source.index("kit_fixes.apply_alternates(target)"))
+        self.assertLess(source.index("kit_fixes.apply_to_image(target"),
+                        source.index("kit_fixes.apply_alternates(target"))
 
 
 DISC = os.environ.get("NFL2K5_UF2_DISC")

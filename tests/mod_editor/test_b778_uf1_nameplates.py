@@ -108,9 +108,9 @@ class Data(unittest.TestCase):
 
     def test_studio_runs_it_after_every_atlas_writer(self):
         text = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        at = text.index("kit_fixes.apply_nameplates(target)")
-        for earlier in ("kit_fixes.apply_finish(target)", "glyph_fixes.apply_to_image(target",
-                        "kit_fixes.apply_swooshes(target)"):
+        at = text.index("kit_fixes.apply_nameplates(target")
+        for earlier in ("kit_fixes.apply_finish(target", "glyph_fixes.apply_to_image(target",
+                        "kit_fixes.apply_swooshes(target"):
             self.assertLess(text.index(earlier), at)
         self.assertLess(at, text.index("moment_kits.apply_to_image(target, retail=kits_retail)"))
 

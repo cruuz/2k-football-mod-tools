@@ -41,6 +41,7 @@ import argparse
 import hashlib
 import json
 import os
+import struct
 import sys
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -119,6 +120,59 @@ def _entries(fd: int, size: int, *, lenient: bool = False) -> tuple[int, dict[st
             "This file is not a readable Xbox disc image (its disc directory could not be read). "
             f"It may be damaged, cut short, or not a disc image at all. Detail: {exc}") from exc
     return base, entries
+
+
+#: the Anniversary fields live as 51 resource aliases inside the game archive, not as root files
+FIELD_ART_EXPECTED = 51
+HISTORY_GAMES = {"applied": 50, "retail": 25}   # the 25 more moments are on or off the disc
+
+
+def _field_art(image: Path | str) -> dict[str, Any]:
+    """Count the 51 Anniversary field aliases in the archive, read only.
+
+    The aliases are named ``a<row><variant>.iff`` from the 51-row SITU table; a disc without those rows (retail or
+    the 64 MB build) legitimately has none. Any archive this reader cannot understand is reported as unknown, not
+    as missing art."""
+    try:
+        from . import nfl2k5_espn25_fields as fields
+        from . import nfl2k5_espn25_more_moments as moments
+        from . import nfl2k5_modern_venues_2026 as venues
+        from . import nfl2k5_music_archive as archive
+        with archive.Disc(Path(image), descriptors=()) as disc:
+            ids = {entry.name_id for entry in disc.archive_entries}
+            situ_entry = next((entry for entry in disc.archive_entries if entry.name_id == moments.SITU_ID), None)
+            if situ_entry is None:
+                return {"count": None, "expected": FIELD_ART_EXPECTED, "state": "unknown"}
+            situ = disc.read_entry_range(situ_entry, 0, situ_entry.size)
+            if len(situ) < 32 + 0x44 or struct.unpack_from("<I", situ, 32 + 0x40)[0] != FIELD_ART_EXPECTED:
+                count = 0
+            else:
+                count = sum(
+                    venues.name_id(f"a{row['row'] - 1:02d}{fields.variant(situ, row['row'] - 1)}.iff") in ids
+                    for row in fields.catalog())
+    except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, struct.error):
+        return {"count": None, "expected": FIELD_ART_EXPECTED, "state": "unknown"}
+    return {"count": count, "expected": FIELD_ART_EXPECTED,
+            "state": "applied" if count >= FIELD_ART_EXPECTED else "retail" if count == 0 else "partial"}
+
+
+def _identity_summary(fd: int, base: int, by_lower: dict[str, Any], image: Path | str) -> dict[str, Any]:
+    """The two facts @SUIRAD7 asked about: how many NFL history games the image carries and whether the
+    Anniversary field art is present. Read only; an unknown executable gives ``foreign``, never a guess."""
+    entry = by_lower.get("default.xbe")
+    history_state = None
+    if entry is not None:
+        try:
+            raw = _read_exact(fd, base + entry.sector * 2048, int(entry.size))
+            if len(raw) == entry.size:
+                from . import nfl2k5_espn25_more_moments as moments
+                history_state = moments.status(raw)
+            else:
+                history_state = "foreign"
+        except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError):
+            history_state = "foreign"
+    return {"history_games": HISTORY_GAMES.get(history_state), "history_state": history_state,
+            "field_art": _field_art(image)}
 
 
 def _file_hashes(fd: int, image_size: int, base: int, entry, progress: Progress | None, done: int, total: int):
@@ -234,15 +288,16 @@ def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None
         except DiscCheckError as exc:
             return dict(state="unreadable", image=str(path), image_size=size, detail=str(exc))
         by_lower = {k.lower(): e for k, e in entries.items()}
+        identity = _identity_summary(fd, base, by_lower, path)
         hashed: dict[str, tuple] = {}
         original = _retail_reference(stock, rel, fd, size, base, by_lower, hashed, progress)
         if original is not None:
             result = _compare(original, fd, size, base, by_lower, hashed, progress)
-            return dict(result, reference="retail", image=str(path), image_size=size, partition_base=base)
+            return dict(result, reference="retail", image=str(path), image_size=size, partition_base=base, **identity)
         candidates = _candidates(rel, by_lower)
         if not candidates:
             return dict(state="different", image=str(path), image_size=size, release=None, reference="release",
-                        detail="none of this disc's files are on a released SOFTDRINK disc")
+                        detail="none of this disc's files are on a released SOFTDRINK disc", **identity)
         # every candidate is compared, but each file is hashed at most once; a release that matches fully wins,
         # otherwise the best-ranked comparison (_rank) is the one reported
         compared = [(_compare(target, fd, size, base, by_lower, hashed, progress), target, order)
@@ -251,7 +306,7 @@ def check(image: Path | str, *, releases: Iterable[dict[str, Any]] | None = None
         os.close(fd)
     full = [item for item in compared if item[0]["state"] == "matches"]
     best = max(full or compared, key=lambda item: _rank(item[0], item[1], size, item[2]))[0]
-    return dict(best, reference="release", image=str(path), image_size=size, partition_base=base)
+    return dict(best, reference="release", image=str(path), image_size=size, partition_base=base, **identity)
 
 
 def _compare(target, fd, size, base, by_lower, hashed, progress) -> dict[str, Any]:
@@ -386,6 +441,32 @@ def _updater_notes(differing: list[dict[str, Any]], cut: list[dict[str, Any]]) -
     return [dict(file=name, note=_updater_note(name)) for name in names]
 
 
+def _identity_lines(result: dict[str, Any]) -> list[str]:
+    """The history and field-art lines every readable-disc report ends with (empty for an unreadable image)."""
+    state = result.get("history_state")
+    games = result.get("history_games")
+    if state == "applied" or games == 50:
+        history = "NFL history games: 50 (the 25 extra moments are on this disc)."
+    elif state == "retail" or games == 25:
+        history = "NFL history games: 25 (the original set; the extra moments are not on this disc)."
+    elif state == "foreign":
+        history = ("NFL history games: could not be told (default.xbe is not a recognized SOFTDRINK or retail "
+                   "build; that is not a fault by itself).")
+    else:
+        history = "NFL history games: not checked (the disc has no readable default.xbe)."
+    art = result.get("field_art") or {}
+    count, expected = art.get("count"), art.get("expected", FIELD_ART_EXPECTED)
+    if art.get("state") == "applied" or (count is not None and count >= expected):
+        fields = f"Anniversary field art: present ({count} field files)."
+    elif art.get("state") == "retail" or count == 0:
+        fields = "Anniversary field art: not present (only the original fields are on this disc)."
+    elif count is None:
+        fields = "Anniversary field art: not checked."
+    else:
+        fields = f"Anniversary field art: partial ({count} of {expected} field files)."
+    return [f"- {history}", f"- {fields}"]
+
+
 def describe(result: dict[str, Any]) -> str:
     state = result["state"]
     name = result.get("release") or "a released SOFTDRINK disc"
@@ -394,16 +475,17 @@ def describe(result: dict[str, Any]) -> str:
     retail = result.get("reference") == "retail"
     optional = result.get("optional") or []
     note = " " + _optional_note(optional, retail=retail) if optional else ""
+    tail = "\n" + "\n".join(_identity_lines(result))
     if retail and state == "matches":
         return ("This image is the retail ESPN NFL 2K5 disc (USA), not a SOFTDRINK 2K28 disc. "
                 + ("Every game file matches the retail disc" if optional else
                    "Its game files match the retail disc file for file")
                 + f", so it is a clean copy.{note} To play SOFTDRINK 2K28, use Install SOFTDRINK 2K28 with this image, "
-                "then check the new image.")
+                "then check the new image." + tail)
     if state == "matches":
         return (f"This image matches {name} {'file for file' if not optional else 'in every game file'}. The game files "
                 f"are intact.{note} For a freeze, report the steps leading up to it, your console or emulator setup and "
-                "a capture if available.")
+                "a capture if available." + tail)
     lines = []
     if retail and result.get("cut_short"):
         lines.append("This image has the retail ESPN NFL 2K5 game file (default.xbe), but it ends inside another file "
@@ -451,6 +533,7 @@ def describe(result: dict[str, Any]) -> str:
         lines.append(f"- {item['note']}")
     if optional:
         lines.append(f"- Not a problem: {_optional_note(optional, retail=retail)}")
+    lines.extend(_identity_lines(result))
     return "\n".join(lines)
 
 

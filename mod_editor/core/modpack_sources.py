@@ -355,6 +355,7 @@ def build_project(plan, project, progress):
         raise ValueError("Use your retail disc to include league artwork with these v0.9 updates.")
     from .nfl2k5_source_cache import Nfl2k5SourceCache
     from .nfl2k5_build_service import Nfl2k5BuildService
+    from . import nfl2k5_keep_redskins
     service = Nfl2k5BuildService()
     progress = progress or (lambda *_: None)
     progress("Checking the SOFTDRINK artwork recipe", 0, 0)
@@ -366,5 +367,8 @@ def build_project(plan, project, progress):
     cache = Nfl2k5SourceCache().index(Path(plan.source), progress=progress)
     def project_progress(event):
         progress(getattr(event, "message", str(event)), getattr(event, "completed", 0), getattr(event, "total", 0))
-    return mod_build.build(plan, progress, require_change=True,
-                           _project_builder=lambda output: service.build(cache, Path(project), output, project_progress))
+    return mod_build.build(
+        plan, progress, require_change=True,
+        _project_builder=lambda output: service.build(
+            cache, Path(project), output, project_progress,
+            edit_filter=nfl2k5_keep_redskins.plan_edit_filter(plan)))

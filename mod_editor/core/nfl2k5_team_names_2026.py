@@ -43,6 +43,7 @@ the names they were made with. Off keeps retail. Historic ROSTs, STRG, audio, ar
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -136,14 +137,36 @@ def check_engine_keys(data: dict[str, Any]) -> None:
                     _require(item["text"] == team["retail"][name], f"{field} is an engine key and must keep its text")
 
 
-def manifest() -> dict[str, Any]:
+def manifest(*, keep_washington: bool = False) -> dict[str, Any]:
     raw = MANIFEST.read_bytes()
     _require(hashlib.sha256(raw).hexdigest() == MANIFEST_SHA256,
              "2026 team-name manifest differs from its verified allocation map")
     data = json.loads(raw)
     _require(data.get("schema") == SCHEMA, "unsupported 2026 team-name manifest")
     check_engine_keys(data)
-    return data
+    return without_washington(data) if keep_washington else data
+
+
+def without_washington(data: dict[str, Any]) -> dict[str, Any]:
+    """A manifest whose Washington team and team-label blocks keep their retail text (b81 stream-redskins W4).
+
+    The other four clubs still take their 2026 names. Washington's run then has identical retail and written bytes,
+    so its pointers stay at retail and the shipped build reads as retail for the team while the rest read applied.
+    """
+    out = deepcopy(data)
+    for team in out["teams"]:
+        if team["index"] == 25:
+            team["written"] = dict(team["retail"])
+            team["full_name"] = "Washington Redskins"
+    for block in out["blocks"]:
+        if block["id"] == "team.25":
+            written = [dict(item) for item in block["retail"]]
+            # The label pointer lives in the same run; keeping its field here keeps the pointer sets equal.
+            written.append({"offset": 0, "text": "Redskins", "fields": ["team_label.25.nickname"]})
+            block["written"] = written
+        elif block["id"] == "team_label.25.nickname":
+            block["written"] = []
+    return out
 
 
 def colours() -> dict[str, Any]:
@@ -284,17 +307,17 @@ def _inspect(payload: bytes, data: dict[str, Any]) -> str:
     return state
 
 
-def status(payload: bytes) -> str:
+def status(payload: bytes, *, keep_washington: bool = False) -> str:
     """retail / applied / foreign for a complete main ROST resource."""
     try:
-        return _inspect(payload, manifest())
+        return _inspect(payload, manifest(keep_washington=keep_washington))
     except (ValueError, OSError, KeyError, struct.error):
         return "foreign"
 
 
-def apply(payload: bytes) -> tuple[bytes, dict[str, Any]]:
+def apply(payload: bytes, *, keep_washington: bool = False) -> tuple[bytes, dict[str, Any]]:
     """Validate every owned run and pointer before returning a modified private byte copy."""
-    data = manifest()
+    data = manifest(keep_washington=keep_washington)
     state = _inspect(payload, data)
     retail_targets, written_targets, runs = _plan(data, _shift(payload[32:]))
     out = bytearray(payload)
@@ -335,7 +358,8 @@ def read_team_identities(payload: bytes, *, enabled: bool = False) -> list[dict[
 
 
 def catalog_overrides(catalog, *, enabled: bool = False,
-                      value_lookup: Callable[[Any], str] | None = None) -> dict[str, str]:
+                      value_lookup: Callable[[Any], str] | None = None,
+                      keep_washington: bool = False) -> dict[str, str]:
     """Values for the protected Studio facade's text_value() when the option is on.
 
     The catalog maps Team Identity to the same ROST cells. Conflicting manual edits refuse explicitly.
@@ -345,7 +369,7 @@ def catalog_overrides(catalog, *, enabled: bool = False,
         return {}
     assets = {asset.asset_id: asset for asset in catalog.assets}
     values, states = {}, set()
-    for cell in cells():
+    for cell in cells(manifest(keep_washington=keep_washington)):
         key = f"nfl2k5.text.rost.5.{cell['domain']}.{cell['team_index']}.{cell['field']}"
         asset = assets.get(key)
         _require(asset is not None, f"Team Identity lacks {key}")
@@ -358,27 +382,29 @@ def catalog_overrides(catalog, *, enabled: bool = False,
     return values
 
 
-def image_status(path: Path | str) -> str:
+def image_status(path: Path | str, *, keep_washington: bool = False) -> str:
     from . import nfl2k5_roster_arena as arena
     with rr._outer_image()(path) as archive:
         if arena.grown_outer(archive, ROST_OUTER_INDEX):
             try:
-                return status(arena.inspection_resource(archive, ROST_OUTER_INDEX))
+                return status(arena.inspection_resource(archive, ROST_OUTER_INDEX),
+                              keep_washington=keep_washington)
             except ValueError:
                 return "foreign"
         entry = archive.entries[ROST_OUTER_INDEX]
         if entry.size != rr.RESOURCE_SIZE:
             return "foreign"
-        return status(archive.read(entry.virtual_offset, entry.size))
+        return status(archive.read(entry.virtual_offset, entry.size), keep_washington=keep_washington)
 
 
-def apply_to_image(path: Path | str, *, progress: Callable[[str], None] | None = None) -> dict[str, Any]:
+def apply_to_image(path: Path | str, *, progress: Callable[[str], None] | None = None,
+                   keep_washington: bool = False) -> dict[str, Any]:
     """Build adapter, ROST half: write only the caller's disposable image copy, never a save."""
     with rr._outer_image()(path, writable=True) as archive:
         entry = archive.entries[ROST_OUTER_INDEX]
         _require(entry.size == rr.RESOURCE_SIZE, "not the main roster allocation")
         before = archive.read(entry.virtual_offset, entry.size)
-        after, receipt = apply(before)
+        after, receipt = apply(before, keep_washington=keep_washington)
         if after != before:
             if progress:
                 progress("Writing the 2026 team names")
@@ -527,26 +553,37 @@ def _preview_rule(data: dict[str, Any]) -> bytes:
     return a.done(PREVIEW_RULE_END - PREVIEW_RULE, "preview uniform rule exceeds its retail bytes")
 
 
-def xbe_sites(data: dict[str, Any] | None = None, *, colours: bool = True) -> list[tuple[str, int, bytes, bytes]]:
+def xbe_sites(data: dict[str, Any] | None = None, *, colours: bool = True,
+              keep_washington: bool = False) -> list[tuple[str, int, bytes, bytes]]:
     """(label, VA, retail bytes, applied bytes) of every in-place XBE edit; ``colours=False`` leaves out the 35
-    menu colour rows (the key paths and the Dallas rule only)."""
-    data = data or manifest()
+    menu colour rows (the key paths and the Dallas rule only). ``keep_washington`` leaves out the nickname alias
+    paths and Washington's own colour row, which would otherwise convert the team the build is keeping."""
+    data = data or manifest(keep_washington=keep_washington)
     retail_table, keyed_table = _code_table(data)
     table = _colour_data()
     rows = [(f"menu_colours.{row['code']}", COLOUR_TABLE + row["entry"] * COLOUR_STRIDE + 4,
-             _colour_row(row["retail"]), _colour_row(row["written"])) for row in table["rows"]]
+             _colour_row(row["retail"]), _colour_row(row["written"])) for row in table["rows"]
+            if not (keep_washington and row["code"] == "29")]
     _require(all(0 <= row["entry"] < COLOUR_ROWS for row in table["rows"]), "colour row outside the table")
-    return [
+    sites = [
         ("schedule_key", SCHEDULE_KEY_LOAD, bytes.fromhex("8b9008010000"), bytes.fromhex("8b900c010000")),
         ("thanksgiving_key", THANKSGIVING_KEY_LOAD, bytes.fromhex("8b9708010000"), bytes.fromhex("8b970c010000")),
         ("schedule_codes", CODE_TABLE, retail_table, keyed_table),
         ("user_playbook_team", PLAYBOOK_LOOP, RETAIL_PLAYBOOK_LOOP, _playbook_loop()),
-        ("espn25_nickname_compare", ESPN25_COMPARE, _call(ESPN25_COMPARE, WCSCMP_I),
-         _call(ESPN25_COMPARE, ALIAS_HELPER)),
-        ("espn25_alias_helper", ALIAS_HELPER, RETAIL_ALIAS_HELPER, _alias_helper(data)),
+    ]
+    if not keep_washington:
+        # The nickname alias exists to let the old Redskins key find the Commanders; with Washington kept it would
+        # rewrite the very name the build is leaving alone.
+        sites += [
+            ("espn25_nickname_compare", ESPN25_COMPARE, _call(ESPN25_COMPARE, WCSCMP_I),
+             _call(ESPN25_COMPARE, ALIAS_HELPER)),
+            ("espn25_alias_helper", ALIAS_HELPER, RETAIL_ALIAS_HELPER, _alias_helper(data)),
+        ]
+    sites += [
         ("dallas_road_uniform_match", MATCH_RULE, RETAIL_MATCH_RULE, _match_rule(data)),
         ("dallas_road_uniform_preview", PREVIEW_RULE, RETAIL_PREVIEW_RULE, _preview_rule(data)),
-    ] + (rows if colours else [])
+    ]
+    return sites + (rows if colours else [])
 
 
 def _xbe_image(payload: bytes):
@@ -554,32 +591,32 @@ def _xbe_image(payload: bytes):
     return XbeImage(payload)
 
 
-def _site_states(payload: bytes) -> tuple[set[str], set[str]]:
+def _site_states(payload: bytes, *, keep_washington: bool = False) -> tuple[set[str], set[str]]:
     """(states of the key-path and Dallas sites, states of the menu colour rows)."""
     image = _xbe_image(payload)
     keys, rows = set(), set()
-    for label, va, before, after in xbe_sites():
+    for label, va, before, after in xbe_sites(keep_washington=keep_washington):
         raw = image.read(va, len(before))
         state = "retail" if raw == before else "applied" if raw == after else "foreign"
         (rows if label.startswith("menu_colours.") else keys).add(state)
     return keys, rows
 
 
-def xbe_colours_written(payload: bytes) -> bool:
+def xbe_colours_written(payload: bytes, *, keep_washington: bool = False) -> bool:
     """Whether the 35 menu colour rows hold their 2026 values (the key paths may be installed without them)."""
     try:
-        return _site_states(payload)[1] == {"applied"}
+        return _site_states(payload, keep_washington=keep_washington)[1] == {"applied"}
     except (ValueError, KeyError, struct.error):
         return False
 
 
-def xbe_status(payload: bytes, *, colours: bool | None = None) -> str:
+def xbe_status(payload: bytes, *, colours: bool | None = None, keep_washington: bool = False) -> str:
     """retail / applied / foreign for default.xbe (retail or any composed build: only these bytes are read).
 
     ``colours=True`` asks for the key paths with the menu colour rows, ``False`` for the key paths with the rows
     still retail, and ``None`` accepts either complete form. Anything partial is foreign."""
     try:
-        keys, rows = _site_states(payload)
+        keys, rows = _site_states(payload, keep_washington=keep_washington)
     except (ValueError, KeyError, struct.error):
         return "foreign"
     if len(keys) != 1 or len(rows) != 1 or "foreign" in keys | rows:
@@ -591,13 +628,14 @@ def xbe_status(payload: bytes, *, colours: bool | None = None) -> str:
     return "applied" if row in wanted else "foreign"
 
 
-def apply_xbe(payload: bytes, *, colours: bool = True) -> tuple[bytes, dict[str, Any]]:
-    """Install the key paths (and, with ``colours``, the 35 menu colour rows) on a retail-state copy, or replay an
-    applied copy of the same form unchanged."""
+def apply_xbe(payload: bytes, *, colours: bool = True,
+              keep_washington: bool = False) -> tuple[bytes, dict[str, Any]]:
+    """Install the key paths (and, with ``colours``, the menu colour rows other than Washington's) on a
+    retail-state copy, or replay an applied copy of the same form unchanged."""
     from .nfl2k5_bump_strength import _sections, section_digest
-    state = xbe_status(payload, colours=colours)
+    state = xbe_status(payload, colours=colours, keep_washington=keep_washington)
     _require(state in ("retail", "applied"), "default.xbe has foreign or mixed 2026 team-name key paths")
-    sites = xbe_sites(colours=colours)
+    sites = xbe_sites(colours=colours, keep_washington=keep_washington)
     common = dict(experimental=True, witnessed=False, menu_colours=colours,
                   sites=[dict(label=label, va=hex(va), size=len(before)) for label, va, before, _after in sites])
     if state == "applied":
@@ -610,18 +648,22 @@ def apply_xbe(payload: bytes, *, colours: bool = True) -> tuple[bytes, dict[str,
     for section in _sections(buffer):
         buffer[section.header_offset + 36:section.header_offset + 56] = section_digest(buffer, section)
     result = bytes(buffer)
-    _require(xbe_status(result, colours=colours) == "applied", "2026 team-name key paths readback failed")
+    _require(xbe_status(result, colours=colours, keep_washington=keep_washington) == "applied",
+             "2026 team-name key paths readback failed")
     return result, dict(common, status="applied", changed_bytes=sum(a != b for a, b in zip(payload, result)),
                         before_sha256=hashlib.sha256(payload).hexdigest(),
                         after_sha256=hashlib.sha256(result).hexdigest())
 
 
-def xbe_reservations(payload: bytes) -> list[dict[str, Any]]:
+def xbe_reservations(payload: bytes, *, keep_washington: bool = False) -> list[dict[str, Any]]:
     """The cave manifest's ownership rows: every in-place byte this option writes in default.xbe."""
-    _require(xbe_status(payload) == "applied", "2026 team-name key paths are not installed")
+    _require(xbe_status(payload, keep_washington=keep_washington) == "applied",
+             "2026 team-name key paths are not installed")
     return [dict(owner=OWNER, start=hex(va), end=hex(va + len(before)), size=len(before),
                  basis=f"in-place {label} (no runtime space)")
-            for label, va, before, _after in xbe_sites(colours=xbe_colours_written(payload))]
+            for label, va, before, _after in xbe_sites(
+                colours=xbe_colours_written(payload, keep_washington=keep_washington),
+                keep_washington=keep_washington)]
 
 
 class XbePatch:

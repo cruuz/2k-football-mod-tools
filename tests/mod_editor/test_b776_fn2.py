@@ -101,7 +101,7 @@ class Contract(unittest.TestCase):
                      *("data/nfl2k5_glyph_fixes_2026/" + r["png"] for r in self.doc["textures"] if r.get("png"))]:
             self.assertIn(path, allow)
         text = (ROOT / "mod_editor/core/mod_build.py").read_text()
-        self.assertLess(text.index("kit_fixes.apply_overlaps(target)"), text.index("glyph_fixes.apply_to_image(target"))
+        self.assertLess(text.index("kit_fixes.apply_overlaps(target"), text.index("glyph_fixes.apply_to_image(target"))
         self.assertLess(text.index("glyph_fixes.apply_to_image(target"), text.index('_core_module("nfl2k5_pants_hem_2026")'))
         self.assertIn('"mod_editor.core.nfl2k5_glyph_fixes_2026"',
                       (ROOT / "packaging/check_2k5_mod_studio_runtime.py").read_text())

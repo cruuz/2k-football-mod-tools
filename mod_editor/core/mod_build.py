@@ -372,6 +372,9 @@ class BuildPlan:
     season_cap: bool = False  # combined 128-season franchise option; experimental/unwitnessed
     season_2026: bool = False
     team_names_2026: bool = False
+    # b81 stream-redskins W4 (Noah 12/3): leave Washington's retail Redskins name, colours, art, stadium and booth
+    # routing as they are while the other clubs still take the 2026 conversion. Off = today's Commanders build.
+    keep_washington_redskins: bool = False
     modern_naming: bool = False
     # hor+ 16:9: the 3D view widens, HUD/menus/scorebug stay 4:3-proportioned; needs xemu [display.ui]
     # aspect_ratio = '16x9'. Experimental preset only; unwitnessed in game.
@@ -1357,6 +1360,10 @@ PRESETS: dict[str, dict[str, Any]] = {
     },
 }
 PRESETS["softdrink_experimental"]["modern_naming"] = tt.modern_naming_patch.preset_enabled("experimental")
+# b81 stream-redskins W4: keeping Washington's retail identity is a build choice, off in every preset.
+for _preset in PRESETS.values():
+    _preset.setdefault("keep_washington_redskins", False)
+del _preset
 # b76 p1: ESPN presentation marks (2026) are experimental and unwitnessed: off in every preset.
 for _preset in PRESETS.values():
     _preset["espn_marks_2026"] = False
@@ -5487,6 +5494,7 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
             "nfl2k5_hires_pack", "nfl2k5_hires_texture", "nfl2k5_music_archive", "nfl2k5_music_banks",
             "nfl2k5_hires_layouts", "nfl2k5_hires_catalog", "nfl2k5_hires_budget", "nfl2k5_hires_evidence")),
         "team_names_2026": _team_names_available(),
+        "keep_washington_redskins": True,
         "season_cap": all(_core_module(name) is not None for name in ("nfl2k5_season_cap", "nfl2k5_calendar_engine", "nfl2k5_xbe_space")),
         "returner_fix": _core_module("nfl2k5_returner_fix") is not None,
         "progression": _core_module("nfl2k5_progression") is not None,
@@ -5670,7 +5678,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         "position_pools": "n/a", "position_pool_filters": "n/a", "season_2026": "n/a",
         "trade_deadline": report.get("trade_deadline", "unknown"), "kickoff_alignment": "n/a",
         "guardian_cap": report.get("guardian_cap", "n/a"),
-        "screen_timing": "n/a", "modern_naming": "requires image", "team_names_2026": "n/a", "hires_pack": "requires image",
+        "screen_timing": "n/a", "modern_naming": "requires image", "team_names_2026": "n/a",
+        "keep_washington_redskins": "n/a", "hires_pack": "requires image",
         **{key: report.get(key, "foreign") for key in (
             "scorebug_runtime", "scorebug_xbe", "music_policy", "music_unlock",
             "music_userlist", "music_state", "music_metadata_patch")},
@@ -5866,12 +5875,23 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         names_2026 = _core_module("nfl2k5_team_names_2026")
         if names_2026 is not None:
             try:
+                xbe = _xbe_bytes(source)
                 rost_state = names_2026.image_status(source)
-                xbe_state = names_2026.xbe_status(_xbe_bytes(source))
+                xbe_state = names_2026.xbe_status(xbe)
+                # b81 stream-redskins: a source built with Washington kept reads "foreign" against the full 2026
+                # manifest (all other clubs converted, Washington retail). Recognise that form as the installed
+                # option, so the page reports it and the layer checks accept the disc.
+                kept = False
+                if not (rost_state == xbe_state and rost_state in ("retail", "applied")):
+                    kept_rost = names_2026.image_status(source, keep_washington=True)
+                    kept_xbe = names_2026.xbe_status(xbe, keep_washington=True)
+                    if kept_rost == kept_xbe == "applied":
+                        rost_state, xbe_state, kept = kept_rost, kept_xbe, True
                 # u3: the names (ROST) and their engine key paths (XBE) are one option: both or neither
                 out["team_names_2026"] = rost_state if rost_state == xbe_state else "foreign"
                 out["team_names_2026_xbe"] = xbe_state
-                manifest = names_2026.manifest()
+                out["keep_washington_redskins"] = "applied" if kept else "retail"
+                manifest = names_2026.manifest(keep_washington=kept)
                 out["team_names_2026_details"] = {"teams": manifest["teams"], "strg_audit": manifest["strg_audit"]}
             except (OSError, ValueError):
                 out["team_names_2026"] = "foreign"
@@ -6705,6 +6725,8 @@ PLAYBOOK_OPTION_LABELS = {
 def validate_plan(plan: BuildPlan) -> list[str]:
     """Report incompatible choices before reading game inputs or copying a disc."""
     from .nfl2k5_build_settings import validate_sim_breakaway_stop, validate_sim_qb_injuries
+    if type(plan.keep_washington_redskins) is not bool:
+        raise ValueError("keep_washington_redskins must be boolean")
     try:
         validate_sim_qb_injuries(plan.sim_qb_injuries, plan.sim_qb_injury_rate)
         validate_sim_breakaway_stop(plan.sim_breakaway_stop)
@@ -7224,7 +7246,10 @@ def _board_kit_options(plan):
     """What the modern stadium boards must know about the rest of the plan: the stadiums another selected option
     writes in this very build. Modern Arrowhead rewrites all nine Kansas City bundles, so the boards leave that one
     stadium to it (before b77 e4 the build failed there, after hours of work, with "foreign" stadium scenes)."""
-    return {"owned": {"s13": "Modern Arrowhead"}} if plan.modern_arrowhead else {}
+    options = {"owned": {"s13": "Modern Arrowhead"}} if plan.modern_arrowhead else {}
+    if plan.keep_washington_redskins:
+        options["keep_washington"] = True
+    return options
 
 
 def _announce_board_skips(result, progress):
@@ -8181,6 +8206,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                          "project with Keep Outside Linebackers off")
     if type(plan.team_names_2026) is not bool:
         raise ValueError("team_names_2026 must be boolean")
+    if type(plan.keep_washington_redskins) is not bool:
+        raise ValueError("keep_washington_redskins must be boolean")
     if type(plan.weather_plan) is not str:
         raise ValueError("Choose a saved weather plan JSON file, or leave climate edits off.")
     if type(plan.weather_haze) is not bool:
@@ -8727,9 +8754,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise RuntimeError("The 2026 team-name module is unavailable")
         if not is_image:
             raise ValueError("2026 team names need a disc image; existing saves keep their names")
-        if names.image_status(source) not in ("retail", "applied"):
+        if names.image_status(source, keep_washington=plan.keep_washington_redskins) not in ("retail", "applied"):
             raise ValueError("2026 team names need the original names or this exact grouped patch")
-        if names.xbe_status(_xbe_bytes(source)) not in ("retail", "applied"):
+        if names.xbe_status(_xbe_bytes(source), keep_washington=plan.keep_washington_redskins) not in ("retail", "applied"):
             raise ValueError("2026 team names need the original team lookups in default.xbe or this exact patch")
     if plan.music_library:
         if not is_image:
@@ -8883,7 +8910,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                    usbank=plan.modern_usbank,
                                    lucas_oil=plan.modern_lucas_oil, state_farm=plan.modern_state_farm,
                                    hard_rock=plan.modern_hard_rock, gillette=plan.modern_gillette,
-                                   lambeau=plan.modern_lambeau, everbank=plan.modern_everbank)
+                                   lambeau=plan.modern_lambeau, everbank=plan.modern_everbank,
+                                   keep_washington=plan.keep_washington_redskins)
         except (OSError, ValueError) as exc:
             raise ValueError(f"2026 venue art: {exc}") from exc
     if plan.modern_metlife_model:
@@ -9285,7 +9313,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise ValueError("2026 fans need a disc image (the crowd texture sets live in the archive packs).")
         progress("Checking the crowd texture sets", 0, 0)
         try:
-            fan_state = fans.image_status(source)
+            fan_state = fans.image_status(source, keep_washington=plan.keep_washington_redskins)
         except (OSError, ValueError) as exc:
             raise ValueError(f"2026 fans cannot read the crowd texture sets: {exc}") from exc
         if fan_state not in ("retail", "applied", "mixed"):
@@ -9758,15 +9786,18 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         module = _core_module("nfl2k5_team_names_2026")
         if module is None:
             raise RuntimeError("The 2026 team-name module is unavailable")
-        names_receipt = module.apply_to_image(target, progress=lambda message: progress(message, 0, 0))
+        names_receipt = module.apply_to_image(target, progress=lambda message: progress(message, 0, 0),
+                                             keep_washington=plan.keep_washington_redskins)
         # u3: the renamed abbreviation and nickname keep working as keys through the in-place XBE key paths
         # (schedule, Thanksgiving hosts, saved playbooks, ESPN25 moments); old saves use the same paths.
         progress("Team lookups for the 2026 names", 0, 0)
         # The 2026 menu colour rows go in with them; the scorebug's guard on the team colour table (scorebar v3
         # reads it) recognizes these rows, so the scorebug runtime installs over them in either order.
-        keyed, keys_receipt = module.apply_xbe(_xbe_bytes(target))
+        keyed, keys_receipt = module.apply_xbe(_xbe_bytes(target),
+                                               keep_washington=plan.keep_washington_redskins)
         _write_xbe_bytes(target, keyed)
-        if module.xbe_status(_xbe_bytes(target)) != "applied":
+        if module.xbe_status(_xbe_bytes(target),
+                             keep_washington=plan.keep_washington_redskins) != "applied":
             raise RuntimeError("2026 team-name key paths did not read back")
         receipt["steps"].append({"step": "team_names_2026", **names_receipt, "xbe": keys_receipt})
     for swap in plan.commentary:
@@ -10228,14 +10259,14 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if kit_fixes is None:
             raise RuntimeError("the 2026 kit art repair module is not available in this build")
         with _optional(receipt, target, progress, "kit_fixes_2026"):
-            kit_receipt = kit_fixes.apply_to_image(target)
+            kit_receipt = kit_fixes.apply_to_image(target, keep_washington=plan.keep_washington_redskins)
             if kit_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026", **{k: v for k, v in kit_receipt.items() if k != "kits"},
                                          "kits": [{k: v for k, v in kit.items() if k != "parts"} for kit in kit_receipt["kits"]]})
         # b772-uf2: the 2026 alternate, throwback and Rivalries kit art the same review found wrong (second data file,
         # same compiler), pinned to the known kit spans after the home/away pass.
         with _optional(receipt, target, progress, "kit_fixes_2026_alts"):
-            alt_receipt = kit_fixes.apply_alternates(target)
+            alt_receipt = kit_fixes.apply_alternates(target, keep_washington=plan.keep_washington_redskins)
             if alt_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_alts",
                                          **{k: v for k, v in alt_receipt.items() if k != "kits"},
@@ -10243,7 +10274,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # b773-uf3: the uniform elements judged against the 2026 game highlights (the Washington helmet W, the Unc
         # Bowl Steelers nameplates and arm numbers, ...), a third pinned layer after the alternates.
         with _optional(receipt, target, progress, "kit_fixes_2026_uf3"):
-            uf3_receipt = kit_fixes.apply_finish(target)
+            uf3_receipt = kit_fixes.apply_finish(target, keep_washington=plan.keep_washington_redskins)
             if uf3_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_uf3",
                                          **{k: v for k, v in uf3_receipt.items() if k != "kits"},
@@ -10251,13 +10282,13 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # b773-sea1: the Seattle helmet (logo fragment off the crown stripe, the helmet back's lines whole) and the
         # wolf-grey shoulder digits, a fourth pinned layer after uf3.
         with _optional(receipt, target, progress, "kit_fixes_2026_sea1"):
-            sea1_receipt = kit_fixes.apply_seattle(target)
+            sea1_receipt = kit_fixes.apply_seattle(target, keep_washington=plan.keep_washington_redskins)
             if sea1_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_sea1",
                                          **{k: v for k, v in sea1_receipt.items() if k != "kits"},
                                          "kits": [{k: v for k, v in kit.items() if k != "parts"} for kit in sea1_receipt["kits"]]})
         with _optional(receipt, target, progress, "kit_fixes_2026_ov1"):
-            overlap_receipt = kit_fixes.apply_overlaps(target)
+            overlap_receipt = kit_fixes.apply_overlaps(target, keep_washington=plan.keep_washington_redskins)
             if overlap_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_ov1",
                                          **{k: v for k, v in overlap_receipt.items() if k != "kits"},
@@ -10287,7 +10318,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # b773-hu1: Washington's Team Select helmet cards and schedule miniatures carry the 2026 helmet W uf3 drew in
         # game; only the exact known card art changes, retail and user art are left alone.
         helmet_w = _core_module("nfl2k5_menu_helmet_w2026")
-        if helmet_w is not None:
+        if helmet_w is not None and not plan.keep_washington_redskins:
             with _optional(receipt, target, progress, "menu_helmet_w2026"):
                 helmet_receipt = helmet_w.apply_to_image(target)
                 if helmet_receipt["written"] or helmet_receipt["state"] == "applied":
@@ -10314,7 +10345,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # Chiefs red through the in-game colour pipeline, Nike-era sleeve bands, socks, pants stripes, AFL patch,
         # arm numbers on the shoulder tops); after the pants hem, the last writer of 13H0/13A0. Pinned spans only.
         with _optional(receipt, target, progress, "kit_fixes_2026_ku1"):
-            chiefs_receipt = kit_fixes.apply_chiefs(target)
+            chiefs_receipt = kit_fixes.apply_chiefs(target, keep_washington=plan.keep_washington_redskins)
             if chiefs_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_ku1",
                                          **{k: v for k, v in chiefs_receipt.items() if k != "kits"},
@@ -10323,7 +10354,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # b777-sw1 (Noah 10/20): the sleeve swoosh centred on the sleeve on every 2026 kit, over the arm number where
         # the number sits on the sleeve, clear of numbers, stripes and logos; the last kit writer. Pinned spans only.
         with _optional(receipt, target, progress, "kit_fixes_2026_sw1"):
-            swoosh_receipt = kit_fixes.apply_swooshes(target)
+            swoosh_receipt = kit_fixes.apply_swooshes(target, keep_washington=plan.keep_washington_redskins)
             if swoosh_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_sw1",
                                          **{k: v for k, v in swoosh_receipt.items() if k != "kits"},
@@ -10332,7 +10363,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # b778-uf1 (SWeaR 10/21: Dallas Alternate 1 last names glitched): a nameplate takes the glyph metrics of the
         # letter atlas it carries (07H7/07A7 wear 07A0's letters), only when its measured atlas has that layout.
         with _optional(receipt, target, progress, "kit_fixes_2026_names"):
-            names_fix_receipt = kit_fixes.apply_nameplates(target)
+            names_fix_receipt = kit_fixes.apply_nameplates(target, keep_washington=plan.keep_washington_redskins)
             if names_fix_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_names",
                                          **{k: v for k, v in names_fix_receipt.items() if k != "kits"},
@@ -10344,7 +10375,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # the pinned 2026 alternates and repaints only the listed parts from the field colours (and, where the retail
         # slot's part is another design, the 2026 primary atlas). Pinned selectors and parts only.
         with _optional(receipt, target, progress, "sideline_2026"):
-            sideline_receipt = kit_fixes.apply_sideline(target)
+            sideline_receipt = kit_fixes.apply_sideline(target, keep_washington=plan.keep_washington_redskins)
             if sideline_receipt["state"] == "applied" and sideline_receipt["kits"]:
                 receipt["steps"].append({"step": "sideline_2026",
                                          **{k: v for k, v in sideline_receipt.items() if k != "kits"},
@@ -10494,7 +10525,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         with _optional(receipt, target, progress, "kit_fixes_2026_b81"):
             # b81 retail-free: the fill rules read the blank retail shell's painted vents from the user's own disc
             b81_receipt = b81_helmets.apply_helmets_b81(target, lambda: require_step_source(
-                source if _retail_source is None else _retail_source, "2026 helmet cleanup"))
+                source if _retail_source is None else _retail_source, "2026 helmet cleanup"),
+                keep_washington=plan.keep_washington_redskins)
             if b81_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_b81",
                                          **{k: v for k, v in b81_receipt.items() if k != "kits"},
@@ -10505,7 +10537,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # game-highlight frames. After the helmet cleanup, for the same reason it runs last: no other kit reads these
         # textures any more. Pinned to the known finished spans; a user's own kit art is left alone.
         with _optional(receipt, target, progress, "kit_fixes_2026_b81u"):
-            b81u_receipt = b81_helmets.apply_uniforms_b81(target)
+            b81u_receipt = b81_helmets.apply_uniforms_b81(target,
+                                                        keep_washington=plan.keep_washington_redskins)
             if b81u_receipt["state"] == "applied":
                 receipt["steps"].append({"step": "kit_fixes_2026_b81u",
                                          **{k: v for k, v in b81u_receipt.items() if k != "kits"},
@@ -10526,7 +10559,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # pass changed, composed from the kit's own finished field texture by the sideline step's compose. After the
         # uniform pass, whose finished textures each rule pins; pinned to the atlas spans a v0.10 build holds here.
         with _optional(receipt, target, progress, "sideline_2026_b81u"):
-            far_receipt = b81_helmets.apply_sideline_b81u(target)
+            far_receipt = b81_helmets.apply_sideline_b81u(target,
+                                                          keep_washington=plan.keep_washington_redskins)
             if far_receipt["state"] == "applied" and far_receipt["kits"]:
                 receipt["steps"].append({"step": "sideline_2026_b81u",
                                          **{k: v for k, v in far_receipt.items() if k != "kits"},
@@ -10632,7 +10666,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                                      usbank=plan.modern_usbank,
                                                      lucas_oil=plan.modern_lucas_oil, state_farm=plan.modern_state_farm,
                                                      hard_rock=plan.modern_hard_rock, gillette=plan.modern_gillette,
-                                                     lambeau=plan.modern_lambeau, everbank=plan.modern_everbank)
+                                                     lambeau=plan.modern_lambeau, everbank=plan.modern_everbank,
+                                                     keep_washington=plan.keep_washington_redskins)
             receipt["steps"].append({"step": "modern_venues_2026", **venues_receipt})
             receipt["result"]["modern_venues_2026"] = "applied"
     if plan.modern_metlife_model:
@@ -10958,7 +10993,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             # through the copy's own outer and chunk tables after every relocating pass
             fans = _core_module("nfl2k5_modern_fans")
             progress("2026 fans", 0, 0)
-            fan_receipt = fans.apply_to_image(target, progress=progress)
+            fan_receipt = fans.apply_to_image(target, progress=progress,
+                                              keep_washington=plan.keep_washington_redskins)
             receipt["steps"].append({"step": "modern_fans", **fan_receipt})
             receipt["result"]["modern_fans"] = fan_receipt["state"]
     if plan.modern_officials:  # b77-rf1
@@ -11211,7 +11247,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         with _optional(receipt, target, progress, "stadium_welcome"):
             progress("Pregame welcome for renamed stadiums", 0, 0)
             welcome_receipt = welcome.apply_to_image(target, keep_streams=_user_lines_streams(plan),
-                                                     progress=lambda line: progress(line, 0, 0))
+                                                     progress=lambda line: progress(line, 0, 0),
+                                                     keep_washington=plan.keep_washington_redskins)
             receipt["steps"].append({"step": "stadium_welcome", **welcome_receipt})
             receipt["result"]["stadium_welcome"] = welcome_receipt["state"]
         # sb-booth (b81, audit part 2, review fixes): per-team and per-stadium booth lines that name a moved building,
@@ -11226,7 +11263,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             progress("Stale team and stadium booth lines", 0, 0)
             stale_receipt = stale.apply_to_image(target, season_2026=bool(plan.season_2026),
                                                  keep_streams=_user_lines_streams(plan),
-                                                 progress=lambda line: progress(line, 0, 0))
+                                                 progress=lambda line: progress(line, 0, 0),
+                                                 keep_washington=plan.keep_washington_redskins)
             receipt["steps"].append({"step": "stale_speech", **{k: v for k, v in stale_receipt.items() if k != "edits"},
                                      "edit_count": len(stale_receipt.get("edits", ()))})
             receipt["result"]["stale_speech"] = stale_receipt["state"]
@@ -11552,11 +11590,13 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 or _booth.check_image(target, _keep)):
             raise ValueError("the Super Bowl booth lines did not survive the final passes")
     if receipt["result"].get("stadium_welcome") == "applied":
-        _welcome = _core_module("nfl2k5_stadium_welcome").status(target, _user_lines_streams(plan))
+        _welcome = _core_module("nfl2k5_stadium_welcome").status(
+            target, _user_lines_streams(plan), keep_washington=plan.keep_washington_redskins)
         if _welcome["skipped"] != _welcome["expected"]:
             raise ValueError("the pregame welcome for renamed stadiums did not survive the final passes")
     if receipt["result"].get("stale_speech") == "applied" and _core_module("nfl2k5_stale_speech").pending_bytes(
-            target, season_2026=bool(plan.season_2026), keep_streams=_user_lines_streams(plan)):
+            target, season_2026=bool(plan.season_2026), keep_streams=_user_lines_streams(plan),
+            keep_washington=plan.keep_washington_redskins):
         raise ValueError("the stale team and stadium booth lines did not survive the final passes")
     if plan.hair_styles and is_image:  # b778-hr3: scenes, textures, owner + hook and the 2026 roster bytes
         hair_step = next((s for s in receipt["steps"] if s.get("step") == "hair_styles"), {})

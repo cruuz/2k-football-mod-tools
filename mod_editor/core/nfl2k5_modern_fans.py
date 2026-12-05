@@ -113,12 +113,15 @@ def _outer_image():
 _PINS: dict | None = None
 
 
-def _check_pins(document: dict) -> dict:
+def _check_pins(document: dict, *, keep_washington: bool = False) -> dict:
     require(isinstance(document, dict) and document.get("schema") == PINS_SCHEMA, "unsupported modern fan pins")
     parts = document.get("parts")
     require(isinstance(parts, list) and parts, "the modern fan pins name no parts")
     teams = {p.get("team") for p in parts}
-    require(len(teams) == 32, "the modern fan pins must name all 32 clubs")
+    # A kept-Washington build hands the already-filtered document back to this module (plan, write and read
+    # back each run through it), so that form is valid too: 31 clubs with Washington deliberately absent.
+    ok = len(teams) == 32 or (keep_washington and len(teams) == 31 and "WAS" not in teams)
+    require(ok, "the modern fan pins must name all 32 clubs")
     seen = set()
     for p in parts:
         require(set(p) >= {"team", "set", "name", "art", "art_sha256", "outer_index", "outer_id", "chunk_index",
@@ -141,6 +144,27 @@ def pins() -> dict:
     if _PINS is None:
         _PINS = _check_pins(json.loads(PINS_PATH.read_text(encoding="utf-8")))
     return _PINS
+
+
+def _document(doc: dict | None = None, *, keep_washington: bool = False) -> dict:
+    doc = pins() if doc is None else _check_pins(doc, keep_washington=keep_washington)
+    if not keep_washington:
+        return doc
+    from copy import deepcopy
+    out = deepcopy(doc)
+    out["parts"] = [part for part in out["parts"] if part.get("team") != "WAS"]
+    out["scenes"] = [scene for scene in out.get("scenes", ()) if scene.get("team") != "WAS"]
+    return out
+
+
+def document(document: dict | None = None, *, keep_washington: bool = False) -> dict:
+    """The pin document a build writes from; ``keep_washington`` drops Washington's parts and crowd scenes.
+
+    The pins must still describe all 32 clubs (that is how a complete document is recognised); the filter runs
+    afterwards, so a kept-Washington build writes no crowd part of the club whose identity it is keeping. The
+    filter is idempotent: the build plans, writes and reads back through it with the same document.
+    """
+    return _document(document, keep_washington=keep_washington)
 
 
 def art_path(part: dict) -> Path:
@@ -339,15 +363,15 @@ def _parts(archive, document: dict) -> list[dict]:
     return out
 
 
-def resource_states(source, *, document: dict | None = None) -> dict[str, str]:
-    document = pins() if document is None else _check_pins(document)
+def resource_states(source, *, document: dict | None = None, keep_washington: bool = False) -> dict[str, str]:
+    document = _document(document, keep_washington=keep_washington)
     with _outer_image()(source) as archive:
         return {p["key"]: p["state"] for p in _parts(archive, document)}
 
 
-def image_status(source, *, document: dict | None = None) -> str:
+def image_status(source, *, document: dict | None = None, keep_washington: bool = False) -> str:
     """'retail', 'applied', 'mixed' (some parts each) or 'foreign' (a crowd texture is neither)."""
-    values = set(resource_states(source, document=document).values())
+    values = set(resource_states(source, document=document, keep_washington=keep_washington).values())
     if "foreign" in values:
         return "foreign"
     if values == {"retail"}:
@@ -376,9 +400,10 @@ def _write_all(archive, plan: list[tuple[int, bytes, bytes]]) -> None:
         raise
 
 
-def plan_image(source, *, document: dict | None = None, progress=None) -> tuple[list, list[dict]]:
+def plan_image(source, *, document: dict | None = None, progress=None,
+               keep_washington: bool = False) -> tuple[list, list[dict]]:
     """Compile every retail part of ``source`` (read only): ([(virtual offset, before, after)], receipt rows)."""
-    document = pins() if document is None else _check_pins(document)
+    document = _document(document, keep_washington=keep_washington)
     say = progress or (lambda message, done, total: None)
     plan, rows = [], []
     compiled: dict = {}
@@ -417,21 +442,23 @@ def plan_image(source, *, document: dict | None = None, progress=None) -> tuple[
     return plan, rows
 
 
-def apply_to_image(target, *, document: dict | None = None, progress=None) -> dict[str, Any]:
+def apply_to_image(target, *, document: dict | None = None, progress=None,
+                   keep_washington: bool = False) -> dict[str, Any]:
     """Build-only: ``target`` is the caller's disposable output image. Retail or already-2026 parts only."""
-    document = pins() if document is None else _check_pins(document)
-    plan, rows = plan_image(target, document=document, progress=progress)
+    document = _document(document, keep_washington=keep_washington)
+    plan, rows = plan_image(target, document=document, progress=progress, keep_washington=keep_washington)
     with _outer_image()(target, writable=True) as archive:
         _write_all(archive, plan)
-    state = image_status(target, document=document)
+    state = image_status(target, document=document, keep_washington=keep_washington)
     require(state == "applied", f"the 2026 fans failed their read-back on the copy ({state})")
     return dict(label=LABEL, option=BUILD_KEY, state=state, runtime_witnessed=False, written=len(plan),
                 already_applied=len(rows) - len(plan), changed_bytes=sum(r["changed_bytes"] for r in rows),
                 parts=len(rows))
 
 
-def verify(source, *, enabled: bool = True, document: dict | None = None) -> dict[str, Any]:
-    state = image_status(source, document=document)
+def verify(source, *, enabled: bool = True, document: dict | None = None,
+           keep_washington: bool = False) -> dict[str, Any]:
+    state = image_status(source, document=document, keep_washington=keep_washington)
     require(state == ("applied" if enabled else "retail"), "the 2026 fans do not match the request")
     return dict(state=state, enabled=enabled, label=LABEL, runtime_witnessed=False)
 
