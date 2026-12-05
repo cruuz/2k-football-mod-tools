@@ -258,7 +258,7 @@ STEP_LABELS: dict[str, str] = {
     "alt_fields": "Alternate field art per uniform",
     "menu_helmet_fixes": "SportsCenter and menu helmet card cleanup",
     "jaguars_logo_2026": "Jaguars 2013+ logo across menu cards and helmets",
-    "uniform_fixes_b81s": "Falcons Nike swoosh, Ravens smooth numbers, and Vikings Nordic numbers",
+    "uniform_fixes_b81s": "Falcons Nike swoosh and Ravens smooth numbers",
     "washington_alt_logos": "Washington Commanders logos on alternate style slots",
     "captain_patches": "Per-player NFL captain patches",
     "coach_carousel_pool": "the coaching carousel's hiring pool",

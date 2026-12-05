@@ -7871,13 +7871,13 @@ def _apply_jaguars_logo_2026(plan, target, receipt, progress):
 
 @_core_step("uniform_fixes_b81s")
 def _apply_uniform_fixes_b81s(plan, target, receipt, progress):
-    """b81 I35(b/c/d): Falcons shoulder-cap Nike swoosh, Ravens smooth digits, and Vikings Nordic digits."""
+    """b81 I35(b/c): Falcons shoulder-cap Nike swoosh and Ravens smooth digits (the Vikings keep their digits)."""
     if not getattr(plan, "season_2026", False) or not (target.is_dir() or tt.is_disc_image(target)):
         return
     mod = _core_module("nfl2k5_uniform_fixes_b81s")
     if mod is None:
         return
-    progress("Falcons swoosh, Ravens smooth numbers, Vikings Nordic numbers", 0, 0)
+    progress("Falcons swoosh, Ravens smooth numbers", 0, 0)
     uf_receipt = mod.apply_to_image(target, progress=progress)
     if uf_receipt.get("written") or uf_receipt.get("state") == "applied":
         receipt["steps"].append({"step": "uniform_fixes_b81s", **uf_receipt})
