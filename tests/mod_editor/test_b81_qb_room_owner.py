@@ -569,17 +569,23 @@ class PreviousRevisionTests(unittest.TestCase):
     # b81 integration (scoring2 rev 3 + economy2 rev 14 price_scale 1.08 merge, 12/02) + b81 round2-fixes (scoring2
     # rz_gate/catch_gate outcomes-installed guard on 0x106480): re-pinned; each rebuild is on a base built with
     # qb.apply (scoring rev 3) and economy.apply (rev 14), so the room's pages and sites are unchanged.
-    D1D2_SHA = "c5df9c14d89659341bddfeb8f476465d80be3c70003723e3911f3fc9910a0974"
-    REVIEW_67_SHA = "b906562746716a7840c005ee071af8121f8d67b09f34278bd74b73de6924c64a"
-    REVIEW_64_SHA = "bafcf17dd84ee3a86d03bbd08a6282a65029e2404749b67840fe73472da2ffe8"
-    FLOOR_SHA = "91774e99780fb41eea3aaa12ce228ff81df2f4c4ef427d782500b97830fde9e1"
-    FLOOR_EMPTY_SHA = "e19d5caa0ed55686dcb75bf9b97dc127d15bc08aa48121f0b77e90473bd3e4d7"
+    # b81 stream-franchise (round 3; the lane's injured reserve runtime since round 1: the I06 diagnosis at placement,
+    # the I12 opening-day log skip, and round 3's load path that no longer writes player records): re-pinned. Every
+    # rebuild on the IR base differs from its e65f672d0 rebuild only in the IR runtime's own code allocation, the IR
+    # owner's hook targets (0x246E50.., 0x13E255, 0x13EEDA, 0x2BE020, 0x2D09FD, 0x2D0F70, 0x347CA8..), two 32-byte
+    # allocator seals and the section digests; the 3a rebuilds (no IR) did not move. The earlier values were D1D2 c5df9c14,
+    # REVIEW_67 b9065627, REVIEW_64 bafcf17d, FLOOR 91774e99, FLOOR_EMPTY e19d5caa, HANDOVER_67 ec42cac5, HANDOVER_64 b7086f62.
+    D1D2_SHA = "bd95ae7c95f97008300ef1e62cf11553872fa1c309b50928b6ec5236e62b04d7"
+    REVIEW_67_SHA = "b3beacfe449fee0b0705a4e6fb37b861841d07f58eba24aa3c18dae58759c5db"
+    REVIEW_64_SHA = "0df733927c6cc21cfd238770e1001d1d3d9eddd9cb64fc8a173bd360a29b8941"
+    FLOOR_SHA = "f02fe437715733a6e633e40840f04c43d553b193346a3e53a15147c8c493ffd5"
+    FLOOR_EMPTY_SHA = "4009e582a38ae6413726959154a814137b0b3b75defb1ace062d17219e6ef04e"
     STAGE_3A_SHA = "fe70a82421872dc1996c891d6184c2ddee3932d2db72acd3415d35b1601557e6"
     STAGE_3A_EMPTY_SHA = "0117d7bfe98b62d9794a666f2fd6fd0f420a6c682fb827f76ecd211317b9608b"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "ec42cac525f59deda6bbee6e649bbf9703af8ef4678e856e8a06e7604807b689"
-    HANDOVER_64_SHA = "b7086f62b9cb7ea1168e9ff42e0a6f1186d505f8a39352fe85a31550a3889a45"
+    HANDOVER_67_SHA = "eafcb384904d04025420a4800fa1f2d03e449f395e750319c3e54c4648c0786f"
+    HANDOVER_64_SHA = "45c81c227ed58224f53a339e52310f8574ea9b15cae8320c8e1ae030cfa2a565"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with
