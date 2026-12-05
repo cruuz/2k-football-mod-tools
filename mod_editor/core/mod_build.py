@@ -4745,12 +4745,12 @@ def _comp_picks_upgrade(payload):
     return payload, None
 
 
-@_core_step("compensatory_picks")
 def _apply_comp_picks_in_place(target, receipt, progress):
     """The v0.9 update's write of _comp_picks_upgrade, after the route's own writers."""
     patched, upgrade = _comp_picks_upgrade(_xbe_bytes(target))
     if upgrade is None:
         return
+    _step("compensatory_picks")
     progress("Franchise: compensatory draft picks (Rounds 3-7)", 0, 0)
     _write_xbe_bytes(target, patched)
     if _xbe_bytes(target) != patched or _core_module("nfl2k5_comp_picks").status(patched) != "applied":
@@ -4759,13 +4759,13 @@ def _apply_comp_picks_in_place(target, receipt, progress):
     receipt["result"]["compensatory_picks"] = "applied"
 
 
-@_core_step("compensatory_picks")
 def _apply_comp_picks(plan, target, receipt, progress):
     """b81 W1: compensatory draft picks (nfl2k5_comp_picks, fixed W^X pages 0x1546000/0x1547000)
     for 128 MB scale-out franchise builds. Guarded behind plan flags and scale-out check so
     64 MB and synthetic fake-disc builds are untouched."""
     if plan.console_memory != 128 or not (plan.season_2026 or plan.franchise_economy or plan.franchise_draft_clock):
         return
+    _step("compensatory_picks")   # optional step: marked with _step, never also @_core_step (test_b791_h3_build_steps)
     from . import nfl2k5_comp_picks as comp_picks  # static import: keeps provider closure complete
     if not space_is_scaleout(_xbe_bytes(target)):
         return
@@ -7915,11 +7915,12 @@ def _apply_modern_numbers(plan, target, receipt, progress):
     receipt["result"]["modern_numbers"] = want
 
 
-@_core_step("player_faces_b81")
 def _apply_player_faces_b81(plan, target, receipt, progress):
-    """b81 stream-faces I23: Fernando Mendoza (1782) live face + Patrick Mahomes (0214) face refresh."""
+    """b81 stream-faces I23: Fernando Mendoza (1782) live face + Patrick Mahomes (0214) face refresh. Optional step
+    (marked with _step, as SportsCenter news: an optional step is never also a core step)."""
     if not getattr(plan, "season_2026", False) or not tt.is_disc_image(target):
         return
+    _step("player_faces_b81")
     mod = _core_module("nfl2k5_player_faces_b81")
     if mod is None or not mod.available():
         return

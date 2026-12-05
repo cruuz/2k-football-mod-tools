@@ -47,8 +47,9 @@ REALISTIC_AT_6185AD6C0 = "aa1e29e1846ae8e094631283b1a122f3cf3a6dc95a5f617bbf7a19
 # is still produced through the frozen revision 4 module and upgrades in place to it.
 # b81 scoring2: simulated scoring revision 3 (the unclassed-drive gate) re-pinned this from qb.apply on the base
 # (was 46ce6b20 with revision 1, then 660da3a0 with revision 2, then 61caf589 before b81 round2-fixes added the
-# 0x106480 outcomes-installed guard to rz_gate/catch_gate).
-REALISTIC_V5 = "699c55e685c0d92792b76ccaae2c9eac01b2010373234de234ca15d41cb0a424"
+# 0x106480 outcomes-installed guard to rz_gate/catch_gate, then 699c55e6 before stream-yards' QBMEDv6 W^X bank merged
+# at integrator round 3; the same value as test_b81_combined_levers REALISTIC_V5_XBE).
+REALISTIC_V5 = "3c5534a6c22cc58525c271eb341017a6dc5ed7a75c3ffe24ad79a4e60fcfd8e0"
 V09_ROSTER = "8d2b2f50aa19679e4e3a6a783d7137acef96a5975b2ce22bef8ede037c26f42c"
 SHIFT = 10
 # sha256 of repr((STABILITY_REFERENCE, STABILITY_CALIBRATION, STABILITY_CALIBRATION_ROSTER, STABILITY_REFERENCE_ROSTER)).

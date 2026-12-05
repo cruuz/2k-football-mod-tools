@@ -130,9 +130,11 @@ class PlanningTests(unittest.TestCase):
                 self.assertEqual(space.SPORTSCENTER_NEWS_VA, 0x1533000)
                 self.assertEqual(space.SIM_OUTCOMES_VA, space.SPORTSCENTER_NEWS_VA + space.SPORTSCENTER_NEWS_SIZE)
                 self.assertEqual(space.TEAM_BUILDING_PACE_VA, space.SIM_OUTCOMES_VA + space.SIM_OUTCOMES_SIZE)
-                fixed_end = space.QB_ROOM_TAIL_VA + space.QB_ROOM_TAIL_SIZE
+                # integrator round 3: the union's last fixed pages are now stream-art's (0x1544000, 0x1545000) and comp
+                # picks' (0x1546000, 0x1547000), six pages past the W^X tail page (0x1541000): 55 -> 61 pages
+                fixed_end = space.COMP_PICKS_STATE_VA + space.COMP_PICKS_STATE_SIZE
                 budget_size = space.SCALE3_FILE_SIZE + fixed_end - space.POOL_VA
-                self.assertEqual(budget_size, space.SCALE3_FILE_SIZE + 55 * space.PAGE)
+                self.assertEqual(budget_size, space.SCALE3_FILE_SIZE + 61 * space.PAGE)
                 self.assertGreater(space.AWARDS_VA, space.HELMET_SIDES_VA + space.HELMET_SIDES_SIZE - 1)
                 self.assertLess(space.AWARDS_VA, space.SPORTSCENTER_NEWS_VA)
                 expected_size = {'full': space.SCALE3_FILE_SIZE + 4 * space.PAGE,

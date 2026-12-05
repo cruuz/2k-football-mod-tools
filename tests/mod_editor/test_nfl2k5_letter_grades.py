@@ -227,7 +227,8 @@ class AllocatorTests(unittest.TestCase):
         # b81 sim kickoff (SC3b): + the CPU long field goals decision helper (one 320-byte pool row): 44
         # b81 sim kickoff (R3-1..R3-3): + the 288-byte sim_outcomes_r3 helper (one pool row): 45
         # b81 W^X separation: + 5 fixed pages (0x153D000..0x1541000): 50
-        self.assertEqual(len(union) - len(without), 50)
+        # integrator round 3: + stream-art's two (0x1544000, 0x1545000) and comp picks' two (0x1546000, 0x1547000): 54
+        self.assertEqual(len(union) - len(without), 54)
         plan_with, plan_without = space.plan(union), space.plan(without)
         # b778 xs1/bd3: a union that no longer fits the v3 runs is a v4 image, which adds a second
         # allocator-directory row at POOL_VA; owner_offset keeps the two pages apart.

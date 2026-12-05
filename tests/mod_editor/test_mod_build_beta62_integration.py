@@ -154,7 +154,7 @@ class PlanTests(unittest.TestCase):
             edits_path = root/'edits.json'
             edits_path.write_text(json.dumps({'schema': records.EDITS_SCHEMA, 'edits': []}), encoding='utf-8')
             receipt = build.build(build.BuildPlan(str(fixture.path),str(target),team_names_2026=True,roster_edits=str(edits_path)))
-            self.assertEqual([r['step'] for r in receipt['steps']], ['copy','roster_edits','team_names_2026','unc_bowl_uniforms','nameplate_fixes_2026','commentary_final','menu_icon_orientation','stadium_welcome','stale_speech'])
+            self.assertEqual([r['step'] for r in receipt['steps']], ['copy','roster_edits','team_names_2026','unc_bowl_uniforms','nameplate_fixes_2026','kit_fixes_2026_b81s','commentary_final','menu_icon_orientation','stadium_welcome','stale_speech'])   # kit_fixes_2026_b81s: stream-art Seahawks touch-up step (12/5)
             self.assertEqual(names.image_status(target), 'applied')
             # u3: five teams' runs plus Washington's old label nickname; the XBE key paths installed once.
             name_step = next(row for row in receipt['steps'] if row['step'] == 'team_names_2026')

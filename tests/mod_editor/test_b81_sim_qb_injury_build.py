@@ -110,7 +110,10 @@ class ProjectSettings(unittest.TestCase):
                     paged, outcomes = mod_build._sim_outcomes_with_realism(current)
                     self.assertEqual(faces.xbe_revision(before), "gen1")
                     # b81 league-aging: and player development's current revision, after rookie faces (both v0.9's)
-                    result = history.apply(mod_build._league_aging_upgrade(faces.upgrade_xbe(aim.apply(paged)[0])[0])[0])[0]
+                    # b81 stream-career: the route's history step is _history_pool_upgrade (pool + pass-rush stats' in-place
+                    # upgrade), not history.apply alone (integrator round 3)
+                    result = mod_build._history_pool_upgrade(
+                        mod_build._league_aging_upgrade(faces.upgrade_xbe(aim.apply(paged)[0])[0])[0])[0]
                     self.assertEqual(faces.xbe_status(result), "applied")
                     # b81 squads: the copy carries the 16-man practice squads (capacity runtime, economy), before ot-crash
                     result = mod_build._squads_upgrade(result)[0]

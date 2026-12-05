@@ -251,7 +251,7 @@ class OptionalStepListTests(unittest.TestCase):
         self.assertIsInstance(mod_build.OPTIONAL_STEPS, frozenset)
         self.assertEqual(sorted(set(names) - mod_build.OPTIONAL_STEPS), [], "wrapped but missing from OPTIONAL_STEPS")
         self.assertEqual(sorted(mod_build.OPTIONAL_STEPS - set(names)), [], "listed but never wrapped")
-        self.assertEqual(len(mod_build.OPTIONAL_STEPS), 69)   # b81 stream-art: 68 + kit_fixes_2026_b81s (Seahawks logo touch-up). b81 integration (#37 merge): 66 + SportsCenter news and the SportsCenter playoff picture lines; (#33 merge): 64 + the seamen lane's 2. b81-seamen: relief_2026_classic, classic_crowd; b81-art: kit_fixes_2026_b81; b81-uniforms: its four steps (R54); b81 sb-booth: super_bowl_booth, stadium_welcome, stale_speech
+        self.assertEqual(len(mod_build.OPTIONAL_STEPS), 71)   # integrator round 3: 69 + compensatory_picks (W1) + player_faces_b81 (stream-faces). b81 stream-art: 68 + kit_fixes_2026_b81s (Seahawks logo touch-up). b81 integration (#37 merge): 66 + SportsCenter news and the SportsCenter playoff picture lines; (#33 merge): 64 + the seamen lane's 2. b81-seamen: relief_2026_classic, classic_crowd; b81-art: kit_fixes_2026_b81; b81-uniforms: its four steps (R54); b81 sb-booth: super_bowl_booth, stadium_welcome, stale_speech
         for name in mod_build.OPTIONAL_STEPS:
             self.assertIn(name, build_steps.STEP_LABELS, name)
 
