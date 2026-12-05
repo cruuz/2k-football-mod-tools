@@ -216,6 +216,12 @@
       "size": 257,
       "width": 128
     },
+    "data/nfl2k5_alt_fields/art/s19_19h7_center_logo.png": {
+      "height": 256,
+      "sha256": "070b1bdd549373d8b4ef2b700d8a35fd09530a9f6b7a5ffc36ea32b3f59dad11",
+      "size": 22258,
+      "width": 256
+    },
     "data/nfl2k5_att_model/art/LIGHT_att_concourse.png": {
       "height": 64,
       "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb",
@@ -401,6 +407,36 @@
       "sha256": "baefbb0bd41ea7c00fa594eba1bd71f85717e18615908324b1edc52f963ea042",
       "size": 5526,
       "width": 128
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_1.png": {
+      "height": 64,
+      "sha256": "f08c2ea465e1e445556dca945c05d6f4092267c390cc4c2fdcb37b0ee3bab8b8",
+      "size": 1990,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_2.png": {
+      "height": 64,
+      "sha256": "f696ca8cf98ea07cbab644462916f33e9299d40f068d41d521ef2c5da4a8f1a2",
+      "size": 2004,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_3.png": {
+      "height": 64,
+      "sha256": "21f01065aa2daa1324e7a6be9c26965cccd547436f9d1b1b2f48569c8171c4be",
+      "size": 1973,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_4.png": {
+      "height": 64,
+      "sha256": "abb341d333f8225d654a7d81ed146a88f896588c214a84a013b3c00ae2bfc3d0",
+      "size": 1839,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_5.png": {
+      "height": 64,
+      "sha256": "d8db1b9aed03ab08c640523354b5cc36fc14af8110ce3ff669d14e4861be5cb9",
+      "size": 1679,
+      "width": 64
     },
     "data/nfl2k5_espn_wipes_boards/electricity_background1.png": {
       "height": 64,
@@ -2198,8 +2234,8 @@
     },
     "data/nfl2k5_modern_metlife/art/s19/field/center_logo.png": {
       "height": 256,
-      "sha256": "070b1bdd549373d8b4ef2b700d8a35fd09530a9f6b7a5ffc36ea32b3f59dad11",
-      "size": 22258,
+      "sha256": "0086057588f1fa49c42174c72ba8704b164fc2f8bd9744683e5aacb19bd3228a",
+      "size": 17123,
       "width": 256
     },
     "data/nfl2k5_modern_metlife/art/s19/field/endzone_N_L.png": {
@@ -2531,6 +2567,24 @@
       "sha256": "4d24b214d28d9b0c8033e0ecf768d2fc09bceb5d9fc3f2f6af500c86d542fcd4",
       "size": 28933,
       "width": 256
+    },
+    "data/nfl2k5_playoff_field_art/AFC_shield.png": {
+      "height": 128,
+      "sha256": "689c5f75de67ca3071f4e2084a8767b4497857ceae0c5772acd4ea4d0ff1e916",
+      "size": 18938,
+      "width": 128
+    },
+    "data/nfl2k5_playoff_field_art/NFC_shield.png": {
+      "height": 128,
+      "sha256": "c6af1e4d47dc32c812c8e348de0eb76a906206060c8adad3ba3c63abe796a854",
+      "size": 19250,
+      "width": 128
+    },
+    "data/nfl2k5_playoff_field_art/playoff_logo.png": {
+      "height": 128,
+      "sha256": "aca2f5be441f1eac4e605f771dea16618fef300dff4b52176a5b0d03801e7efb",
+      "size": 12837,
+      "width": 128
     },
     "data/nfl2k5_practice_field_model/art/LIGHT_pf_clere.png": {
       "height": 32,

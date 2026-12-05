@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [662, 10, 8, 9, 8, 9]
+            [663, 10, 8, 9, 8, 9]
+            # b81 stream-art (12/03): 663 = 662 + nfl2k5_captain_patch (W2 per-player captain patches, imported by
+            # nfl2k5_hair_styles.collection_status for outer-3 commutation; 656 = 655 + 1 on its own base).
             # b81 W1 stream-comp-picks (12/03): 662 = 660 + nfl2k5_comp_picks + nfl2k5_comp_picks_code
             # (compensatory draft picks Rounds 3-7, W^X fixed pages 0x1546000/0x1547000; 657 = 655 + 2 on its own base).
             # b81 stream-career (12/03): 660 = 659 + 1 (frozen nfl2k5_pass_rush_stats_code_b81prev for in-place

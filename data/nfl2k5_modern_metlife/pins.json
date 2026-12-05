@@ -16,7 +16,7 @@
   "art/s18/stadium/banner_home_player.png": "84abf8914d5b925544077efadaf8de2282425febb4b21a51fd0bc59eb182ce96",
   "art/s18/stadium/banner_home_team.png": "0642b8d91b7e83249316c9664f137711861c063457a75925e3fe5053f8bd0376",
   "art/s18/stadium/wall01.png": "46d63b6448a015a8f64476cc8680823680b8445b033661f37bea679b106564c2",
-  "art/s19/field/center_logo.png": "070b1bdd549373d8b4ef2b700d8a35fd09530a9f6b7a5ffc36ea32b3f59dad11",
+  "art/s19/field/center_logo.png": "0086057588f1fa49c42174c72ba8704b164fc2f8bd9744683e5aacb19bd3228a",
   "art/s19/field/endzone_N_L.png": "113c92733f68c3c257d14987ff3aaa259c0dd7e66f8bdb50e813ae38f775d0e3",
   "art/s19/field/endzone_N_M.png": "27feb8bd21ed9387b88aacb27da40b15255da9f7c68e5ef87562d60e54b1f5f0",
   "art/s19/field/endzone_N_R.png": "ac4904f295a4ccb9cbbd9e025e744a297d8a4087912416b44fc7b5e634d34e18",
@@ -724,14 +724,14 @@
    "name_id": 998293030,
    "size": 1654352,
    "retail_sha256": "b65f8841cdb17d7dc361db6777bf699f6924d52f27f968cfcbb11eb1c44579c1",
-   "applied_sha256": "d6a2c07d58459f47331b7c2a64388128119e979f2257313a33ce45346965fba4",
+   "applied_sha256": "d5a329242e71ce418bbd85c9c0fb895d96d6711d5b5b9f1e999609e8f82a2620",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 138176,
      "retail": "ed21f46e0ac9de282afb7055dce7e8832a24850c802f1dca4b0b38f043ad8640",
-     "applied": "38ac12c8ef40c54a625a7dbfdcb069f84b307bd74e1174d07327de8e42bea32d",
+     "applied": "451368bc0cece2d3b9c06cc978e112a0e6194fb807276ae01660cba71901f113",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -801,14 +801,14 @@
    "name_id": 288378761,
    "size": 1642880,
    "retail_sha256": "6a50b5b5bc79a9bbdc6467668ea4483de5203f59a8cb1273ee6921d55275482f",
-   "applied_sha256": "ece9b28fb4c3516480e88a397c316c2bbf258de054b318bcf24a04d10a1417d7",
+   "applied_sha256": "25e97872a1f899995bc9a74e131fc5a04e0518c67975d197a57a67912e18dfad",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 137040,
      "retail": "2e1735d84540921e6bc7a62a8d1bdb14a03481259fe4a9fd27e5c437e6ededc7",
-     "applied": "01f491a891d5e804bc0e5ecbff09dcbd0cba90a33a006e9e33a838825403cdae",
+     "applied": "ed1be3e52706351b28df700855707902f6ae91fff77523526045e9921977f883",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -878,16 +878,16 @@
    "name_id": 4277281975,
    "size": 1649312,
    "retail_sha256": "bfb6b8edc6dc3e56ae904b5a546a09a01fbfd4bbbfec6e537824724b58e7dcf8",
-   "applied_sha256": "a3ffe7ffa210782777f981f887ed156b1b6874e7d5404efbcf9238dd310d5c5c",
+   "applied_sha256": "7ba4d7035c4116e3fc090f8c40fe9119d1b83cc84ac212334756b7aa2aab6acf",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 116160,
      "retail": "6a003ea5a6e00f90b17ff5288e836b246069f6584dca5f377c73365d487606d9",
-     "applied": "2638a590d4bb0d9850ab9b6f3cd57e08b61e880340fce5085af74c5e7f09e607",
+     "applied": "295edd30a9ea42e0e6bf4a115b8ca75bb492a0f4af29403a8391e9fd6d087bff",
      "encoder": "greedy",
-     "padding_bytes": 1,
+     "padding_bytes": 0,
      "patches": [
       "center_logo"
      ],
@@ -955,16 +955,16 @@
    "name_id": 2737031478,
    "size": 1628432,
    "retail_sha256": "16a9d20413650aa9b409b691807d6f669a3e027aa51fe000bd1b24cad4f8655a",
-   "applied_sha256": "28ef3d76de15b76da0f23ee0bef888854eb44a1da5f45ba69c63e00f2b592849",
+   "applied_sha256": "e8aed43a7c50f0ae22f41ae98f52b5d058a81e808dcd7924fe34dd85bb912373",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 138256,
      "retail": "627d9e6f00c8f31770e7c22fe53a4d306a6aea07adf1a36f8be32ac490da7b77",
-     "applied": "294cd0b348108bf36518833dd772e7d481b5085dda2c5571452a008cd4408d27",
+     "applied": "1f59777b425b8d1ca8d1a4b9577cfa6446d2db409b63ef45982da460430c4183",
      "encoder": "greedy",
-     "padding_bytes": 1,
+     "padding_bytes": 0,
      "patches": [
       "center_logo"
      ],
@@ -1032,16 +1032,16 @@
    "name_id": 2308126873,
    "size": 1636384,
    "retail_sha256": "82646941c26e4d2ff977776c1153d1decd16b33bc897e2043346658e802c68a9",
-   "applied_sha256": "d2aa44ef1af5cfb55db7d11eafcd56a151b2fc528ea4bd305f4dafd7ac26e189",
+   "applied_sha256": "0ba838d3c0daa94bf37c4a14fef49cbf86d32718237afdbcdcfc867bacb9e8af",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 137120,
      "retail": "bfb8c7a8675fbc2896df6a5d1159da08df72dadea5019d75016e94404a2459bc",
-     "applied": "884041917f97888ffe7c72296bca7890f9c69682789f2e054efc4ab4ab2b1461",
-     "encoder": "greedy",
-     "padding_bytes": 0,
+     "applied": "ac3e95a2cb4c133124034e6d2cf7010a75831aea283c59b1ae681b024d11b1e9",
+     "encoder": "optimal",
+     "padding_bytes": 1,
      "patches": [
       "center_logo"
      ],
@@ -1109,14 +1109,14 @@
    "name_id": 1716605863,
    "size": 1643680,
    "retail_sha256": "8f1006b8133c1a2381a50e8361a2e2bc0858ebcd5a6439bd5f99a8579b3edec0",
-   "applied_sha256": "7d323109130841430760f26de0e5d2d007a4edeab394a49d22ebef83ebc91e7a",
+   "applied_sha256": "96f496e27e3a3632a48ee663003f0216369adcda2863931ad2fadb99cdc13df5",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 116208,
      "retail": "6e378b5d305a8839818300fc0a4091b1d0f2b7c537ac701ad7d690044a8c6cd8",
-     "applied": "32bffa6a788593e9b5d252aaeca1d1cf23ca96eb989f6af1c9f6db0eb120410f",
+     "applied": "2a9e68e5ee359bf75b7f665e826050e8fe2951395f98249cab13daa836f47d2d",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -1186,14 +1186,14 @@
    "name_id": 3518453319,
    "size": 1607536,
    "retail_sha256": "40de2a89406db65487eb3a4ee87109aca404b55e8517f981bd3f97215436932c",
-   "applied_sha256": "7bb1263bbe8ed3727bba178019dd6ddb11ae58848605fadedc9b9cc10ea831b4",
+   "applied_sha256": "acb8e0f1a4cdce0b12df6292fb69ea3593a07ac1f0670dbfa99dc128a93181cc",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 138176,
      "retail": "5b649b20c526923c3913991f396786e5ab719a5be3a1537c9f78adc7c1924512",
-     "applied": "0d75fa0171ecc8806423c817ed5d5a75735c7e7aec7dd8aa7a550498460e6fb5",
+     "applied": "5ef28a303d648c644ceb795635ca8d3cf8b5ee4bce251bf878a97baa635b9c97",
      "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
@@ -1263,16 +1263,16 @@
    "name_id": 4211582952,
    "size": 1628624,
    "retail_sha256": "16d96284ac958174bafc55b699705bbe1425bdaa4dacc70f3c859c5beeae4bf4",
-   "applied_sha256": "2a1aa6afaf5eb344019e24668f6307c3c657590cb0dc08c55a1c34cb06911b4d",
+   "applied_sha256": "d916d5167989f2186309021682811abeb40b3a677e00d97d22d28d733a3e3195",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 137056,
      "retail": "59b376e6824ff07268e411bf1e39619d9cec01341fc5de7b58a21a1086b6e564",
-     "applied": "ea739e94e1ecaddddb9bc36fd30b2e65966c45f93ed18e767eee254325fcfa5a",
+     "applied": "76a199b2f23623a9c1e64d23db80238bb02b7ee1fd998fa147995d5abb582208",
      "encoder": "greedy",
-     "padding_bytes": 0,
+     "padding_bytes": 1,
      "patches": [
       "center_logo"
      ],
@@ -1340,15 +1340,15 @@
    "name_id": 348507350,
    "size": 1631040,
    "retail_sha256": "8f227fca73f457d79175851645c0e248d594f31cb7975ac91f03f81525dbda86",
-   "applied_sha256": "4296bb45dab138c0b1f28663b0d12a8a7a27dc102c68bc0d3b4b08b1a2df8a69",
+   "applied_sha256": "faf6919e147b28719a47182a8f7d397bc715c9d5801f2a384e0087b9683e2e0d",
    "sites": [
     {
      "kind": "field",
      "offset": 0,
      "size": 116144,
      "retail": "1a97cf865a11f1696f0ffe4adf81d37d42e2e12247fb16683caf65741db20440",
-     "applied": "2e58f7e442a50a3de498dc6211251c78026234f608fc3ec2b42facd622d6feb2",
-     "encoder": "optimal",
+     "applied": "c97dafc35dec1550405605630ce1b1c907a6a1fc7b69e7082cfeebf11e7bf743",
+     "encoder": "greedy",
      "padding_bytes": 0,
      "patches": [
       "center_logo"

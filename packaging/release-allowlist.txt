@@ -1936,6 +1936,28 @@ data/nfl2k5_hair_styles/art/strands_brown.png
 data/nfl2k5_hair_styles/art/strands_black.png
 data/nfl2k5_hair_styles/art/curls_dark.png
 data/nfl2k5_hair_styles/art/bun_dark.png
+# Beta 81 stream-art lane (I29 I33 I34 I35 W2 W3): Washington alt logos, menu helmet cards, playoff field art, alternate field
+# art, Jaguars 2013+ logo, uniform fixes, per-player captain patches.  providers.py imports nfl2k5_captain_patch.
+mod_editor/core/nfl2k5_alt_fields.py
+mod_editor/core/nfl2k5_captain_patch.py
+mod_editor/core/nfl2k5_jaguars_logo_2026.py
+mod_editor/core/nfl2k5_menu_helmet_fixes.py
+mod_editor/core/nfl2k5_playoff_field_art.py
+mod_editor/core/nfl2k5_uniform_fixes_b81s.py
+mod_editor/core/nfl2k5_washington_alt_logos.py
+data/nfl2k5_alt_fields/rules.json
+data/nfl2k5_alt_fields/art/s19_19h7_center_logo.png
+data/nfl2k5_captain_patch/art/captain_c_1.png
+data/nfl2k5_captain_patch/art/captain_c_2.png
+data/nfl2k5_captain_patch/art/captain_c_3.png
+data/nfl2k5_captain_patch/art/captain_c_4.png
+data/nfl2k5_captain_patch/art/captain_c_5.png
+data/nfl2k5_captain_patch/captains_2026.json
+data/nfl2k5_captain_patch/geometry.json
+data/nfl2k5_captain_patch/pointer_fields.json
+data/nfl2k5_playoff_field_art/playoff_logo.png
+data/nfl2k5_playoff_field_art/AFC_shield.png
+data/nfl2k5_playoff_field_art/NFC_shield.png
 mod_editor/core/nfl2k5_modern_coaches.py
 data/nfl2k5_modern_coaches/pins.json
 data/nfl2k5_modern_coaches/README.md

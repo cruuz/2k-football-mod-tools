@@ -1079,6 +1079,24 @@ COMP_PICKS_STATE_SIZE = PAGE
 COMP_PICKS_STATE_REQUEST = (COMP_PICKS_STATE_OWNER, "data", COMP_PICKS_STATE_SIZE, PAGE)
 LATE_OWNERS += (COMP_PICKS_OWNER, COMP_PICKS_STATE_OWNER)
 FIXED_PAGE_OWNERS += (COMP_PICKS_OWNER, COMP_PICKS_STATE_OWNER)
+# b81 stream-art (W3 alternate field art per selected uniform): one fixed page at 0x1544000 (s47art_alt_field),
+# claimed in PAGES_AND_SEEDS.md. Placed in POST_SPAN_PAGES so it never moves any existing owner and works in any
+# install order.
+ALT_FIELD_OWNER = "s47art_alt_field"
+ALT_FIELD_VA = 0x1544000
+ALT_FIELD_SIZE = PAGE
+ALT_FIELD_REQUEST = (ALT_FIELD_OWNER, "code", ALT_FIELD_SIZE, PAGE)
+LATE_OWNERS += (ALT_FIELD_OWNER,)
+FIXED_PAGE_OWNERS += (ALT_FIELD_OWNER,)
+
+# b81 stream-art (W2 per-player NFL captain patches): one fixed page at 0x1545000 (s47art_captain_patch),
+# claimed in PAGES_AND_SEEDS.md. Read-only at runtime (zero self-writes), placed in POST_SPAN_PAGES.
+CAPTAIN_PATCH_OWNER = "s47art_captain_patch"
+CAPTAIN_PATCH_VA = 0x1545000
+CAPTAIN_PATCH_SIZE = PAGE
+CAPTAIN_PATCH_REQUEST = (CAPTAIN_PATCH_OWNER, "code", CAPTAIN_PATCH_SIZE, PAGE)
+LATE_OWNERS += (CAPTAIN_PATCH_OWNER,)
+FIXED_PAGE_OWNERS += (CAPTAIN_PATCH_OWNER,)
 
 # b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
 # Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
@@ -1096,6 +1114,8 @@ POST_SPAN_PAGES = tuple(sorted(((MODERN_NUMBERS_OWNER, MODERN_NUMBERS_VA, MODERN
                                 (HELMET_SIDES_STATE_OWNER, HELMET_SIDES_STATE_VA, HELMET_SIDES_STATE_SIZE),
                                 (GADGET_STATE_OWNER, GADGET_STATE_VA, GADGET_STATE_SIZE),
                                 (QB_ROOM_TAIL_OWNER, QB_ROOM_TAIL_VA, QB_ROOM_TAIL_SIZE),
+                                (ALT_FIELD_OWNER, ALT_FIELD_VA, ALT_FIELD_SIZE),
+                                (CAPTAIN_PATCH_OWNER, CAPTAIN_PATCH_VA, CAPTAIN_PATCH_SIZE),
                                 (COMP_PICKS_OWNER, COMP_PICKS_VA, COMP_PICKS_SIZE),                          # W1 comp picks (RX)
                                 (COMP_PICKS_STATE_OWNER, COMP_PICKS_STATE_VA, COMP_PICKS_STATE_SIZE)),       # W1 comp picks (RW data)
                                key=lambda page: page[1]))

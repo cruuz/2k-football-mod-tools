@@ -780,9 +780,13 @@ class TopsCatalogueTests(unittest.TestCase):
         self.assertNotIn("tops", document["scenes"][hs.LO])
         self.assertEqual(set(hs.TOP_OF_MESH.values()) | {hs.DREADS_TOP}, set(hs.TOP_KEYS))
         styles = {s.index for s in hs.STYLES if s.mesh in hs.TOP_OF_MESH}
-        self.assertEqual(styles, {2, 3, 11})       # + style 1 and style 0 with the Dreads bit (the retail dreads)
-        self.assertEqual({s.key for s in hs.STYLES if s.index in styles},
-                         {"long_locs", "short_twists", "long_locs_light"})
+        self.assertEqual(styles, {2, 3, 4, 5, 9, 10, 11, 12})  # locs/twists + long_flow/mullet (b81 I35)
+        self.assertEqual(
+            {s.key for s in hs.STYLES if s.index in styles},
+            {"long_locs", "short_twists", "long_locs_light",
+             "long_flow_blond", "long_flow_brown", "long_flow_black",
+             "mullet_brown", "mullet_blond"},
+        )
 
     def test_every_part_keeps_its_bytes(self):
         document = hs.load_geometry()

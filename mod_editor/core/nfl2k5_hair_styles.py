@@ -131,7 +131,10 @@ INSERT_ALIGN = 128
 #: hi_head (lo_body has no skull: distant players always wear the helmet). "locs" is drawn by long_locs (styles 2, 11)
 #: and short_twists (3), "dreads" by the retail HAIR_dreads (style 1, and style 0 with the Dreads bit)
 TOP_KEYS = ("locs", "dreads")
-TOP_OF_MESH = {"long_locs": "locs", "short_twists": "locs"}
+LEGACY_TOP_OF_MESH = {"long_locs": "locs", "short_twists": "locs"}
+# b81 I35: long_flow (styles 4, 5, 12) and mullet (9, 10) also share the opaque scalp-top mesh so blond/brown/black
+# players keep consistent hair colour on the scalp when their helmet is off (strands_* are 100% opaque in TOP_ROPE_COLUMNS).
+TOP_OF_MESH = {"long_locs": "locs", "short_twists": "locs", "long_flow": "locs", "mullet": "locs"}
 DREADS_TOP = "dreads"
 #: b81 helmet-sides (owner 11/22: the Chargers' number on the sides of the helmet, "Scope it for this release"): the
 #: growth also adds helmet number set E, three materials after the hair materials (hidden like every number set until
@@ -269,7 +272,8 @@ def _top(document: Mapping[str, Any], key: str, name: str) -> tuple[bytes, list[
 
 
 def _added(document: Mapping[str, Any], key: str, first: int, record_size: int,
-           numbers: Mapping[str, Any] | None = None) -> dict[str, Any]:
+           numbers: Mapping[str, Any] | None = None,
+           top_map: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Every vertex and push word the growth adds, in order: the K parts' vertices, then the tops' vertices (b778
     hr4), then (b81) set E's cells; each part's words are its own strip followed by its top's strip (a second
     BEGIN/END batch), the retail dreads get the dreads top's batch appended to their own words, and each set E cell
@@ -317,9 +321,10 @@ def _added(document: Mapping[str, Any], key: str, first: int, record_size: int,
             blobs.append(records)
             at += count
     require(at < 0xFFFF, f"{key}: too many vertices")
+    active_tops = TOP_OF_MESH if top_map is None else top_map
     for part in parts:
         words = encode_strip([part["first_vertex"] + i for i in part["strip"]])
-        top = tops.get(TOP_OF_MESH.get(part["mesh"], ""))
+        top = tops.get(active_tops.get(part["mesh"], ""))
         if top is not None:
             words += encode_strip([top["first_vertex"] + i for i in top["strip"]])
         part["mesh_words"] = words
@@ -522,7 +527,8 @@ def _number_templates(lay: Layout, decoded: bytes) -> list[tuple[bytes, bytes]]:
 
 
 def build_plan(key: str, decoded: bytes, document: Mapping[str, Any],
-               numbers: Mapping[str, Any] | None = None) -> tuple[Plan, dict[str, Any]]:
+               numbers: Mapping[str, Any] | None = None,
+               top_map: Mapping[str, str] | None = None) -> tuple[Plan, dict[str, Any]]:
     """The byte insertions that add the K hair meshes (and, b81, set E's N cells) to a retail-shaped scene
     (pointers are not yet moved)."""
     from .nfl2k5_modern_helmets import encode_strip
@@ -545,7 +551,7 @@ def build_plan(key: str, decoded: bytes, document: Mapping[str, Any],
     sub_t = _remap(key, sub_raw)
     number_t = _number_templates(lay, decoded) if numbers is not None else []
     # vertices and push words (the parts, then the hair tops: b778 hr4, then set E: b81)
-    plan_added = _added(document, key, lay.vertex_count, record_size, numbers)
+    plan_added = _added(document, key, lay.vertex_count, record_size, numbers, top_map=top_map)
     records = plan_added["records"]
     per_stream = [bytearray() for _ in lay.streams]
     for v in range(len(records) // record_size):
@@ -613,7 +619,8 @@ def added_names(numbers: bool = True) -> list[str]:
 
 def grow_scene(key: str, decoded: bytes, document: Mapping[str, Any] | None = None,
                pointer_fields: Sequence[int] | None = None,
-               numbers: Mapping[str, Any] | bool | None = None) -> tuple[bytes, dict[str, Any]]:
+               numbers: Mapping[str, Any] | bool | None = None,
+               top_map: Mapping[str, str] | None = None) -> tuple[bytes, dict[str, Any]]:
     """The retail-shaped scene with the hair meshes (and, b81, set E) added; every relocated pointer moved with its
     target. ``numbers=False`` gives the hair-only growth of b775-b80 (``grown_v1``)."""
     document = load_geometry() if document is None else document
@@ -621,7 +628,7 @@ def grow_scene(key: str, decoded: bytes, document: Mapping[str, Any] | None = No
     fields = load_pointer_fields()[key] if pointer_fields is None else list(pointer_fields)
     d = bytes(decoded)
     lay = layout(key, d)
-    plan, info = build_plan(key, d, document, numbers)
+    plan, info = build_plan(key, d, document, numbers, top_map=top_map)
     extra = info["extra"]
     # every pinned pointer field must resolve inside the scene (refuses a foreign layout)
     targets = {}
@@ -677,7 +684,8 @@ def grow_scene(key: str, decoded: bytes, document: Mapping[str, Any] | None = No
 
 def strip_scene(key: str, grown: bytes, document: Mapping[str, Any] | None = None,
                 pointer_fields: Sequence[int] | None = None,
-                numbers: Mapping[str, Any] | None = None) -> bytes:
+                numbers: Mapping[str, Any] | None = None,
+                top_map: Mapping[str, str] | None = None) -> bytes:
     """The exact retail-shaped scene a grown scene came from (the growth removed, every pointer moved back). Both the
     b81 growth (hair and set E) and the hair-only growth of b775-b80 are recognised by their material counts."""
     document = load_geometry() if document is None else document
@@ -690,7 +698,17 @@ def strip_scene(key: str, grown: bytes, document: Mapping[str, Any] | None = Non
     lay = layout(key, g)
     base = RETAIL[key]
     record_size = sum(s for _o, s in lay.streams)
-    plan_added = _added(document, key, base["vertices"], record_size, numbers)
+    # Detect whether this grown scene used TOP_OF_MESH (including long_flow/mullet tops) or LEGACY_TOP_OF_MESH
+    if top_map is None:
+        flow_row = next((r for r in lay.submesh_rows if r["name"] == material_name("long_flow")), None)
+        cur_added = _added(document, key, base["vertices"], record_size, numbers, top_map=TOP_OF_MESH)
+        cur_flow_words = len(next(p["mesh_words"] for p in cur_added["parts"] if p["mesh"] == "long_flow"))
+        if flow_row is not None and flow_row["words"] == cur_flow_words:
+            plan_added = cur_added
+        else:
+            plan_added = _added(document, key, base["vertices"], record_size, numbers, top_map=LEGACY_TOP_OF_MESH)
+    else:
+        plan_added = _added(document, key, base["vertices"], record_size, numbers, top_map=top_map)
     added = plan_added["added"]
     words = sum(len(p["mesh_words"]) for p in plan_added["parts"]) + sum(len(c["mesh_words"]) for c in plan_added["cells"])
     dreads_words = len(plan_added["dreads_words"])
@@ -880,6 +898,9 @@ def collection_status(payload: bytes, pins: Mapping[str, Any] | None = None) -> 
     the hair-only growth of b775-b80 (no helmet number set E), which ``compile_collection`` regrows."""
     pins = load_pins() if pins is None else pins
     try:
+        from . import nfl2k5_captain_patch as cap
+        if cap.has_captain_collection(payload):
+            payload = cap.strip_collection(payload)
         chunks = _chunks(payload)
         states = set()
         for key in KEYS:
@@ -888,8 +909,12 @@ def collection_status(payload: bytes, pins: Mapping[str, Any] | None = None) -> 
             state = scene_state(key, decoded)
             if state in GROWN_STATES:
                 base = strip_scene(key, decoded)
-                grown, _ = grow_scene(key, base, numbers=state == "grown")
-                states.add(("applied" if state == "grown" else "previous") if grown == decoded else "foreign")
+                grown_cur, _ = grow_scene(key, base, numbers=state == "grown", top_map=TOP_OF_MESH)
+                if grown_cur == decoded:
+                    states.add("applied" if state == "grown" else "previous")
+                else:
+                    grown_leg, _ = grow_scene(key, base, numbers=state == "grown", top_map=LEGACY_TOP_OF_MESH)
+                    states.add("previous" if grown_leg == decoded else "foreign")
             else:
                 states.add(state)
         textures = _texture_spans(payload)
@@ -1019,11 +1044,12 @@ def rows_for(extra: int) -> dict[int, int]:
     return {0: RETAIL[LO]["materials"] + extra, 2: RETAIL[HI]["materials"] + extra}
 
 
-def code_for(code_va: int, extra: int = K + N) -> bytes:
+def code_for(code_va: int, extra: int = K + N, *, accept_captain: bool = True) -> bytes:
     """The owned cave (CODE_SIZE bytes, int3-padded): code, the style table and the texture names (UTF-16).
 
-    ``extra`` = the materials the growth adds: K + N since b81 (the hair meshes, then helmet number set E, so a hair
-    material is ``count - (K + N) + slot``); K for the hair-only growth of b775-b80 (recognised, then rewritten)."""
+    ``extra`` = the materials the growth adds: K + N since b81 (the hair meshes, then helmet number set E);
+    ``accept_captain=True`` (b81 W2) also accepts ``lo_body`` grown by +1 material (``CAPTAIN_patch``) and computes
+    the hair material base from the retail scene counts (203 / 60) rather than ``count - extra``."""
     rows = rows_for(extra)
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
@@ -1041,8 +1067,14 @@ def code_for(code_va: int, extra: int = K + N) -> bytes:
     a.b("8b571c")                    # mov edx, [edi+0x1C]            (the instance's material count)
     a.b("85c9")                      # test ecx, ecx
     a.j8("75", "row2")
-    a.b("81fa" + struct.pack("<I", rows[0]).hex())   # cmp edx, lo_body grown count
-    a.j32("0f85", "done")
+    if accept_captain:
+        a.b("81fa" + struct.pack("<I", rows[0]).hex())       # cmp edx, lo_body grown count (213)
+        a.j32("0f82", "done")                                # jb done
+        a.b("81fa" + struct.pack("<I", rows[0] + 1).hex())   # cmp edx, lo_body + CAPTAIN_patch (214)
+        a.j32("0f87", "done")                                # ja done
+    else:
+        a.b("81fa" + struct.pack("<I", rows[0]).hex())       # cmp edx, lo_body grown count
+        a.j32("0f85", "done")
     a.j8("eb", "lookup")
     a.label("row2")
     a.b("83f902")                    # cmp ecx, 2 (hi_head; hi_body has no hair)
@@ -1061,8 +1093,17 @@ def code_for(code_va: int, extra: int = K + N) -> bytes:
     a.j32("0f84", "done")
     a.b("50")                        # push eax                       (texture handle)
     a.b("0fb604cd" + struct.pack("<I", table).hex())     # movzx eax, byte [ecx*8 + table]  (mesh slot)
-    a.b("8b4f1c")                    # mov ecx, [edi+0x1C]
-    a.b("83e9" + f"{extra:02x}")     # sub ecx, K + N (the hair materials come first, then set E)
+    if accept_captain:
+        a.b("837d0800")              # cmp dword [ebp+8], 0           (row 0 = lo_body -> base 203; row 2 = hi_head -> base 60)
+        a.j8("75", "base_hi")
+        a.b("b9" + struct.pack("<I", RETAIL[LO]["materials"]).hex())
+        a.j8("eb", "bind_mat")
+        a.label("base_hi")
+        a.b("b9" + struct.pack("<I", RETAIL[HI]["materials"]).hex())
+        a.label("bind_mat")
+    else:
+        a.b("8b4f1c")                # mov ecx, [edi+0x1C]
+        a.b("83e9" + f"{extra:02x}") # sub ecx, K + N (the hair materials come first, then set E)
     a.b("01c8")                      # add eax, ecx                   (material index of HAIR_<mesh>)
     a.b("8bcf")                      # mov ecx, edi
     a.call(SET_DREADS_TEXTURE)       # show it with the texture (pops the handle)
@@ -1128,7 +1169,8 @@ def _xbe_state(payload: bytes) -> tuple[str, dict | None]:
     if code == b"\xcc" * CODE_SIZE:
         require(rdata.status(payload, sites(found["va"])) == "retail", "the dreads block changed with an empty owner")
         return "retail", found
-    if code == code_for(found["va"], K):          # b81: the hair-only cave of b775-b80, upgraded in place by apply
+    if code in (code_for(found["va"], K, accept_captain=False),
+                code_for(found["va"], K + N, accept_captain=False)):
         require(rdata.status(payload, sites(found["va"])) == "applied", "mixed hair styles hook")
         return "previous", found
     require(code == code_for(found["va"]), "foreign hair styles code")
@@ -1168,7 +1210,15 @@ def apply(payload: bytes) -> tuple[bytes, Mapping[str, object]]:
             payload, _ = space.extend_scaleout(payload, REQUESTS)
         found = allocation(payload)
     require(found is not None, "reserve the hair styles allocation first")
-    previous = code_for(found["va"], K) if state == "previous" else None
+    previous = None
+    if state == "previous":
+        from .nfl2k5_cave_oracle import XbeImage
+        cur = XbeImage(payload).read(found["va"], CODE_SIZE)
+        for cand in (code_for(found["va"], K, accept_captain=False),
+                     code_for(found["va"], K + N, accept_captain=False)):
+            if cur == cand:
+                previous = cand
+                break
     installed, code_receipt = space.install_code(payload, OWNER, code_for(found["va"]), previous=previous)
     result, site_receipt = (rdata.apply(installed, sites(found["va"]), OWNER) if state != "previous"
                             else (installed, {"hook": "already in place"}))
