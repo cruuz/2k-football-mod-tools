@@ -65,6 +65,8 @@ OPTIONAL_STEPS = frozenset({
     "broadcast_greens", "super_bowl_hosts", "super_bowl_booth", "stadium_welcome", "stale_speech",
     # b81 sportscenter: SportsCenter news (executable) and its playoff-picture lines (director)
     "sportscenter_news", "sportscenter_lines",
+    # b81 W1: compensatory draft picks (128 MB scale-out)
+    "compensatory_picks",
 })
 ROOT = Path(__file__).resolve().parents[2]
 PACK0_SIZE = 193_710_080   # vc_53450030/0 (retail); the schedule template lives in its ROST resource
@@ -4730,6 +4732,53 @@ def _apply_sportscenter_news(plan, target, receipt, progress):
         receipt["result"]["sportscenter_news"] = "applied"
 
 
+def _comp_picks_upgrade(payload):
+    """b81 W1: install compensatory draft picks (Rounds 3-7) on a 128 MB scale-out executable
+    during update-v09, matching a full build. Returns (payload, receipt or None)."""
+    from . import nfl2k5_comp_picks as comp_picks  # static import: keeps provider closure complete
+    if (tt.k128_patch.read_settings(payload).get("require_128") is True
+            and space_is_scaleout(payload) and comp_picks.status(payload) == "retail"):
+        patched, comp_receipt = comp_picks.apply(payload)
+        if comp_receipt.get("status") == "applied":
+            return patched, comp_receipt
+    return payload, None
+
+
+@_core_step("compensatory_picks")
+def _apply_comp_picks_in_place(target, receipt, progress):
+    """The v0.9 update's write of _comp_picks_upgrade, after the route's own writers."""
+    patched, upgrade = _comp_picks_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise: compensatory draft picks (Rounds 3-7)", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_comp_picks").status(patched) != "applied":
+        raise RuntimeError("The compensatory draft picks update did not read back as applied.")
+    receipt["steps"].append({"step": "compensatory_picks", **{k: v for k, v in upgrade.items() if k != "reservations"}})
+    receipt["result"]["compensatory_picks"] = "applied"
+
+
+@_core_step("compensatory_picks")
+def _apply_comp_picks(plan, target, receipt, progress):
+    """b81 W1: compensatory draft picks (nfl2k5_comp_picks, fixed W^X pages 0x1546000/0x1547000)
+    for 128 MB scale-out franchise builds. Guarded behind plan flags and scale-out check so
+    64 MB and synthetic fake-disc builds are untouched."""
+    if plan.console_memory != 128 or not (plan.season_2026 or plan.franchise_economy or plan.franchise_draft_clock):
+        return
+    from . import nfl2k5_comp_picks as comp_picks  # static import: keeps provider closure complete
+    if not space_is_scaleout(_xbe_bytes(target)):
+        return
+    with _optional(receipt, target, progress, "compensatory_picks"):
+        progress("Franchise: compensatory draft picks (Rounds 3-7)", 0, 0)
+        patched, comp_receipt = comp_picks.apply(_xbe_bytes(target))
+        if comp_receipt.get("status") != "already_applied":
+            _write_xbe_bytes(target, patched)
+        if _xbe_bytes(target) != patched or comp_picks.status(patched) != "applied":
+            raise RuntimeError("Compensatory draft picks: the output does not read back as applied")
+        receipt["steps"].append({"step": "compensatory_picks", **{k: v for k, v in comp_receipt.items() if k != "reservations"}})
+        receipt["result"]["compensatory_picks"] = "applied"
+
+
 def _apply_sportscenter_lines(target, receipt, progress):
     """b81 sportscenter: SportsCenter's playoff picture, sign-off and Primetime Players lines (nfl2k5_sportscenter_lines,
     17 bytes of the wrapup director on the disc) for an executable with 18 regular weeks and seven seeds; the retail calendar keeps
@@ -4990,6 +5039,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, news_upgrade = _sportscenter_news_upgrade(expected)  # b81 sportscenter: every v0.9 update, as a full build
     if news_upgrade is not None:
         receipt["v09_update"].extend(sorted(news_upgrade))
+    expected, comp_upgrade = _comp_picks_upgrade(expected)  # b81 W1: compensatory draft picks on 128 MB update-v09
+    if comp_upgrade is not None:
+        receipt["v09_update"].append("compensatory_picks")
     expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): pool owner
     if range_upgrade is not None:
         receipt["v09_update"].append("cpu_kick_range")
@@ -5038,6 +5090,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_history_pool_in_place(target, receipt, progress)  # b81 history-pool
     _apply_overtime_crash_fix_in_place(target, receipt, progress)  # b81 ot-crash review D3 (the expected chain's order)
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
+    _apply_comp_picks_in_place(target, receipt, progress)  # b81 W1: compensatory draft picks (expected chain's order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
     _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the expected chain's order
@@ -5766,6 +5819,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["sportscenter_lineup"] = sportscenter.status(_xbe_bytes(source)) if sportscenter is not None else "unavailable"
     draft_clock = _core_module("nfl2k5_draft_clock")  # b778-dr1
     out["franchise_draft_clock"] = draft_clock.status(_xbe_bytes(source)) if draft_clock is not None else "unavailable"
+    comp_picks = _core_module("nfl2k5_comp_picks")  # b81 W1
+    out["compensatory_picks"] = comp_picks.status(_xbe_bytes(source)) if comp_picks is not None else "unavailable"
     weekly = _core_module("nfl2k5_weekly_progression")  # b778-pg1
     out["weekly_progression"] = weekly.status(_xbe_bytes(source)) if weekly is not None else "unavailable"
     player_progress = _core_module("nfl2k5_player_progress_screen")  # b778-pg2/pg3
@@ -11429,6 +11484,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_cpu_trades(plan, target, receipt, progress)  # b81 trades-all (R6): right after the quarterback room
     _apply_helmet_side_numbers(plan, target, receipt, progress)  # b81 helmet-sides: the last allocator owner
     _apply_sportscenter_news(plan, target, receipt, progress)  # b81 sportscenter: its fixed page after helmet sides
+    _apply_comp_picks(plan, target, receipt, progress)  # b81 W1: compensatory draft picks (fixed W^X pages)
     # Beta 81 Q62: after every play-book writer and every other owner, so its table matches the books on the disc and
     # its gate call is the final one. Its code and table sit in the fixed gadget slots ahead of the cards.
     _apply_gadget_play(plan, target, receipt, progress)
@@ -11523,6 +11579,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if receipt["result"].get("sportscenter_news") == "applied" and _core_module(
             "nfl2k5_sportscenter_news").status(_xbe_bytes(target)) != "applied":
         raise ValueError("SportsCenter news did not survive the final passes")  # b81 sportscenter
+    if receipt["result"].get("compensatory_picks") == "applied" and _core_module(
+            "nfl2k5_comp_picks").status(_xbe_bytes(target)) != "applied":
+        raise ValueError("Compensatory draft picks did not survive the final passes")  # b81 W1
     _verify_sportscenter_lines(target, receipt)  # b81 sportscenter: the director bytes, after every later disc writer
     if plan.load_user_team_guard and _core_module("nfl2k5_load_user_team_guard").status(_xbe_bytes(target)) != "applied":
         raise ValueError("the Franchise load user-team guard did not survive the final passes")  # b780 mc1

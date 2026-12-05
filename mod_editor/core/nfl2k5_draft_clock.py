@@ -327,8 +327,10 @@ def _recognize(payload):
         raw = image.read(owned["va"], CODE_SIZE)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed draft clock site/code")
+    from . import nfl2k5_comp_picks as comp_picks
+    guard_image = XbeImage(comp_picks.underlying_view(payload))
     for va, size, digest in GUARDS:
-        require(hashlib.sha256(image.read(va, size)).hexdigest() == digest,
+        require(hashlib.sha256(guard_image.read(va, size)).hexdigest() == digest,
                 f"Foreign draft clock prerequisite at {va:#x}")
     return next(iter(states))
 

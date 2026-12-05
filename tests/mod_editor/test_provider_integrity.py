@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [660, 10, 8, 9, 8, 9]
+            [662, 10, 8, 9, 8, 9]
+            # b81 W1 stream-comp-picks (12/03): 662 = 660 + nfl2k5_comp_picks + nfl2k5_comp_picks_code
+            # (compensatory draft picks Rounds 3-7, W^X fixed pages 0x1546000/0x1547000; 657 = 655 + 2 on its own base).
             # b81 stream-career (12/03): 660 = 659 + 1 (frozen nfl2k5_pass_rush_stats_code_b81prev for in-place
             # upgrade from the 12/02 beta 81 preview disc; merged by integrator round 3 onto stream-yards' 659).
             # b81 stream-yards W^X (12/03): 659 = 655 + 4 (frozen preview 9ae8a19c9 modules read "previous" and upgraded

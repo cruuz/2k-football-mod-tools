@@ -191,6 +191,7 @@ STEP_LABELS: dict[str, str] = {
     "stale_speech": "the stale team and stadium booth lines",
     "sportscenter_news": "SportsCenter news",
     "sportscenter_lines": "the SportsCenter playoff picture, sign-off and Primetime Players lines",
+    "compensatory_picks": "Franchise compensatory draft picks",
     "team_number_scale": "the per-kit jersey number sizes",
     "run_blocking": "Run blocking",
     "pass_protection": "Pass protection",
