@@ -635,12 +635,13 @@ static void close_seasons(u8 *b, Line *lines, u32 year, u32 weeks, u32 sb) {
     }
     r[2] = (u8)flags;
     r[9] = (u8)games;
-    /* awards: MVP, OPOY, DPOY, OROY, DROY, comeback (not voted yet), coach of the year, Super Bowl MVP */
+    /* awards: MVP, OPOY, DPOY, OROY, DROY, comeback, coach of the year, Super Bowl MVP */
     award(r + 16 + 0 * 8, 0x5800);
     award(r + 16 + 1 * 8, 0x5810);
     award(r + 16 + 2 * 8, 0x5818);
     award(r + 16 + 3 * 8, 0x5820);
     award(r + 16 + 4 * 8, 0x5828);
+    award(r + 16 + 5 * 8, 0x57F8);
     {   /* coach of the year: the slot holds {coach record, team} */
         u32 team = G(AWARDS + 0x580C), club = team_index(team);
         if (club < 32) {

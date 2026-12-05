@@ -54,13 +54,14 @@ RELEASE_128 = {
     "helmet_side_numbers": True,
     "show_block_guard": True,         # #22 the playoff overtime crash fix
     "rookie_faces": True,             # #30
+    "franchise_history": True,        # stream-history I08: live franchise history footer on with history_screen
 }
 # Unnamed, these follow the quarterback option (DESIGN_CHANGES C1, ruling R6); on the release recipe they resolve to:
 DERIVED_128 = {"qb_room": "realistic", "cpu_trades": "realistic"}
 # The 64 MB edition (coordinator ruling 11/27, Noah 11/18: "only update the 128 megabyte version for the time being"):
 # no new beta 81 feature in v0.10, only correctness fixes. Its plan is the v0.9 64 MB recipe's plan but for these:
 CORRECTNESS_64 = {"edition_save_notes": True}   # beta 81 review M1: the 64 MB save messages
-NOT_IN_64 = {"team_building": False, "modern_numbers": False, "sim_qb_injuries": None}
+NOT_IN_64 = {"team_building": False, "modern_numbers": False, "sim_qb_injuries": None, "franchise_history": False}
 V09_SOURCES_64 = STANDARD_SOURCES.parent / "v09-sources-64"
 
 # The reviewed staged recipe documents (#43: team_building true and modern_gillette false added to the overrides of
@@ -97,6 +98,7 @@ READBACK_OWNERS = {
     "sportscenter_lineup": lambda p: p.sportscenter_lineup,
     "rookie_faces": lambda p: p.rookie_faces,
     "show_block_guard": lambda p: p.show_block_guard,
+    "franchise_history": lambda p: p.franchise_history,
 }
 # Owners the readback has no key for, read with their own status function on the finished executable.
 MODULE_OWNERS = {

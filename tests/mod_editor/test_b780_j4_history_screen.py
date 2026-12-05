@@ -134,7 +134,7 @@ class StaticTests(unittest.TestCase):
         self.assertLessEqual(len(runtime.CODE), hist.CODE_SIZE)
         self.assertEqual(hist.REQUESTS, (("nfl2k5_history_screen", "code", 0x4800, 16),
                                          ("nfl2k5_history_screen", "data", 64, 16),
-                                         ("nfl2k5_history_screen", "read_only", 0x9000, 16)))
+                                         ("nfl2k5_history_screen", "read_only", 0xB000, 16)))
         for offset, kind, symbol, _value in runtime.RELOCATIONS:
             self.assertIn(kind, (1, 2))
             self.assertIn(symbol, ("code", "state", "ro", "xtnd_ptr"))
@@ -160,14 +160,21 @@ class StaticTests(unittest.TestCase):
 
     def test_sites(self):
         rows = hist.sites(0x1600000, 0x1800000, 0x400)
-        self.assertEqual([r[0] for r in rows], ["espn_rows", "schedule_input"])
-        espn, schedule = rows
+        self.assertEqual([r[0] for r in rows], ["espn_rows", "schedule_input", "cpoy_vote", "sa_getter_tbl",
+                                                "sa_title_card", "sa_trophy_tbl", "sa_next_max", "sa_prev_max",
+                                                "sa_title_sub"])
+        espn, schedule = rows[:2]
         self.assertEqual((espn[1], espn[2], espn[3]), (0x525674, struct.pack("<I", 0x5253C0), struct.pack("<I", 0x1800400)))
         self.assertEqual((schedule[1], schedule[2]), (0x24D2E5, bytes.fromhex("f7c320020000")))
         self.assertEqual(schedule[3][0], 0xE8)
         self.assertEqual(schedule[3][5], 0x90)
         self.assertEqual(0x24D2E5 + 5 + struct.unpack_from("<i", schedule[3], 1)[0],
                          hist.labels(0x1600000)["hist_schedule_hook"])
+        cpoy = rows[2]
+        self.assertEqual((cpoy[1], cpoy[2]), (0x115A30, bytes.fromhex("83ec685733")))
+        self.assertEqual(cpoy[3][0], 0xE9)
+        self.assertEqual(0x115A30 + 5 + struct.unpack_from("<i", cpoy[3], 1)[0],
+                         hist.labels(0x1600000)["cpoy_vote_entry"])
 
     def test_the_owner_is_late(self):
         self.assertIn("nfl2k5_history_screen", space.LATE_OWNERS)
@@ -238,9 +245,9 @@ class StaticTests(unittest.TestCase):
         first, count = struct.unpack_from("<HH", content, clubs + 16 * k + 12)
         self.assertEqual(aliases[:4], b"NYG\0")
         self.assertEqual(count, 5)
-        years = [struct.unpack_from("<H", content, seasons + 10 * (first + i))[0] for i in range(count)]
+        years = [struct.unpack_from("<H", content, seasons + 8 * (first + i))[0] for i in range(count)]
         self.assertEqual(years, [2025, 2024, 2023, 2022, 2011])
-        line = seasons + 10 * (first + 4)
+        line = seasons + 8 * (first + 4)
         year, w, l, t, place_playoff, coach = struct.unpack_from("<HBBBBH", content, line)
         self.assertEqual((w, l, t, place_playoff & 15, place_playoff >> 4, name(coach)), (9, 7, 0, 1, 5, "C. THREE"))
         rams = hist.CLUBS_2026.index("LA")
@@ -323,6 +330,19 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(dropped, [])
         self.assertEqual(hist.ro_field(ro, "book_count"), 55)
 
+    def test_real_seed_record_book_sacks_are_not_doubled(self):
+        """I11: data/nfl2k5_history_2026.json stores nfl_records sacks_half in half sacks ('unit': 'half sacks').
+        _seed_tables must keep 14 / 46 / 400 half-sacks (displayed as 7 / 23 / 200), not double them to 28 / 92 / 800."""
+        seed = hist.load_seed()
+        if seed is None:
+            self.skipTest("real-history seed is unavailable")
+        _s, _a, book, _h, _r, _l = hist._seed_tables(seed)
+        sacks_cat = hist.BOOK_CATEGORIES.index("sacks_half")
+        sack_rows = {(r["kind"], r["name"]): r["value"] for r in book if r["category"] == sacks_cat}
+        self.assertEqual(sack_rows[(0, "Derrick Thomas")], 14)
+        self.assertEqual(sack_rows[(1, "Myles Garrett")], 46)
+        self.assertEqual(sack_rows[(2, "Bruce Smith")], 400)
+
     def test_j5b_leaders_document(self):
         """j5b-leaders' document (nfl2k5_franchise_leaders/v1): career top three, the season and game record holders,
         values already in the footer's units (half sacks), clubs by today's code (LAR = the Rams); its lists replace the
@@ -402,6 +422,17 @@ class NativeTests(unittest.TestCase):
             sp = mm.reg("ESP")
             mm.rects.append(tuple(mm.float_at(sp + 4 + 4 * i) for i in range(5)))
         m.hook(0x6BBE0, rect, 20)
+        m.subbars = []
+
+        def subbar(mm):
+            sp = mm.reg("ESP")
+            text = mm.wide(mm.reg("ECX"))
+            style = mm.reg("EDX")
+            x, y, z, min_w = (mm.float_at(sp + 4 + 4 * i) for i in range(4))
+            font, color = mm.get(sp + 28), mm.get(sp + 32)
+            mm.subbars.append((text, style, x, y, z, min_w, font, color))
+            mm.text.append((text, font, 3, color, (x, y, z)))
+        m.hook(0x6BC30, subbar, 32)
         m.sounds = []
         m.put(0xAA26B4, 1)       # sound enabled: the real player hashes the UTF-16 cue passed in ECX
         m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: m.sounds.append(m.reg("ECX")), begin=0x89DA0, end=0x89DA0)

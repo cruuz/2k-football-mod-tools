@@ -56,8 +56,12 @@ class EngineAndMeasurementTests(unittest.TestCase):
 
     def test_the_rc_anchor_reproduces_emu1_h1r2_exactly(self):
         rc = mb.rc_plan()
-        self.assertEqual(mb.xbe_resident(rc, 128), 15_896_576)                 # the RC's boot-loaded pages
+        # b81 stream-history W8: history_screen RO grew +8,192 B (0x9000 -> 0xB000) for 1966..2025 Super Bowl era seed
+        w8_ro = mb.BUILD_OWNER_BYTES["history_screen"][3] - mb.OWNER_BYTES["history_screen"][3]
+        self.assertEqual(w8_ro, 8_192)
+        self.assertEqual(mb.xbe_resident(rc, 128) - w8_ro, 15_896_576)         # the RC's boot-loaded pages
         room, game = mb.room(rc, 128, "anchor")
+        room += w8_ro
         # b81 helmet-sides: today's hair styles growth carries helmet number set E, 4,736 B more than the RC disc's
         set_e = mb.RESOURCE_BYTES["hair_styles"] - mb.ANCHOR_RESOURCE_BYTES["hair_styles"]
         self.assertEqual(set_e, 4_736)
@@ -192,8 +196,9 @@ class TargetTests(unittest.TestCase):
         got = mb.predict(None, 64)
         self.assertEqual(got["forced_off"], ["k128_memory", "k128_roster_heap", "roster_capacity"])
         self.assertFalse(got["fits"])
-        # b81 helmet-sides: set E, 4,736 B; b81-seamen review M2: the Seamen scorebug panel, 5,376 B
-        self.assertEqual((got["room"], got["over_bytes"]), (727_552 - 5_376, 901_824 + 5_376))
+        # b81 helmet-sides: set E, 4,736 B; b81-seamen review M2: the Seamen scorebug panel, 5,376 B;
+        # b81 stream-history W8: history_screen RO +8,192 B (0x9000 -> 0xB000) for 1966..2025 Super Bowl era seed
+        self.assertEqual((got["room"], got["over_bytes"]), (727_552 - 5_376 - 8_192, 901_824 + 5_376 + 8_192))
         self.assertEqual(got["hardest"], "NRG Stadium (s37)")
         self.assertEqual((got["matchup"]["home_kit"], got["matchup"]["away_kit"], got["matchup"]["delta"]),
                          ("37h0", "02a1", 177_792))
