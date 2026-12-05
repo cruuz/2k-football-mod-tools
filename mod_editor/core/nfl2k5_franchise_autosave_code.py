@@ -2,38 +2,39 @@
 
 CODE = bytes.fromhex(
     "83350000000001c7050400000000000000c7051400000000000000b801000000c3a100000000c3a1"
-    "0000000083e0018b048594d94e00c3e8fcffffff9c60e87e000000619dc3e8fcffffff9c60e86f00"
-    "0000833d00000000017563833d0800000000755a833d0c000000017551833da076e500027548833d"
-    "b0bdbd0001753f833dbcbdbd000074368b2da4bdbd0085ed742ca1a0bdbd0085c0740a83f8077405"
-    "83f8087519c7054400000001000000e8d7020000c7054400000000000000619dc3833da076e50002"
-    "751d833d00000000017514c7050400000001000000c7051400000000000000c3e8fcffffff9c6085"
-    "c07519833d080000000175108b0da4bdbd00ba80010000e8fcffffff619dc351e8fcffffff9c6083"
-    "3da076e50002750c8b542424a100000000894264619d8d642404c39c6083bdd4c1bd0009751b31c0"
-    "833de4ffe500010f94c0a300000000c705e4ffe50000000000619de9fcffffffc705040000000000"
-    "0000c7050c00000000000000c705140000000000000083ec14a1b8bdbd00e9fcffffff9c6083bdd4"
-    "c1bd0009750b8b8dd0c1bd00e857000000c7050400000000000000c7051400000000000000619de9"
-    "fcffffffc7050400000000000000c7050c00000000000000c705140000000000000083f902750ac7"
-    "05e4ffe5000000000089c885c00f85fcffffffe9fcffffffc7050c0000000000000085c974516683"
-    "3900744b31d266833c510074074283fa1172f3c389cebf200000004289d1fc66f3a5a1b8bdbd0083"
-    "f80973236bc0348b15bcbdbd0085d274168b040285c0740fa310000000c7050c00000001000000c3"
-    "833d08000000017508b802000000c21800e9fcffffff9c60837d080975188b4d0ce87affffffc705"
-    "0400000000000000ff0518000000619d833d080000000175d031c0c21800833d440000000175c2b8"
-    "02000000c2180051e8fcffffff9c608b6c2424833d08000000000f85bc010000833d00000000010f"
-    "85a0000000833da076e500020f85930000008b850001000083f8207379817cc50090215200756f83"
-    "3d103aa800007566833d0824aa0000755d8b154021aa0085d274538b42043d0000807f73493b0500"
-    "24aa007241833db0bdbd00017538a1a0bdbd0085c0740a83f807740583f8087525833d0400000000"
-    "0f8436010000833d1400000000752ac7051400000001000000e91e010000c7051400000000000000"
-    "e90f010000c7050400000000000000ebe5e805000000e9f9000000c7050400000000000000c70514"
-    "00000000000000c7050800000001000000833d0c000000010f85b7000000ff35a4bdbd00892da4bd"
-    "bd00833dbcbdbd00000f8485000000e8fcffffff31ff8b35bcbdbd0085f67474a110000000390674"
-    "0b83c6344783ff0972eeeb6057e8fcffffff837e080074548b5e1c81fb00010000774931ff39df73"
-    "436bc71883b8d4c1bd000975258b90d0c1bd0085d2741b31c9668b044d20000000663b044a750b66"
-    "85c074094183f91172e747ebc8893d1c00000089f9e8fcffffffeb0c89e9ba00010000e8fcffffff"
-    "e8fcffffff8f05a4bdbd00eb0c89e9ba80000000e8fcffffffc7050800000000000000c3619d8d64"
-    "2404c3519c6089cd833d080000000075eb833d00000000010f85cffeffff833da076e500020f85c2"
-    "feffff85ed0f84abfeffff85d20f84a3feffff8b850001000083f8200f8394feffff3954c5000f85"
-    "8afeffff833d103aa800000f857dfeffff833db0bdbd00010f8570feffffa1a0bdbd0085c00f843e"
-    "feffff83f8070f8435feffff83f8080f842cfeffffe94cfeffff"
+    "0000000083e0018b048594d94e00c3e8fcffffff9c60e812000000619dc3e8fcffffff9c60e80300"
+    "0000619dc3833da076e50002751d833d00000000017514c7050400000001000000c7051400000000"
+    "000000c3e8fcffffff9c6085c07519833d080000000175108b0da4bdbd00ba80010000e8fcffffff"
+    "619dc351e8fcffffff9c60833da076e50002750c8b542424a100000000894264619d8d642404c39c"
+    "6083bdd4c1bd0009751b31c0833de4ffe500010f94c0a300000000c705e4ffe50000000000619de9"
+    "fcffffffc7050400000000000000c7050c00000000000000c705140000000000000083ec14a1b8bd"
+    "bd00e9fcffffff9c6083bdd4c1bd0009750b8b8dd0c1bd00e857000000c7050400000000000000c7"
+    "051400000000000000619de9fcffffffc7050400000000000000c7050c00000000000000c7051400"
+    "00000000000083f902750ac705e4ffe5000000000089c885c00f85fcffffffe9fcffffffc7050c00"
+    "00000000000085c9745166833900744b31d266833c510074074283fa1172f3c389cebf2000000042"
+    "89d1fc66f3a5a1b8bdbd0083f80973236bc0348b15bcbdbd0085d274168b040285c0740fa3100000"
+    "00c7050c00000001000000c3833d08000000017508b802000000c21800e9fcffffff9c60837d0809"
+    "75188b4d0ce87affffffc7050400000000000000ff0518000000619d833d080000000175d031c0c2"
+    "180051e8fcffffff9c608b6c2424833d08000000000f85b1010000833d00000000010f85a0000000"
+    "833da076e500020f85930000008b850001000083f8207379817cc50090215200756f833d103aa800"
+    "007566833d0824aa0000755d8b154021aa0085d274538b42043d0000807f73493b050024aa007241"
+    "833db0bdbd00017538a1a0bdbd0085c0740a83f807740583f8087525833d04000000000f842b0100"
+    "00833d1400000000752ac7051400000001000000e913010000c7051400000000000000e904010000"
+    "c7050400000000000000ebe5c7050400000000000000c7051400000000000000c705080000000100"
+    "0000833d0c000000010f85b7000000ff35a4bdbd00892da4bdbd00833dbcbdbd00000f8485000000"
+    "e8fcffffff31ff8b35bcbdbd0085f67474a1100000003906740b83c6344783ff0972eeeb6057e8fc"
+    "ffffff837e080074548b5e1c81fb00010000774931ff39df73436bc71883b8d4c1bd000975258b90"
+    "d0c1bd0085d2741b31c9668b044d20000000663b044a750b6685c074094183f91172e747ebc8893d"
+    "1c00000089f9e8fcffffffeb0c89e9ba00010000e8fcffffffe8fcffffff8f05a4bdbd00eb0c89e9"
+    "ba80000000e8fcffffffc7050800000000000000619d8d642404c3519c6089cd833d080000000075"
+    "eb833d00000000010f85dafeffff833da076e500020f85cdfeffff85ed0f84b6feffff85d20f84ae"
+    "feffff8b850001000083f8200f839ffeffff3954c5000f8595feffff833d103aa800000f8588feff"
+    "ff833db0bdbd00010f857bfeffffa1a0bdbd0085c00f8449feffff83f8070f8440feffff83f8080f"
+    "8437feffffe957feffffe8fcffffff9c60e8b7fbffff833d00000000017563833d0800000000755a"
+    "833d0c000000017551833da076e500027548833db0bdbd0001753f833dbcbdbd000074368b2da4bd"
+    "bd0085ed742ca1a0bdbd0085c0740a83f807740583f8087519c7054400000001000000e80d000000"
+    "c7054400000000000000619dc3519c60e9effdffff833d44000000010f85dbfcffffb802000000c2"
+    "1800"
 )
 RELOCATIONS = (
     (2, 1, 'state', 0),
@@ -43,120 +44,122 @@ RELOCATIONS = (
     (40, 1, 'state', 0),
     (56, 2, 'mark_played_native', 0),
     (71, 2, 'mark_sim_native', 0),
-    (84, 1, 'state', 0),
-    (93, 1, 'state', 0),
-    (102, 1, 'state', 0),
-    (167, 1, 'state', 0),
-    (182, 1, 'state', 0),
-    (204, 1, 'state', 0),
-    (213, 1, 'state', 0),
+    (96, 1, 'state', 0),
+    (105, 1, 'state', 0),
+    (115, 1, 'state', 0),
+    (125, 2, 'allocate_native', 0),
+    (137, 1, 'state', 0),
+    (151, 1, 'strings', 0),
+    (156, 2, 'notice_native', 0),
+    (165, 2, 'copy_settings_native', 0),
+    (185, 1, 'state', 0),
     (223, 1, 'state', 0),
-    (233, 2, 'allocate_native', 0),
-    (245, 1, 'state', 0),
-    (259, 1, 'strings', 0),
-    (264, 2, 'notice_native', 0),
-    (273, 2, 'copy_settings_native', 0),
-    (293, 1, 'state', 0),
-    (331, 1, 'state', 0),
-    (354, 1, 'state', 0),
-    (364, 1, 'state', 0),
-    (374, 1, 'state', 0),
-    (419, 1, 'state', 0),
-    (429, 1, 'state', 0),
-    (446, 1, 'state', 0),
-    (456, 1, 'state', 0),
-    (466, 1, 'state', 0),
-    (506, 1, 'state', 0),
-    (543, 1, 'state', 0),
-    (585, 1, 'state', 0),
-    (591, 1, 'state', 0),
-    (602, 1, 'state', 0),
-    (640, 1, 'state', 0),
-    (650, 1, 'state', 0),
-    (658, 1, 'state', 0),
-    (672, 1, 'state', 0),
-    (689, 2, 'desk_native', 0),
-    (701, 1, 'state', 0),
-    (714, 1, 'state', 0),
-    (835, 1, 'state', 0),
-    (848, 1, 'state', 0),
-    (857, 1, 'state', 0),
-    (872, 1, 'state', 0),
-    (887, 1, 'state', 0),
-    (909, 1, 'state', 0),
-    (919, 1, 'state', 0),
-    (929, 1, 'state', 0),
-    (939, 1, 'state', 0),
-    (976, 2, 'init_devices_native', 0),
-    (993, 1, 'state', 0),
-    (1014, 2, 'select_device_native', 0),
-    (1069, 1, 'state', 0),
-    (1095, 1, 'state', 0),
-    (1102, 2, 'save_native', 0),
-    (1111, 1, 'strings', 0),
-    (1116, 2, 'notice_native', 0),
-    (1121, 2, 'close_devices_native', 0),
-    (1136, 1, 'strings', 0),
-    (1141, 2, 'notice_native', 0),
-    (1147, 1, 'state', 0),
-    (1170, 1, 'state', 0),
-    (1179, 1, 'state', 0),
-    (348, 2, 'camera_size_native', 0),
-    (391, 2, 'load_continue', 0),
-    (440, 2, 'league_native', 0),
-    (495, 2, 'mode_nonzero', 0),
-    (500, 2, 'mode_zero', 0),
-    (618, 2, 'dialog_native', 0),
+    (246, 1, 'state', 0),
+    (256, 1, 'state', 0),
+    (266, 1, 'state', 0),
+    (311, 1, 'state', 0),
+    (321, 1, 'state', 0),
+    (338, 1, 'state', 0),
+    (348, 1, 'state', 0),
+    (358, 1, 'state', 0),
+    (398, 1, 'state', 0),
+    (435, 1, 'state', 0),
+    (477, 1, 'state', 0),
+    (483, 1, 'state', 0),
+    (494, 1, 'state', 0),
+    (532, 1, 'state', 0),
+    (542, 1, 'state', 0),
+    (550, 1, 'state', 0),
+    (564, 2, 'desk_native', 0),
+    (576, 1, 'state', 0),
+    (589, 1, 'state', 0),
+    (710, 1, 'state', 0),
+    (723, 1, 'state', 0),
+    (732, 1, 'state', 0),
+    (747, 1, 'state', 0),
+    (762, 1, 'state', 0),
+    (774, 1, 'state', 0),
+    (784, 1, 'state', 0),
+    (794, 1, 'state', 0),
+    (804, 1, 'state', 0),
+    (841, 2, 'init_devices_native', 0),
+    (858, 1, 'state', 0),
+    (879, 2, 'select_device_native', 0),
+    (934, 1, 'state', 0),
+    (960, 1, 'state', 0),
+    (967, 2, 'save_native', 0),
+    (976, 1, 'strings', 0),
+    (981, 2, 'notice_native', 0),
+    (986, 2, 'close_devices_native', 0),
+    (1001, 1, 'strings', 0),
+    (1006, 2, 'notice_native', 0),
+    (1012, 1, 'state', 0),
+    (1034, 1, 'state', 0),
+    (1043, 1, 'state', 0),
+    (1171, 2, 'mark_sim_native', 0),
+    (1184, 1, 'state', 0),
+    (1193, 1, 'state', 0),
+    (1202, 1, 'state', 0),
+    (1267, 1, 'state', 0),
+    (1282, 1, 'state', 0),
+    (1303, 1, 'state', 0),
+    (240, 2, 'camera_size_native', 0),
+    (283, 2, 'load_continue', 0),
+    (332, 2, 'league_native', 0),
+    (387, 2, 'mode_nonzero', 0),
+    (392, 2, 'mode_zero', 0),
+    (510, 2, 'dialog_native', 0),
 )
 LABELS = {
-    'allocate': 232,
-    'allocate_done': 268,
-    'attempt_done': 1145,
-    'auto_dialog_1': 670,
-    'auto_dialog_2': 670,
-    'auto_dialog_3': 670,
-    'auto_dialog_4': 670,
-    'career_complete': 1163,
-    'close_device': 1120,
-    'desk': 687,
-    'desk_attempt': 897,
-    'desk_cancel': 885,
-    'desk_done': 1156,
-    'desk_state_ok': 833,
-    'desk_wait': 870,
-    'device_found': 1012,
-    'device_loop': 992,
+    'allocate': 124,
+    'allocate_done': 160,
+    'attempt_done': 1010,
+    'auto_dialog_1': 1301,
+    'auto_dialog_2': 1301,
+    'auto_dialog_3': 1301,
+    'auto_dialog_4': 1301,
+    'career_complete': 1027,
+    'close_device': 985,
+    'desk': 562,
+    'desk_attempt': 772,
+    'desk_cancel': 760,
+    'desk_done': 1020,
+    'desk_state_ok': 708,
+    'desk_wait': 745,
+    'device_found': 877,
+    'device_loop': 857,
     'getter': 33,
-    'load_begin': 352,
-    'load_settings': 307,
-    'load_settings_done': 345,
-    'load_slot': 395,
-    'load_slot_done': 417,
-    'mark': 193,
-    'mark_done': 231,
-    'missing_device': 1108,
-    'missing_slot': 1133,
-    'mode_change': 444,
-    'mode_replay': 489,
-    'name_loop': 1065,
-    'next_slot': 1090,
-    'ordinary_dialog': 617,
-    'overwrite_dialog': 600,
+    'load_begin': 244,
+    'load_settings': 199,
+    'load_settings_done': 237,
+    'load_slot': 287,
+    'load_slot_done': 309,
+    'mark': 85,
+    'mark_done': 123,
+    'missing_device': 973,
+    'missing_slot': 998,
+    'mode_change': 336,
+    'mode_replay': 381,
+    'name_loop': 930,
+    'next_slot': 955,
+    'ordinary_dialog': 509,
+    'overwrite_dialog': 492,
     'played': 55,
-    'remember': 504,
-    'remember_copy': 540,
-    'remember_done': 599,
-    'remember_scan': 526,
-    'save_attempt': 907,
-    'save_slot': 1093,
-    'serialize': 271,
-    'serialize_done': 300,
-    'simulated': 70,
-    'simulated_done': 190,
-    'simulated_save': 165,
-    'slot_loop': 1037,
-    'success_dialog': 622,
-    'success_not_franchise': 654,
+    'remember': 396,
+    'remember_copy': 432,
+    'remember_done': 491,
+    'remember_scan': 418,
+    'save_slot': 958,
+    'serialize': 163,
+    'serialize_done': 192,
+    'simulated': 1170,
+    'simulated_attempt': 1293,
+    'simulated_done': 1290,
+    'simulated_save': 1265,
+    'simulated_witnessed': 70,
+    'slot_loop': 902,
+    'success_dialog': 514,
+    'success_not_franchise': 546,
     'toggle': 0,
     'value_text': 39,
 }

@@ -14,8 +14,11 @@
 # him (native rating 0x246D80, edx = 1, 0..1). When a teammate is 0.03 (3 overall points, the retail constant at
 # 0x4F0F48, the sort's own margin) or more better, both lose their rank and side locks (bits 0..1 of +0x52;
 # returner bits 2..4 stay), and the sort that follows seats them by rating. Everything else is untouched: a locked
-# man with no locked rival, unlocked players, and every club a person runs (his own depth chart choices, Auto Update
-# on or off). Scratch lives on the stack (17 starters' records and ratings); no data is written into code pages.
+# man with no locked rival, unlocked players, and a club a person runs while his Auto Update Depth Chart setting is
+# off (his own depth chart choices). A club a person runs WITH Auto Update on ([0xE60140] != 0, the setting retail's
+# weekly pass itself reads at 0x2BDD24 before sorting a user's club) gets the pass too: the streamed user's own Dolphins, 2027
+# Week 1 and again after the 2028 preseason (review D4). Scratch lives on the stack (17 starters' records and
+# ratings); no data is written into code pages.
 #
 # The owner (nfl2k5_front_office_delegation) embeds the bytes and appends "jmp 0x2BDCF6". Position independent
 # (the game routines are called through EAX, which none of them takes as an argument).
@@ -41,7 +44,10 @@ club:
  mov eax,0x13ec30
  call eax
  test eax,eax
- jnz next_club
+ jz computer_club
+ cmp dword ptr [0xe60140],0
+ je next_club
+computer_club:
  # [esp+4*p] the locked rank-0 player of position p (0: none), [esp+0x44+4*p] his rating
  xor eax,eax
  mov ecx,34

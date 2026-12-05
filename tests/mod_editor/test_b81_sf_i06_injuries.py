@@ -63,3 +63,105 @@ class InjuryTypeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Review D3 (qwen4-max round 2): the IR owner's load-time diagnosis rewrote saved player records (a signed franchise
+# round trip must keep every player byte, test_b81_ir_load_ownership). The load no longer writes; a franchise saved on
+# a beta 81 preview keeps its undiagnosed opening-day IR men, and the Front Office owner's Injuries screen readers
+# (docs/mod_editor/nfl2k5_front_office_injuries.S) show them as diagnosed instead, writing nothing. These run the
+# retail screen functions (0xE66F0 injury line, 0x13E4C0 status, 0x13E550 duration) in Unicorn on the retail executable
+# with and without the owner; retail's own IR lookup 0x247110 reads the legacy IR table, where the man is put.
+import struct as _struct
+from pathlib import Path as _Path
+import subprocess as _subprocess
+import tempfile as _tempfile
+
+try:
+    import unicorn as _unicorn  # noqa: F401
+    _HAVE_UC = True
+except ImportError:
+    _HAVE_UC = False
+
+_BEING_LOOKED_AT, _HEALTHY, _INJURED_RESERVE, _BLANK = 0xE6A2F8, 0xE7A92C, 0xE7A94C, 0xE7A9B4
+_INJURED, _EVALUATED = 0x80000000, 0x40000000
+
+
+class InjuriesCaveSourceTests(unittest.TestCase):
+    def test_the_embedded_bytes_are_the_source(self):
+        from mod_editor.core import nfl2k5_front_office_delegation as fo
+        source = _Path(__file__).resolve().parents[2] / "docs/mod_editor/nfl2k5_front_office_injuries.S"
+        with _tempfile.TemporaryDirectory() as d:
+            try:
+                _subprocess.run(["as", "--32", "-o", f"{d}/i.o", str(source)], check=True, capture_output=True)
+                _subprocess.run(["objcopy", "-O", "binary", "-j", ".text", f"{d}/i.o", f"{d}/i.bin"], check=True)
+            except (OSError, _subprocess.CalledProcessError) as exc:
+                self.skipTest(f"GNU as/objcopy unavailable: {exc}")
+            self.assertEqual(_Path(d, "i.bin").read_bytes(), fo.INJURY_CAVE)
+
+
+@unittest.skipUnless(_HAVE_UC, "unicorn is needed")
+class InjuriesScreenTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        from mod_editor.core import nfl2k5_front_office_delegation as fo
+        retail = retail_bytes()
+        if retail is None:
+            raise unittest.SkipTest("private USA retail XBE is absent")
+        cls.without = retail
+        cls.with_fo = fo.apply(retail)[0]
+        assert fo.status(cls.with_fo) == "applied"
+
+    def screen(self, payload, word20, injury_type=0, *, on_reserve):
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        m = Machine(payload, trace_writes=False)
+        p = m.ARENA + 0x1000
+        raw = bytearray(84)
+        _struct.pack_into("<I", raw, 0x20, word20)
+        _struct.pack_into("<H", raw, 0x28, 0xFC00 & 0x2400 | injury_type)     # depth rows (bits 10..15) kept apart
+        m.uc.mem_write(p, bytes(raw))
+        m.uc.mem_write(0xE421E0, bytes(0xE42460 - 0xE421E0))                  # retail's IR table: nobody ...
+        if on_reserve:
+            m.put(0xE421E0, p)                                                # ... but him
+        line = m.call(0xE66F0, ecx=p, budget=200_000)
+        status = m.call(0x13E4C0, ecx=p, budget=200_000)
+        duration = m.call(0x13E550, ecx=p, edx=0, budget=2_000_000)
+        entry = m.call(0x13E270, ecx=18, edx=20, budget=200_000)
+        generic = m.get(entry + 4) if entry else None
+        self.assertEqual(bytes(m.uc.mem_read(p, 84)), bytes(raw), "the screen never writes the record")
+        return line, status, duration, generic
+
+    def test_an_undiagnosed_ir_man_from_an_older_save_reads_his_injury(self):
+        # Willis / Achane on a preview save: injured, 8 weeks, no bit 30, no type, on injured reserve.
+        word = _INJURED | 8 << 22
+        line, status, duration, generic = self.screen(self.with_fo, word, on_reserve=True)
+        self.assertIsNotNone(generic)
+        self.assertEqual(line, generic, "the generic always-Out injury's name, not 'Being looked at'")
+        self.assertEqual(status, _INJURED_RESERVE, "Injured Res., not Healthy")
+        self.assertNotEqual(duration, _BLANK, "a duration, not blank")
+        # the defect, retail's reading of the same record
+        self.assertEqual(self.screen(self.without, word, on_reserve=True)[:3], (_BEING_LOOKED_AT, _HEALTHY, _BLANK))
+        # with bit 30 but still no type (a record half-written by an older refresh): name, status and duration too
+        line, status, duration, _ = self.screen(self.with_fo, word | _EVALUATED, on_reserve=True)
+        self.assertEqual((line, status), (generic, _INJURED_RESERVE))
+        self.assertNotEqual(duration, _BLANK)
+
+    def test_everyone_else_reads_exactly_as_retail(self):
+        cases = (
+            ("hurt in today's game, not on IR", _INJURED | 2 << 22, 0, False),
+            ("long injury, not on IR", _INJURED | 12 << 22, 0, False),
+            ("healthy", _EVALUATED, 0, False),
+            ("healthy, listed on IR", _EVALUATED, 0, True),
+            ("diagnosed IR man", _INJURED | _EVALUATED | 8 << 22, 18 | 19 << 5, True),
+            ("diagnosed, not evaluated, on IR", _INJURED | 8 << 22, 23 | 13 << 5, True),
+            ("an unknown type on IR", _INJURED | _EVALUATED | 8 << 22, 31 | 31 << 5, True),
+        )
+        for name, word, injury_type, on_reserve in cases:
+            with self.subTest(name):
+                got = self.screen(self.with_fo, word, injury_type, on_reserve=on_reserve)[:3]
+                want = self.screen(self.without, word, injury_type, on_reserve=on_reserve)[:3]
+                if name == "diagnosed, not evaluated, on IR":
+                    # an IR man is evaluated: his diagnosis's name, as retail shows once bit 30 is set
+                    want = (self.screen(self.without, word | _EVALUATED, injury_type, on_reserve=True)[0],) + want[1:]
+                self.assertEqual(got, want)

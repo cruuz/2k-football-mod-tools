@@ -202,7 +202,7 @@ class LedgerTests(unittest.TestCase):
         m.put(self.data + 4, 123)                              # not where the cave left the cursor: a load
         m.put(self.data + 8, 40)
         self.write(m)
-        self.assertEqual((m.get(self.data), m.get(self.data + 8)), (3, 0))
+        self.assertEqual((m.get(self.data), m.get(self.data + 8)), (3 * 2, 0))   # the period key: year 3, not preseason
         self.assertEqual(self.rows(m)[51][:2], (TRADE, 50))
 
     def test_registers_and_the_retail_row_format_are_unchanged(self):
@@ -211,6 +211,153 @@ class LedgerTests(unittest.TestCase):
             self.write(m, kind=1, tag=0x55)
             self.assertEqual(self.rows(m)[0], (1, 0, 0x5055, 0x6055))
             self.assertEqual(m.get(CURSOR), 1)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Review D5 (qwen4-max round 2, coordinator concern 1): nfl2k5_cpu_trades reads the WHOLE ring for its ledger limit
+# (trades.c post(): groups_in(cursor, 600) -> x->load, LOAD_LIMIT 3) and for "just signed / just traded" (in_ledger).
+# Keeping a whole league year's trades turned that into a 3-per-YEAR cap. The keep period is now the preseason, or the
+# rest of the league year, so a kept trade is always of the CPU trade owner's current phase. These run the real writer
+# (retail's and the Front Office owner's) in lockstep through a season and count the ring exactly as trades.c does.
+STAGE, PRESEASON, REGULAR, PLAYOFFS = 0xE576A4, 7, 8, 9
+BASE, CLUB = 0x01000000, 500                            # the league's team array and a club's stride (trades.c)
+LOAD_LIMIT = 3
+
+
+def ledger_groups(m, *, start=None, rows=COUNT):
+    """trades.c groups_in(start, rows): per club, trade groups (kind 7 rows up to one with bit 31) in ring order."""
+    count, mask = [0] * 32, 0
+    k = m.get(CURSOR) if start is None else start
+    for _ in range(rows):
+        w, _p, team = struct.unpack("<III", m.uc.mem_read(ROWS + 12 * k, 12))
+        k = (k + 1) % COUNT
+        if w & 31 != TRADE:
+            mask = 0
+            continue
+        t = (team - BASE) & 0xFFFFFFFF
+        if t % CLUB == 0 and t // CLUB < 32:
+            mask |= 1 << t // CLUB
+        if w & 0x80000000:
+            for c in range(32):
+                if mask >> c & 1 and count[c] < 255:
+                    count[c] += 1
+            mask = 0
+    return count
+
+
+def ledger_players(m):
+    """trades.c in_ledger: the players a signing (kind 1) or trade (kind 7) row names."""
+    out = set()
+    for i in range(COUNT):
+        w, p, _t = struct.unpack("<III", m.uc.mem_read(ROWS + 12 * i, 12))
+        if w & 31 in (1, TRADE):
+            out.add(p)
+    return out
+
+
+@unittest.skipUnless(HAVE_UC, "unicorn is needed")
+class CpuTradesLedgerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.retail = retail_bytes()
+        if cls.retail is None:
+            raise unittest.SkipTest("private USA retail XBE is absent")
+        cls.applied, _ = fo.apply(cls.retail)
+
+    def league(self, payload):
+        m = Machine(payload, trace_writes=False)
+        m.uc.mem_write(ROWS, bytes(12 * COUNT))
+        m.put(CURSOR, 0)
+        m.put(YEAR, 2)
+        m.put(STAGE, PRESEASON)
+        return m
+
+    @staticmethod
+    def write(machines, kind, player, team=0, end=0):
+        for m in machines:
+            m.call(WRITER, ecx=kind, edx=player, args=(team, 0, 0, end))
+
+    def trade(self, machines, club, player):
+        self.write(machines, TRADE, player, BASE + CLUB * club, 1)
+
+    def test_three_preseason_trades_do_not_shut_a_club_out_of_the_regular_season(self):
+        # The review's case: a club with 3 trade groups in the preseason. Once retail's ring has dropped them (600 rows
+        # into the regular season) its ledger count is 0 again; on e65f672d0 the owner kept them all year (count 3: the
+        # club stayed out for the whole regular season).
+        retail, ours = self.league(self.retail), self.league(self.applied)
+        both = (retail, ours)
+        for n in range(3):
+            self.trade(both, 5, 0x9000 + n)
+            for _ in range(20):
+                self.write(both, CUT, 0x100)
+        self.assertEqual(ledger_groups(ours)[5], 3)
+        self.assertEqual(ledger_groups(retail)[5], 3)
+        for m in both:
+            m.put(STAGE, REGULAR)
+        for n in range(COUNT):
+            self.write(both, CUT, 0x200 + n)
+        self.assertEqual(ledger_groups(retail)[5], 0)
+        self.assertEqual(ledger_groups(ours)[5], 0)
+        self.assertEqual(ledger_players(ours) & {0x9000, 0x9001, 0x9002}, set())   # "just traded" ends as retail's
+
+    def test_a_season_counts_as_retail_and_keeps_every_regular_season_trade(self):
+        # A deterministic season (stage 7, then 8, then the playoffs): trades of several clubs between bursts of cuts,
+        # signings and IR moves. At every step of the preseason and the regular season each club's ledger decision
+        # (ledger count or phase count at 3) is retail's, and the ledger count is retail's whenever nothing is kept.
+        retail, ours = self.league(self.retail), self.league(self.applied)
+        both = (retail, ours)
+        seed, phase, player = 12345, {PRESEASON: [0] * 32, REGULAR: [0] * 32}, 0x10000
+        regular_trades = set()
+
+        def rnd(n):
+            nonlocal seed
+            seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+            return seed % n
+
+        def check(stage):
+            r, o = ledger_groups(retail), ledger_groups(ours)
+            kept = len([1 for i in range(COUNT) if ours.uc.mem_read(ROWS + 12 * i, 1)[0] & 31 == TRADE]) - \
+                len([1 for i in range(COUNT) if retail.uc.mem_read(ROWS + 12 * i, 1)[0] & 31 == TRADE])
+            for c in range(32):
+                p = phase[stage][c]
+                self.assertEqual(o[c] >= LOAD_LIMIT or p >= LOAD_LIMIT, r[c] >= LOAD_LIMIT or p >= LOAD_LIMIT,
+                                 (stage, c, o[c], r[c], p))
+                if not kept:
+                    self.assertEqual(o[c], r[c], (stage, c))
+                else:
+                    self.assertEqual(o[c], p, (stage, c))   # a kept trade: the ring holds this phase's rows only
+            extra = ledger_players(ours) - ledger_players(retail)
+            self.assertTrue(all(p in seen[stage] for p in extra))   # "just traded" extends only within the phase
+
+        seen = {PRESEASON: set(), REGULAR: set()}
+        for stage, steps in ((PRESEASON, 900), (REGULAR, 2400)):
+            for m in both:
+                m.put(STAGE, stage)
+            for step in range(steps):
+                if rnd(100) < 4:
+                    club = (3, 5, 9, 14, 21)[rnd(5)]
+                    player += 1
+                    self.trade(both, club, player)
+                    phase[stage][club] += 1
+                    seen[stage].add(player)
+                    if stage == REGULAR:
+                        regular_trades.add(player)
+                else:
+                    self.write(both, (CUT, 1, 0xC)[rnd(3)], 0x500 + rnd(200))
+                if step % 30 == 29:
+                    check(stage)
+        self.assertGreater(max(phase[REGULAR]), LOAD_LIMIT)       # the season reached the limit at least once
+        held = {struct.unpack_from("<I", ours.uc.mem_read(ROWS + 12 * i + 4, 4))[0] for i in range(COUNT)
+                if ours.uc.mem_read(ROWS + 12 * i, 1)[0] & 31 == TRADE}
+        self.assertEqual(regular_trades - held, set())             # I12: every regular-season trade is still listed
+        for m in both:
+            m.put(STAGE, PLAYOFFS)
+        for n in range(COUNT):
+            self.write(both, CUT, 0x300)
+        held = {struct.unpack_from("<I", ours.uc.mem_read(ROWS + 12 * i + 4, 4))[0] for i in range(COUNT)
+                if ours.uc.mem_read(ROWS + 12 * i, 1)[0] & 31 == TRADE}
+        self.assertEqual(regular_trades - held, set())             # ... through the playoffs
+        self.assertEqual(ledger_players(retail) & regular_trades, set())
 
 
 if __name__ == "__main__":

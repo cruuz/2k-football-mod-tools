@@ -748,7 +748,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_franchise_2026.py": "20a58ac47e48d96d5cfe338e6ebe45d7a52bfe7f880dc6b1b6cff29940ca77e2",
         "mod_editor/core/nfl2k5_franchise_2026_code.py": "3aaa62bc4282a7605823b30d20936d388916d2f5c51a4a4774f85c0af67efcfa",
         "mod_editor/core/nfl2k5_franchise_autosave.py": "fb81a27618b12b4d664ec5cdd57bc17d03dc9a33037f3bf0d95b9b8d6d4fe9d1",
-        "mod_editor/core/nfl2k5_franchise_autosave_code.py": "0a3645b6e5ffec27dc9d75003c2e3c354c8652ba10d45fbdd365d575ef20fce8",
+        "mod_editor/core/nfl2k5_franchise_autosave_code.py": "fcb24aa13380afea544cafaa3fa2a42293adcfc050290cfc5ba53b93c00c731e",
         "mod_editor/core/nfl2k5_franchise_autosave_code_b81_pre_sf.py": "b61be9b464cbf6359eba436360247744fc9b775ec5d1a81f01f9b28a74bb0350",  # b81 stream-franchise: v0.9 .. 9ae8a19c9 Auto Save runtime, read "previous"
         "mod_editor/core/nfl2k5_franchise_edit_player.py": "54e99267d7c0eaa7edbd55311271905271246b255392e27555f58df42313206e",
         "mod_editor/core/nfl2k5_franchise_practice.py": "941f16e83b5205c36bba517b6fd20f0079e435f8c50b6a52d2b119ee58025c84",
@@ -968,7 +968,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_loader_wakeup.py": "5472678b2d69adf05cafde4df80ae24fbba5d67397367f4195ec241e099aad6a",
         "mod_editor/core/nfl2k5_formation_art_spacing.py": "288fa57184b01a1980d706e66d099b8c7e95c77753d1c2d93d05b061f9571e99",
         "mod_editor/core/nfl2k5_force_out.py": "9498bc3bc5ecb8dc7bc40ddb0a821b1402b9162efb167a1d020a4fb9dc9ed574",
-        "mod_editor/core/nfl2k5_front_office_delegation.py": "e773ced4dac12757ef313010e5a0f2d7b069ac361dfda0c42c2e0b7d4fffe3e1",  # b81 I18/I12 (throw_tuning imports it)
+        "mod_editor/core/nfl2k5_front_office_delegation.py": "586d4a4335ab213ef47564fcf010eff137e986900760361c71e9e7523dda7a8b",  # b81 I18/I12 (throw_tuning imports it)
         "mod_editor/core/nfl2k5_star_retention.py": "f94dc1bbf8ec74dd3f41507575e4ffe772fce7880340b5c56fc926c400f10bd4",  # b778-fa1
         "mod_editor/core/nfl2k5_practice_injuries.py": "8b411bcd88201f1155319b140c7c6a9555e9bcf8751921c7264dd28f8955c518",  # b778-pi1
         "mod_editor/core/nfl2k5_ball_carrier_ai.py": "ddcb45a9a6cbea475fd44b0b040ba5bc9262f9732ff33747b0498cbe4f10ebd5",  # b778-ai5
@@ -1062,7 +1062,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_lineup_roles.py": "084f75f1f872ebab56b930bd47d8eb72a68dfea2cfe8796e0a6c9835e950de26",  # b780 sub1: the SPECIAL third-down back + FB fallback (late owner)
         "mod_editor/core/nfl2k5_intro_autoskip.py": "a836a0f77a6cdf1402a1d4ec0c66ebe0ac0b5d973c36dcc007b6434dce0b6d95",  # b780-mem1: imported by throw_tuning for the build union
         "mod_editor/core/nfl2k5_injured_reserve.py": "b209e1000b877c05c3e36f94c0b1d598107a1ef86576c1488760d858fe00f865",  # b780 IR1: modern injured reserve (late owner, imported by throw_tuning)
-        "mod_editor/core/nfl2k5_injured_reserve_code.py": "7c9e9bf4d97389c8522b814ab3ac3d3ddb60552756e096cecb90bcc152c92ad5",  # b780 IR1: its generated runtime template
+        "mod_editor/core/nfl2k5_injured_reserve_code.py": "c509f4f0302948ab165aa216b024bb148d3dc65f1e122b2cb0b113a1d9c896ef",  # b780 IR1: its generated runtime template
         "mod_editor/core/nfl2k5_franchise_ownership.py": "13ed403c379cdc31a835721deb2882f6ba6ad76fafb6d5243114ac2e34bd4967",
         "mod_editor/core/nfl2k5_franchise_ownership_code.py": "3ea12d0bb2f9abab63b1b53191478b799ae263de934658210bd2462e0a3e6993",
         "mod_editor/core/nfl2k5_franchise_ownership_code_b81_prev.py": "8d15de32686ddef3052c7321f1ae8ff4f00a8c7150145d4561ac71094f4b1dde",  # b81 trades lane: frozen previous ownership page (refused listings stayed)

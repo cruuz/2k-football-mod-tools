@@ -120,9 +120,11 @@ static u32 weeks_out(const u8 *p) { return (*(const u32 *)(p + 0x20) >> 22) & 0x
 static u32 count_of(const u8 *club) { return club[TEAM_COUNT]; }
 
 /* b81 stream-franchise I06: the Injuries screen (0xE66F0) reads +0x20 bit 30 (diagnosed) and +0x28 bits 0..9 (the
-   2K5 injury type). nflverse's opening-day IR rows carry a body part, not a full 2K5 diagnosis, and modern saves can
-   predate the roster_refresh fix, so an IR player with no diagnosis gets bit 30 and the generic always-Out hamstring
-   type instead of "Being looked at by the training staff", a blank duration and "Healthy". A real diagnosis is kept. */
+   2K5 injury type). nflverse's opening-day IR rows carry a body part, not a full 2K5 diagnosis, so a man placed on IR
+   with no diagnosis gets bit 30 and the generic always-Out hamstring type here, at placement, instead of "Being looked
+   at by the training staff", a blank duration and "Healthy". A real diagnosis is kept. A save is never rewritten at
+   load (review D3: a signed franchise round trip keeps every player byte); an older save's undiagnosed IR man is read
+   with that same type by the Front Office owner's Injuries screen readers instead (nfl2k5_front_office_delegation). */
 static void diagnose(u8 *p) {
     u32 w = *(u32 *)(p + 0x20);
     if (!(w & DIAGNOSED)) *(u32 *)(p + 0x20) = w | DIAGNOSED;
@@ -534,7 +536,6 @@ void ir_load_ext(u8 *office) {
         for (u32 i = 0; i < LEGACY; i++) {
             u8 *p = legacy[c * LEGACY + i];
             if (!p || locate(p, 0) >= 0) continue;
-            diagnose(p);
             u32 st = ext ? nib(office, W_STATES, c * LEGACY + i) : 0;
             k->e[k->n].p = p;
             k->e[k->n].base = (i16)(now - (STAGE_GET() >= 8 ? (i32)(st & 7) : 0));
@@ -548,7 +549,6 @@ void ir_load_ext(u8 *office) {
                 u32 v = *hi(office, w), index = v & 0xFFF, st = v >> 12;
                 u8 *p = table + 0x54 * index;
                 if (index >= players || k->n >= CAP || locate(p, 0) >= 0 || listed_anywhere(p)) { S->dropped++; continue; }
-                diagnose(p);
                 k->e[k->n].p = p;
                 k->e[k->n].base = (i16)(now - (STAGE_GET() >= 8 ? (i32)(st & 7) : 0));
                 k->e[k->n].flags = (st & 8) ? F_SEASON : 0;

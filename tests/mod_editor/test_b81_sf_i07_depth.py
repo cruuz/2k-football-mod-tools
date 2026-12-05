@@ -107,7 +107,7 @@ class WeeklyLockedRivalTests(unittest.TestCase):
         cls.with_fo = fo.apply(cls.without)[0]
         assert locks.status(cls.with_fo) == "applied" and fo.status(cls.with_fo) == "applied"
 
-    def weekly(self, payload, raw, *, human=False):
+    def weekly(self, payload, raw, *, human=False, auto=False):
         from tests.nfl2k5_supersim_draft_fixture import Machine
         m = Machine(payload, trace_writes=False)
         team, players = m.ARENA + 0x1000, m.ARENA + 0x2000
@@ -125,6 +125,7 @@ class WeeklyLockedRivalTests(unittest.TestCase):
         m.leaf(0xC4C50, lambda: m.ret(team), reason="the club")
         m.leaf(0x13EC30, lambda: m.ret(int(human)), reason="user-club test")
         m.leaf(0x14E540, lambda: m.ret(1), reason="confirmation")
+        m.put(0xE60140, int(auto))                                     # Auto Update Depth Chart (user clubs)
         m.call(0x2BDCF0, budget=4_000_000)
         return [_fields(bytes(m.uc.mem_read(players + 84 * i, 84))) for i in range(len(raw))]
 
@@ -155,6 +156,34 @@ class WeeklyLockedRivalTests(unittest.TestCase):
         self.assertEqual(with_fo[8][:2], (6, 3))
 
     def test_a_club_a_person_runs_keeps_his_chart(self):
+        # Auto Update Depth Chart off (retail's default): his own depth chart choices stay, as retail's weekly pass
+        # leaves his club to the compactor.
         raw = [_record(7, 0, 0, 3, .55), _record(7, 1, 1, 3, .80)]
         self.assertEqual(self.weekly(self.with_fo, raw, human=True), self.weekly(self.without, raw, human=True))
         self.assertEqual([g[:2] for g in self.weekly(self.with_fo, raw, human=True)], [(0, 3), (1, 3)])
+
+    def test_his_own_club_with_auto_update_on_starts_the_better_locked_back(self):
+        # Review D4: the reported case is Noah's OWN Dolphins with Auto Update Depth Chart on (stream 12/2, 2027 Week 1
+        # and again after the 2028 preseason): D+ Gordon over B+ Achane, D Herman over B+ Larson. Retail's weekly pass
+        # sorts a user's club when [0xE60140] is on, so the locked-starter pass covers it then. Fails on e65f672d0
+        # (the pass skipped every club a person runs).
+        for position in (7, 8):
+            raw = [_record(position, 0, 0, 3, .55), _record(position, 1, 1, 3, .80), _record(position, 2, 2, 3, .40)]
+            got = self.weekly(self.with_fo, raw, human=True, auto=True)
+            self.assertEqual(got[1][:2], (0, 0), position)
+            self.assertEqual(got[0][:2], (1, 0), position)
+            self.assertEqual(got[2][0], 2, position)
+            self.assertEqual({g[2] for g in got}, {0x2A5})
+            before = self.weekly(self.without, raw, human=True, auto=True)
+            self.assertEqual((before[0][:2], before[1][:2]), ((0, 3), (1, 3)), position)   # the defect, his club
+            # a computer club sorts the same way whatever the setting says
+            self.assertEqual(self.weekly(self.with_fo, raw, auto=True), self.weekly(self.with_fo, raw))
+
+    def test_his_own_club_with_auto_update_on_keeps_a_close_or_lone_lock(self):
+        # Neighbours: within 3 points nothing moves, and a lone locked bench choice with unlocked teammates survives,
+        # on his club with Auto Update on exactly as on a computer club.
+        close = [_record(0, 0, 0, 3, .80), _record(0, 1, 1, 3, .82)]
+        self.assertEqual([g[:2] for g in self.weekly(self.with_fo, close, human=True, auto=True)], [(0, 3), (1, 3)])
+        lone = [_record(3, min(i, 7), min(i, 7), 0, (i + 1) / 10) for i in range(8)] + [_record(3, 6, 6, 3, .9)]
+        self.assertEqual(self.weekly(self.with_fo, lone, human=True, auto=True),
+                         self.weekly(self.without, lone, human=True, auto=True))

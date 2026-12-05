@@ -3,6 +3,8 @@
  * transaction/signing 16C2F0 and its progress/error dialogs remain in charge.
  * RW: enabled 0, pending 4, active 8, valid slot 12, device 16, quiet tick 20,
  * save successes 24, attempted slot 28, UTF-16 slot name 32..65, auto quiet 68.
+ * Offsets 0..1026 (through career_complete) are the witnessed Franchise save and
+ * stay byte-identical; beta 81's quiet simulated-week save is appended below it.
  */
 .intel_syntax noprefix
 .code32
@@ -42,42 +44,13 @@ played:
  popad
  popfd
  ret
-simulated:
+/* The witnessed simulated-week tail, kept byte-identical and no longer hooked:
+ * the 0xC7B61 hook enters the appended `simulated` below. */
+simulated_witnessed:
  call mark_sim_native
  pushfd
  pushad
  call mark
-/* I19: the native week simulation has finished and SportsCenter may run next.
- * Flush the league now, before that scene, whenever the player has a known
- * slot and the native I/O controller is idle. This is the same cached-slot
- * save path as the Desk attempt, not a new serializer. */
- cmp dword ptr [state], 1
- jne simulated_done
- cmp dword ptr [state+8], 0
- jne simulated_done
- cmp dword ptr [state+12], 1
- jne simulated_done
- cmp dword ptr [0xe576a0], 2
- jne simulated_done
- cmp dword ptr [0xbdbdb0], 1
- jne simulated_done
- cmp dword ptr [0xbdbdbc], 0
- je simulated_done
- mov ebp, dword ptr [0xbdbda4]
- test ebp, ebp
- jz simulated_done
- mov eax, dword ptr [0xbdbda0]
- test eax, eax
- jz simulated_save
- cmp eax, 7
- je simulated_save
- cmp eax, 8
- jne simulated_done
-simulated_save:
- mov dword ptr [state+68], 1
- call save_attempt
- mov dword ptr [state+68], 0
-simulated_done:
  popad
  popfd
  ret
@@ -250,20 +223,6 @@ success_not_franchise:
  xor eax, eax
  ret 24
 
-/* An auto-save must never draw a prompt. The four native transaction dialogs
- * are routed here; manual saves jump to the real dialog unchanged. While the
- * simulated-week flush is active, accept exactly what the fixture/user accepts
- * and return without drawing. */
-.global auto_dialog_1, auto_dialog_2, auto_dialog_3, auto_dialog_4
-auto_dialog_1:
-auto_dialog_2:
-auto_dialog_3:
-auto_dialog_4:
- cmp dword ptr [state+68], 1
- jne ordinary_dialog
- mov eax, 2
- ret 24
-
 /* Call the real Desk update first. A second quiet topmost Desk tick ensures
  * resume, scene restoration and transition work have completed. */
 desk:
@@ -318,12 +277,6 @@ desk_cancel:
  mov dword ptr [state+4], 0
  jmp desk_wait
 desk_attempt:
- call save_attempt
- jmp desk_done
-
-/* ECX: unused; EBP = native manager. Balanced stack, returns to its caller.
- * One cached-slot save attempt shared by the Desk and the simulated-week flush. */
-save_attempt:
  mov dword ptr [state+4], 0
  mov dword ptr [state+20], 0
  mov dword ptr [state+8], 1
@@ -398,7 +351,6 @@ missing_slot:
  call notice_native
 attempt_done:
  mov dword ptr [state+8], 0
- ret
 desk_done:
  popad
  popfd
@@ -445,3 +397,64 @@ career_complete:
  cmp eax, 8
  je desk_state_ok
  jmp desk_wait
+
+/* b81 stream-franchise I19: the native week simulation has finished and
+ * SportsCenter may run next. The 0xC7B61 hook enters here: the same dirty-mark
+ * tail as the witnessed entry above, then a quiet flush of the league whenever
+ * the player has a known slot and the native I/O controller is idle. The flush
+ * is the Desk's own cached-slot attempt (desk_attempt), not a new serializer. */
+.global auto_dialog_1, auto_dialog_2, auto_dialog_3, auto_dialog_4
+simulated:
+ call mark_sim_native
+ pushfd
+ pushad
+ call mark
+ cmp dword ptr [state], 1
+ jne simulated_done
+ cmp dword ptr [state+8], 0
+ jne simulated_done
+ cmp dword ptr [state+12], 1
+ jne simulated_done
+ cmp dword ptr [0xe576a0], 2
+ jne simulated_done
+ cmp dword ptr [0xbdbdb0], 1
+ jne simulated_done
+ cmp dword ptr [0xbdbdbc], 0
+ je simulated_done
+ mov ebp, dword ptr [0xbdbda4]
+ test ebp, ebp
+ jz simulated_done
+ mov eax, dword ptr [0xbdbda0]
+ test eax, eax
+ jz simulated_save
+ cmp eax, 7
+ je simulated_save
+ cmp eax, 8
+ jne simulated_done
+simulated_save:
+ mov dword ptr [state+68], 1
+ call simulated_attempt
+ mov dword ptr [state+68], 0
+simulated_done:
+ popad
+ popfd
+ ret
+/* Build the Desk's frame (ECX word, EFLAGS, PUSHAD) so the shared attempt's
+ * desk_done unwinds it and returns here. EBP = native manager. */
+simulated_attempt:
+ push ecx
+ pushfd
+ pushad
+ jmp desk_attempt
+
+/* An auto-save must never draw a prompt. The four native transaction dialogs
+ * are routed here; manual saves go to the real dialog unchanged. While the
+ * simulated-week flush is active, accept and return without drawing. */
+auto_dialog_1:
+auto_dialog_2:
+auto_dialog_3:
+auto_dialog_4:
+ cmp dword ptr [state+68], 1
+ jne ordinary_dialog
+ mov eax, 2
+ ret 24

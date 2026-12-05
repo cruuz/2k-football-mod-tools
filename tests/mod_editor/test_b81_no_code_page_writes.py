@@ -19,6 +19,7 @@ SOURCES = (
     ROOT / "tools/injured_reserve/stubs.S",
     ROOT / "docs/mod_editor/nfl2k5_front_office_ledger.S",   # b81 FIX-FIRST I12
     ROOT / "docs/mod_editor/nfl2k5_front_office_depth.S",    # b81 FIX-FIRST I07
+    ROOT / "docs/mod_editor/nfl2k5_front_office_injuries.S", # b81 review D3 (writes nothing)
 )
 # The XBE loads at 0x10000 and its executable image ends below the data pages.
 CODE_LO = 0x00010000

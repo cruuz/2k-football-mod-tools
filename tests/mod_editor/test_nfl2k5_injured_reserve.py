@@ -507,7 +507,11 @@ class GameTests(unittest.TestCase):
         m.call(0x2D0790, ecx=buf, budget=400_000_000)
         return buf, bytes(m.uc.mem_read(buf, OFFICE))
 
-    def test_a_modern_load_repairs_a_missing_injury_diagnosis(self):
+    def test_a_modern_load_never_rewrites_an_undiagnosed_record(self):
+        # b81 stream-franchise review D3: the load path must keep every saved player byte (a signed franchise round
+        # trip is byte-identical, test_b81_ir_load_ownership). An older save's IR man with no diagnosis stays as saved;
+        # the Front Office owner's Injuries screen readers show him with the generic always-Out type instead
+        # (test_b81_sf_i06_injuries.InjuriesScreenTests). Fails while ir_load_ext diagnoses on load.
         m = self.boot(human=0)
         c = 14
         p = self.roster(m, c)[0]
@@ -522,9 +526,10 @@ class GameTests(unittest.TestCase):
         m.uc.mem_write(0xE421E0, bytes(640))
         m.put(p + 0x20, m.get(p + 0x20) & ~0x40000000 & 0xFFFFFFFF)
         m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))
+        record = bytes(m.uc.mem_read(p, 0x54))
         m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
-        self.assertTrue(m.get(p + 0x20) & 0x40000000, "bit 30: the Injuries screen no longer says 'being looked at'")
-        self.assertNotEqual(m.get(p + 0x28) & 0x3FF, 0, "a real 2K5 diagnosis, not Healthy")
+        self.assertEqual(self.store(m, c)[0], 1)                    # he is on IR again after the load
+        self.assertEqual(bytes(m.uc.mem_read(p, 0x54)), record)     # and his record is exactly as saved
 
     def test_save_and_load_round_trip_and_what_an_older_build_reads(self):
         m = self.boot(human=0)
