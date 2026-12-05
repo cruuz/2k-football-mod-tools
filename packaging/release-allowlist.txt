@@ -1938,6 +1938,7 @@ data/nfl2k5_hair_styles/art/curls_dark.png
 data/nfl2k5_hair_styles/art/bun_dark.png
 # Beta 81 stream-art lane (I29 I33 I34 I35 W2 W3): Washington alt logos, menu helmet cards, playoff field art, alternate field
 # art, Jaguars 2013+ logo, uniform fixes, per-player captain patches.  providers.py imports nfl2k5_captain_patch.
+# 12/5: the Seahawks helmet logo touch-up pictures (Design Lab; nfl2k5_menu_helmet_fixes.SEAHAWKS_TOUCHUPS).
 mod_editor/core/nfl2k5_alt_fields.py
 mod_editor/core/nfl2k5_captain_patch.py
 mod_editor/core/nfl2k5_jaguars_logo_2026.py
@@ -1958,6 +1959,18 @@ data/nfl2k5_captain_patch/pointer_fields.json
 data/nfl2k5_playoff_field_art/playoff_logo.png
 data/nfl2k5_playoff_field_art/AFC_shield.png
 data/nfl2k5_playoff_field_art/NFC_shield.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_a26_0.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_a26_4.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_h26_0.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_h26_4.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_a26_0.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_a26_4.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_h26_0.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_h26_4.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H0_bottom.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H0_top.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H4_bottom.png
+data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H4_top.png
 mod_editor/core/nfl2k5_modern_coaches.py
 data/nfl2k5_modern_coaches/pins.json
 data/nfl2k5_modern_coaches/README.md

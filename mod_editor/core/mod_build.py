@@ -51,7 +51,7 @@ OPTIONAL_STEPS = frozenset({
     "menu_helmet_w2026", "menu_chiefs_2026", "pants_hem_2026", "kit_fixes_2026_ku1", "kit_fixes_2026_sw1",
     "kit_fixes_2026_names", "sideline_2026", "moment_kits", "nameplate_fixes_2026", "team_sleeves",
     "kit_fixes_2026_b81", "kit_fixes_2026_b81u", "glyph_fixes_2026_b81u", "sideline_2026_b81u", "relief_2026_b81u",
-    "relief_2026_classic",
+    "relief_2026_classic", "kit_fixes_2026_b81s",
     "classic_crowd",       # b81-seamen: the Seamen's own crowd (people in the stands)
     # stadiums, fields and their colour
     "modern_color_bundles", "modern_arrowhead", "modern_metlife", "modern_venues_2026", "modern_metlife_model",
@@ -10614,6 +10614,16 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                          **{k: v for k, v in b81_receipt.items() if k != "kits"},
                                          "kits": [{k: v for k, v in kit.items() if k != "parts"}
                                                   for kit in b81_receipt["kits"]]})
+        # b81 stream-art (Noah 12/5: "the top of the seahawk logo above the eye has a stray line"): the 2004-logo
+        # stroke above the eye on both logos of the Seahawks 2026 helmet, painted out in the Design Lab. Right after
+        # the helmet cleanup above, whose finished helmets it was painted on; pinned to that art, so a user's own
+        # helmet is left alone. (Its Team Select cards are touched up in the menu helmet card step.)
+        sea_touchup = _core_module("nfl2k5_menu_helmet_fixes")
+        if sea_touchup is not None:
+            with _optional(receipt, target, progress, "kit_fixes_2026_b81s"):
+                sea_receipt = sea_touchup.apply_helmet_touchups(target)
+                if sea_receipt["state"] == "applied":
+                    receipt["steps"].append({"step": "kit_fixes_2026_b81s", **sea_receipt})
         # b81-uniforms (Noah 11/18: "some uniforms need work to look better and closer to irl ... goal is to match irl
         # as close as possible"): jersey, pants, sleeve, sock and digit textures corrected against this season's
         # game-highlight frames. After the helmet cleanup, for the same reason it runs last: no other kit reads these
