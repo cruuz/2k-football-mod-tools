@@ -44,9 +44,6 @@ CUT_MINIMUMS = (2, 1, 1, 5, 5, 2, 2, 3, 0, 3, 3, 2, 2, 3, 3, 3, 4)
 # economy's 1:4 display). Late-round rookie deals and minimum contracts are below it; first-round deals are above it.
 SMALL_DEAL_PER_YEAR = 60
 OVERFLOW_DEPTH_ROW = 7
-# I07: the smallest native-overall gap that makes a healthy teammate "clearly better" than a locked starter. Three
-# points is one full letter tier in the game's own grades, so a C+ lock does not lose to a C teammate.
-CLEAR_STARTER_GAP = 3
 LOCK_ROLES = ("rank", "side", "kr1", "kr2", "pr")
 # b780 rst2 (Q43, Noah 11/03: "release the lowest-ranked non-starters first"): the injured-reserve pass never releases a
 # player the dated chart lists as a starter (rank 1 at his own slot) while another player can go, and among the rest it
@@ -197,7 +194,8 @@ def injury_type(body_part, weeks, diagnosis=None):
 
     A row with a full diagnosis keeps the exact match. A row whose ``ir_injury`` is only a body part (nflverse) gets
     the body-part type above; an unknown body part gets a generic Out type rather than (0,0), so no IR player is left
-    with a missing diagnosis."""
+    with a missing diagnosis. A full diagnosis the game cannot use at that duration (torn Achilles past its career cap)
+    falls back to the row's body part, not to the generic type (b81 stream-franchise round 3)."""
     text = str(diagnosis or body_part or "").strip().casefold()
     aliases = {"acl tear": "torn acl", "mcl tear": "torn mcl", "achilles tear": "torn achilles",
                "achilles rupture": "ruptured achilles", "hamstring tear": "torn hamstring"}
@@ -206,7 +204,8 @@ def injury_type(body_part, weeks, diagnosis=None):
         if (name.casefold() == text and out_from is not None and weeks >= out_from
                 and (career_above is None or weeks <= career_above)):
             return group, index, name
-    pair = BODY_PART_TYPES.get(text, GENERIC_INJURY)
+    part = str(body_part or "").strip().casefold()
+    pair = BODY_PART_TYPES.get(part) or BODY_PART_TYPES.get(text) or GENERIC_INJURY
     for group, index, name, _normal_weeks, out_from, career_above in INJURY_TYPES:
         if (group, index) == pair:
             if out_from is None or weeks < out_from or (career_above is not None and weeks > career_above):
@@ -411,46 +410,6 @@ def _seat_lone_rejoined(by, active, rejoined):
             by[index].record.set("depth_side", side)
             seated.append(index)
     return seated
-
-
-def _promote_clear_starters(by, active, rejoined, overall=None):
-    """I07: a locked starter rated clearly below a healthy teammate loses the job.
-
-    The dated depth chart can lock a D+ starter over a B+ teammate (Noah's Gordon over Achane, Herman over Larson). The
-    weekly sort honours locks, so the better player never starts. For every position, compare the locked starter with
-    the best healthy active teammate; when he is at least ``CLEAR_STARTER_GAP`` overall points better, give the better
-    player the starter's rank and side row, move the inferior player to the overflow row and drop both rank/side locks.
-    Injured players who rejoined (modern IR) are skipped; they cannot start until they return. Returns moved indices."""
-    from .nfl2k5_my_career_prospects import native_overall
-    overall = overall or native_overall
-    moved = []
-    positions = {}
-    for index in active:
-        positions.setdefault(by[index].record.get("position"), []).append(index)
-    for position, members in positions.items():
-        healthy = [i for i in members if i not in rejoined]
-        starters = [i for i in healthy if by[i].record.get("depth_rank") == 0]
-        if not starters or len(healthy) < 2:
-            continue
-        # The refresh pins every active player's rank/side, so the question is chart order, not lock presence.
-        best = max(healthy, key=lambda i: (overall(by[i].record), -i))
-        inferior = min(starters, key=lambda i: (overall(by[i].record), i))
-        if best == inferior or by[best].record.get("depth_rank") <= by[inferior].record.get("depth_rank"):
-            continue
-        if overall(by[best].record) - overall(by[inferior].record) < CLEAR_STARTER_GAP:
-            continue
-        better = by[best].record
-        worse = by[inferior].record
-        rank, side = worse.get("depth_rank"), worse.get("depth_side")
-        better.set("depth_rank", rank)
-        better.set("depth_side", side)
-        worse.set("depth_rank", OVERFLOW_DEPTH_ROW)
-        worse.set("depth_side", OVERFLOW_DEPTH_ROW)
-        for record in (better, worse):
-            record.set_depth_lock("rank", False)
-            record.set_depth_lock("side", False)
-        moved.extend((best, inferior))
-    return moved
 
 
 def _repair_create_buffers(doc):
@@ -708,8 +667,11 @@ def apply_body(body, plan):
         # b780 roster1: a player released for room above held a locked row; close his chart (see _reseat_chains)
         reseated.extend(_reseat_chains(by, row["active"], active, rejoined, slots))
         seated.extend(_seat_lone_rejoined(by, active, rejoined))
-        # I07: the dated chart's locks must not keep a clearly better healthy teammate on the bench.
-        seated.extend(_promote_clear_starters(by, active, rejoined))
+        # I07 (b81 stream-franchise round 3): the dated chart is written as dated. A build-time promotion by rating
+        # (round 1) left a hole at the better man's old row and made a valid refresh raise "conflicting club depth
+        # locks"; it also changed a person's own club, which must keep his chart while Auto Update Depth Chart is
+        # off. The Front Office owner's weekly locked-starter pass (docs/mod_editor/nfl2k5_front_office_depth.S) seats
+        # the clearly better man on every computer club, and on his club while Auto Update is on.
         for key, identity in row["specialists"].items():
             doc.body[team.offset + rr.SPECIAL_TEAM_OFFSETS[key]] = (
                 255 if identity is None else active.index(identity))

@@ -148,7 +148,9 @@ class InjuredReservePolicyTests(unittest.TestCase):
         out, _r = refresh.apply_body(self.body, plan)
         _doc, _p, (w20, _w24) = self.words(out, injured)
         self.assertEqual((w20 >> 22) & 0xFF, 8)
-        self.assertEqual(refresh.long_injury_words(0, 0, 8), (0x80000000 | (8 << 22), 0x40000000))
+        # b81 stream-franchise I06: +0x20 bit 30 ("evaluated") is set with the injured bit, or the Injuries screen
+        # (0xE66F0) says "Being looked at by the training staff" for every opening-day IR player
+        self.assertEqual(refresh.long_injury_words(0, 0, 8), (0x80000000 | 0x40000000 | (8 << 22), 0x40000000))
         with self.assertRaises(rr.RosterRecordError):
             refresh.long_injury_words(0, 0, 3)                               # under four weeks is not a long injury
 
@@ -175,17 +177,30 @@ class InjuredReservePolicyTests(unittest.TestCase):
             self.assertEqual((mark["injury"], mark["type"], mark["weeks"]), (part, name, 8))
             self.assertEqual(refresh.apply_body(out, typed)[0], out)               # stable on a second run
 
-    def test_a_part_the_game_has_no_type_for_leaves_the_record_as_before(self):
+    def test_a_body_part_or_none_gets_an_out_type_and_only_the_type_bits_change(self):
+        # b81 stream-franchise I06 (replaces b780's "a part the game has no type for leaves the record as before"): an
+        # untyped IR record read "Healthy" with a blank duration on the Injuries screen. A body part gets its part's
+        # always-Out type, no part the generic one; the words, rank and side are exactly the plain refresh's.
+        import struct
         plan, injured = self.full_club(weeks=8)
         plan["room_policy"] = "ir"
         plain, _r = refresh.apply_body(self.body, plan)
+        _d, plain_player, plain_words = self.words(plain, injured)
+        (plain_half,) = struct.unpack_from("<H", plain, plain_player.offset + 0x28)
         for part in ("Ankle", "Knee", "Hamstring", "Biceps", "Concussion", "Groin", None):
             typed = copy.deepcopy(plan)
             if part:
                 next(r for r in typed["players"] if r["index"] == injured)["ir_injury"] = part
             out, receipt = refresh.apply_body(self.body, typed)
-            self.assertEqual(out, plain)
-            self.assertNotIn("type", receipt["injured_reserve"]["marked_to_start_on_ir"][0])
+            doc, player, words = self.words(out, injured)
+            self.assertEqual(words, plain_words, part)
+            (half,) = struct.unpack_from("<H", doc.body, player.offset + 0x28)
+            group, kind, name = refresh.injury_type(part, 8)
+            self.assertEqual(half & 0x3FF, group | kind << 5, part)
+            self.assertEqual(half & 0xFC00, plain_half & 0xFC00, part)
+            self.assertEqual(receipt["injured_reserve"]["marked_to_start_on_ir"][0]["type"], name, part)
+            changed = [i for i, (a, b) in enumerate(zip(out, plain)) if a != b]
+            self.assertTrue(all(player.offset + 0x28 <= i < player.offset + 0x2A for i in changed), part)
 
     def test_the_default_policy_still_releases_for_room(self):
         plan, injured = self.full_club()

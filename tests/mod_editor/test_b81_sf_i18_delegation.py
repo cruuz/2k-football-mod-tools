@@ -40,7 +40,7 @@ class StaticTests(unittest.TestCase):
     def test_the_cave_fits_and_has_all_four_paths(self):
         self.assertLessEqual(len(delegation._build(0)[0]), delegation.CODE_SIZE)
         labels = delegation._build(0)[1]
-        self.assertEqual(set(labels), {"sign", "sign_no", "fa", "fa_set0", "fa_restore", "ledger", "depth"})
+        self.assertEqual(set(labels), {"sign", "sign_no", "fa", "fa_set0", "fa_restore", "ledger", "depth", "injury_seen", "injury_type"})
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
