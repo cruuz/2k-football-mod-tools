@@ -453,7 +453,8 @@ class LA8(CoverMachine, unittest.TestCase):
         self.assertEqual(rows[17 + HB], 3)                                 # keep (unchanged)
         self.assertEqual(rows[34 + HB], 3)                                 # minimum (unchanged)
         self.assertEqual(steps[HB], 1)                                     # depth_step[0]: retail minimum 2 + 1
-        self.assertEqual(steps[:17], bytes((0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0)))
+        self.assertEqual(steps[8], 0xFF)                                   # FB: retail minimum 1 - 1 = 0 = cut_min
+        self.assertEqual(steps[:17], bytes((0, 0, 0, 0, 0, 1, 1, 1, 0xFF, 1, 0, 0, 0, 0, 0, 0, 0)))
         self.assertEqual(economy.SYMBOLS["economy_draft_min"], 0x264AC0)   # roster_o: reads depth_step at its old address
         kp = WINDOWS[0x357960]
         keep = bytes((30, 30, 30, 6, 6, 2, 2, 3, 1, 3, 3, 5, 2, 3, 4, 4, 4))

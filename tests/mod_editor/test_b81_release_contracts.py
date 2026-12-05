@@ -217,8 +217,14 @@ CONTRACTS = Path(os.environ.get("NFL2K5_B81_CONTRACTS", "") or "missing")
 RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "") or "missing")
 
 
-ELEVEN_25 = {128: "0d9eef743abea8af9beee6524ae95e7220a078d67091316ca7d10779894c5673",   # b81-roster-portraits pre-contracts
-             64: "011960e50cc2fba976f769f71a2ef1251f65137e3f5f94c6142558e2eec80dcf"}   # 11/25 documents (RO7+RO2+RO8)
+# The import now runs on the lane's edited documents (b81 stream-roster-logic F4: a rebased receipt fails the retail
+# fit's check_after_fit, which re-runs the import), so the pin is the hash of the staged document with its receipt
+# stripped, not the 11/25 pre-contract document. release_contracts.strip gives that document back exactly.
+DOCUMENT_BEFORE = {128: "05f3934084f656480d92b2dedc0f91f8badf95b9ea32b9af44a6d7f8cbe187e2",
+                   64: "b7c6a83593625101e3f950c343700f5cb2edb5c5cc613c13cb508b8e4b5c64b3"}
+# for the record, the b81-roster-portraits pre-contract documents the first import ran on (11/25):
+#   128 0d9eef743abea8af9beee6524ae95e7220a078d67091316ca7d10779894c5673
+#    64 011960e50cc2fba976f769f71a2ef1251f65137e3f5f94c6142558e2eec80dcf
 
 
 @unittest.skipUnless((SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")
@@ -269,7 +275,8 @@ class ReleaseDocumentTests(unittest.TestCase):
                 before = release_contracts.strip(document)
                 self.assertEqual(hashlib.sha256(release_contracts.dumps(before).encode()).hexdigest(),
                                  receipt["document_before_sha256"])
-                self.assertEqual(receipt["document_before_sha256"], ELEVEN_25[memory])
+                # the pin is the lane's edited document, reproducible from the staged file with its receipt stripped
+                self.assertEqual(receipt["document_before_sha256"], DOCUMENT_BEFORE[memory])
 
     @unittest.skipUnless(CONTRACTS.is_file() and RETAIL_XISO.is_file(),
                          "the recorded contract snapshot (NFL2K5_B81_CONTRACTS) or the retail XISO absent")

@@ -81,11 +81,20 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # RO2 (numeric 90xx pbp_id synced to jersey on pass 1 so replay is byte-identical), RO8 (all 180 remaining long-tail free
 # agents hand-checked, 38 confirmed retired/coaching dropped -> 170 surviving), RO3 (142 real portraits in 31200..31341),
 # and #48 OverTheCap contract re-fit (in-season movers charged full 2026 figure, Quenton Nelson kept as named exception).
-# Staged in b81/roster-portraits/release/ for the integrator to copy into v10-sources-{128,64} at merge.
+# b81 stream-roster-logic (12/03) adds I21 college repair, I42 ratings/donors, I43 fullbacks/depth_step, I44 RB numbers,
+# W6 Cam Newton (owner-named), W9 Mendoza, and re-runs the #48 contract import on the edited documents (F4); staged in
+# b81/stream-roster-logic/release/ for the integrator to copy into v10-sources-{128,64} at merge, after which the two
+# hashes above are the lane generation's. W7 (Hunter as a CB primary) and I35 (Bowman hair, the wrong player) were
+# REVERTED and are NOT in these documents: Hunter is the 11/25 WR again and idx 71 is the 11/25 row field for field.
+# Fix round 12/03 (F2): the lane regenerated both documents, so these are the fix round's staged shas; the documents
+# themselves are the 11/25 roster plus the lane's edits, the F4 contract re-import, Mendoza's tone byte and the F9
+# young-QB growth values. Round 2 (12/03 N3 + the college audit) regenerated them once more: the reviewed halfback
+# consistency map is now applied to the 40 best club halfbacks, and eight college labels wider than the 20-character
+# retail ceiling take their short form (University of British Columbia -> British Columbia, ...).
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261125.json",
-                         "c6b94cec862288da3ce37e79eaf395ae7361bb75c10857cf1a3cd49d6c2926ca"),
+                         "19aa593f4406af48f5f7a2c6b6d5e530e8759e495c934e024fca724e4ca4ed7a"),
                    64: ("roster-edits-b81-refresh-20261125-retail-capacity-64mb.json",
-                        "d9fd2a2bd0ff23f0dc23ecee0b93b05cbdda9d0b4dc05f6408bf0d9ba4464843")}
+                        "1b55f6900acab7e54348dc36221fbc6e93cc545503b8590f7f6dadfbfa92f4df")}
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")
@@ -124,12 +133,18 @@ class ReleaseSourcesRosterTests(unittest.TestCase):
                     mixon = next(r for r in plan["players"] if r.get("gsis_id") == "00-0033897")
                     self.assertEqual((mixon["status"], mixon["fields"]["durability"]), ("UFA", 66))
                     # Noah 11/25: the free agents he named
+                    # b81 stream-roster-logic F3 adds Cam Newton to the men Noah named (W6) and gives the two H-backs
+                    # their own evidence kind (I43), so the long-tail count and its snaps rule stay untouched.
                     named = {r["source_name"] for r in plan["players"] if (r.get("evidence") or {}).get("kind")
                              == "owner_named_default_free_agent"}
                     self.assertEqual(named, {"Johnny Manziel", "Robert Griffin III", "Derek Carr", "Teddy Bridgewater",
-                                             "Blake Bortles", "Tim Tebow", "Allen Hurns", "PJ Walker", "Hakeem Butler"})
+                                             "Blake Bortles", "Tim Tebow", "Allen Hurns", "PJ Walker", "Hakeem Butler",
+                                             "Cam Newton"})
                     self.assertTrue(all(r["index"] in plan["free_agents"] for r in plan["players"]
                                         if r.get("source_name") in named))
+                    fullbacks = {r["source_name"] for r in plan["players"] if (r.get("evidence") or {}).get("kind")
+                                 == "b81_i43_fullback"}
+                    self.assertEqual(fullbacks, {"Zander Horvath", "Clint Ratkovich"})
                     # coordinator ruling 11/25 (option A, tightened after review + RO8 hand-check of all 180 remaining men):
                     # 38 confirmed retirees / coaches dropped -> 170 surviving real unsigned veterans with NFL snaps >= 2023
                     tail = [r for r in plan["players"] if (r.get("evidence") or {}).get("kind") == "long_tail_unsigned_veteran"]
@@ -191,12 +206,16 @@ class ReleaseSourcesRosterTests(unittest.TestCase):
                         self.assertEqual(change["index"], by_gsis[change["gsis_id"]], change["player"])
                 absent = sorted(item.split(" (")[0] for item in step["skipped_absent"])
                 self.assertEqual(absent, [] if memory == 128 else
-                                 ["Ja'Kobi Lane run_route", "Omar Cooper break_tackle", "Omar Cooper catch"])
+                                 ["Ja'Kobi Lane run_route", "Jordan Mason break_tackle", "Omar Cooper break_tackle",
+                                  "Omar Cooper catch"])
                 self.assertEqual(len(step["changes"]), step["changed"])
                 self.assertEqual(step["changed"], 354 - len(absent))
                 if memory == 64:
-                    self.assertFalse({c["player"] for c in step["changes"]} & {"Omar Cooper", "Ja'Kobi Lane"})
-                    self.assertEqual({c["index"] for c in step["changes"] if c["player"] == "Jordan Mason"}, {2572})
+                    # the fit's re-address (its own gate) leaves the newest of the refresh's signed depth rows out of the
+                    # retail-capacity edition: MIN's 2026 signing Jordan Mason (the 128's index 3164), so his break_tackle
+                    # change is skipped there (fix round F5, recorded in the document's skipped_absent)
+                    self.assertFalse({c["player"] for c in step["changes"]}
+                                     & {"Omar Cooper", "Ja'Kobi Lane", "Jordan Mason"})
 
 
 RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "") or "missing")
