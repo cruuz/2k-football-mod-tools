@@ -4756,6 +4756,31 @@ def _apply_sportscenter_news_in_place(target, receipt, progress):
         receipt["result"][step] = "applied"
 
 
+def _edge_badge_upgrade(payload):
+    """b81 stream-edge-badge (Noah 12/5: "redraw" the position badges for EDGE): an executable whose EDGE rename is
+    applied gets the condensed badge chip and its two badge tables on EDGE (nfl2k5_edge_badge), as a full build has it
+    right after the rename. Any other executable (no rename, a synthetic or reduced image, already applied) is returned
+    unchanged. Returns (payload, receipt or None)."""
+    badge = _core_module("nfl2k5_edge_badge")
+    if badge is None or not badge.wanted(payload) or badge.status(payload) != "retail":
+        return payload, None
+    return badge.apply(payload)
+
+
+@_core_step("edge_badge")
+def _apply_edge_badge_in_place(target, receipt, progress):
+    """The v0.9 update's write of _edge_badge_upgrade (and any in-place copy of a disc built before it)."""
+    patched, upgrade = _edge_badge_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("EDGE inside the position badge", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_edge_badge").status(patched) != "applied":
+        raise RuntimeError("The EDGE badge update did not read back as applied.")
+    receipt["steps"].append({"step": "edge_badge", **{k: v for k, v in upgrade.items() if k != "reservations"}})
+    receipt["result"]["edge_badge"] = "applied"
+
+
 def _apply_sportscenter_news(plan, target, receipt, progress):
     """b81 sportscenter: SportsCenter news (nfl2k5_sportscenter_news), after every other executable owner: its fixed
     page is at 0x1533000 (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA). Franchise builds with the 2026 season (the presets
@@ -5089,6 +5114,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, comp_upgrade = _comp_picks_upgrade(expected)  # b81 W1: compensatory draft picks on 128 MB update-v09
     if comp_upgrade is not None:
         receipt["v09_update"].append("compensatory_picks")
+    expected, badge_upgrade = _edge_badge_upgrade(expected)  # b81 stream-edge-badge: every v0.9 update, as a full build
+    if badge_upgrade is not None:
+        receipt["v09_update"].append("edge_badge")
     expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): pool owner
     if range_upgrade is not None:
         receipt["v09_update"].append("cpu_kick_range")
@@ -5138,6 +5166,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_overtime_crash_fix_in_place(target, receipt, progress)  # b81 ot-crash review D3 (the expected chain's order)
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
     _apply_comp_picks_in_place(target, receipt, progress)  # b81 W1: compensatory draft picks (expected chain's order)
+    _apply_edge_badge_in_place(target, receipt, progress)  # b81 stream-edge-badge (the expected chain's order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
     _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the expected chain's order
