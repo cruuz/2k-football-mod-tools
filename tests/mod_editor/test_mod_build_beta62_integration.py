@@ -144,8 +144,8 @@ class PlanTests(unittest.TestCase):
             xbe = {'state': 'retail'}
             stack.enter_context(patch.object(build, '_xbe_bytes', side_effect=lambda path: b'XBE-' + xbe['state'].encode()))
             stack.enter_context(patch.object(build, '_write_xbe_bytes', side_effect=lambda path, data: xbe.update(state=data[4:].decode())))
-            stack.enter_context(patch.object(names, 'xbe_status', side_effect=lambda data: data[4:].decode()))
-            stack.enter_context(patch.object(names, 'apply_xbe', side_effect=lambda data: (b'XBE-applied', {'status': 'applied'})))
+            stack.enter_context(patch.object(names, 'xbe_status', side_effect=lambda data, **_keep: data[4:].decode()))
+            stack.enter_context(patch.object(names, 'apply_xbe', side_effect=lambda data, **_keep: (b'XBE-applied', {'status': 'applied'})))
             def roster_edits(path, *args, **kwargs):
                 self.assertEqual(names.image_status(path), 'retail')
                 return {'log':[]}

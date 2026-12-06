@@ -729,8 +729,12 @@ def mesh_mnf(retail):
     return m
 
 
-def mnf_panel(team, side, fit=None):
+def mnf_panel(team, side, fit=None, *, logo_image=None):
     """Shared transparent logo cell, fitted at the final quad's source aspect.
+
+    ``logo_image`` (an RGBA image) replaces the shipped broadcast PNG for ``team``; the build passes the disc's own
+    retail Redskins mark here when Washington is kept (b81 W4), so no art is invented and the shipped Commanders W
+    is not drawn.
 
     ``fit`` widens the mark horizontally (``fill_x``) and scales its height (``height``,
     a fraction of the wing height) the way the broadcast draws each mark: ESPN stretches
@@ -746,8 +750,8 @@ def mnf_panel(team, side, fit=None):
         logos = Path(__file__).resolve().parents[2] / "data" / "nfl2k5_scorebug_mnf" / "logos"
         key = {"WAS": "wsh"}.get(team, team.lower())
         path = logos / f"{key}.png"
-        if path.exists():
-            logo = Image.open(path).convert("RGBA")
+        if logo_image is not None or path.exists():
+            logo = logo_image.convert("RGBA") if logo_image is not None else Image.open(path).convert("RGBA")
             bounds = logo.getchannel("A").getbbox()
             if bounds:
                 logo = logo.crop(bounds)

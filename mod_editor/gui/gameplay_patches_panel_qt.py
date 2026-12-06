@@ -33,7 +33,7 @@ from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_depth_chart_rows as _special_rows
 from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY, NOT_RECOGNIZED_TIP  # b81 owner pass W1
-from mod_editor.gui.ux_text import NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
+from mod_editor.gui.ux_text import KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
 
 SOURCE_FILTER = "NFL 2K5 default.xbe or disc image (default.xbe *.xbe *.xiso *.iso *.img);;All files (*)"
 
@@ -703,7 +703,8 @@ class GameplayPatchesPanel(QWidget):
                 check.setChecked(value == "applied")
                 check.setToolTip("This disc already keeps Washington as the Redskins; a rebuild from it keeps them."
                                  if value == "applied" else
-                                 (check.accessibleDescription() if enabled else NOT_RECOGNIZED_TIP))
+                                 (check.accessibleDescription() if enabled else
+                                  NOT_RECOGNIZED_TIP if value != "foreign" else KEEP_REDSKINS_FOREIGN_TIP))
                 self.badges[key].setText("Already installed" if value == "applied"
                                          else NOT_RECOGNIZED_BADGE if not enabled else "")
                 self.badges[key].setVisible(value != "retail")

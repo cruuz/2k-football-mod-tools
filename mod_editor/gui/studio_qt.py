@@ -908,9 +908,11 @@ class _EmbeddedOperationGuardedHost:
         require_mutation_admission: Callable[[str, str], None],
         team_names_enabled: Callable[[], bool] | None = None,
         modern_naming_enabled: Callable[[], bool] | None = None,
+        keep_washington_enabled: Callable[[], bool] | None = None,
     ) -> None:
         self._host = host
         self._team_names_enabled = team_names_enabled or (lambda: False)
+        self._keep_washington_enabled = keep_washington_enabled or (lambda: False)  # b81 W4
         self._modern_naming_enabled = modern_naming_enabled or (lambda: False)
         self._override_cache = None
         self._digest_cache = None   # b780-uxfix: (manifest file stamp, digest); see _naming_digest
@@ -967,15 +969,17 @@ class _EmbeddedOperationGuardedHost:
 
     def _team_name_overrides(self, catalog=None):
         team_names, modern_naming = self._team_names_enabled(), self._modern_naming_enabled()  # b780-uxfix: once
+        keep_washington = bool(team_names and self._keep_washington_enabled())  # b81 W4: Washington keeps its retail names
         if not (team_names or modern_naming):
             return {}
         from mod_editor.core import nfl2k5_team_names_2026 as names, nfl2k5_modern_naming as modes
-        key = (team_names, modern_naming, getattr(self._host, "source_path", None), self._naming_digest())
+        key = (team_names, modern_naming, keep_washington, getattr(self._host, "source_path", None), self._naming_digest())
         if catalog is None and self._override_cache is not None and self._override_cache[0] == key:
             return self._override_cache[1]
         if catalog is None:
             catalog = self._host.text_catalog_snapshot(lambda *_: None)
-        values = {**names.catalog_overrides(catalog, enabled=team_names, value_lookup=self._host.text_value),
+        values = {**names.catalog_overrides(catalog, enabled=team_names, value_lookup=self._host.text_value,
+                                            keep_washington=keep_washington),
                   **modes.catalog_overrides(catalog, enabled=modern_naming, value_lookup=self._host.text_value)}
         self._override_cache = key, values, {asset_id: self._host.text_value(asset_id) for asset_id in values}
         return values
@@ -3252,6 +3256,7 @@ class StudioMainWindow(QMainWindow):
             requester="text",
             team_names_enabled=self._team_names_preview_enabled,
             modern_naming_enabled=self._modern_naming_preview_enabled,
+            keep_washington_enabled=self._keep_washington_preview_enabled,
             require_mutation_admission=self._require_specialist_mutation_admission,
         )
         crib_specialist_host = _EmbeddedOperationGuardedHost(
@@ -9727,6 +9732,16 @@ class StudioMainWindow(QMainWindow):
         source = getattr(self.facade, "source_path", None)
         return bool(source and self._same_source(panel.source_field.text(), source))
 
+    def _keep_washington_preview_enabled(self) -> bool:
+        """The Build tab's Keep Washington Redskins box (b81 W4), so the Text tab's team-name preview leaves
+        Washington as the retail Redskins while it is ticked. Like the team-names box, it follows the open source."""
+        panel = getattr(self, "_build_panel", None)
+        if panel is None:
+            getter = getattr(self.facade, "project_build_settings", None)
+            return bool(getattr(self.facade, "source_ready", False) and callable(getter)
+                        and getter().get("keep_washington_redskins"))
+        return bool(panel.keep_washington_redskins_check.isChecked())
+
     def _refresh_team_names_preview(self, *_args) -> None:
         self._same_source_memo = None   # b780-uxfix: a new refresh measures the paths again
         panel = getattr(self, "_text_roster_panel", None)
@@ -9753,6 +9768,7 @@ class StudioMainWindow(QMainWindow):
         self._connect_helmet_finish()
         self._build_panel.team_names_2026_check.toggled.connect(self._refresh_team_names_preview)
         self._build_panel.modern_naming_check.toggled.connect(self._refresh_team_names_preview)
+        self._build_panel.keep_washington_redskins_check.toggled.connect(self._refresh_team_names_preview)
         self._build_panel.source_field.textChanged.connect(self._refresh_team_names_preview)
         self._build_panel.operation_guard = self._build_operation_guard
         self._build_panel.doctor_project = self._doctor_project_for_build  # b791-h3

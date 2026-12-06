@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "b651c1de1de68b2f9e7e8f5d99276d4e1d58adb9e32d1c36b1dfc41f588f1861",
+        "mod_editor/core/mod_build.py": "35cafa326b564365c73e2b3984885312acf9718a991899b99a75e212016bcade",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -911,6 +911,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
         "mod_editor/core/nfl2k5_nyg_numbers.py": "812f042c6293db1e66567d940228af53acf0955ab9eeec0ff936f64bc243587b",
         "mod_editor/core/nfl2k5_kit_fixes_2026.py": "69be0acdb97a9d7a1293d56d21349e9bb41ad53f09b140f03622e3c574e6674a",
+        "mod_editor/core/nfl2k5_keep_redskins.py": "082cb98917823d6b4cb476d6a7a6db89a0ceb50658b5a15eecf10fd75b55dddc",
         "mod_editor/core/nfl2k5_kit_rule_emblem.py": "5950b7fabb434f2aeaa59c7495db380593c600a1aa0d2c89af319a2903f268c8",
         "mod_editor/core/nfl2k5_kit_rule_fill.py": "cc53076d5a2f8015bf0503ba39b995226eac848a95afbc334a523827b40ffe5a",
         "mod_editor/core/nfl2k5_kit_rule_recolour.py": "c2209ac28148ca3eaee4104163d98b35bdc365d8917dd92e5c987f4a000a3913",
@@ -1086,14 +1087,14 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_scorebar_v3.py": "4e3d58f8fdc71d6da202d1367826fec5e32350470dd88089ecfcb7d272ba67bf",
         "mod_editor/core/runtime_dependencies.py": "326c47fbd24a2cbd5e360b32fd8754434a8433d21bea7efda23bebbc0e9343ac",
         "mod_editor/core/nfl2k5_scorebug_assets.py": "9d7036c1a426faee7671337e976d6ef21ae8a7d4e01b03b9f1791651b75f6293",
-        "mod_editor/core/nfl2k5_scorebug_exact.py": "5882126b8216d9d21e8d8b0f022f43879179c0ec71816d7253bed80507355b14",
+        "mod_editor/core/nfl2k5_scorebug_exact.py": "962e2083f9e878cf958542dbc910bfe149fb6658ea539c4c35053501b3188e23",
         "mod_editor/core/nfl2k5_scorebug_fonts.py": "b292f93b7bc25b64a379069b77c9172c1b92cf79553bfe4a7be835d1ad7119e9",
         "mod_editor/core/nfl2k5_indicator_names.py": "6d55f821ae030d506a20b0c863bf060b9bc2285ba063535ac9a49dbbfed809ec",
-        "mod_editor/core/nfl2k5_scorebug_ingame.py": "ab7189afd506db9294998fb779e205038c415a2a3d847009d83db296c9e4240f",
+        "mod_editor/core/nfl2k5_scorebug_ingame.py": "c9fa032a5484c0ba4c2fab2fe09bfe7b433fa4866b57903dd8394da51b9e7e53",
         "mod_editor/core/nfl2k5_team_names_2026.py": "f5fb65eb55dd1d8da5d87c1c249d218262ac8dc75cdec50909dc88d0055deccc",
         "mod_editor/core/nfl2k5_scorebug_mnf_font.py": "4aab9c01ea57c255671d7c3dde9e473173cf1b28fdd0004a4e2c053330415709",
-        "mod_editor/core/nfl2k5_scorebug_resources.py": "5f8ce5d164a98d96bc8a996c98a03b676200752f97f2e7ab6a52a0c142eabe11",
-        'mod_editor/core/nfl2k5_scorebug_sprite.py': '910940968c835f8ebcc219ac67dc880132719f67efa707f60fbd80af67ddbda4',
+        "mod_editor/core/nfl2k5_scorebug_resources.py": "7688056be051c9c9f73d16d8d4cd2cb53d2d46538bfeaf5d7a2171b789000764",
+        'mod_editor/core/nfl2k5_scorebug_sprite.py': '9f63729f4c08e7d25310b6821065c560ac89109d9f7efe0d9d02bc514eda0b07',
         'mod_editor/core/nfl2k5_scorebug_teams.py': '95f27e3a4320488b98bc5dc6236b70b881299ee91813a588e7ff62ddedd1c09f',
         'tools/scorebug_sprite/xemu_model.py': '1b97da7ecdf4e0fe19d6a1d7ea41ff3110810f14777da88f3ca94e18e1f110b3',
         'mod_editor/core/nfl2k5_scorebug_sprite_code.py': '873939f8b66d355ec04df29bc189f10725f1f36b738089a16ced94f3d79c3c3c',

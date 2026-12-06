@@ -51,6 +51,12 @@ NOT_TESTED = "Not yet tested in-game"
 NOT_RECOGNIZED_BADGE = "Not recognized by this Studio"
 NOT_RECOGNIZED_TIP = ("Not recognized by this Studio. Kept as it is on this disc; rebuild from your retail disc to "
                       "change it.")
+# b81 W4: the Keep Washington Redskins box on a disc whose Washington is not the untouched retail set (it already took
+# the Commanders conversion, or its names and executable key paths are something else). Keeping only means leaving
+# retail alone; it cannot turn a converted club back.
+KEEP_REDSKINS_FOREIGN_TIP = ("Washington is not the untouched retail Redskins on this disc (it already carries the Commanders "
+                             "conversion, or its names are something this Studio does not recognize), so it cannot be kept "
+                             "from here. Build from your retail disc with this ticked to keep the Redskins.")
 NOT_RECOGNIZED_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc "
                           "to change them): ")
 NOT_RECOGNIZED_ROWS_TIP = ("Not recognized by this Studio: the position groups, scheme names or playbook roles these "

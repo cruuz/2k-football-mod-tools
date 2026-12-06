@@ -35,6 +35,8 @@ from mod_editor.core import nfl2k5_scorebug_exact as scorebug  # noqa: E402
 from mod_editor.core import nfl2k5_build_service as service  # noqa: E402
 from tests.mod_editor.test_nfl2k5_team_names_2026 import synthetic_resource  # noqa: E402
 
+RETAIL_PACK = Path(os.environ.get("NFL2K5_RETAIL_EXTRACTION", ROOT / "extracted")) / "ESPN NFL 2K5 (USA)" / "vc_53450030/0"
+
 
 class PlanFlagTests(unittest.TestCase):
     def test_default_is_off_and_the_plan_field_is_boolean(self):
@@ -58,14 +60,6 @@ class PlanFlagTests(unittest.TestCase):
         self.assertIs(plan.keep_washington_redskins, True)
         plan = modpack_sources.build_plan({"preset": "softdrink_advanced", "overrides": {}})
         self.assertIs(plan.keep_washington_redskins, False)
-
-    def test_the_build_status_names_the_option(self):
-        source = Path(mod_build.__file__).read_text(encoding="utf-8")
-        self.assertIn('"keep_washington_redskins": "n/a"', source)
-        # on a real image the page reports retail (tickable) or applied (a kept source), never "n/a"
-        self.assertIn('out["keep_washington_redskins"] = "applied" if kept else "retail"', source)
-        self.assertIn("keep_washington=True", source)  # the kept form is recognised by the same check
-
 
 class BuildPanelTests(unittest.TestCase):
     @classmethod
@@ -111,13 +105,26 @@ class BuildPanelTests(unittest.TestCase):
         finally:
             panel.deleteLater()
 
-    def test_the_build_panel_has_a_plain_checkbox_and_wires_it_to_the_plan(self):
-        panel = (ROOT / "mod_editor/gui/build_panel_qt.py").read_text(encoding="utf-8")
-        self.assertIn('self.keep_washington_redskins_check = self._option(', panel)
-        self.assertIn('"keep_washington_redskins", "Keep Washington Redskins"', panel)
-        self.assertIn("keep_washington_redskins=self.keep_washington_redskins_check.isChecked()", panel)
-        self.assertIn('"keep_washington_redskins",\n', panel)  # the image gate list
-        self.assertIn("plan.keep_washington_redskins", panel)  # catalog preview does not rewrite Washington
+    def test_the_build_panel_plan_and_gate_follow_the_box_not_the_source_text(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        try:
+            state = {"container": "xiso", "path": "/tmp/keep-washington.iso",
+                     "screen_timing_details": {"level": panel.screen_timing_combo.currentText()},
+                     "keep_washington_redskins": "retail"}
+            panel.apply_state(state)
+            panel.keep_washington_redskins_check.setChecked(True)
+            self.assertTrue(panel.plan().keep_washington_redskins)
+            self.assertEqual(panel.plan().to_recipe()["keep_washington_redskins"], True)
+            panel.apply_state({**state, "keep_washington_redskins": "n/a"})      # the image gate resets and disables it
+            self.assertFalse(panel.keep_washington_redskins_check.isEnabled())
+            self.assertFalse(panel.keep_washington_redskins_check.isChecked())
+            self.assertFalse(panel.plan().keep_washington_redskins)
+            # a bare default.xbe cannot carry the option either
+            panel.apply_state({**state, "container": "xbe"})
+            self.assertFalse(panel.keep_washington_redskins_check.isEnabled())
+        finally:
+            panel.deleteLater()
 
 
 class NamesGateTests(unittest.TestCase):
@@ -186,11 +193,6 @@ class ProjectFilterTests(unittest.TestCase):
             kept = json.loads(filtered.read_text(encoding="utf-8"))["edits"]
             self.assertEqual([row["asset_code"] for row in kept], ["28"])
 
-    def test_build_project_passes_the_flag_to_the_service(self):
-        source = Path(modpack_sources.__file__).read_text(encoding="utf-8")
-        self.assertIn("edit_filter=nfl2k5_keep_redskins.plan_edit_filter(plan)", source)
-        self.assertIn("keep_washington_redskins", Path(mod_build.__file__).read_text(encoding="utf-8"))
-
 
 class VenueGateTests(unittest.TestCase):
     def test_venue_renames_skip_washington_and_still_rename_others(self):
@@ -243,11 +245,6 @@ class VenueGateTests(unittest.TestCase):
         rows = kits._sideline_rows(keep_washington=True)
         self.assertFalse([row for row in rows if row["selector"].startswith("29")])
 
-    def test_the_build_skips_the_washington_menu_helmet(self):
-        source = Path(mod_build.__file__).read_text(encoding="utf-8")
-        self.assertIn("not plan.keep_washington_redskins", source)
-        self.assertIn("and not plan.keep_washington_redskins:", source)
-
 
 class SpeechGateTests(unittest.TestCase):
     def _facts(self):
@@ -272,8 +269,26 @@ class SpeechGateTests(unittest.TestCase):
         self.assertEqual(scorebug.nickname("WAS"), "COMMANDERS")
         self.assertEqual(scorebug.nickname("WAS", keep_washington=True), "REDSKINS")
         self.assertEqual(scorebug.nickname("DAL", keep_washington=True), "COWBOYS")
-        source = Path(scorebug.__file__).read_text(encoding="utf-8")
-        self.assertIn("nickname(team, keep_washington=keep_washington)", source)
+
+    @unittest.skipUnless(RETAIL_PACK.is_file(), "needs the retail pack 0 (NFL2K5_RETAIL_EXTRACTION / extracted/ at the repo root)")
+    def test_the_exact_panel_draws_the_nickname_wordmark_the_option_names(self):
+        from mod_editor.core import nfl2k5_scorebug_ingame as ingame
+        def logo(team):
+            record = ingame.TEAM_LOGOS[team]
+            with RETAIL_PACK.open("rb") as stream:
+                return os.pread(stream.fileno(), record["span_size"], record["pack_offset"])
+        span = logo("WAS")
+        default = scorebug.panel(span, "WAS", "home")
+        kept = scorebug.panel(span, "WAS", "home", keep_washington=True)
+        self.assertNotEqual(default.tobytes(), kept.tobytes())
+        self.assertEqual(scorebug.wordmark("REDSKINS").width, 47)      # 8 letters
+        self.assertEqual(scorebug.wordmark("COMMANDERS").width, 59)    # 10 letters
+        # the wordmark band (top four rows, centred on the logo) is where the two differ; the timeouts and plate agree
+        band = lambda im: [im.getpixel((x, y)) for y in range(4) for x in range(128)]
+        self.assertNotEqual(band(default), band(kept))
+        dallas = logo("DAL")
+        self.assertEqual(scorebug.panel(dallas, "DAL", "home").tobytes(),
+                         scorebug.panel(dallas, "DAL", "home", keep_washington=True).tobytes())
 
 
 if __name__ == "__main__":

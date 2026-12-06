@@ -52,7 +52,7 @@ from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core.errors import ModEditorError
 from mod_editor.gui.playbook_pack_dialog_qt import BOOK_SET_EXPLAINER, BookSetTeamsDialog, book_set_status_text
 from mod_editor.gui.ux_text import (
-    NOT_TESTED, STUDIO_THEMES, XEMU_LINE, Details, WrappedLabel, WrappingCheckBox, build_panel_stylesheet,
+    KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, STUDIO_THEMES, XEMU_LINE, Details, WrappedLabel, WrappingCheckBox, build_panel_stylesheet,
     build_summary_lines, plain_failure, show_build_failure, show_operation_error, source_captions, suggest_copy_name,
     tab_title,
 )
@@ -904,6 +904,7 @@ class BuildPanel(QWidget):
         # tested in-game / New franchises only / Not available in this release.  The long
         # technical story sits under Details so the labels never push the page wide.
         self._helpers: dict[str, QLabel] = {}
+        self._detail_labels: dict[str, QLabel] = {}
         self._helper_bases: dict[str, str] = {}   # b81 relrev M3: a helper's own text under a one-line note
         self._badges: dict[str, QLabel] = {}
         self._static_badges: dict[str, str] = {}
@@ -1361,6 +1362,7 @@ class BuildPanel(QWidget):
             needs_image=True, details="The 2026 conversion normally renames Washington to the Commanders and repaints their menu "
                                     "colours, artwork, stadium and commentary. With this on, every other club still takes its 2026 "
                                     "conversion while Washington stays exactly as the retail disc has it.")
+        self.keep_washington_redskins_check.toggled.connect(self._refresh_team_names_details)
         self.season_cap_check = self._option(
             f, "season_cap", "128-season franchise (experimental)",
             tt.calendar_engine_patch.UI_TEXT, badge=NOT_TESTED, needs_image=True)
@@ -2278,21 +2280,23 @@ class BuildPanel(QWidget):
             values.pop(name, None)
         return values
 
+    @staticmethod
+    def _lab_scoped(key: str, text: str) -> str:
+        """Remove only superseded blanket claims. Keep feature instructions and append the exact observed scope and
+        remaining limits."""
+        import re
+        text = re.sub(r"EXPERIMENTAL / UNWITNESSED", "EXPERIMENTAL", text)
+        text = re.sub(r"(?i)[^.]*\b(?:unwitnessed|not yet (?:run|tested|witnessed)|no lab run yet|no game (?:was|has been) run)[^.]*\.?", "", text)
+        return text.strip() + " " + LAB_SCOPES[key]
+
     def _option(self, layout: QVBoxLayout, key: str, label: str, helper: str = "", *, badge: str = "",
                 needs_image: bool = False, details: str = "") -> QCheckBox:
         """One change: a real check box, a helper line, a qualifier badge and an optional Details."""
 
         if key in LAB_SCOPES:
-            # Remove only superseded blanket claims. Keep feature instructions
-            # and append the exact observed scope and remaining limits.
-            import re
-            def scoped(text):
-                text = re.sub(r"EXPERIMENTAL / UNWITNESSED", "EXPERIMENTAL", text)
-                text = re.sub(r"(?i)[^.]*\b(?:unwitnessed|not yet (?:run|tested|witnessed)|no lab run yet|no game (?:was|has been) run)[^.]*\.?", "", text)
-                return text.strip() + " " + LAB_SCOPES[key]
-            helper = scoped(helper)
+            helper = self._lab_scoped(key, helper)
             if details:
-                details = scoped(details)
+                details = self._lab_scoped(key, details)
             badge = "EXPERIMENTAL / LAB OBSERVED"
         row = QWidget()
         rl = QVBoxLayout(row)
@@ -2327,7 +2331,7 @@ class BuildPanel(QWidget):
         rl.addWidget(helper_label)
         if details:
             more = Details("Details")
-            more.add_text(details)
+            self._detail_labels[key] = more.add_text(details)
             more.setContentsMargins(30, 0, 0, 0)
             rl.addWidget(more)
         layout.addWidget(row)
@@ -2676,7 +2680,7 @@ class BuildPanel(QWidget):
                                "update it in place; build from your retail game to get this release's version.")
                 self._set_badge(key, version + " version: rebuild from retail")
             elif value == "foreign":
-                box.setToolTip(NOT_RECOGNIZED_TIP)
+                box.setToolTip(KEEP_REDSKINS_FOREIGN_TIP if key == "keep_washington_redskins" else NOT_RECOGNIZED_TIP)
                 self._set_badge(key, NOT_RECOGNIZED_BADGE)
             elif needs_image and not is_image:
                 box.setToolTip("Full disc required (not a bare default.xbe).")
@@ -3211,7 +3215,7 @@ class BuildPanel(QWidget):
             self._set_badge(key, NOT_RECOGNIZED_BADGE)
             box = boxes.get(key)
             if box is not None and not box.isEnabled():
-                box.setToolTip(NOT_RECOGNIZED_TIP)
+                box.setToolTip(KEEP_REDSKINS_FOREIGN_TIP if key == "keep_washington_redskins" else NOT_RECOGNIZED_TIP)
 
     def apply_preset_if_fresh(self, name: str) -> bool:
         """Tick a preset only when nothing is ticked yet; customised choices stay (BS-15)."""
@@ -4298,11 +4302,20 @@ class BuildPanel(QWidget):
         return bool(combo is not None and combo.isEnabled() and state in ("retail", "applied")
                     and combo.currentData() != ("matte" if state == "applied" else "glossy"))
 
+    def _refresh_team_names_details(self, *_args) -> None:
+        """Show the names the option will write for the current Keep Washington Redskins choice (b81 W4)."""
+        label = self._detail_labels.get("team_names_2026")
+        if label is None:
+            return
+        text = self._team_names_details(self.keep_washington_redskins_check.isChecked())
+        label.setText(self._lab_scoped("team_names_2026", text) if "team_names_2026" in LAB_SCOPES else text)
+
     @staticmethod
-    def _team_names_details() -> str:
+    def _team_names_details(keep_washington: bool = False) -> str:
+        """The 2026 names the option writes; ``keep_washington`` shows the plan with Washington left as the retail Redskins."""
         from mod_editor.core import nfl2k5_team_names_2026 as names
         try:
-            data = names.manifest()
+            data = names.manifest(keep_washington=keep_washington)
         except (OSError, ValueError) as exc:
             return "Team-name preview unavailable: " + str(exc)
 
@@ -4310,6 +4323,8 @@ class BuildPanel(QWidget):
             return f"{row['city']} {row['nickname']} ({row['abbreviation']})"
         changed = [team for team in data["teams"] if team["retail"] != team["written"]]
         lines = ["2004 disc name / 2026 name written (code):"]
+        if keep_washington:
+            lines.insert(0, "Keep Washington Redskins is ticked: Washington keeps its retail name, code and menu colours.")
         lines.extend(f"{label(team['retail'])} / {label(team['written'])}" for team in changed)
         books = [team["written"]["label_abbreviation"] for team in changed
                  if team["written"]["label_abbreviation"] != team["written"]["abbreviation"]]

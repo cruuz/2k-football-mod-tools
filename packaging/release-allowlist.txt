@@ -4612,3 +4612,6 @@ tests/mod_editor/test_b780_hunt5_specialist_slots.py
 tests/mod_editor/test_b780_hunt5_special_rows.py
 mod_editor/core/nfl2k5_third_down_back.py
 tests/mod_editor/test_b780_sub1_third_down_back.py
+# b81 W4: Keep Washington Redskins (imported by the venue, kit and league-art layers) and the I47 troubleshooting page the FAQ links to
+mod_editor/core/nfl2k5_keep_redskins.py
+docs/mod_editor/troubleshooting_history_field_art.md

@@ -5621,11 +5621,38 @@ def inspect_scheme_states(source: Path | str) -> dict[str, Any]:
     return out
 
 
+def _names_and_keep_state(names_2026, source, xbe) -> tuple[str, str, bool, str]:
+    """(ROST state, XBE state, Washington kept, state of the Keep Washington Redskins box) of one source.
+
+    b81 stream-redskins: a source built with Washington kept reads "foreign" against the full 2026 manifest (every
+    other club converted, Washington retail), so that form is recognised as the installed option and reported
+    "applied". The box is offered ("retail") only where it is true: Washington's ROST names and XBE key paths are
+    both the untouched retail set. A disc that already took the Commanders conversion (ROST "applied", or "foreign"
+    beside an "applied" XBE once other roster edits are on it) cannot be reverted by ticking the box, so it reads
+    "foreign": the panel disables it and says why."""
+    rost_state = names_2026.image_status(source)
+    xbe_state = names_2026.xbe_status(xbe)
+    kept = False
+    if not (rost_state == xbe_state and rost_state in ("retail", "applied")):
+        kept_rost = names_2026.image_status(source, keep_washington=True)
+        kept_xbe = names_2026.xbe_status(xbe, keep_washington=True)
+        if kept_rost == kept_xbe == "applied":
+            rost_state, xbe_state, kept = kept_rost, kept_xbe, True
+    if kept:
+        keep_state = "applied"
+    elif rost_state == xbe_state == "retail":
+        keep_state = "retail"
+    else:
+        keep_state = "foreign"
+    return rost_state, xbe_state, kept, keep_state
+
+
 def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[str, Any]:
     """Current state of every patch in ``source`` (a default.xbe or a disc image)."""
 
     source = Path(source)
     report = tt.read_any(source)
+    kept_washington_disc = False  # b81 W4: set when the names step finds Washington kept; the board and fan reads follow it
     out: dict[str, Any] = {
         "path": str(source), "container": report.get("container"),
         "throw": report["settings"], "catch_slider": report.get("catch_slider"),
@@ -5876,25 +5903,17 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         if names_2026 is not None:
             try:
                 xbe = _xbe_bytes(source)
-                rost_state = names_2026.image_status(source)
-                xbe_state = names_2026.xbe_status(xbe)
-                # b81 stream-redskins: a source built with Washington kept reads "foreign" against the full 2026
-                # manifest (all other clubs converted, Washington retail). Recognise that form as the installed
-                # option, so the page reports it and the layer checks accept the disc.
-                kept = False
-                if not (rost_state == xbe_state and rost_state in ("retail", "applied")):
-                    kept_rost = names_2026.image_status(source, keep_washington=True)
-                    kept_xbe = names_2026.xbe_status(xbe, keep_washington=True)
-                    if kept_rost == kept_xbe == "applied":
-                        rost_state, xbe_state, kept = kept_rost, kept_xbe, True
+                rost_state, xbe_state, kept, keep_state = _names_and_keep_state(names_2026, source, xbe)
+                kept_washington_disc = kept
                 # u3: the names (ROST) and their engine key paths (XBE) are one option: both or neither
                 out["team_names_2026"] = rost_state if rost_state == xbe_state else "foreign"
                 out["team_names_2026_xbe"] = xbe_state
-                out["keep_washington_redskins"] = "applied" if kept else "retail"
+                out["keep_washington_redskins"] = keep_state
                 manifest = names_2026.manifest(keep_washington=kept)
                 out["team_names_2026_details"] = {"teams": manifest["teams"], "strg_audit": manifest["strg_audit"]}
             except (OSError, ValueError):
                 out["team_names_2026"] = "foreign"
+                out["keep_washington_redskins"] = "foreign"
         runtime = _core_module("nfl2k5_scorebug_ingame")
         if runtime is not None:
             out["scorebug_runtime_resources"] = runtime.runtime_image_status(source)
@@ -6270,7 +6289,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         out["modern_board_kit"] = "needs_image"
     else:
         try:
-            report = board_kit.image_report(source, brief=True)  # one reading: the state and the stadiums that stay as they are
+            report = board_kit.image_report(source, brief=True,  # one reading: the state and the stadiums that stay as they are
+                                            keep_washington=kept_washington_disc)
             out["modern_board_kit"] = report["state"]
             if report["skipped"]:
                 out["modern_board_kit_skips"] = [row["stadium"] for row in report["skipped"]]
@@ -6409,7 +6429,7 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         out["modern_fans"] = "needs_image"
     else:
         try:
-            out["modern_fans"] = fans.image_status(source)
+            out["modern_fans"] = fans.image_status(source, keep_washington=kept_washington_disc)
         except (OSError, ValueError):
             out["modern_fans"] = "unknown"
     # b77-rf1: the 2025-26 officials (the referee scene, the caps and the number textures of gamedata.iff)
@@ -7324,6 +7344,8 @@ def project_fingerprint(document) -> dict[str, Any]:
 
 def _build_with_project(plan, service, cache, session, progress=None, *, require_change=False):
     from .nfl2k5_model_project import plan_rows, validate_build_plan
+    from . import nfl2k5_keep_redskins as keep_redskins
+    document = None
     preflight = getattr(service, "preflight_project", None)
     if callable(preflight):
         _step("artwork_recipe")
@@ -7359,13 +7381,29 @@ def _build_with_project(plan, service, cache, session, progress=None, *, require
     # stage, compared with the finished disc once it is published (nfl2k5_edit_survival; Build summary notes).
     survival = {}
 
+    # b81 W4: with Keep Washington Redskins the open project's Washington identity edits are left out of the private
+    # project copy, exactly as the SOFTDRINK league project's are (modpack_sources); the receipt says how many.
+    keep_filter = keep_redskins.plan_edit_filter(plan)
+    keep_options = {"edit_filter": keep_filter} if keep_filter is not None else {}
+    dropped_for_keep = (sum(1 for edit in (document or {}).get("edits", ()) if keep_filter(edit))
+                        if keep_filter is not None and document is not None else None)
+
     def project_builder(output):
-        result = service.build(cache, session, output, project_progress)
+        result = service.build(cache, session, output, project_progress, **keep_options)
         survival["snapshot"] = _edit_survival_snapshot(output, session, plan, report)
         return result
     receipt = build(plan, progress, _project_builder=project_builder, require_change=require_change)
     if models:
         receipt["project_models"] = models
+    if keep_filter is not None:
+        receipt.setdefault("steps", []).append(dict(
+            step="keep_washington_project_edits", state="filtered", dropped=dropped_for_keep,
+            user_notes=["Keep Washington Redskins: " + (
+                f"{dropped_for_keep} Washington identity edit{'s' if dropped_for_keep != 1 else ''} of your open project "
+                "(names, colours, logos, uniforms and helmet art) were left out so Washington stays the retail Redskins."
+                if dropped_for_keep else
+                "Washington's identity edits in your open project (if any) were left out so Washington stays the "
+                "retail Redskins.")]))
     if survival.get("snapshot") is not None:
         from . import nfl2k5_edit_survival as edit_survival
         # b780 rev1: the disc is published by now, so a Cancel (pressed while the publish waited for Windows to let go
@@ -9898,6 +9936,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         progress("Installing team logos and scorebug effects (unwitnessed)", 0, 0)
         rec = _core_module("nfl2k5_scorebug_ingame").runtime_apply_in_place(target, with_kickoff=plan.kickoff_relocated, scorebug_folder=plan.scorebug_folder or None,
             widescreen=bool(plan.widescreen), watermark=plan.scorebug_watermark,
+            keep_washington=plan.keep_washington_redskins,
             extra_requests=tuple(row for row in all_requests if row[0] not in {
                 tt.scorebug_runtime_patch.OWNER, tt.kickoff_relocated_patch.OWNER}))
         receipt["steps"].append({"step": "scorebug_runtime", **rec})
