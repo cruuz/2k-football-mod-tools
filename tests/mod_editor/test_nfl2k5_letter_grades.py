@@ -270,6 +270,10 @@ class AllocatorTests(unittest.TestCase):
                                         ("nfl2k5_helmet_side_numbers_state", "data"),  # b81 W^X: 0x153F000
                                         ("nfl2k5_gadget_proof_state", "data"),  # b81 W^X: 0x1540000
                                         ("nfl2k5_qb_room_tail", "code"),  # b81 W^X: 0x1541000
+                                        ("s47art_alt_field", "code"),  # b81 stream-art W3: 0x1544000
+                                        ("s47art_captain_patch", "code"),  # b81 stream-art W2: 0x1545000
+                                        ("s47comp_picks", "code"),  # b81 W1 comp picks: 0x1546000
+                                        ("s47comp_picks_state", "data"),  # b81 W1 comp picks: 0x1547000
                                         ("nfl2k5_period_goalposts", "code"), ("nfl2k5_period_goalposts", "read_only"),
                                         ("nfl2k5_honors", "code"), ("nfl2k5_honors", "data"),
                                         ("nfl2k5_champions", "code"),  # b779-hn1

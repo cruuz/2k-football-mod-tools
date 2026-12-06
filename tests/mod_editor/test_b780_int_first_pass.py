@@ -298,6 +298,8 @@ class LateOwnerReservationTests(unittest.TestCase):
 class QuarterbackInstallationOrderTests(unittest.TestCase):
     """Standard console builds reserve the same quarterback page before or after the late writers."""
 
+    bank_va = 0x1524000          # the quarterback bank; the standard recipe's test sets its own (integrator round 3)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -386,7 +388,7 @@ class QuarterbackInstallationOrderTests(unittest.TestCase):
                     rows = self.preserved(rows, current, name)
                     if name == 'QB':
                         bank, = (r for r in rows if r['owner'] == qb.OWNER)
-                        self.assertEqual((bank['va'], bank['size'], bank['align']), (0x1524000, 16384, 4096))
+                        self.assertEqual((bank['va'], bank['size'], bank['align']), (self.bank_va, 16384, 4096))
                     if name == 'gadget':
                         slots = {r['kind']: (r['va'], r['size']) for r in rows if r['owner'] == gadget.OWNER}
                         self.assertEqual(slots, {'code': (0x151F680, 2048), 'read_only': (0x151FE80, 12800)})
@@ -415,7 +417,7 @@ class QuarterbackInstallationOrderTests(unittest.TestCase):
         current, _ = space.apply(retail, requests, scaleout=True)
         rows = space.layout(current)['allocations']
         bank, = (r for r in rows if r['owner'] == space.QB_INJURY_REQUEST[0])
-        self.assertEqual((bank['va'], bank['size'], bank['align']), (0x1524000, 16384, 4096))
+        self.assertEqual((bank['va'], bank['size'], bank['align']), (self.bank_va, 16384, 4096))
         if 'nfl2k5_franchise_ownership' in space.LATE_OWNERS:
             guard, = (r for r in rows if r['owner'] == 'nfl2k5_franchise_ownership')
             self.assertEqual((guard['va'], guard['size']), (0x1528000, 4096))
@@ -456,6 +458,9 @@ class QuarterbackInstallationOrderTests(unittest.TestCase):
                                           str(self.folder / 'unused.xiso.iso'))
         self.assertEqual(plan.sim_qb_injuries, 'realistic')
         self.assertEqual(plan.gadget_play, mod_build.GADGET_PLAY_IN_STANDARD_PRESET)
+        # integrator round 3: stream-history I08 puts franchise history in the standard recipe; with the gadget/Backfield
+        # slots reserved by the first pass the bank lands past the fixed pages (test_b81_sim_pos_injury_build STANDARD_BANK)
+        self.bank_va = 0x1557000
         self.fresh(replace(plan, gadget_play=True))     # on, by the preset or ticked on the Build tab
 
     def upgrade(self, variable, xbe_pin):

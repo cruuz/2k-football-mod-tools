@@ -1461,12 +1461,17 @@ def _scale_allocations(requests):
 
     def to_pool(owner, kind, size, align):
         at = (pool[0] + align - 1) & -align
-        if gadget:
-            fixed = LINEUP_SLOT_VA.get((owner, kind))
-            if fixed is not None:
-                at = fixed - POOL_VA
-            elif POOL_VA + at < BACKFIELD_VA + BACKFIELD_REQUEST[2] and POOL_VA + at + size > GADGET_CODE_VA:
-                at = (BACKFIELD_VA + BACKFIELD_REQUEST[2] - POOL_VA + align - 1) & -align
+        fixed = LINEUP_SLOT_VA.get((owner, kind)) if gadget else None
+        if fixed is not None:
+            at = fixed - POOL_VA
+        elif (owner != BACKFIELD_REQUEST[0]
+              and POOL_VA + at < BACKFIELD_VA + BACKFIELD_REQUEST[2] and POOL_VA + at + size > GADGET_CODE_VA):
+            # integrator round 3: every pool owner steps over the gadget/Backfield card slots (0x151F680..0x1523130)
+            # whether or not the gadget rule is requested yet, like the fixed pages, so a later gadget install never
+            # has to move an owner (stream-history I08/W8 grew the standard recipe's first pass into these slots and
+            # extend_scaleout refused the gadget/cards append). Plans whose pool never reached the slots (every image
+            # built before that merge) lay out exactly as before; the cards alone (no gadget) keep their old placement.
+            at = (BACKFIELD_VA + BACKFIELD_REQUEST[2] - POOL_VA + align - 1) & -align
         protected = FRANCHISE_OWNERSHIP_VA - POOL_VA
         if owner == FRANCHISE_OWNERSHIP:
             at = protected

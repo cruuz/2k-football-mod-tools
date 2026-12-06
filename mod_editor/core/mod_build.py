@@ -10141,7 +10141,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         injured_reserve=plan.modern_injured_reserve,
         ownership_guard=plan.console_memory == 128 and plan.injured_reserve_guard)  # b780 IR1
     if plan.front_office_delegation:  # b81 I18: a late owner appended after force-out
-        all_requests = tuple(all_requests) + _core_module("nfl2k5_front_office_delegation").REQUESTS
+        all_requests += tuple(_core_module("nfl2k5_front_office_delegation").REQUESTS)  # one ast.Assign of all_requests (test_b780_int_first_pass)
     if plan.read_option_runtime or plan.qb_spy:
         _step("play_intents")
         resolver = _core_module("nfl2k5_play_intents")

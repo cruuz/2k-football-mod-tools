@@ -152,7 +152,7 @@ class RoomInstallationOrderTests(first_pass.QuarterbackInstallationOrderTests):
                             self.assertEqual(_neighbour_status(current), neighbours)
                     if name == "QB":
                         bank, = (r for r in rows if r["owner"] == qb.OWNER)
-                        self.assertEqual((bank["va"], bank["size"]), (0x1524000, 16384))
+                        self.assertEqual((bank["va"], bank["size"]), (self.bank_va, 16384))
                 ownership = [r for r in rows if r["owner"] == "nfl2k5_franchise_ownership"]
                 self.assertEqual(bool(ownership), self.with_ir or any(
                     r["owner"] == "nfl2k5_franchise_ownership" for r in initial))

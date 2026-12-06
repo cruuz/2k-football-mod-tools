@@ -40,10 +40,12 @@ from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 BANK = (0x1524000, 16384, 4096)
 # integrator round 3: the standard v10 recipe uses a preset with history_screen, and stream-history I08 turns
 # franchise_history on in every such preset; its two owners (franchise footer 4 KiB + history 12 KiB) and W8's larger
-# history-screen tables (36 -> 44 KiB) fill the pool below the ownership page (0x1528000), so the 16 KiB bank no longer
-# fits there and the allocator steps it over every fixed page to 0x1548000 (no overlap; the Experimental and Custom
-# plans still place it at 0x1524000).
-STANDARD_BANK = (0x1548000, 16384, 4096)
+# history-screen tables (36 -> 44 KiB) take the pool up to the gadget plays' fixed slots (0x151F680). The first space
+# pass now reserves the gadget and Backfield card slots when the plan installs them (r62 gadget_slots/backfield_slot),
+# so the history-screen tables (44 KiB) step over those slots, the ownership page and every fixed page to 0x1548000, and
+# the bank follows them at 0x1557000 (no overlap, nothing moves when gadget/cards install). Experimental and Custom
+# plans keep it at 0x1524000.
+STANDARD_BANK = (0x1557000, 16384, 4096)
 WEEKLY_SITE = 0x133CC9
 GAME_TAIL = bytes.fromhex("5f5e5bc390")
 V09_XBE = "d78088f9ba47c6197e99ea540d0bc3d2c9255f7cd49152a77946be70dacab866"
