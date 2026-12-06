@@ -4809,6 +4809,31 @@ def _apply_autosave_notices_in_place(target, receipt, progress, *, released=Fals
     receipt["result"]["franchise_autosave_notices"] = "applied"
 
 
+def _draft_clock_upgrade(payload):
+    """b81 integration round 3 (coordinator: "upgrade the draft clock in place to the I28 code"): the released v0.9's draft
+    clock (it reads "previous" since stream-ui-text's I28 changed the cave's draw handler: HUD camera, z, y and pill of
+    the help line) is rewritten in place to the current cave, as a full build has it. Same allocation, same hooks. Any
+    other executable (no draft clock, already current) comes back unchanged. Returns (payload, receipt or None)."""
+    clock = _core_module("nfl2k5_draft_clock")
+    if clock is None or clock.status(payload) != "previous":
+        return payload, None
+    return clock.apply(payload)
+
+
+@_core_step("draft_clock_upgrade")
+def _apply_draft_clock_upgrade_in_place(target, receipt, progress):
+    """The v0.9 update's write of _draft_clock_upgrade."""
+    patched, upgrade = _draft_clock_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise: draft help line", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_draft_clock").status(patched) != "applied":
+        raise RuntimeError("The draft clock update did not read back as applied.")
+    receipt["steps"].append({"step": "draft_clock_upgrade", **{k: v for k, v in upgrade.items() if k != "reservations"}})
+    receipt["result"]["franchise_draft_clock"] = "applied"
+
+
 def _text_fit_upgrade(payload):
     """b81 integration round 3 (coordinator A, "a v0.9 user who updates in place must get the text fixes too"): the
     executable half of the always-on text fit (nfl2k5_b81_text_fit: the fitted .string_ lines, the Injuries title, the
@@ -4896,8 +4921,13 @@ def _apply_sportscenter_news(plan, target, receipt, progress):
 
 def _comp_picks_upgrade(payload):
     """b81 W1: install compensatory draft picks (Rounds 3-7) on a 128 MB scale-out executable
-    during update-v09, matching a full build. Returns (payload, receipt or None)."""
+    during update-v09, matching a full build. Returns (payload, receipt or None).
+
+    Integration round 3: the draft screen's other owner comes along. An earlier franchise draft clock (the released v0.9's
+    cave, "previous" since stream-ui-text's I28) is brought to the current cave first, in place (the update does it as its own
+    early step too; this makes the compensatory-picks upgrade alone leave both draft owners "applied", as its test reads)."""
     from . import nfl2k5_comp_picks as comp_picks  # static import: keeps provider closure complete
+    payload, _clock = _draft_clock_upgrade(payload)
     if (tt.k128_patch.read_settings(payload).get("require_128") is True
             and space_is_scaleout(payload) and comp_picks.status(payload) == "retail"):
         patched, comp_receipt = comp_picks.apply(payload)
@@ -5108,6 +5138,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     # integration r3 (coordinator A): the executable half of the text fit, as a full build's first pass has it (the disc
     # half is written in place below)
     expected, text_fit_upgrade = _text_fit_upgrade(expected)
+    expected, clock_upgrade = _draft_clock_upgrade(expected)   # integration r3: the I28 help line, in place
     if plan.save_list_type_guard:
         guard = _core_module("nfl2k5_save_list_type_guard")
         if guard is None or guard.status(original) != "previous":
@@ -5122,6 +5153,8 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     if notices_upgrade is not None:
         receipt["v09_update"].append("autosave_notices")
     receipt["v09_update"] += ["text_fit_xbe", "text_fit_pack"] if text_fit_upgrade is not None else ["text_fit_pack"]
+    if clock_upgrade is not None:
+        receipt["v09_update"].append("draft_clock")
     # beta 81 (R60, coordinator 11/20: "A player who upgrades a v0.9 disc in the Studio must get the same franchise as a
     # full build"): every v0.9 update also upgrades the released 2026 franchise economy (revision 7) in place to the
     # current revision (practice squads refilled each preseason and released at the season's end), as a full build has it.
@@ -5243,6 +5276,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         raise ValueError("The copied image differs from the released SOFTDRINK 2K28 v0.9 standard disc.")
     _apply_autosave_notices_in_place(target, receipt, progress, released=True)   # integration r3 (the expected chain's first step)
     _apply_text_fit_xbe_in_place(target, receipt, progress)                      # integration r3 (the expected chain's second)
+    _apply_draft_clock_upgrade_in_place(target, receipt, progress)               # integration r3 (the expected chain's third)
     _apply_save_list_type_guard(plan, target, receipt, progress)
     _apply_injured_reserve(plan, target, receipt, progress)
     if plan.backfield_cards:

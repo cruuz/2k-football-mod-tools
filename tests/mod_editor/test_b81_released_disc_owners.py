@@ -440,6 +440,15 @@ class CurrentV09Update(unittest.TestCase):
         self.assertIn("text_fit_xbe", self.receipt["v09_update"])
         self.assertIn("text_fit_pack", self.receipt["v09_update"])
 
+    def test_its_draft_clock_reads_previous_before_and_is_the_i28_cave_after(self):
+        """Coordinator, round 3: the released v0.9 draft clock reads "previous" (not foreign) and the update rewrites it in
+        place to stream-ui-text's I28 cave."""
+        from mod_editor.core import nfl2k5_draft_clock as clock
+        self.assertEqual(clock.status(self.before_xbe), "previous")
+        self.assertEqual(clock.status(self.after_xbe), "applied")
+        self.assertEqual((self.before["franchise_draft_clock"], self.after["franchise_draft_clock"]), ("previous", "applied"))
+        self.assertIn("draft_clock", self.receipt["v09_update"])
+
     def test_the_played_kickoff_gets_this_releases_cpu_settings(self):
         # b81 sim kickoff: the released disc's dynamic kickoff carries 90/90; the update brings it to 72/65
         from mod_editor.core import nfl2k5_dynamic_kickoff as kickoff

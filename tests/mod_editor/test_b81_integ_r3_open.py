@@ -155,6 +155,117 @@ class AutosaveNoticeStepTests(unittest.TestCase):
             autosave.upgrade_notices(bytes(damaged), released_previous=True)
 
 
+def _released_xbes():
+    """(name, path) of the released executables whose draft clock is the earlier (pre-I28) cave."""
+    rows = []
+    for name, variable in (("released v0.9", "NFL2K5_V09_RELEASED_XBE"), ("released v0.8", "NFL2K5_V08_XBE"),
+                           ("v0.9 RC", "NFL2K5_V09_XBE")):
+        path = os.environ.get(variable)
+        if path and Path(path).is_file():
+            rows.append((name, Path(path)))
+    return rows
+
+
+@unittest.skipUnless(_released_xbes(), "a released executable (NFL2K5_V09_RELEASED_XBE, NFL2K5_V08_XBE) is required")
+class DraftClockEarlierRevisionTests(unittest.TestCase):
+    """The released draft clock reads "previous" (never foreign) and the update brings it to the I28 cave in place: I28
+    changed only the cave's draw handler (HUD camera call, z 20 -> 1, y 456 -> 430, pill), so the allocation, its hooks and
+    its ``draw`` entry are the same."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import nfl2k5_draft_clock as clock
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        cls.clock, cls.XbeImage = clock, XbeImage
+
+    def test_the_earlier_cave_has_the_same_size_and_draw_entry_so_the_hooks_do_not_move(self):
+        clock = self.clock
+        for code_va in (0x14F0E60, 0x14F0AA0):
+            previous, current = clock.code_for(code_va, previous=True), clock.code_for(code_va)
+            self.assertNotEqual(previous, current)
+            self.assertEqual(len(previous), clock.CODE_SIZE)
+            self.assertEqual(len(current), clock.CODE_SIZE)
+            self.assertEqual(clock._build(code_va, previous=True)[1]["draw"], clock._build(code_va)[1]["draw"])
+            self.assertEqual(clock.draw_entry(code_va), code_va + clock._build(code_va, previous=True)[1]["draw"])
+
+    def test_every_released_executable_reads_previous_and_upgrades_in_place_changing_nothing_else(self):
+        from mod_editor.core import nfl2k5_xbe_space as space
+        from mod_editor.core.nfl2k5_bump_strength import _sections
+
+        clock = self.clock
+        for name, path in _released_xbes():
+            with self.subTest(name):
+                before = path.read_bytes()
+                self.assertEqual(clock.status(before), "previous")
+                owned = clock.allocation(before)
+                self.assertEqual(self.XbeImage(before).read(owned["va"], clock.CODE_SIZE),
+                                 clock.code_for(owned["va"], previous=True))
+                after, receipt = clock.apply(before)
+                self.assertEqual((receipt["status"], receipt["upgraded_from"], receipt["file_growth"]),
+                                 ("applied", "previous", 0))
+                self.assertEqual(clock.status(after), "applied")
+                self.assertEqual(self.XbeImage(after).read(owned["va"], clock.CODE_SIZE), clock.code_for(owned["va"]))
+                allowed = [(owned["raw"], owned["raw"] + clock.CODE_SIZE),
+                           (space.SCALE_DIRECTORY, space.SCALE_DIRECTORY + space.PAGE),
+                           (space.DIRECTORY, space.LIB_COPY),
+                           (space.META_START, space.META_START + 56 * space.SCALE_COUNT)]
+                allowed += [(sec.header_offset + 36, sec.header_offset + 56) for sec in _sections(before)]
+                self.assertEqual(len(after), len(before))
+                self.assertEqual([i for i, (a, b) in enumerate(zip(before, after)) if a != b
+                                  and not any(lo <= i < hi for lo, hi in allowed)], [])
+                for _label, va, _old, new in clock.sites(owned["va"]):          # the hooks are exactly as released
+                    self.assertEqual(self.XbeImage(after).read(va, len(new)), new)
+                self.assertEqual(clock.apply(after), (after, clock.apply(after)[1]))
+                self.assertEqual(clock.apply(after)[1]["status"], "already_applied")
+
+    def test_a_damaged_earlier_cave_or_hook_is_still_foreign(self):
+        clock = self.clock
+        name, path = _released_xbes()[0]
+        before = path.read_bytes()
+        owned = clock.allocation(before)
+        image = self.XbeImage(before)
+        for label, at in (("inside the cave", owned["va"] + 40),
+                          ("the draw handler", owned["va"] + clock._build(owned["va"], previous=True)[1]["draw"] + 12),
+                          ("the step hook", clock.HOOK[1] + 2),
+                          ("the draw slot", clock.DRAW_SLOT[1])):
+            with self.subTest(label):
+                broken = bytearray(before)
+                broken[image.offset(at, 1)] ^= 0x01
+                self.assertEqual(clock.status(bytes(broken)), "foreign")
+                with self.assertRaises(clock.DraftClockError):
+                    clock.apply(bytes(broken))
+
+    def test_the_update_step_upgrades_in_place_and_leaves_other_executables_alone(self):
+        from unittest import mock
+        from mod_editor.core import mod_build
+
+        name, path = _released_xbes()[0]
+        original = path.read_bytes()
+        expected, upgrade = mod_build._draft_clock_upgrade(original)
+        self.assertEqual(upgrade["upgraded_from"], "previous")
+        self.assertEqual(self.clock.status(expected), "applied")
+        self.assertEqual(mod_build._draft_clock_upgrade(expected), (expected, None))
+        held, writes = {"xbe": original}, []
+        receipt = {"steps": [], "result": {}}
+        with mock.patch.object(mod_build, "_xbe_bytes", side_effect=lambda _target: held["xbe"]), \
+                mock.patch.object(mod_build, "_write_xbe_bytes",
+                                  side_effect=lambda _target, data: (writes.append(len(data)), held.update(xbe=data))):
+            mod_build._apply_draft_clock_upgrade_in_place(Path("target.iso"), receipt, lambda *_: None)
+            mod_build._apply_draft_clock_upgrade_in_place(Path("target.iso"), receipt, lambda *_: None)
+        self.assertEqual((held["xbe"], len(writes)), (expected, 1))
+        self.assertEqual(receipt["result"], {"franchise_draft_clock": "applied"})
+        self.assertIn("draft_clock_upgrade", mod_build.build_steps.STEP_LABELS)
+
+    @unittest.skipUnless(RETAIL_XBE, "set NFL2K5_RETAIL_XBE to the retail default.xbe")
+    def test_retail_still_installs_the_current_cave_and_reads_retail_first(self):
+        clock = self.clock
+        retail = RETAIL_XBE.read_bytes()
+        self.assertEqual(clock.status(retail), "retail")
+        patched, receipt = clock.apply(retail)
+        self.assertEqual((clock.status(patched), receipt["status"]), ("applied", "applied"))
+        self.assertNotIn("upgraded_from", receipt)
+
+
 class UpdateTextFitStepTests(unittest.TestCase):
     """Round 2 (A): the v0.9 update brings the clipped-text fixes too (the executable half and the five pack 0 sites)."""
 

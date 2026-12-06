@@ -195,6 +195,7 @@ STEP_LABELS: dict[str, str] = {
     "edge_badge": "EDGE inside the position badge",
     "text_fit_xbe": "the clipped-text fixes in the game file",   # integration r3: v0.9 update
     "text_fit_pack": "the clipped-text fixes on the disc",
+    "draft_clock_upgrade": "the franchise draft help line",
     "autosave_notices": "the Franchise Auto Save wording",   # integration r3: v0.9 update, notices only
     "sportscenter_lines": "the SportsCenter playoff picture, sign-off and Primetime Players lines",
     "compensatory_picks": "Franchise compensatory draft picks",
