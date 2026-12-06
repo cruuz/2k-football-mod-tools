@@ -97,6 +97,8 @@ mod_editor/core/nfl2k5_build_service.py
 mod_editor/core/nfl2k5_bump_strength.py
 mod_editor/core/nfl2k5_bump_texture_writer.py
 mod_editor/core/nfl2k5_throw_tuning.py
+mod_editor/core/nfl2k5_b81_text_fit.py
+mod_editor/core/nfl2k5_resign_speech.py
 mod_editor/core/nfl2k5_franchise_economy.py
 mod_editor/core/nfl2k5_franchise_economy_code.py
 mod_editor/core/nfl2k5_created_history.py
@@ -4593,6 +4595,11 @@ tests/mod_editor/test_b81_awards.py
 tests/mod_editor/test_b81_gadget_play.py
 tests/mod_editor/test_b81_gadget_pair_path.py
 tests/mod_editor/test_b81_gadget_attract_fatigue.py
+tests/mod_editor/test_b81_ui_text_stream.py
+tests/mod_editor/test_b81_scorebug_punt.py
+tests/mod_editor/test_b81_ui_text_badges.py
+tests/mod_editor/test_b81_playoff_picture_gap.py
+tests/mod_editor/test_b81_down_distance.py
 tests/mod_editor/test_b81_qb_room_owner.py
 tests/mod_editor/test_b81_sportscenter_news.py
 tests/mod_editor/test_b81_sportscenter_lines.py

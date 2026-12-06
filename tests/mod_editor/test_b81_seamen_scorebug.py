@@ -49,7 +49,9 @@ class SourceTests(unittest.TestCase):
         self.assertEqual((owner.REVISION, owner.CODE_SIZE), (19, 6336))
         self.assertIn(18, owner.EARLIER_REVISIONS)
         from mod_editor.core import nfl2k5_scorebug_sprite_code as now, nfl2k5_scorebug_sprite_code_r18 as r18
-        self.assertEqual(len(now.CODE) - len(r18.CODE), 1)          # logo() rewritten compactly: the owner had 10 spare
+        # b81 stream-ui-text I17a: the punt-kind test costs 9 bytes, so the Seamen panel's 10 spare bytes are gone and
+        # the owner now fills its allocation exactly. Any further engine byte needs a larger named span, not a squeeze.
+        self.assertEqual(len(now.CODE) - len(r18.CODE), 10)
         body = len(owner.code_for(0x1000000, 0x2000000)[0].rstrip(b"\xcc"))
         self.assertLessEqual(body, owner.CODE_SIZE)
         self.assertLessEqual(len(owner.code_for(0x1000000, 0x2000000, 18)[0].rstrip(b"\xcc")), owner.CODE_SIZE)

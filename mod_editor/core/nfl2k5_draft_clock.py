@@ -70,7 +70,7 @@ BUTTON_Y, BUTTON_X = 0x0800, 0x0400
 BUTTONS = BUTTON_Y | BUTTON_X
 CPU_TEXT = "Y  Advance to Next Pick      X  Advance to Next User Pick"
 USER_TEXT = "Y  Simulate My Pick"
-TEXT_X, TEXT_Y = 320.0, 456.0                      # centred, under the clock and ticker line
+TEXT_X, TEXT_Y = 320.0, 430.0                      # centred above the ticker (456 sits under it)
 
 CLOCK, ROUND, AUTO = 0xE3C0AC, 0xE3C0A8, 0xC94480  # on-the-clock seconds (float), round 0..6, CPU Complete Draft
 FRAME_TIME = 0x104                                 # [menu + 0x104]: this frame's seconds (float)
@@ -83,6 +83,8 @@ HUMAN = 0x000C4D50                                 # nonzero for a user-controll
 PICK, NEXT_PICK, REFRESH = 0x00325B90, 0x00325A50, 0x00324ED0
 PAD_ON, PAD_PRESSED, PAD_CONSUME = 0x000709B0, 0x00070A10, 0x00070A50
 DRAW = 0x00326250                                  # the screen's retail draw handler (event 7)
+HUD_CAMERA = 0x00069180                            # the 2D HUD camera DRAW uses for its z=1.0 arrows
+CAMERA_SET = 0x0002AC80                            # set the camera ecx
 TEXT = 0x0006BC30                                  # retail text draw (string, 0, x, y, 20, 240, 0, 0, font, colour)
 FONT = 0x00A90ECC                                  # the menu font
 HOOK = ("draft_step", 0x00326DBC, b"\xe8" + struct.pack("<i", DRAFT_STEP - 0x00326DBC - 5))
@@ -209,6 +211,11 @@ def _build(code_va, pad=None):
     # ---- draw (the screen's draw handler): the retail draw, then the help line for this moment
     a.label("draw")
     a.call(DRAW)
+    # b81 I28: 0x326250 restores the 3D camera before it returns; the help line needs the 2D HUD camera, z=1.0 and
+    # a pill (edx=1) or it draws behind the ticker, off the 480p bottom edge, with no background.
+    a.call(HUD_CAMERA)
+    a.b("8bc8")                                        # mov ecx, eax (the camera DRAW used)
+    a.call(CAMERA_SET)
     a.b("833d" + _d(AUTO) + "00")                      # CPU Complete Draft: no line
     a.j8("75", "draw_out")
     a.j32("e8", "turn")
@@ -223,9 +230,9 @@ def _build(code_va, pad=None):
     a.b("6aff")                                        # push colour 0xFFFFFFFF
     a.b("ff35" + _d(FONT))                             # push dword [menu font]
     a.b("6a00" "6a00")                                 # push 0; push 0
-    a.b("68" + _f(240.0) + "68" + _f(20.0))            # push 240.0; push 20.0
+    a.b("68" + _f(240.0) + "68" + _f(1.0))             # push 240.0 (width); push 1.0 (z, was 20.0)
     a.b("68" + _f(TEXT_Y) + "68" + _f(TEXT_X))         # push y; push x
-    a.b("33d2")                                        # xor edx, edx
+    a.b("ba01000000")                                  # mov edx, 1: the standard menu pill
     a.call(TEXT)                                       # ret 0x20
     a.label("draw_out")
     a.b("c3")

@@ -45,6 +45,10 @@ HOOKS = {"setup": (0xFCE56, bytes.fromhex("e845f3ffff")),
 # calling (the retail top bar, our bar hidden).
 PLAYCALL_HOOK = ("sprite_playcall_hide", 0x8BEA0, bytes.fromhex("e80b080700"))
 PLAYCALL_EDITS = ((0x8CA18, bytes.fromhex("0f8421050000"), bytes.fromhex("e92205000090"), "sb play-call bar off (0x8CA00)"),)
+# b81 I17b: a second play-call hide, 0xACAC3 is a tail jmp to the retail hide 0xFC6B0. Point it at the same owner
+# function as 0x8BEA0 so the bar is not hidden (and the field not squeezed) while play calling; with the mode off the
+# owner calls 0xFC6B0 and returns to 0xACAC3's caller exactly as the retail jmp did. New bytes depend on the owner's VA.
+PLAYCALL_TAIL = (0xACAC3, bytes.fromhex("e9e8fb0400"), "sprite_playcall_hide", "sb play-call hide (0xACAC0)")
 # b780 gc1: beta 76 to beta 80 also turned 0x8C450 off (0x8C465 je -> jmp), taking it for a second play-call bar draw.
 # It is the franchise Gamecast's score panel: its one caller is 0xEC555 in 0xEC550, the draw event of the
 # visualsimulatormenu event table (0x51C3E0 slot 8, named by the menu descriptor at 0x51C460), and it fills the
@@ -528,6 +532,12 @@ def hook_bytes(name, labels, earlier=None):
     return opcode + struct.pack("<i", labels[name] - va - 5)
 
 
+def tail_bytes(labels):
+    """I17b: the 0xACAC3 tail jmp, retargeted at the sprite play-call hide in this install."""
+    va, _original, label, _description = PLAYCALL_TAIL
+    return b"\xe9" + struct.pack("<i", labels[label] - va - 5)
+
+
 def override_edits(earlier=None):
     """(va, static bytes, owner bytes, label) for the text-record overrides and literals."""
     from . import nfl2k5_scorebug_exact as exact
@@ -654,6 +664,13 @@ def _status(payload, earlier=None):
                 off = scene.layout.sbpos.va_to_off(payload, va)
                 if payload[off:off + len(new)] != new:
                     return "foreign"
+            if earlier is None:
+                # b81 I17b: this release retargets the 0xACAC3 hide; a retail-play-calling build leaves it retail.
+                va, original, _label, _description = PLAYCALL_TAIL
+                wanted = tail_bytes(labels) if playcall() else original
+                off = scene.layout.sbpos.va_to_off(payload, va)
+                if payload[off:off + 5] != wanted:
+                    return "foreign"
             if not playcall():
                 # A retail-play-calling build keeps both B1 sites retail; a B1 build reads as foreign here.
                 for va, old in [PLAYCALL_HOOK[1:]] + [(va, old) for va, old, _new, _ in PLAYCALL_EDITS]:
@@ -694,6 +711,12 @@ def apply(payload):
         after = hook_bytes(name, labels)
         buf[off:off + 5] = after
         edits.append(dict(label=name, va=hex(va), size=5, before=original.hex(), after=after.hex()))
+    if playcall():
+        va, original, _label, description = PLAYCALL_TAIL
+        off = scene.layout.sbpos.va_to_off(installed, va)
+        after = tail_bytes(labels)
+        buf[off:off + 5] = after
+        edits.append(dict(label=description, va=hex(va), size=5, before=original.hex(), after=after.hex()))
     # Build-time descriptor defaults on top of the static layer: the repurposed
     # team-name records, the capsule text colours and the GOAL literal.
     for va, _old, new, label in override_edits():

@@ -46,7 +46,9 @@ MODELLED = {(0x1398E0, 0x90): "6160d8be6d4b47759006bec73a8d782ca5af65cb1fa3e1686
             (0x139D40, 0x1B): "1a291a32f905fdebff2bfc3c877782ebd403ba67984db0a493cd917fae8ed3dd",
             (0x21BE90, 0x15): "2561d6fbe25c7c4f9825b4235136796a04e67c01dbbb9e5a6947fed7dba2b71b",
             (0x21BEB0, 0x15): "fdea000af65052d03216c91fecb3c074e08fad13eb39abafc3c9769522d1a2ea",
-            (0x21C8F0, 0x40): "5b8ae52b586ae1990dce7c6f3d717535940a683d5b6077cfb75f38ca58935c24"}
+            (0x21C8F0, 0x40): "5b8ae52b586ae1990dce7c6f3d717535940a683d5b6077cfb75f38ca58935c24",
+            # b81 I36: the featured-player handler of key 38816 (and 38267)
+            (0xD2600, 0x54): "f10bdf034bff63bf90913d9b25f3da6b41195860aef60f01b51f28ab63a04860"}
 #: What Washington (speech id 29) hears, per key and side: (retail streams, streams after the edit), one per speaker
 #: variant (None = the phrase is dropped). The text is the transcript of the stream (retail ISO, small.en). The second
 #: speaker's touchdown and safety calls (9424/9426 v1) carry the stadium music after the call, 25 to 50 s, for every
@@ -375,7 +377,9 @@ class Retail(unittest.TestCase):
     def test_patch_is_idempotent_and_touches_only_rule_contexts(self):
         decisions = s.decide(modern_facts())
         once, receipt = s.patch_body(self.body, decisions)
-        self.assertEqual(receipt["changed_bytes"], 376)                     # b81 SB1: 364 + 2 lists x 3 contexts
+        # b81 SB1: 364 + 2 lists x 3 contexts; b81 I36: + 369 (list 5268: 154 contexts, 308 bytes; list 5192: 31
+        # contexts, 61 bytes, because context 0x23FF already has an 0xFF low byte)
+        self.assertEqual(receipt["changed_bytes"], 745)
         self.assertEqual(s.patch_body(self.body, s.decide(modern_facts(season_2026=False)))[1]["changed_bytes"], 284)
         self.assertEqual(s.patch_body(self.body, s.decide(retail_facts()))[1]["changed_bytes"], 16)
         by_key, _users, lists = s.context_lists(once)
@@ -434,11 +438,11 @@ class Retail(unittest.TestCase):
         decisions = s.decide(modern_facts())
         # 2004 season: no take decision, the list edits apply and the odd count is not even looked at
         out, receipt = s._patch_all(foreign, decisions, {}, ())
-        self.assertEqual(receipt["changed_bytes"], 376)
+        self.assertEqual(receipt["changed_bytes"], 745)
         self.assertEqual((receipt["take_edits"], receipt["takes_skipped"]), ([], []))
-        # 2026 season: 38671 lowered, 51655 left alone and named, the 376 list bytes applied
+        # 2026 season: 38671 lowered, 51655 left alone and named, the 745 list bytes applied
         out, receipt = s._patch_all(foreign, decisions, s.decide_takes(modern_facts()), ())
-        self.assertEqual(receipt["changed_bytes"], 377)
+        self.assertEqual(receipt["changed_bytes"], 746)
         self.assertEqual([e["key"] for e in receipt["take_edits"]], [38671])
         self.assertEqual([i["key"] for i in receipt["takes_skipped"]], [51655])
         self.assertEqual(out[sites[51655]["offset"]], 3)
@@ -469,13 +473,13 @@ class Retail(unittest.TestCase):
             image = SyntheticXiso(Path(tmp), entries, pack_sizes=(size,), pack_sectors=(64,))
             before = image.path.read_bytes()
             with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
-                # b81 SN1/SN4: 376 list bytes + the two take counts
-                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 378)      # failing first
+                # b81 SN1/SN4: list bytes + the two take counts (b81 I36: 376 + 369 list bytes)
+                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 747)      # failing first
                 receipt = s.apply_to_image(image.path, season_2026=True)
-                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 378))
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 747))
                 self.assertEqual(sorted(receipt["take_decisions"]), ["38671", "51655"])
                 after = image.path.read_bytes()
-                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 378)
+                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 747)
                 self.assertEqual(s.apply_to_image(image.path, season_2026=True)["changed_bytes"], 0)
                 self.assertEqual(s.pending_bytes(image.path, season_2026=True), 0)
             with mock.patch.object(s, "disc_facts", side_effect=ValueError("no roster")):
@@ -498,7 +502,7 @@ class Retail(unittest.TestCase):
             said = []
             with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
                 receipt = s.apply_to_image(image.path, season_2026=True, progress=said.append)
-                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 377))
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 746))
                 self.assertEqual(len(receipt["user_notes"]), 1)
                 self.assertIn("SportsCenter line 51655 was left as it is", receipt["user_notes"][0])
                 self.assertIn(receipt["user_notes"][0], said)

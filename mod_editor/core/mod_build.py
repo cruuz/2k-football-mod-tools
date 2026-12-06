@@ -11514,10 +11514,14 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         stale = _core_module("nfl2k5_stale_speech")
         if stale is None:
             raise ValueError("the stale booth lines step is unavailable")
+        # b81 stream-ui-text I29 (audio side): the stream-redskins lane owns the keep/convert choice; when its plan says
+        # to keep the old name, Washington's nickname booth lines stay (getattr: this base predates the field).
+        keep_washington = bool(getattr(plan, "keep_washington_redskins", False))
         with _optional(receipt, target, progress, "stale_speech"):
             progress("Stale team and stadium booth lines", 0, 0)
             stale_receipt = stale.apply_to_image(target, season_2026=bool(plan.season_2026),
                                                  keep_streams=_user_lines_streams(plan),
+                                                 keep_washington_redskins=keep_washington,
                                                  progress=lambda line: progress(line, 0, 0))
             receipt["steps"].append({"step": "stale_speech", **{k: v for k, v in stale_receipt.items() if k != "edits"},
                                      "edit_count": len(stale_receipt.get("edits", ()))})
@@ -11858,7 +11862,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if _welcome["skipped"] != _welcome["expected"]:
             raise ValueError("the pregame welcome for renamed stadiums did not survive the final passes")
     if receipt["result"].get("stale_speech") == "applied" and _core_module("nfl2k5_stale_speech").pending_bytes(
-            target, season_2026=bool(plan.season_2026), keep_streams=_user_lines_streams(plan)):
+            target, season_2026=bool(plan.season_2026), keep_streams=_user_lines_streams(plan),
+            keep_washington_redskins=bool(getattr(plan, "keep_washington_redskins", False))):
         raise ValueError("the stale team and stadium booth lines did not survive the final passes")
     if plan.hair_styles and is_image:  # b778-hr3: scenes, textures, owner + hook and the 2026 roster bytes
         hair_step = next((s for s in receipt["steps"] if s.get("step") == "hair_styles"), {})

@@ -433,7 +433,7 @@ void mode_ff_audio(void) {
 extern const u8 entry_menu[], apartment[], team_menu[], practice_menu[], club_menu[];
 extern const u8 m3_progress_menu[],m3_prep_menu[],m3_draft_menu[],m3_upgrade_menu[];
 extern const u16 m3_progress_note[],m3_prep_note[],m3_draft_note[],m3_unsigned_text[];
-extern const u16 m3_calendar_format[],m3_pick_format[];
+extern const u16 m3_calendar_format[],m3_pick_format[],m3_row_format[];
 void FC m3_boot_tick(u32 manager);
 void FC m3_draft_tick(u32 manager);
 void FC mode_create(u32 manager);
@@ -759,7 +759,9 @@ static NI void mode_ticker(void) {
         u16 header[128],last[512]; u32 seconds,args[5];
         float clock=*(float *)(G(0xE6028C)+16);
         seconds=clock>0 && clock<3600?(u32)(clock+.999f):0;
-        args[0]=G(G(0xE5FC28)); args[1]=G(G(0xE5FC68));
+        /* b81 I15: the native scorebug reads away-home (left to right), so the supersim overlay does too:
+         * the old home-away pair printed "0 - 6" beside a scorebug showing "DEN 6 ATL 0". */
+        args[0]=G(G(0xE5FC68)); args[1]=G(G(0xE5FC28));
         args[2]=G(0xE602C4); args[3]=seconds/60; args[4]=seconds%60;
         ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)
             (header,sizeof(header),m3_ff_format,args);
@@ -1000,9 +1002,16 @@ void FC mode_quit(u32 manager) {
         rollback(); CALL2(0x6e450,manager,0x515660);
     }
     S(0)=S(2580)=S(2672)=S(2560)=S(2564)=S(2568)=M(0)=0;
+    CALL1(0x69e60,0);   /* I27d: the menus follow the profile's club again */
+}
+/* I27d: the front end's menu team (0x69E70) answers the override word that 0x69E60 sets before it falls back to
+ * the profile's favourite team, so the career menus drew the profile's club (Giants). Keep it on the career club. */
+static NI void menu_team(void) {
+    if(S(2588)) { CALL1(0x13ec90,S(2588)); CALL1(0x69e60,S(2588)); }
 }
 u32 FC mode_route(u32 manager,u32 target) {
     if(!owner(manager) || !inline_active()) return target;
+    menu_team();
     if(target==0x522190) {
         if(on_stack(manager,entry_menu)) {
             CALL2(0x6e450,manager,(u32)entry_menu);
@@ -1023,7 +1032,7 @@ u32 FC mode_loaded(u32 manager,u32 target) {
     if(inline_active()) {
         S(2672)=manager;
         M(0)=0;
-        if(S(2588)) CALL1(0x13ec90,S(2588));
+        menu_team();
         if(G(0xE576A4)==4 && S(24)==2) return (u32)m3_prep_menu;
         /* b780 mc1: only a rookie in his own draft resumes the draft screen, picked or not: draft prospects carry
          * years pro 1 (+0x25 bits 0-4) and every year rollover adds one, so a veteran has 2 or more. A veteran
@@ -1230,9 +1239,16 @@ void FC m3_draft_tick(u32 manager) {
 
 /* M3 purchases. A quote captures the identity, value, balance and manager;
  * cancel, stale confirmation and replay consume it before any write. */
-extern const u8 m3_fields[25],m3_caps[17][25];
+extern const u8 m3_fields[25];
+extern const u32 m3_capmask[25];
 extern const u16 *const m3_rating_names[25];
 extern const u16 m3_upgrade_format[],m3_confirm_text[],m3_unavailable_text[];
+/* b81 I27c budget: cap = 99 at a specialist position, 75 for a specialist
+ * field elsewhere, 90 for an ordinary attribute. Bit 31 marks a specialist. */
+static u32 m3_cap(u32 i) {
+    u32 m=m3_capmask[i];
+    return m&0x80000000?((m>>state[149])&1?99:75):90;
+}
 static u32 m3_cost(u32 value) {
     return value<70?10:value<80?15:value<90?25:value<95?40:value<99?60:0;
 }
@@ -1245,7 +1261,7 @@ u32 FC m3_upgrade_quote(u32 manager,u32 field) {
     M(32)=0;
     if(!hub(manager) || S(24)!=3 || i>=25 || !(p=(u8 *)primary())) return 0;
     value=p[field]; cost=m3_cost(value);
-    if(value>=m3_caps[state[149]][i] || !cost || S(64)<cost) return 0;
+    if(value>=m3_cap(i) || !cost || S(64)<cost) return 0;
     M(36)=field; M(40)=value; M(44)=S(64); M(48)=S(28);
     move_bytes(m3+52,state+40,16); M(68)=manager; M(32)=(u32)p;
     return cost;
@@ -1254,7 +1270,7 @@ u32 FC m3_upgrade_commit(u32 manager,u32 answer) {
     u8 *p=(u8 *)M(32); u32 field=M(36),value=M(40),cost=m3_cost(value),i=m3_field_index(field);
     M(32)=0;
     if(answer!=1 || manager!=M(68) || !hub(manager) || S(24)!=3 || !p ||
-       primary()!=(u32)p || S(28)!=M(48) || i>=25 || value>=m3_caps[state[149]][i] ||
+       primary()!=(u32)p || S(28)!=M(48) || i>=25 || value>=m3_cap(i) ||
        p[field]!=value || !cost || S(64)!=M(44) || S(64)<cost) return 0;
     for(i=0;i<16;i++) if(state[40+i]!=m3[52+i]) return 0;
     p[field]=(u8)(value+1); S(64)-=cost;
@@ -1272,14 +1288,25 @@ void FC m3_upgrade_buy(u32 manager) {
     answer=CALL2(0x14e540,manager,(u32)m3_confirm_text);
     m3_upgrade_commit(manager,answer);
 }
+static NI u16 *hud_number(u16 *out,int value);
 void FC m3_draw_upgrade(u32 manager) {
-    u8 *p; u32 i=M(72),args[5],v;
-    if(!hub(manager) || i>=25 || !(p=(u8 *)primary())) return;
-    v=p[m3_fields[i]];
-    args[0]=(u32)m3_rating_names[i]; args[1]=v; args[2]=m3_caps[state[149]][i];
+    u8 *p; u32 i,sel=M(72),args[5],v; u16 *row=(u16 *)(m3+3248),*o; const u16 *n;
+    if(!hub(manager)||sel>=25||!(p=(u8 *)primary())) return;
+    /* b81 I27c (Noah: "the UI is not great yet"): the whole 25-attribute table
+     * stays on screen beside the four menu rows, the current point highlighted;
+     * the bottom line keeps cap, cost and balance for the selected row. */
+    for(i=0;i<25;i++) {
+        o=row; n=m3_rating_names[i];
+        while(*n) *o++=*n++;
+        *o++=' ';
+        *hud_number(o,p[m3_fields[i]])=0;
+        text(row,i==sel,520.0f,92.0f+11.0f*(float)i,0);
+    }
+    v=p[m3_fields[sel]];
+    args[0]=(u32)m3_rating_names[sel]; args[1]=v; args[2]=m3_cap(sel);
     args[3]=v<args[2]?m3_cost(v):0; args[4]=S(64);
-    ((void (FC *)(u8 *,u32,const u16 *,u32 *))0x49f00)(m3+3248,176,m3_upgrade_format,args);
-    text((const u16 *)(m3+3248),0,320,380,0);
+    ((void (FC *)(u16 *,u32,const u16 *,u32 *))0x49f00)(row,176,m3_upgrade_format,args);
+    text(row,0,320,380,0);
 }
 
 /* One invocation at 74790's presentation tail (74879); no inner-tick hook.
@@ -1359,8 +1386,9 @@ void mode_hud(void) {
     *out=0;
     /* 6BC30 builds the same retail text context used by native HUD text:
      * A90ED8 font4 (12-pixel glyphs), alignment words 3/2, white, z=20.
-     * Native width measurement right-aligns the bounded line at x=620. */
+     * Native width measurement right-aligns the bounded line at x=620.
+     * b81 I27a: y=38 sat on the top-right ESPN watermark (x 550..622, y 15..35); y=48 clears it. */
     i=((u32 (FC *)(u32,const u16 *))0x49410)(G(0xA90ED8),line);
     ((void (FC *)(const u16 *,u32,float,float,float,float,u32,u32,u32,u32))0x6bc30)
-        (line,0,620-(float)i/2,38,20,240,0,0,G(0xA90ED8),0xffffffff);
+        (line,0,620-(float)i/2,48,20,240,0,0,G(0xA90ED8),0xffffffff);
 }

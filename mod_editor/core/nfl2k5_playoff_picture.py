@@ -224,6 +224,9 @@ def sites() -> tuple[Site, ...]:
         _text("recap_only_bye", 0xE87D9C, "Home Field Adv.", "#1 Seed / Bye"),
         _text("afc_seeds", 0xEB9054, "AFC Wild Card", "AFC: 7 Seeds"),
         _text("nfc_seeds", 0xEB90FC, "NFC Wild Card", "NFC: 7 Seeds"),
+        # b81 I24: "Better Luck Next Year" clips to "Better Luck Next Y" in the status row. The only UTF-16
+        # occurrence is this fixed cell, so use a label that fits the same allocation on every screen.
+        _text("bubble_status_label", 0xE87E18, "Better Luck Next Year", "Missed Playoffs"),
     )
 
 

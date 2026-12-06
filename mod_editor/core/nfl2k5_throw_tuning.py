@@ -58,9 +58,11 @@ from . import nfl2k5_accel_ramp as accel_ramp_patch
 from . import nfl2k5_draft_ai as draft_ai_patch
 from . import nfl2k5_draft_class as draft_class_patch  # b780 b1-draft: the class half of the draft fixes
 from . import nfl2k5_edge_rename as edge_rename_patch
+from . import nfl2k5_b81_text_fit as b81_text_fit  # b81: fixed text that retail boxes clip
 from . import nfl2k5_returner_fix as returner_fix_patch
 from . import nfl2k5_progression as progression_patch
 from . import nfl2k5_franchise_economy as franchise_economy_patch
+from . import nfl2k5_resign_speech as resign_speech_patch  # b81 I13: Wingo reads the economy's dollars
 from . import nfl2k5_modern_positions as scheme_labels_patch
 from . import nfl2k5_camera as camera_patch
 from . import nfl2k5_kick_rules as kick_rules_patch
@@ -2391,6 +2393,16 @@ def _apply_all(payload: bytes, wanted: Mapping[str, Sequence[tuple[float, float]
         else:
             _require(state == "applied", f"{label} sites are {state}; refusing to patch")
             receipt = {**receipt, key: {"already_applied": True}}
+    if franchise_economy:
+        # b81 I13: the economy shows four times the units the speech getters read; scale them so Wingo says $146.8M
+        state = resign_speech_patch.status(patched)
+        if state == "retail":
+            patched, speech_receipt = resign_speech_patch.apply(patched)
+            receipt = {**receipt, "resign_speech_patch": speech_receipt,
+                       "changed_byte_count": int(receipt.get("changed_byte_count", 0)) + int(speech_receipt["changed_bytes"])}
+        else:
+            _require(state == "applied", f"re-signing speech sites are {state}; refusing to patch")
+            receipt = {**receipt, "resign_speech_patch": {"already_applied": True}}
     if draft_ai:
         # b780 b1-draft (row B1): the class half of the draft fixes, economy revision 4's class sites (create vacancies
         # kept, every class from the position mix). With the economy on, the economy installed the same bytes above.
@@ -2572,6 +2584,9 @@ def _apply_all(payload: bytes, wanted: Mapping[str, Sequence[tuple[float, float]
         patched, sub_receipt = module.apply(patched)
         receipt[key] = sub_receipt
         receipt["changed_byte_count"] = int(receipt.get("changed_byte_count", 0)) + int(sub_receipt["changed_bytes"])
+    patched, text_fit_receipt = b81_text_fit.apply(patched)
+    receipt["b81_text_fit_patch"] = text_fit_receipt
+    receipt["changed_byte_count"] = int(receipt.get("changed_byte_count", 0)) + int(text_fit_receipt["changed_bytes"])
     receipt["legacy_accel_ramp_disabled_by_momentum_profile"] = bool(legacy_disabled)
     if my_career and my_career_home and music_metadata is not None:
         receipt["my_career_home_skipped"] = "the jukebox music library uses the extra section slot"
@@ -3043,6 +3058,8 @@ def write_image_copy(
             if edge_rename:
                 report("Renaming Def End players and trivia text in the copy", 0, 0)
                 disc_receipt = edge_rename_patch.apply_disc(dst, entries, platform_compat.pwrite)
+            report("Fitting clipped text in the copy", 0, 0)
+            text_fit_disc = b81_text_fit.apply_disc(dst, entries, platform_compat.pwrite)
             os.fsync(dst)
         finally:
             os.close(dst)
@@ -3071,6 +3088,14 @@ def write_image_copy(
         _require(disc_after == disc_receipt["after"], "EDGE disc sites read back differently inside the copy")
         receipt = {**receipt, "edge_rename_disc_patch": disc_receipt,
                    "changed_byte_count": int(receipt.get("changed_byte_count", 0)) + int(disc_receipt["changed_bytes"])}
+    check = _open_binary(target, os.O_RDONLY)
+    try:
+        text_fit_after = b81_text_fit.disc_status(check, entries)
+    finally:
+        os.close(check)
+    _require(text_fit_after == text_fit_disc["after"], "text-fit disc sites read back differently inside the copy")
+    receipt["b81_text_fit_disc_patch"] = text_fit_disc
+    receipt["changed_byte_count"] = int(receipt.get("changed_byte_count", 0)) + int(text_fit_disc["changed_bytes"])
     if scorebug_runtime:
         runtime_receipt = scorebug_reference.runtime_apply_in_place(target, with_kickoff=kickoff_relocated,
             extra_requests=_selected_space_requests(momentum=momentum, defensive_try=defensive_try, zone_drop_cap=zone_drop_cap, all_stadiums=all_stadiums, coverage_slider=coverage_slider, scramble_tuning=scramble_tuning,

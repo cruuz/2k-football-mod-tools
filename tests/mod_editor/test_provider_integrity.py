@@ -225,7 +225,10 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [666, 10, 8, 9, 8, 9]
+            [667, 10, 8, 9, 8, 9]
+            # b81 stream-ui-text (merged at integrator round 3): 667 = 666 + nfl2k5_b81_text_fit (the always-on I24/I26
+            # fixed-text sites); on its own base the lane counted 657 = 655 + 1 + 1 (a prior lane's pinned module the
+            # count had missed, already in the 666 below).
             # b81 stream-franchise (merged at integrator round 3): 666 = 663 + 3 (below).
             # b81 stream-art (12/03): 663 = 662 + nfl2k5_captain_patch (W2 per-player captain patches, imported by
             # nfl2k5_hair_styles.collection_status for outer-3 commutation; 656 = 655 + 1 on its own base).

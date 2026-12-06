@@ -253,13 +253,15 @@ class HostBudgetTests(unittest.TestCase):
             # free-agent career opens Career Home, and mode_loaded resumes the draft screen only for a rookie in his
             # own draft (test_nfl2k5_my_career_mc1).
             # Beta 81 initializes the second UTF-16 menu pool at its assigned linker address.
+            # I27d: mode_route / mode_loaded keep the front end's menu team on the career club; mode_quit clears it.
             'tools/mycareer_mode/runtime.c':
-                '454c3ec1f6a4ebe723fd5559604738a434fe0fb8ac447b0eed62d86fad28608f',
+                'fad05dd8dd7638091b7437d5e9717a832774fd4f27c4bc2764ceacd9cfffd058',
             'tools/mycareer_mode/runtime.S':
                 # b780 n1: mode_camera_dir (the defensive camera read) and five byte-identical size rewrites.
                 # b780 mc1: start_player leaves an injured MyPlayer (+0x20 bit 31) where the game's order has him.
                 # Beta 81 tracks MyPlayer only during a live play and opens Team Rosters on the saved club.
-                'f00f2dbc497bfdaac7454e6d177bd614bf5e997a780be2fbdee949b658098d11',
+                # I27c: the Upgrades screen reads 25 cap masks (m3_draw_upgrade).
+                '69755856e9fb36ed042644e86c1b3f606679764ad0334e101717673456ca171b',
             'mod_editor/core/nfl2k5_my_career_mode.py':
                 # Integrated era/context and CP companion validation. CP2 only
                 # refreshes this host pin. v1h also repairs the reviewed native C
@@ -271,7 +273,7 @@ class HostBudgetTests(unittest.TestCase):
                 # screen chained over the inline footer hooks (runtime code unchanged).
                 # b780-int: b8 + j23 + n1 (defensive camera read and its five byte-identical rewrites).
                 # D11: the native Settings footer explains Supersim and where to save.
-                '972d2ec7310e4dafdee65a9a96b23f518f038cfd954c135274a27dc8d4b7ebb8',
+                '2a18e038e3cfadc4b7a938ad0ae79d1ad2dab957f38acd107227b452be9611bf',
             'mod_editor/core/nfl2k5_my_career_code.py':
                 '0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b',
             'mod_editor/core/nfl2k5_my_career_progression.py':

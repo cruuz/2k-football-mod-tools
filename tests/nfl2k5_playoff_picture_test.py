@@ -376,9 +376,9 @@ class InstructionTests(unittest.TestCase):
             self.assertEqual(rendered[6], "Playoff Berth")
             # S7: the first team out (row 8) carries the bubble label in its Clinched cell, the seventh SEED never
             # does, and the retired sticker widget is blank.  The mock league has every week complete (index 17).
-            self.assertEqual(rendered[7], "Better Luck Next Year")
+            self.assertEqual(rendered[7], "Missed Playoffs")
             self.assertEqual(rendered[8], "")
-            for last_played, expected in ((15, "On The Bubble"), (16, "On The Bubble"), (17, "Better Luck Next Year")):
+            for last_played, expected in ((15, "On The Bubble"), (16, "On The Bubble"), (17, "Missed Playoffs")):
                 self.hooks[0x15DF10] = lambda value=last_played: (value, 0)
                 rendered.clear()
                 self.call(uc, 0x220C50)
@@ -420,7 +420,7 @@ class InstructionTests(unittest.TestCase):
                 self.hooks[0x15DF10] = lambda value=last_played: (value, 0)
                 rendered.clear()
                 self.call(uc, 0x220C50)
-                self.assertEqual(rendered[0], "Better Luck Next Year" if last_played == last_index else "On The Bubble",
+                self.assertEqual(rendered[0], "Missed Playoffs" if last_played == last_index else "On The Bubble",
                                  (weeks, last_played))
                 self.assertEqual(rendered[1], "")
 

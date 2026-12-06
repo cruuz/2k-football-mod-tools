@@ -695,7 +695,9 @@ def _companion_bytes(payload: bytes, label: str) -> bytes:
     if label == "mycareer_screen_push":
         from . import nfl2k5_my_career as legacy, nfl2k5_my_career_mode as mode
         code, data = legacy.allocations(payload)
-        edits = mode.sites(code["va"], data["va"]) if mode.recognized(payload) else legacy.sites(code["va"], data["va"])
+        # b81 stream-ui-text: the installed revision's hooks (a released v0.9 MyCareer jumps to its own runtime's labels,
+        # which this release's runtime has moved)
+        edits = mode.installed_sites(payload) if mode.recognized(payload) else legacy.sites(code["va"], data["va"])
         va = COMPANION_HOOKS[0][1]
     elif label == "module_loader_screen_push":
         from . import nfl2k5_module_loader as loader

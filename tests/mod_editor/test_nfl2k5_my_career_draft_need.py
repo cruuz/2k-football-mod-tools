@@ -73,8 +73,10 @@ class SourceTests(unittest.TestCase):
         # b780-int: b8's and n2's pool strings together reach +3248, so the buffer starts there and holds 176 characters
         # (352 bytes), ending exactly at the +3600 league menu
         self.assertNotIn('m3+3200', source)
-        self.assertEqual(source.count('m3+3248'), 6)
-        self.assertEqual(source.count('m3+3248,176'), 3)
+        # b81 I27c draws the 25-row Upgrades table in the same 176-character buffer
+        # through a local `row` pointer, so two of the six direct uses are now one.
+        self.assertEqual(source.count('m3+3248'), 5)
+        self.assertEqual(source.count('m3+3248,176'), 2)
         self.assertEqual(mode.POOL2_END, 3248)
         self.assertLessEqual(3248 + 2 * 176, 3600)
 

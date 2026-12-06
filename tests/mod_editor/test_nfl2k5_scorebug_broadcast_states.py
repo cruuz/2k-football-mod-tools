@@ -84,7 +84,8 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(sprite.probe_sizes(), (35, 334464, 335872))    # b81-seamen: + the Seamen panel sbSEh0; sb4 drops 20 unreachable small-set tokens (-640 B); b780 p2: +47 label tokens (+1,880 B) and 46 ball-spot cells (+40 B of palette), 2,048 B more pack
         code, _ = owner.code_for(CODE_VA, DATA_VA)
         self.assertEqual((owner.CODE_SIZE, owner.REVISION), (6336, 19))
-        self.assertLess(len(code.rstrip(b'\xcc')), owner.CODE_SIZE - 8)
+        # b81 stream-ui-text I17a: the punt-kind test takes the last spare bytes; the owner is exact, not padded.
+        self.assertEqual(len(code), owner.CODE_SIZE)
 
     def test_tokens_and_metrics(self):
         label = self.spec['glyph_sets']['label']['glyphs']
