@@ -244,7 +244,10 @@ SECTION(".tb_i") void FAST tb_order(u8 *team, unsigned round, unsigned pick, int
     struct view x;
     u8 key[TN_POSITIONS];
     n_need(team, round, pick, need);
-    if (n_human(team)) return;                                 /* a person's club: the retail order */
+    /* A person's club keeps the retail order unless the Front Office Auto Sign and Cut flag is on: that club is
+       delegated to the CPU, and its draft uses the same need order as a computer club. I42: without this an AUTO club
+       could take a second quarterback after the first was cut. */
+    if (n_human(team) && *(volatile u32 *)0xE6013C != 1) return;
     tb_view(&x, team);
     for (u32 p = 0; p < TN_POSITIONS; p++)                    /* OLB: LB's alias, or its own position (S6) */
         key[p] = (u8)(p == 10 && !x.olb ? NONE : tb_key(&x, TN_POOL[p], round));
@@ -263,6 +266,31 @@ SECTION(".tb_x") u32 tb_fits(u8 *o, u32 pos, u32 floor, i32 room) {
     u32 r;
     if (o[0x35] != pos || !tn_healthy(o) || (r = tb_points(o)) <= floor) return 0;
     return (i32)economy_value(o, 0, 0, 1, 1) <= room ? r : 0;
+}
+
+/* b81 #42: a 40-year-old quarterback (13 or more years pro) is the wish only when no younger man is close. Keep him
+   when every younger free agent is 8 points worse, hurt, asking more than `room`, or at another position; otherwise
+   return the FIRST such younger man in the free-agent list's order (not the best of them: the list is the native
+   one the draft AI's own scan walks, and the old man's own points set the floor). This is the QB kept-position choice, not a second wish: the draft AI's score and
+   the offer gate still decide whether anybody is signed. */
+#define QB_OLD_YEARS 13u
+#define QB_SLACK 8u
+
+SECTION(".page_qb") u8 *tb_qb_age(u8 *best, i32 room) {
+    u32 b, floor;
+    if (!best || (best[0x25] & 31u) < QB_OLD_YEARS) return best;
+    b = tb_points(best);
+    floor = b > QB_SLACK ? b - QB_SLACK : 0;
+    u32 *list = FA_LIST;
+    for (u32 i = 0; i < list[0]; i++) {
+        u8 *o = ((u8 **)list[1])[i];
+        u32 years = o[0x25] & 31u;
+        if (o[0x35] != 0 || !tn_healthy(o) || years < 1 || years >= QB_OLD_YEARS) continue;
+        if (tb_points(o) < floor) continue;
+        if ((i32)economy_value(o, 0, 0, 1, 1) > room) continue;
+        return o;
+    }
+    return best;
 }
 
 /* The best fully healthy free agent at `pos` rated above `floor` (the club's weakest starter + 2: only a man who would
@@ -364,6 +392,7 @@ SECTION(".tb_ta") i32 FAST tb_seek(struct view *x, u8 *team, u32 p, u8 *best, i3
    P, FB) are kept (tb_kept). */
 SECTION(".tb_t") i32 tb_score(struct view *x, u8 *team, u32 p, u8 *best, i32 room, u8 **target) {
     *target = 0;
+    if (!p) best = tb_qb_age(best, room);
     if (!best || n_at_position(team, p) >= n_maximum_at(p)) return 0;
     *target = best;
     if (!TN_NEED_SEATS[TN_POOL[p]] || p == 0) return tb_kept(team, p, best);

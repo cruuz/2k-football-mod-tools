@@ -193,7 +193,7 @@ class GameTests(unittest.TestCase):
         cls.body = retail_roster()
 
     # ---------------------------------------------------------------- helpers
-    def boot(self, payload=None, *, human=None, injure=()):
+    def boot(self, payload=None, *, human=None, injure=(), txn=None):
         m = Machine(payload or self.payload, trace_writes=False)
         m.load_retail_roster(self.body)
         m.seed(4242)
@@ -201,6 +201,12 @@ class GameTests(unittest.TestCase):
             m.put(address, value)
         m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
         m.told = []
+        m.txn = []
+        if txn is not None:
+            def log():
+                m.txn.append(m.get(m.reg("ESP") + 4))
+                m.ret(pop=24)
+            m.leaf(0x2BFDF0, log, reason="transaction log: only the kind argument is recorded")
 
         def tell():
             m.told.append(bytes(m.uc.mem_read(m.reg("EDX"), 400)).decode("utf-16-le", "replace").split("\0")[0])
@@ -221,8 +227,11 @@ class GameTests(unittest.TestCase):
 
     @staticmethod
     def heal(m, p):
-        m.put(p + 0x20, m.get(p + 0x20) & ~(0xFF << 22) & 0x7FFFFFFF)
-        m.put(p + 0x24, m.get(p + 0x24) & 0x8FFFFFFF)
+        # b81 stream-franchise FIX-FIRST: the game's own recovery, 0xE6680 (the week countdown's clear): status off,
+        # weeks and the injured bit off, bit 30 set, and the injury type (+0x28 bits 0..9) cleared. The hand-written
+        # version left the type, which the modern IR now fills at placement (I06), so a "healed" man still carried
+        # an always-Out diagnosis the game itself never leaves behind.
+        m.call(0xE6680, ecx=p)
 
     @staticmethod
     def club(m, c):
@@ -293,6 +302,43 @@ class GameTests(unittest.TestCase):
         self.assertEqual((n, returns), (0, 1))
         self.assertIn(p, self.roster(m, c))
         self.assertLessEqual(len(self.roster(m, c)), 53)
+
+    def test_a_return_from_ir_leaves_the_injury_type_and_depth_bits_alone(self):
+        # b81 stream-franchise FIX-FIRST: the first I07 version's promote_returner wrote "rows" into +0x28 bits 0..5,
+        # which hold the injury type (bits 0..9; the depth rows are bits 10..15), on the returner and on a starter.
+        # I07 is now the Front Office owner's locked-starter pass before the weekly sort; a return writes no +0x28 bit
+        # (diagnose() only fills an empty type at placement).
+        c = 5
+        m = self.boot(human=0)
+        roster = self.roster(m, c)
+        groups = {}
+        for i in roster:
+            groups.setdefault(m.uc.mem_read(i + 0x35, 1)[0], []).append(i)
+        p, q = next(v for v in groups.values() if len(v) > 1)[:2]
+        self.hurt(m, p, 6)
+        # the shape the first version acted on: his type's low bits 7, a locked teammate's 0, and he rates far higher
+        high = bytearray(m.uc.mem_read(p, 84))
+        low = bytearray(m.uc.mem_read(q, 84))
+        for off in range(0x36, 0x51):
+            high[off], low[off] = 100, 0
+        m.uc.mem_write(p + 0x36, bytes(high[0x36:0x51]))
+        m.uc.mem_write(q + 0x36, bytes(low[0x36:0x51]))
+        m.uc.mem_write(p + 0x28, struct.pack("<H", (m.get(p + 0x28) & 0xFC00) | 23 | (13 << 5)))
+        m.uc.mem_write(q + 0x28, struct.pack("<H", (m.get(q + 0x28) & 0xFC00) | 8 | (5 << 5)))
+        m.put(q + 0x52, m.get(q + 0x52) | 1)
+        self.assertEqual(m.call(0x246FF0, ecx=p, edx=self.club(m, c)), 1)
+        word_p = m.get(p + 0x28) & 0xFFFF
+        word_q = m.get(q + 0x28) & 0xFFFF
+        self.assertEqual(word_p & 0x3FF, 23 | (13 << 5))     # a real diagnosis is kept at placement
+        self.heal(m, p)
+        self.play(m, c, 4)
+        self.week(m)
+        self.assertIn(p, self.roster(m, c))                  # he is back
+        self.assertEqual(m.get(p + 0x28) & 0x3FF, 0)          # the game's own recovery cleared his type (0xE6680)
+        self.assertEqual(m.get(q + 0x28) & 0x3FF, word_q & 0x3FF)   # the teammate's injury type is untouched
+        # (with the hand-written heal that kept his type, the first version's promote_returner wrote 0x3F/0 into
+        # bits 0..5 of both words: 439 -> 384 on 795452ba4; the game itself never leaves a type behind, so there
+        # the code was dead, and now it is gone)
 
     def test_preseason_placement_uses_four_regular_games_with_or_without_a_cold_load(self):
         for reload in (False, True):
@@ -448,12 +494,42 @@ class GameTests(unittest.TestCase):
         p_long = entries[0][0]
         self.assertNotIn(p_long, self.roster(m, 3))
 
+    def test_the_franchise_start_does_not_burn_transaction_log_rows(self):
+        # b81 I12: 162 opening-day IR places filled 27% of the 600-row ring before Week 1.
+        m = self.boot(human=None, injure=((3, 1, 10), (3, 2, 9)), txn=True)
+        self.assertEqual(self.store(m, 3)[0], 2)        # both players are on IR
+        self.assertEqual(m.txn, [])                     # and neither wrote a kind-0xC row
+
     # ---------------------------------------------------------------- the save
     def office(self, m):
         buf = 0x2100000
         m.uc.mem_write(buf, bytes(OFFICE))
         m.call(0x2D0790, ecx=buf, budget=400_000_000)
         return buf, bytes(m.uc.mem_read(buf, OFFICE))
+
+    def test_a_modern_load_never_rewrites_an_undiagnosed_record(self):
+        # b81 stream-franchise review D3: the load path must keep every saved player byte (a signed franchise round
+        # trip is byte-identical, test_b81_ir_load_ownership). An older save's IR man with no diagnosis stays as saved;
+        # the Front Office owner's Injuries screen readers show him with the generic always-Out type instead
+        # (test_b81_sf_i06_injuries.InjuriesScreenTests). Fails while ir_load_ext diagnoses on load.
+        m = self.boot(human=0)
+        c = 14
+        p = self.roster(m, c)[0]
+        m.put(p + 0x20, (m.get(p + 0x20) & ~(0xFF << 22) & ~0x40000000 & 0xFFFFFFFF) | 0x80000000 | (9 << 22))
+        m.put(p + 0x24, (m.get(p + 0x24) & ~0x70000000 & 0xFFFFFFFF) | 0x40000000)
+        m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))  # no diagnosis, as nflverse rows had
+        self.week(m)
+        self.play(m, c, 2)
+        self.assertEqual(self.store(m, c)[0], 1)
+        buf, _office = self.office(m)
+        m.uc.mem_write(self.store_va + STORE_HEAD, bytes(32 * CLUB_STRIDE))
+        m.uc.mem_write(0xE421E0, bytes(640))
+        m.put(p + 0x20, m.get(p + 0x20) & ~0x40000000 & 0xFFFFFFFF)
+        m.uc.mem_write(p + 0x28, struct.pack("<H", m.get(p + 0x28) & 0xFC00))
+        record = bytes(m.uc.mem_read(p, 0x54))
+        m.call(0x2D0CE0, ecx=buf, budget=400_000_000)
+        self.assertEqual(self.store(m, c)[0], 1)                    # he is on IR again after the load
+        self.assertEqual(bytes(m.uc.mem_read(p, 0x54)), record)     # and his record is exactly as saved
 
     def test_save_and_load_round_trip_and_what_an_older_build_reads(self):
         m = self.boot(human=0)

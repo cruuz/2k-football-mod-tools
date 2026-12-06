@@ -61,6 +61,7 @@ mod_editor/core/nfl2k5_injured_reserve_code.py
 mod_editor/core/nfl2k5_injured_reserve_code_b780.py
 mod_editor/core/nfl2k5_injured_reserve_code_b81_pre_ownership.py
 mod_editor/core/nfl2k5_injured_reserve_code_b81_pre_numbers.py
+mod_editor/core/nfl2k5_injured_reserve_code_b81_pre_sf.py
 mod_editor/core/nfl2k5_franchise_ownership.py
 mod_editor/core/nfl2k5_franchise_ownership_code.py
 mod_editor/core/nfl2k5_franchise_ownership_code_b81_prev.py
@@ -1616,6 +1617,7 @@ mod_editor/core/nfl2k5_my_career_home_code.py
 mod_editor/core/nfl2k5_my_career_save.py
 mod_editor/core/nfl2k5_franchise_autosave.py
 mod_editor/core/nfl2k5_franchise_autosave_code.py
+mod_editor/core/nfl2k5_franchise_autosave_code_b81_pre_sf.py
 docs/mod_editor/nfl2k5_franchise_autosave_capability.json
 ASTRA_FRANCHISE_AUTOSAVE_REPORT.md
 mod_editor/core/nfl2k5_patch_cli.py
@@ -2639,6 +2641,7 @@ mod_editor/core/nfl2k5_qb_accuracy.py
 mod_editor/core/nfl2k5_qb_accuracy_code.py
 mod_editor/core/nfl2k5_formation_art_spacing.py
 mod_editor/core/nfl2k5_force_out.py
+mod_editor/core/nfl2k5_front_office_delegation.py
 mod_editor/core/nfl2k5_module_loader.py
 mod_editor/core/nfl2k5_crib_trophy_room.py
 docs/mod_editor/overlay_modules.md

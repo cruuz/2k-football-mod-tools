@@ -76,15 +76,19 @@ ROOM_POLICY = "release"
 # (17 for a player on injured reserve since week 4, else 8). Builds without modern IR keep the "release" policy.
 IR_LIST_LIMIT = 65
 IR_LONG_WEEKS, IR_DEFAULT_WEEKS = 4, 8
-INJURED_BIT, STATUS_OUT, STATUS_MASK, WEEKS_SHIFT = 0x80000000, 0x40000000, 0x70000000, 22
+INJURED_BIT, DIAGNOSED_BIT, STATUS_OUT, STATUS_MASK, WEEKS_SHIFT = 0x80000000, 0x40000000, 0x40000000, 0x70000000, 22
 
 
 def long_injury_words(word20, word24, weeks):
     """Player +0x20 / +0x24 for a player a franchise start puts on injured reserve (IR1's nfl2k5_injured_reserve_save
-    long_injury_words, bit for bit)."""
+    long_injury_words, bit for bit).
+
+    b81 stream-franchise I06: bit 30 (+0x20) is the diagnosed/evaluated bit retail 0xE6680 and 0x1027F0 set. Without
+    it the Injuries screen 0xE66F0 answers "Being looked at by the training staff" (or "Taken to the locker room")
+    no matter how many weeks are left, which is what Noah saw for every opening-day IR player."""
     from . import nfl2k5_roster_records as rr
     rr._require(IR_LONG_WEEKS <= weeks <= 255, "a player who starts on injured reserve is out 4..255 weeks")
-    return ((word20 & ~(0xFF << WEEKS_SHIFT) & 0xFFFFFFFF) | INJURED_BIT | (weeks << WEEKS_SHIFT),
+    return ((word20 & ~(0xFF << WEEKS_SHIFT) & 0xFFFFFFFF) | INJURED_BIT | DIAGNOSED_BIT | (weeks << WEEKS_SHIFT),
             (word24 & ~STATUS_MASK & 0xFFFFFFFF) | STATUS_OUT)
 
 
@@ -167,8 +171,31 @@ INJURY_TYPES = (
 )
 
 
+# b81 stream-franchise I06: nflverse's injured-reserve rows carry a body part (ir_injury), not a 2K5 diagnosis
+# (ir_diagnosis is None on most rows), so the old exact-name match left 161 of 162 opening-day IR players with type
+# (0,0). The Injuries screen then had no diagnosis to look up: 0x13E4C0 returned "Healthy", 0x13E550 a blank duration
+# and 0xE66F0 "Being looked at by the training staff". Each body part maps to one documented game type that is always
+# Out at the injury's weeks and is not career-ending before it (out_from / career_above in INJURY_TYPES).
+BODY_PART_TYPES = {
+    "ankle": (20, 23), "achilles": (20, 20), "calf": (19, 13), "hamstring": (17, 13),
+    "knee": (18, 20), "groin": (17, 13), "quadricep": (17, 13), "quad": (17, 13),
+    "shoulder": (9, 23), "back": (8, 22), "neck": (8, 23), "concussion": (8, 23),
+    "thumb": (14, 23), "hand": (14, 23), "finger": (15, 23), "wrist": (12, 23),
+    "elbow": (13, 23), "foot": (21, 23), "heel": (21, 23), "toe": (22, 23),
+    "ribs": (8, 12), "chest": (8, 12), "abdomen": (8, 12), "pectoral": (10, 13),
+    "triceps": (10, 13), "biceps": (10, 13), "bicep": (10, 13), "stinger": (9, 23),
+    "illness": (17, 13),
+}
+GENERIC_INJURY = (17, 13)          # torn hamstring: always Out, no career cap
+
+
 def injury_type(body_part, weeks, diagnosis=None):
-    """Use only a documented game diagnosis which stays Out at the requested duration."""
+    """Use only a documented game diagnosis which stays Out at the requested duration.
+
+    A row with a full diagnosis keeps the exact match. A row whose ``ir_injury`` is only a body part (nflverse) gets
+    the body-part type above; an unknown body part gets a generic Out type rather than (0,0), so no IR player is left
+    with a missing diagnosis. A full diagnosis the game cannot use at that duration (torn Achilles past its career cap)
+    falls back to the row's body part, not to the generic type (b81 stream-franchise round 3)."""
     text = str(diagnosis or body_part or "").strip().casefold()
     aliases = {"acl tear": "torn acl", "mcl tear": "torn mcl", "achilles tear": "torn achilles",
                "achilles rupture": "ruptured achilles", "hamstring tear": "torn hamstring"}
@@ -176,6 +203,16 @@ def injury_type(body_part, weeks, diagnosis=None):
     for group, index, name, _normal_weeks, out_from, career_above in INJURY_TYPES:
         if (name.casefold() == text and out_from is not None and weeks >= out_from
                 and (career_above is None or weeks <= career_above)):
+            return group, index, name
+    part = str(body_part or "").strip().casefold()
+    pair = BODY_PART_TYPES.get(part) or BODY_PART_TYPES.get(text) or GENERIC_INJURY
+    for group, index, name, _normal_weeks, out_from, career_above in INJURY_TYPES:
+        if (group, index) == pair:
+            if out_from is None or weeks < out_from or (career_above is not None and weeks > career_above):
+                break
+            return group, index, name
+    for group, index, name, _normal_weeks, out_from, career_above in INJURY_TYPES:
+        if out_from is not None and weeks >= out_from and (career_above is None or weeks <= career_above):
             return group, index, name
     return None
 
@@ -630,6 +667,11 @@ def apply_body(body, plan):
         # b780 roster1: a player released for room above held a locked row; close his chart (see _reseat_chains)
         reseated.extend(_reseat_chains(by, row["active"], active, rejoined, slots))
         seated.extend(_seat_lone_rejoined(by, active, rejoined))
+        # I07 (b81 stream-franchise round 3): the dated chart is written as dated. A build-time promotion by rating
+        # (round 1) left a hole at the better man's old row and made a valid refresh raise "conflicting club depth
+        # locks"; it also changed a person's own club, which must keep his chart while Auto Update Depth Chart is
+        # off. The Front Office owner's weekly locked-starter pass (docs/mod_editor/nfl2k5_front_office_depth.S) seats
+        # the clearly better man on every computer club, and on his club while Auto Update is on.
         for key, identity in row["specialists"].items():
             doc.body[team.offset + rr.SPECIAL_TEAM_OFFSETS[key]] = (
                 255 if identity is None else active.index(identity))

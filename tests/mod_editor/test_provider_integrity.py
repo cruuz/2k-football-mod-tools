@@ -225,16 +225,16 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [663, 10, 8, 9, 8, 9]
-            # b81 stream-art (12/03): 663 = 662 + nfl2k5_captain_patch (W2 per-player captain patches, imported by
-            # nfl2k5_hair_styles.collection_status for outer-3 commutation; 656 = 655 + 1 on its own base).
-            # b81 W1 stream-comp-picks (12/03): 662 = 660 + nfl2k5_comp_picks + nfl2k5_comp_picks_code
-            # (compensatory draft picks Rounds 3-7, W^X fixed pages 0x1546000/0x1547000; 657 = 655 + 2 on its own base).
-            # b81 stream-career (12/03): 660 = 659 + 1 (frozen nfl2k5_pass_rush_stats_code_b81prev for in-place
-            # upgrade from the 12/02 beta 81 preview disc; merged by integrator round 3 onto stream-yards' 659).
-            # b81 stream-yards W^X (12/03): 659 = 655 + 4 (frozen preview 9ae8a19c9 modules read "previous" and upgraded
+            [666, 10, 8, 9, 8, 9]
+            # b81 stream-franchise FIX-FIRST (12/03): +3: the Front Office owner (I18 delegation, I12 ledger,
+            # I07 locked-starter pass; mod_build loads it by name, throw_tuning imports it) and the frozen runtimes
+            # nfl2k5_injured_reserve_code_b81_pre_sf and nfl2k5_franchise_autosave_code_b81_pre_sf ("previous").
+            # Merged with stream-yards' 663 = 655 + 4 (frozen preview 9ae8a19c9 modules read "previous" and upgraded
             # in place: nfl2k5_sim_qb_injuries_code_b81_v5, nfl2k5_qb_room_code_b81_r1bonus,
-            # nfl2k5_cpu_trades_code_b81_ledger, nfl2k5_sim_outcomes_b81_r4).
+            # nfl2k5_cpu_trades_code_b81_ledger, nfl2k5_sim_outcomes_b81_r4)
+            # + 1 (stream-career's frozen nfl2k5_pass_rush_stats_code_b81prev)
+            # + 2 (stream-comp-picks' nfl2k5_comp_picks + nfl2k5_comp_picks_code)
+            # + 1 (stream-art's nfl2k5_captain_patch).
             # b81 combined #47k3 + def-credit rev 6b + DPOY rev 8 (12/02): 655 = 648 + 7 (the frozen award page
             # revisions 1..7, nfl2k5_awards_code_b81v1.._b81v7, read "previous" and upgraded in place to rev 8).
             # b81 economy2 (12/02): 648 = 647 + the frozen 2%-rotation RB injury owner nfl2k5_sim_rb_injuries_b81

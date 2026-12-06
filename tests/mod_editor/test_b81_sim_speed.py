@@ -148,7 +148,7 @@ class WeeklyPrepPin(unittest.TestCase):
         span = bytearray(XbeImage(retail).read(0x2A82F0, 16994))
         window = code.WINDOWS[0x2A8CA0]
         span[0x2A8CA0 - 0x2A82F0:0x2A8CA0 - 0x2A82F0 + len(window)] = window
-        self.assertEqual(weekly_prep.TEAM_BUILDING_GUARDS[0x2A82F0]["applied"], hashlib.sha256(span).hexdigest())
+        self.assertEqual(weekly_prep.TEAM_BUILDING_GUARDS[0x2A82F0]["applied"], (hashlib.sha256(span).hexdigest(),))
 
 
 class Install(unittest.TestCase):
@@ -274,8 +274,15 @@ class Install(unittest.TestCase):
         if tb.status(x) != "retail" or not tb.needs_met(x):
             self.skipTest("the fixture is not a retail team-building image with its needs")
         fresh = tb.apply(x)[0]
-        self.assertNotEqual(old["PAGE"], tb._code().PAGE)                 # stream-yards moved pace_day to 0x153BFF0
-        buf = bytearray(fresh)
+        # #49 left the pace page as #45 wrote it; b81 stream-franchise I42 (tb_qb_age) and stream-yards' W^X move
+        # changed it, so the #45 image carries that earlier page (PREVIOUS_PAGE_SHA256, the same bytes the page state
+        # names "previous") and the upgrade rewrites it in place.
+        old_page = old["PAGE"] + bytes(tb._code().STATE_SIZE)
+        self.assertEqual(hashlib.sha256(old_page).hexdigest(), tb.PREVIOUS_PAGE_SHA256)
+        from mod_editor.core import nfl2k5_xbe_space as space
+        fresh_page = tb._page_content()
+        with_old_page, _ = space.install_code(fresh, space.TEAM_BUILDING_PACE_OWNER, old_page, previous=fresh_page)
+        buf = bytearray(with_old_page)
         for va, blob in old["WINDOWS"].items():
             at = tb._offset(fresh, va)
             buf[at:at + len(blob)] = blob

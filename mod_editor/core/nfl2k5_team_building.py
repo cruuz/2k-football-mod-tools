@@ -71,13 +71,19 @@ PACE_DAY_ENTRY = 0x1535010       # the pace page's day entry (pace.c's jump tabl
 # candidate must be fully healthy), which moves sections between windows.
 PREVIOUS_TEMPLATE = {"windows_sha256": "a1611916b7997f400cd25974112c209dd47d01b7957481b5eae035c8fdbe5505",
                      "order": 0x3E1A20, "wish": 0x256660, "day": FA_DAY_VA, "page": False}
+# b81 stream-franchise (FIX-FIRST): "page" is False (no page), True (the page as this owner fills it), "previous"
+# (#45's page, the old code page plus zero day state) or a sha256 of the whole pace allocation.
 PREVIOUS_TEMPLATE_45 = {"windows_sha256": "47c72a573667f74cff76dc4975209473bde2c7457bec117992648b21c8eff4ed",
                         "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": True}
 # b81 stream-yards: 9ae8a19c9 preview had pace_day on code page 0x1535000 (same windows, old pace page)
 PREVIOUS_PACE_PAGE_SHA256 = "6bbe362e2124dfc2757abd4632199b4f5307279ecd75ca1d5a36ae85d7c61855"
-PREVIOUS_TEMPLATE_PREWX = {"windows_sha256": "bc6e2a98dc41eef3ed15d920272ada786d732108aa7b4944e1731fb72e36b461",
-                           "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": "previous"}
-PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45, PREVIOUS_TEMPLATE_PREWX)
+# b81 stream-franchise (FIX-FIRST): the template of #49 through integration 9ae8a19c9 (the 12/02 streamed preview) and
+# 61f7f7008, before I42 (the delegated club's draft order and the 40-year-old free-agent QB). Its page is #45's (the
+# old code page plus zero day state), the same bytes PREVIOUS_PACE_PAGE_SHA256 names by their first 4 KiB.
+PREVIOUS_PAGE_SHA256 = "e0ece9266566e869a4ea989f5cfe00d97fb296eb8e7362df79b020d2b80a503e"
+PREVIOUS_TEMPLATE_49 = {"windows_sha256": "bc6e2a98dc41eef3ed15d920272ada786d732108aa7b4944e1731fb72e36b461",
+                        "order": 0x21AF20, "wish": 0x3E1AB6, "day": PACE_DAY_ENTRY, "page": "previous"}
+PREVIOUS_TEMPLATES = (PREVIOUS_TEMPLATE, PREVIOUS_TEMPLATE_45, PREVIOUS_TEMPLATE_49)
 HOLE = tn.SCALE // 4
 MARGIN = 3
 PREMIUM_KEY = 171                # x/256: premium positions 3:2
@@ -184,6 +190,17 @@ def _page_state(payload: bytes) -> tuple[str, dict | None]:
     return ("empty" if page == b"\xcc" * row["size"] else "foreign"), row
 
 
+def _page_sha256(payload: bytes) -> str | None:
+    """sha256 of the pace allocation's bytes, or None when it is absent or foreign in shape."""
+    try:
+        state, row = _page_state(payload)
+    except (TeamBuildingError, ValueError, KeyError, IndexError):
+        return None
+    if row is None or state == "absent":
+        return None
+    return hashlib.sha256(payload[row["raw"]:row["raw"] + row["size"]]).hexdigest()
+
+
 def _previous(payload: bytes) -> bool:
     """A previous template's windows, branches, day calls and page (PREVIOUS_TEMPLATES): before #45 the retail day call
     and no page code; #45's the page's day calls and its page as this template fills it (unchanged since)."""
@@ -191,15 +208,23 @@ def _previous(payload: bytes) -> bool:
     try:
         windows = b"".join(payload[_offset(payload, va): _offset(payload, va) + len(code.WINDOWS[va])]
                            for va in sorted(code.WINDOWS))
-        digest, page = hashlib.sha256(windows).hexdigest(), None
+        digest = hashlib.sha256(windows).hexdigest()
         for template in PREVIOUS_TEMPLATES:
             if (digest == template["windows_sha256"]
                     and _rel(payload, HEAD_CALL_VA, 0xE8) == template["order"]
                     and _rel(payload, WISH_JUMP_VA, 0xE9) == template["wish"]
                     and all(_rel(payload, va, 0xE8) == template["day"] for va in DAY_CALL_SITES)):
-                page = page or _page_state(payload)[0]
-                want = ("previous",) if template["page"] == "previous" else (("applied", "previous") if template["page"] else ("absent", "empty"))
-                if page in want:
+                state = _page_state(payload)[0]
+                page = template["page"]
+                if page is False:
+                    ok = state in ("absent", "empty")
+                elif page is True:
+                    ok = state in ("applied", "previous")
+                elif page == "previous":
+                    ok = state == "previous"
+                else:                       # a sha256 of the whole pace allocation (stream-franchise's I42 page)
+                    ok = _page_sha256(payload) == page
+                if ok:
                     return True
         return False
     except (TeamBuildingError, ValueError, struct.error, KeyError, IndexError):
@@ -312,7 +337,7 @@ def reserved(payload: bytes) -> bytes:
     scale-out with it); unchanged when the page is already there."""
     space = _space()
     page, _row = _page_state(payload)
-    if page == "foreign":
+    if page == "foreign" and _page_sha256(payload) != PREVIOUS_PAGE_SHA256:   # an earlier template's page upgrades
         raise TeamBuildingError("the pace page at 0x1535000 is foreign")
     if page == "absent":
         if space.status(payload) == "retail":
@@ -476,9 +501,11 @@ def key(v: View, pool: int, rnd: int, decline_after: Sequence[int]) -> int:
     return pct * PREMIUM_KEY >> 8 if tn.PREMIUM[pool] else pct
 
 
-def order(retail: Sequence[int], v: View, rnd: int, decline_after: Sequence[int], *, human: bool = False) -> list[int]:
-    """tb_order: the retail need order with the club's holes moved to the front."""
-    if human:
+def order(retail: Sequence[int], v: View, rnd: int, decline_after: Sequence[int], *, human: bool = False,
+          delegated: bool = False) -> list[int]:
+    """tb_order: the retail need order with the club's holes moved to the front.
+    A person's club keeps retail unless the Front Office Auto Sign and Cut flag (0xE6013C) delegates it to the CPU."""
+    if human and not delegated:
         return list(retail)
     keys = [255 if p == 10 and not v.olb else key(v, tn.POOL[p], rnd, decline_after) for p in range(17)]
     out = []
@@ -504,6 +531,23 @@ def new_score(v: View, pos: int, cand: int, deficit: int, jitter: int = 0) -> in
 
 
 KEPT = (0, 1, 2, 8)      # QB and the positions without need seats (K, P, FB): the draft AI's own score
+QB_OLD_YEARS = 13       # a 40-year-old's years pro (runtime.c QB_OLD_YEARS)
+QB_SLACK = 8            # the younger man may be this many points worse (runtime.c QB_SLACK)
+
+
+def qb_age(best, free_agents, room, value):
+    """tb_qb_age: when the draft AI's best free-agent QB is 13 or more years pro, the first younger healthy QB who is
+    within QB_SLACK points and whose ask (`value`, the economy's market price) fits `room`; the old man when none is."""
+    if best is None or best.pro < QB_OLD_YEARS:
+        return best
+    floor = max(0, best.points - QB_SLACK)
+    for o in free_agents:
+        if o.pos != 0 or not o.present or not 1 <= o.pro < QB_OLD_YEARS:
+            continue
+        if o.points < floor or value(o) > room:
+            continue
+        return o
+    return best
 
 
 def kept_score(pos: int, old: int, deficit: int, count: int) -> int:
@@ -520,4 +564,4 @@ def decline_after() -> list[int]:
 
 __all__ = ["TeamBuildingError", "STUDIO_LABEL", "HEAD_CALL_VA", "WISH_JUMP_VA", "apply", "as_draft_ai", "entries",
            "needs_met", "restore", "status", "Man", "View", "seats", "bench", "view", "key", "order", "new_score",
-           "kept_score", "KEPT", "percentile", "decline_after"]
+           "kept_score", "qb_age", "KEPT", "percentile", "decline_after"]

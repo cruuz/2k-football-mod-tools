@@ -79,6 +79,7 @@ typedef unsigned char u8;
 #define SLOTS 65u
 #define TEAM_COUNT 0x11Cu
 #define INJURED 0x80000000u
+#define DIAGNOSED 0x40000000u
 
 #define F_SEASON 1u                                               /* stays on injured reserve for the season */
 #define CARRY (-100)                                              /* rollover leftover: eligible at once */
@@ -117,6 +118,19 @@ static u8 *root(void) { return (u8 *)G(LEAGUE_ROOT); }
 static u32 injured(const u8 *p) { return *(const u32 *)(p + 0x20) & INJURED; }
 static u32 weeks_out(const u8 *p) { return (*(const u32 *)(p + 0x20) >> 22) & 0xFF; }
 static u32 count_of(const u8 *club) { return club[TEAM_COUNT]; }
+
+/* b81 stream-franchise I06: the Injuries screen (0xE66F0) reads +0x20 bit 30 (diagnosed) and +0x28 bits 0..9 (the
+   2K5 injury type). nflverse's opening-day IR rows carry a body part, not a full 2K5 diagnosis, so a man placed on IR
+   with no diagnosis gets bit 30 and the generic always-Out hamstring type here, at placement, instead of "Being looked
+   at by the training staff", a blank duration and "Healthy". A real diagnosis is kept. A save is never rewritten at
+   load (review D3: a signed franchise round trip keeps every player byte); an older save's undiagnosed IR man is read
+   with that same type by the Front Office owner's Injuries screen readers instead (nfl2k5_front_office_delegation). */
+static void diagnose(u8 *p) {
+    u32 w = *(u32 *)(p + 0x20);
+    if (!(w & DIAGNOSED)) *(u32 *)(p + 0x20) = w | DIAGNOSED;
+    u16 *t = (u16 *)(p + 0x28);
+    if (!(*t & 0x3FF)) *t = (u16)((*t & 0xFC00) | 18u | (20u << 5));
+}
 
 static i32 played(u32 c) {
     /* Stage 7 uses a separate preseason grid, replaced on opening day. */
@@ -214,6 +228,7 @@ FC u8 *ir_display_player(u8 *club, u32 slot) {
 static u32 place(u8 *p, u8 *club, u32 how) {
     u32 c = CLUB_INDEX(club);
     if (c >= CLUBS || !p) return 0;                                   /* Q66: no Pro Bowl club, no write past */
+    diagnose(p);
     struct club *k = &S->c[c];
     u8 *r = root();
     u32 index = (u32)(p - *(u8 **)(r + 4)) / 0x54;
@@ -226,7 +241,9 @@ static u32 place(u8 *p, u8 *club, u32 how) {
     k->n++;
     mirror(c);
     REMOVE(club, p, 0, 0);
-    LOG_TXN(0xC, p, club, 0, 0, 1);
+    /* b81 I12: 162 opening-day IR places burned 27% of the fixed 600-row transaction ring before Week 1.
+       Keep the roster edit; skip the log entry when this is the Day-1 IR snapshot. */
+    if (how != HOW_START) LOG_TXN(0xC, p, club, 0, 0, 1);
     RECOUNT(club);
     if (how == HOW_CPU) S->placed_cpu++;
     else if (how == HOW_START) S->placed_start++;

@@ -13,6 +13,7 @@ from pathlib import Path
 import struct
 
 from . import nfl2k5_franchise_autosave_code as assembly
+from . import nfl2k5_franchise_autosave_code_b81_pre_sf as previous_assembly   # v0.9 .. 9ae8a19c9 (before I19)
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_bump_strength import _sections, section_digest
 from .nfl2k5_cave_oracle import XbeImage
@@ -53,7 +54,19 @@ HOOKS = (
     ("mode_change", 0xC7570, "8bc185c07515", 0xE9),
     ("overwrite_dialog", 0x16C03E, "e8fd23feff", 0xE8),
     ("success_dialog", 0x16C50D, "e82e1ffeff", 0xE8),
+    ("auto_dialog_1", 0x16C11D, "e81e23feff", 0xE8),
+    ("auto_dialog_2", 0x16C36B, "e8d020feff", 0xE8),
+    ("auto_dialog_3", 0x16C3D6, "e86520feff", 0xE8),
+    ("auto_dialog_4", 0x16C421, "e81a20feff", 0xE8),
 )
+# b81 stream-franchise (FIX-FIRST): v0.9 and every beta 81 build before I19 installed the runtime in
+# nfl2k5_franchise_autosave_code_b81_pre_sf with these hooks (no quiet week-save dialogs). Such an executable reads
+# "previous": recognised, not foreign, so the v0.9 update and the owners that validate Auto Save as a companion keep
+# working. Its MyCareer runtime links the old completion entry, so apply() does not upgrade it in place: a new Auto
+# Save comes with a build from retail (PREVIOUS_REFUSAL).
+PREVIOUS_HOOKS = tuple(h for h in HOOKS if not h[0].startswith("auto_dialog_"))
+PREVIOUS_REFUSAL = ("This executable has the earlier Franchise Auto Save (v0.9 .. beta 81 previews). Its MyCareer code "
+                    "links that version, so the new Auto Save cannot replace it in place: build from your retail disc.")
 ROW_ORIGINALS = (
     (0xE7D5C4, 0x147EB0, 0x147E60, 0x147E80, 0x148960),
     (0xE9CB68, 0x2C6EC0, 0x2C6E80, 0x2C6EA0, 0x2C74D0),
@@ -122,10 +135,10 @@ def read_only_bytes():
     return bytes(result)
 
 
-def code_for(code_va, data_va, ro_va):
+def code_for(code_va, data_va, ro_va, *, revision=assembly):
     symbols = {"code": code_va, "state": data_va, "strings": ro_va, **SYMBOLS}
-    result = bytearray(assembly.CODE)
-    for offset, kind, symbol, value in assembly.RELOCATIONS:
+    result = bytearray(revision.CODE)
+    for offset, kind, symbol, value in revision.RELOCATIONS:
         target = symbols[symbol] + value + struct.unpack_from("<I", result, offset)[0]
         if kind == 2:
             target -= code_va + offset
@@ -142,21 +155,38 @@ def allocations(payload):
     return {a["kind"]: a for a in rows}
 
 
-def sites(code_va=0, ro_va=0):
+def sites(code_va=0, ro_va=0, *, revision=assembly):
     result = []
-    for name, va, pin, opcode in HOOKS:
+    labels = revision.LABELS
+    for name, va, pin, opcode in (HOOKS if revision is assembly else PREVIOUS_HOOKS):
         before = bytes.fromhex(pin)
-        target = code_va + assembly.LABELS[name]
+        target = code_va + labels[name]
         after = bytes([opcode]) + struct.pack("<i", target-va-5) + b"\x90"*(len(before)-5)
         result.append((name, va, before, after))
     result.append(("desk_update", DESK_UPDATE_POINTER, struct.pack("<I", SYMBOLS["desk_native"]),
-                   struct.pack("<I", code_va + assembly.LABELS["desk"])))
+                   struct.pack("<I", code_va + labels["desk"])))
     for n, (row, originals) in enumerate(zip(ROW_VAS, ROW_ORIGINALS)):
-        targets = (ro_va, *(code_va + assembly.LABELS[name]
+        targets = (ro_va, *(code_va + labels[name]
                            for name in ("getter", "toggle", "toggle", "value_text")))
         for offset, before, after in zip((4, 20, 24, 28, 32), originals, targets):
             result.append((f"row_{n}_{offset}", row+offset, struct.pack("<I", before), struct.pack("<I", after)))
     return result
+
+
+def installed_revision(payload):
+    """The runtime module of the Auto Save in this executable's allocation (this one or previous_assembly)."""
+    owned = allocations(payload)
+    body = XbeImage(payload).read(owned["code"]["va"], CODE_SIZE)
+    for revision in (assembly, previous_assembly):
+        if body == code_for(owned["code"]["va"], owned["data"]["va"], owned["read_only"]["va"], revision=revision):
+            return revision
+    return assembly
+
+
+def installed_sites(payload):
+    """Every Auto Save edit of the installed revision, for companions that normalize its hooks (MyCareer)."""
+    owned = allocations(payload)
+    return sites(owned["code"]["va"], owned["read_only"]["va"], revision=installed_revision(payload))
 
 
 def _recognize(payload):
@@ -164,21 +194,31 @@ def _recognize(payload):
     image = XbeImage(payload)
     present = any(a["owner"] == OWNER for a in layout["allocations"])
     owned = allocations(payload) if present else None
-    edits = sites(owned["code"]["va"], owned["read_only"]["va"]) if owned else sites()
-    states = set()
-    for name, va, before, after in edits:
-        actual = image.read(va, len(before))
-        states.add("retail" if actual == before else "applied" if owned and actual == after else "foreign")
-    if owned:
-        code = owned["code"]
-        data = owned["data"]
-        ro = owned["read_only"]
-        require(image.read(data["va"], DATA_SIZE) == bytes(DATA_SIZE), "foreign initialized Auto Save RW state")
-        body = image.read(code["va"], CODE_SIZE)
-        text = image.read(ro["va"], RO_SIZE)
-        states.add("retail" if body == b"\xcc"*CODE_SIZE else
-                   "applied" if body == code_for(code["va"], data["va"], ro["va"]) else "foreign")
-        states.add("retail" if text == bytes(RO_SIZE) else "applied" if text == read_only_bytes() else "foreign")
+    revision = assembly
+    for revision in (assembly, previous_assembly):
+        edits = (sites(owned["code"]["va"], owned["read_only"]["va"], revision=revision) if owned
+                 else sites(revision=revision))
+        states = set()
+        for name, va, before, after in edits:
+            actual = image.read(va, len(before))
+            states.add("retail" if actual == before else "applied" if owned and actual == after else "foreign")
+        if owned:
+            code = owned["code"]
+            data = owned["data"]
+            ro = owned["read_only"]
+            require(image.read(data["va"], DATA_SIZE) == bytes(DATA_SIZE), "foreign initialized Auto Save RW state")
+            body = image.read(code["va"], CODE_SIZE)
+            text = image.read(ro["va"], RO_SIZE)
+            states.add("retail" if body == b"\xcc"*CODE_SIZE else
+                       "applied" if body == code_for(code["va"], data["va"], ro["va"], revision=revision) else "foreign")
+            states.add("retail" if text == bytes(RO_SIZE) else "applied" if text == read_only_bytes() else "foreign")
+        if states in ({"retail"}, {"applied"}) or not owned:
+            break
+    if revision is previous_assembly:
+        # the quiet week-save dialog sites the earlier revision never took stay retail
+        for name, va, pin, _opcode in HOOKS:
+            if name.startswith("auto_dialog_"):
+                require(image.read(va, len(bytes.fromhex(pin))) == bytes.fromhex(pin), "foreign Auto Save dialog site")
     require(states in ({"retail"}, {"applied"}), "foreign/mixed Auto Save hooks or owned spans")
     # Franchise Practice relocates this list to make room for its extra row.
     # Accept only its complete recognized installation and exact event list.
@@ -236,7 +276,8 @@ def _recognize(payload):
         require(hashlib.sha256(raw).hexdigest() == digest, f"foreign Auto Save prerequisite at {va:#x}")
     from . import nfl2k5_loader_wakeup as loader_wakeup
     require(loader_wakeup.status(payload) in ("retail", "applied"), "foreign disc loader worker (0x4D810)")
-    return next(iter(states))
+    state = next(iter(states))
+    return "previous" if state == "applied" and revision is previous_assembly else state
 
 
 def status(payload):
@@ -254,6 +295,7 @@ def apply(payload):
                   native_save=hex(SYMBOLS["save_native"]), in_game_default="Off")
     if state == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    require(state != "previous", PREVIOUS_REFUSAL)
     if space.status(payload) == "retail":
         allocated, allocation_receipt = space.apply(payload, REQUESTS, scaleout=True)
     else:
