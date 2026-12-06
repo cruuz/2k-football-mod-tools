@@ -38,6 +38,12 @@ from mod_editor.core import nfl2k5_pass_protection as pressure
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 
 BANK = (0x1524000, 16384, 4096)
+# integrator round 3: the standard v10 recipe uses a preset with history_screen, and stream-history I08 turns
+# franchise_history on in every such preset; its two owners (franchise footer 4 KiB + history 12 KiB) and W8's larger
+# history-screen tables (36 -> 44 KiB) fill the pool below the ownership page (0x1528000), so the 16 KiB bank no longer
+# fits there and the allocator steps it over every fixed page to 0x1548000 (no overlap; the Experimental and Custom
+# plans still place it at 0x1524000).
+STANDARD_BANK = (0x1548000, 16384, 4096)
 WEEKLY_SITE = 0x133CC9
 GAME_TAIL = bytes.fromhex("5f5e5bc390")
 V09_XBE = "d78088f9ba47c6197e99ea540d0bc3d2c9255f7cd49152a77946be70dacab866"
@@ -206,8 +212,8 @@ class _BuildPath(unittest.TestCase):
             current = option(current) if name == "option" else self.steps[name](current)
             rows = self.keep_rows(rows, current, name)
             if name == "option":
-                self.assertEqual(_bank(current), BANK)
-        self.assertEqual(_bank(current), BANK)
+                self.assertEqual(_bank(current), getattr(self, "expected_bank", BANK))
+        self.assertEqual(_bank(current), getattr(self, "expected_bank", BANK))
         return current
 
     def check_orders(self, start, plan, orders=ORDERS):
@@ -275,7 +281,7 @@ class _BuildPath(unittest.TestCase):
 class FreshStandardBuilds(_BuildPath):
     """Fresh builds from the private retail disc with the standard recipe, the Experimental preset and Custom."""
 
-    def fresh(self, plan, orders=ORDERS):
+    def fresh(self, plan, orders=ORDERS, bank=BANK):
         from mod_editor.core import nfl2k5_k128 as k128, nfl2k5_modern_positions as positions
         from mod_editor.core import nfl2k5_position_pools as pools, nfl2k5_rookie_faces as faces
         from tests.nfl2k5_supersim_draft_fixture import RETAIL_SHA256, retail_roster
@@ -286,7 +292,8 @@ class FreshStandardBuilds(_BuildPath):
         self.assertTrue(plan.sim_rb_injuries and plan.sim_realism and plan.k128_memory)
         current, _ = space.apply(retail, requests, scaleout=True)
         rows = _rows(current)
-        self.assertEqual(_bank(current), BANK)
+        self.expected_bank = bank
+        self.assertEqual(_bank(current), bank)
         current, _ = k128.apply(current, require=True, early=plan.k128_early, roster_heap=plan.k128_roster_heap)
         current, _ = running_backs.apply(current)  # Build: the running-back owner, then the simulator
         current, _ = simulator.apply(current)
@@ -314,7 +321,8 @@ class FreshStandardBuilds(_BuildPath):
         plan = modpack_sources.build_plan(recipe, str(self.private_path("NFL2K5_RETAIL_XISO")),
                                           str(self.folder / "unused.xiso.iso"))
         self.assertEqual(plan.sim_qb_injuries, "realistic")
-        self.fresh(plan)
+        self.assertTrue(plan.franchise_history)   # stream-history I08 (see STANDARD_BANK)
+        self.fresh(plan, bank=STANDARD_BANK)
 
     def test_experimental_preset_with_realistic(self):
         plan = self.preset("softdrink_experimental")
