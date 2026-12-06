@@ -81,6 +81,10 @@ typedef struct {
 
 extern volatile State prs_state;
 
+/* b81 integration (stream-career + stream-history merged past the 4,096-byte page): a diagnostics counter is bumped
+   with one read-modify-write "inc dword [abs]" (6 bytes) instead of the volatile load / inc / store (11 bytes). */
+#define INC(x) __asm__ volatile("incl %0" : "+m"(x))
+
 static __attribute__((noinline)) void FC bump(u32 code, u32 stat) {
     if (code < NCODE && prs_state.cnt[code][stat] < 255)
         prs_state.cnt[code][stat]++;
@@ -121,14 +125,14 @@ void FC prs_on_shed(u32 a, u32 b) {
         return;
     prs_state.beaten[rc] = (u8)bc;
     prs_state.tag[rc] = (u16)G(PLAY_COUNT);
-    prs_state.sheds++;
+    INC(prs_state.sheds);
     prs_state.live = 1;
 }
 
 /* 0x2DB2CA: the passer (actor) releases the ball. */
 void FC prs_on_throw(u32 passer) {
     prs_state.live = 1;
-    prs_state.throws++;
+    INC(prs_state.throws);
     if (!passer)
         return;
     u32 t = G(passer + 0x18);
@@ -167,14 +171,12 @@ void FC prs_on_throw(u32 passer) {
             if (hit)
                 bump(bc, S_HA);
         }
-        prs_state.credits++;
+        INC(prs_state.credits);
     }
     prs_state.last_defenders = seen;
     /* integer square root of the nearest squared distance, for the diagnostics */
     u32 v = best > 4.0e9f ? 0xFFFFFFFFu : (u32)best, root = 0, bit = 1u << 30;
-    while (bit > v)
-        bit >>= 2;
-    while (bit) {
+    while (bit) {             /* while bit > v this step leaves root 0 (no pre-scan needed) */
         if (v >= root + bit) {
             v -= root + bit;
             root = (root >> 1) + bit;
@@ -189,7 +191,7 @@ void FC prs_on_throw(u32 passer) {
 /* 0xCE32A / 0xCE2A4: a sack entry; rec = the sacker's live record. */
 void FC prs_on_sack(u32 rec) {
     prs_state.live = 1;
-    prs_state.sacks++;
+    INC(prs_state.sacks);
     if (!rec)
         return;
     u32 rc = LIVE_CODE(rec) & 0xFF;
@@ -222,7 +224,8 @@ static u32 next(void) {
     prs_state.rng = x;
     return x;
 }
-static u32 chance(float p) {             /* true with probability p (0..1) */
+static __attribute__((noinline)) u32 FC chance(const volatile float *pp) {   /* true with probability *pp (0..1) */
+    float p = *pp;
     if (p <= 0.0f)
         return 0;
     if (p >= 1.0f)
@@ -230,10 +233,10 @@ static u32 chance(float p) {             /* true with probability p (0..1) */
     return (next() >> 8) < (u32)(p * 16777216.0f);
 }
 static __attribute__((noinline)) u32 FC binomial(u32 n, float mean) {
-    float p = mean / (float)n;
+    volatile float p = mean / (float)n;
     u32 k = 0;
     for (u32 i = 0; i < n; i++)
-        k += chance(p);
+        k += chance(&p);
     return k;
 }
 
@@ -326,7 +329,7 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
                     add(player, s, prs_state.cnt[code][s]);
                     prs_state.cnt[code][s] = 0;
                 }
-                prs_state.commits++;
+                INC(prs_state.commits);
             }
             continue;
         }
@@ -364,10 +367,10 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
         u32 extra = binomial(12, e * prs_rush_share);
         u32 hits = 0;
         for (u32 k = 0; k < extra; k++)
-            hits += chance(prs_hit_share);
+            hits += chance(&prs_hit_share);
         add(player, S_PRS, sacks + extra);
         add(player, S_QBH, sacks + hits);
-        prs_state.commits++;
+        INC(prs_state.commits);
     }
     if (!live && ol_n && ol_total) {
         /* the line's charged pressures this game, scaled by the starters' average Pass Blocking */
@@ -385,7 +388,7 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
         u32 charged = binomial(24, prs_ol_per_game * f);
         u32 sacks_charged = 0;
         for (u32 k = 0; k < team_sacked && k < 16; k++)
-            sacks_charged += chance(prs_ol_sack_share);
+            sacks_charged += chance(&prs_ol_sack_share);
         for (u32 k = 0; k < charged + sacks_charged; k++) {
             u32 r = next() % ol_total, i = 0;
             while (i + 1 < ol_n && r >= ol_weight[i]) {
@@ -396,7 +399,7 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
             if (k >= charged) {
                 ol_cnt[i][1]++;
                 ol_cnt[i][2]++;
-            } else if (chance(prs_ol_hit_share)) {
+            } else if (chance(&prs_ol_hit_share)) {
                 ol_cnt[i][1]++;
             }
         }
