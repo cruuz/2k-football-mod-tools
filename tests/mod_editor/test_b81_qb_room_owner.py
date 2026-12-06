@@ -588,17 +588,19 @@ class PreviousRevisionTests(unittest.TestCase):
     # one byte put back to 0 the same rebuild code reproduces every previous value below byte for byte (D1D2 9d037144, REVIEW_67
     # 6a84e027, REVIEW_64 71cc120f, FLOOR 63c7c4a1, FLOOR_EMPTY dea97ac4, STAGE_3A b86789e5, STAGE_3A_EMPTY cdcbbc83,
     # HANDOVER_67 0dd349ab, HANDOVER_64 90b9b812).
-    D1D2_SHA = "37235df680aff1b715055521891c828d0dfaac58bbb3e91ab6266b55c415375d"
-    REVIEW_67_SHA = "21a9fb0a2ef77e8b9ee2cf2e7015e64aa3e5b3b730cd7c9887c7c254f28e926e"
-    REVIEW_64_SHA = "cbccf2fa21d144e5d423b9d9d94476969e549134b24f64ccba7a752080f0be81"
-    FLOOR_SHA = "e79cae4127f0b67d737fa08ac6142bbfef28df490e7dca7e3cd101deb8f8fb7e"
-    FLOOR_EMPTY_SHA = "a657f55e2ad6e3155e12ff11751c2f9256201a8acf41c374fc9d6c70df67008d"
+    # Integrator round 3 (stream-franchise merged: its IR runtime change, on top of economy revision 15): the nine rebuilds
+    # moved again (each runs economy.apply and ir.apply on its base); before: FLOOR e79cae41, FLOOR_EMPTY a657f55e, STAGE_3A c4404135, STAGE_3A_EMPTY 11cd9f6e, D1D2 37235df6, REVIEW_67 21a9fb0a, REVIEW_64 cbccf2fa, HANDOVER_67 71fb2a05, HANDOVER_64 789129b6.
+    D1D2_SHA = "2fceaf6dff9fee745db16db59ddcc6e03a3c07255bd9cf111b9bcaf85f51aa98"
+    REVIEW_67_SHA = "692e4dcca484588af323023b37b3314c0838e0c499917c88560c299bb3bb2886"
+    REVIEW_64_SHA = "96e66827f6a629a9632ba0331775f82b0cf49810dd561284c2434803c03009c0"
+    FLOOR_SHA = "ad4f6e2c43fa63a71091404df834cec6842ff6e92ace9a3dde5fbc3c1f026068"
+    FLOOR_EMPTY_SHA = "040ec2ed903e66b2175ef02e33efd5ce14aed438036b17847c881a5a392343df"
     STAGE_3A_SHA = "c4404135ec3b700c1db3f513f752d5150c3f64e66638d3b5744540fd9c5eccd4"
     STAGE_3A_EMPTY_SHA = "11cd9f6ea749ef1756ccb6e6dcee9353320e617a5448047ba179f9eb717a312d"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "71fb2a05be8bcc66c57ff90f783099a56e9ba527c4c6a3d75b5d034e899dad43"
-    HANDOVER_64_SHA = "789129b6cb1aebc74d6273ab029ed645270fa70b7fc0eb85aa485ceff3b02f6a"
+    HANDOVER_67_SHA = "66d0f03f7db33a0b6345aa2313e35e4d6bcd877539c2b9cb130be840eb23d574"
+    HANDOVER_64_SHA = "f03af8b58d0b4ccc5e7ec1b9e3d4f0f440a6f59504e0c56e905e65b73a88acf2"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

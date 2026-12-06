@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [668, 10, 8, 9, 8, 9]
+            [669, 10, 8, 9, 8, 9]
+            # integrator round 3: 669 = 668 + nfl2k5_resign_speech (stream-ui-text's resign speech rescale, imported
+            # by the visual provider; the ui-text merge counted only nfl2k5_b81_text_fit).
             # b81 stream-edge-badge (merged at integrator round 3): 668 = 667 + nfl2k5_edge_badge (EDGE inside the
             # position badge chip, applied by nfl2k5_throw_tuning right after the EDGE rename).
             # b81 stream-ui-text (merged at integrator round 3): 667 = 666 + nfl2k5_b81_text_fit (the always-on I24/I26

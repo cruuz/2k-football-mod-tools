@@ -195,6 +195,7 @@ STEP_LABELS: dict[str, str] = {
     "edge_badge": "EDGE inside the position badge",
     "sportscenter_lines": "the SportsCenter playoff picture, sign-off and Primetime Players lines",
     "compensatory_picks": "Franchise compensatory draft picks",
+    "front_office_delegation": "Front Office delegation (Auto Sign and Cut)",   # b81 stream-franchise I18
     "team_number_scale": "the per-kit jersey number sizes",
     "run_blocking": "Run blocking",
     "pass_protection": "Pass protection",

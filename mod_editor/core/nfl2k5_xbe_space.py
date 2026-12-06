@@ -1458,19 +1458,20 @@ def _scale_allocations(requests):
         regions = [dict(r, size=r["size"] - PAGE) if r["kind"] == "data" else r for r in regions]
     cursors = {r["va"]: PAGE if r["kind"] == "read_only" else 0 for r in regions}
     pool = [POOL_DOC]  # b778-xs1: the v4 pool cursor (after its directory page), shared by every kind
+    _BEFORE_GADGET = frozenset(LATE_OWNERS[:LATE_OWNERS.index(GADGET_OWNER)])
 
     def to_pool(owner, kind, size, align):
         at = (pool[0] + align - 1) & -align
         fixed = LINEUP_SLOT_VA.get((owner, kind)) if gadget else None
         if fixed is not None:
             at = fixed - POOL_VA
-        elif (owner != BACKFIELD_REQUEST[0]
-              and POOL_VA + at < BACKFIELD_VA + BACKFIELD_REQUEST[2] and POOL_VA + at + size > GADGET_CODE_VA):
-            # integrator round 3: every pool owner steps over the gadget/Backfield card slots (0x151F680..0x1523130)
-            # whether or not the gadget rule is requested yet, like the fixed pages, so a later gadget install never
-            # has to move an owner (stream-history I08/W8 grew the standard recipe's first pass into these slots and
-            # extend_scaleout refused the gadget/cards append). Plans whose pool never reached the slots (every image
-            # built before that merge) lay out exactly as before; the cards alone (no gadget) keep their old placement.
+        elif (gadget or owner in _BEFORE_GADGET) and (
+                POOL_VA + at < BACKFIELD_VA + BACKFIELD_REQUEST[2] and POOL_VA + at + size > GADGET_CODE_VA):
+            # integrator round 3: a late owner that LATE_OWNERS places before the gadget rule steps over the gadget/
+            # Backfield card slots (0x151F680..0x1523130) whether or not the gadget rule is requested yet, so appending
+            # the gadget/cards later never moves it (stream-history I08/W8 grew the standard recipe's first pass into the
+            # slots and extend_scaleout refused the gadget/cards append). Plans whose late owners never reached the
+            # slots (every image built before that merge) and every non-late owner lay out exactly as before.
             at = (BACKFIELD_VA + BACKFIELD_REQUEST[2] - POOL_VA + align - 1) & -align
         protected = FRANCHISE_OWNERSHIP_VA - POOL_VA
         if owner == FRANCHISE_OWNERSHIP:
