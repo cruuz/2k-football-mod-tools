@@ -3412,7 +3412,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         simulator_input, dependency = simulator.apply(original)
     pressure = None
     if plan.sim_qb_injuries in ("realistic", "custom"):
-        simulator_input, pressure = _upgrade_legacy_pass_protection(simulator_input, plan)
+        simulator_input, pressure = _upgrade_legacy_pass_protection(simulator_input)
     # The copy keeps this disc's roster. (`reference` here is the compaction's reference disc: do not reuse the name.)
     references, stability = _sim_qb_stability(plan, module, source)
     patched, patch = module.apply(simulator_input, plan.sim_qb_injuries, custom_rate=plan.sim_qb_injury_rate,
@@ -4170,20 +4170,24 @@ def _apply_backfield_cards(target, receipt, progress):
     receipt["result"]["backfield_cards"] = "applied"
 
 
-def _upgrade_legacy_pass_protection(payload, plan):
+def _upgrade_legacy_pass_protection(payload):
     """b81 combined calibration: Realistic and Custom simulated injuries are calibrated at this release's simulated
     pass-pressure centre, which the pass-protection owner holds (nfl2k5_pass_protection.SIM_CENTRE). An install of that
     owner from v0.8, v0.9 or beta 80 reads "legacy" and is updated in place; a disc without it (or with any other state)
     is returned unchanged, so a single-setting route never adds pass protection. Returns (payload, receipt or None).
 
-    b81 I38 (the pass start bonus, a played-game change) follows the same gate as a full build: the full build's
-    ``_apply_pass_protection`` writes it only when ``plan.pass_protection`` is on (Advanced and Experimental), so this
-    calibration writes it only for a plan that carries that preset flag too. The in-place plans (the single-setting edit
-    and the v0.9 update) do not, so they leave the disc's start roll as it is."""
+    b81 I38 (the pass start bonus) and the preset gate (coordinator 2026-12-05): a disc that already carries pass protection
+    chose it (a full build writes the owner only for ``plan.pass_protection``, on in Advanced and Experimental), so its
+    in-place update ends up like a fresh build of that preset and also writes the start bonus. That covers a "legacy"
+    install and an "applied" one whose start roll is still retail (beta 80 and the preview discs); an install that already
+    has the bonus, and a disc without pass protection, return unchanged and get no bonus."""
     module = _core_module("nfl2k5_pass_protection")
-    if module is None or module.status(payload) != "legacy":
+    if module is None:
         return payload, None
-    return module.apply(payload, start_bonus=bool(plan.pass_protection))
+    state = module.status(payload)
+    if state == "legacy" or (state == "applied" and module.start_bonus_state(payload) == "retail"):
+        return module.apply(payload)
+    return payload, None
 
 
 @_core_step("pass_protection")
@@ -4192,7 +4196,7 @@ def _upgrade_pass_protection_in_place(plan, target, receipt, progress):
     simulated sacks as they are, like the simulator, which Retail does not update either)."""
     if plan.sim_qb_injuries not in ("realistic", "custom"):
         return
-    payload, upgrade = _upgrade_legacy_pass_protection(_xbe_bytes(target), plan)
+    payload, upgrade = _upgrade_legacy_pass_protection(_xbe_bytes(target))
     if upgrade is None:
         return
     progress("Pass protection: updating the simulated pass-pressure centre", 0, 0)
@@ -4981,7 +4985,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
             expected, _ = _core_module("nfl2k5_sim_realism").apply(expected)
             expected, _ = _sim_outcomes_with_realism(expected)  # b81 game outcomes: as _apply_sim_realism writes it
         if plan.sim_qb_injuries in ("realistic", "custom"):
-            expected, _ = _upgrade_legacy_pass_protection(expected, plan)
+            expected, _ = _upgrade_legacy_pass_protection(expected)
         medical = _core_module("nfl2k5_sim_qb_injuries")
         # The released disc's own roster; _apply_sim_qb_injuries measures the same roster again on the copy.
         references, receipt["v09_stability_reference"] = _sim_qb_stability(plan, medical, source)

@@ -473,28 +473,23 @@ def restore_sim(payload):
                                for name, va, old, new in changed])
 
 
-def apply(payload, *, start_bonus=True):
-    """Install, or replay an identical installation.  Completes a 'partial' build (played half only) in place.
-
-    ``start_bonus`` is the b81 I38 played-game gate: a build with the pass-protection preset on (the default) also
-    points the pass start roll at the owner's k_min float. ``False`` is the in-place calibration route
-    (mod_build._upgrade_legacy_pass_protection: a disc copy that does not carry the preset): it updates the simulated
-    pass-pressure centre of an existing install and writes no start bonus bytes; an install that already has them keeps
-    them."""
+def apply(payload):
+    """Install, or replay an identical installation.  Completes a 'partial' build (played half only) in place, and
+    updates an older install in place, including the b81 I38 pass start bonus (``restore_sim`` takes it back out)."""
     from . import nfl2k5_xbe_space as space
     try:
         state = _recognize(payload)
     except _ERRORS as exc:
         raise PassProtectionError(f"foreign/mixed pass-protection input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
-    if state == "applied" and (not start_bonus or start_bonus_state(payload) == "applied"):
+    if state == "applied" and start_bonus_state(payload) == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
     before = payload
     allocation_receipt, code_va, labels = {}, None, []
     if state == "retail":
-        payload, allocation_receipt, code_va, edits = _apply_owner(payload, start_bonus=start_bonus)
+        payload, allocation_receipt, code_va, edits = _apply_owner(payload)
         labels += [dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits]
-    elif start_bonus and start_bonus_state(payload) == "retail":
+    elif start_bonus_state(payload) == "retail":
         # b81 I38: an install from before this release (beta 80 and the preview discs) already carries the
         # played-game hook and the owner's code; only the pass start roll's operand is still retail, so it is
         # rewritten in place and the rest of the owner keeps its bytes.

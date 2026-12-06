@@ -88,6 +88,20 @@ def legacy_installs():
     return out
 
 
+def _with_retail_start(payload):
+    """An install with this release's simulated half and the played delay hook but the pass start roll still retail
+    (what beta 80 and the preview discs carry): the I38 operand put back, nothing else."""
+    from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+    name, va, before, label = pp.START_HOOK
+    image = XbeImage(payload)
+    off = image.offset(va, len(before))
+    buf = bytearray(payload)
+    buf[off:off + len(before)] = before
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    return bytes(buf)
+
+
 def _f32(value):
     return struct.unpack("<f", struct.pack("<f", value))[0]
 
@@ -234,68 +248,86 @@ class SackCentreLegacyInstalls(unittest.TestCase):
                 # LEGACY_SIM_EDITS is exactly what that release wrote: restore and rewrite give the same bytes
                 partial = pp.restore_sim(old)[0]
                 self.assertEqual(pp._write_sim(partial, "retail", "legacy")[0], old)
-                # the in-place calibration route (mod_build._upgrade_legacy_pass_protection for a plan without the
-                # pass-protection preset) writes no I38 start bonus; the full-build form is in the next test
-                new, receipt = pp.apply(old, start_bonus=False)
+                new, receipt = pp.apply(old)
                 self.assertEqual((pp.status(new), receipt["upgraded_from"]), ("applied", "legacy"))
-                self.assertEqual(sorted(e["label"] for e in receipt["edits"]), ["sim_event_centre", "sim_event_chance"])
-                self.assertEqual(pp.start_bonus_state(new), "retail")
-                self.assertEqual(pp.apply(new, start_bonus=False)[1]["status"], "already_applied")
-                # only the jump, the float and the operand change, plus the .text digest
+                # b81 I38: the in-place update of a disc that has pass protection also writes the start bonus
+                self.assertEqual(sorted(e["label"] for e in receipt["edits"]),
+                                 ["pass_start_bonus", "sim_event_centre", "sim_event_chance"])
+                self.assertEqual(pp.start_bonus_state(new), "applied")
+                self.assertEqual(pp.apply(new)[1]["status"], "already_applied")
+                # only the jump, the float, the two operands (centre, start bonus) change, plus the .text digest
                 changed = {i for i, (a, b) in enumerate(zip(old, new)) if a != b}
                 text = next(s for s in image.sections if s.name == ".text")
                 allowed = set(range(image.offset(0x1083AE, 6), image.offset(0x1083AE, 6) + 6))
                 allowed |= set(range(image.offset(0x1083F8, 3), image.offset(0x1083F8, 3) + 3))
+                allowed |= set(range(image.offset(0x230398, 4), image.offset(0x230398, 4) + 4))
                 self.assertEqual(changed - set(range(text.header + 36, text.header + 56)), allowed)
                 self.assertEqual(len(new), len(old))
                 self.assertEqual(pp.restore_sim(new)[0], partial)          # Retail from either form
 
-    def test_start_bonus_is_the_full_builds_step_and_restore_is_the_inverse_of_apply(self):
-        """b81 I38: apply() of a legacy install in a build with the pass-protection preset also writes pass_start_bonus;
-        restore_sim takes every byte of it back, so restore(apply(x)) == restore(x) either way."""
+    def test_restore_is_the_inverse_of_apply_with_the_start_bonus(self):
+        """b81 I38: restore_sim takes every byte of pass_start_bonus back, so restore(apply(x)) == restore(x)."""
         for name, old in self.installs:
             with self.subTest(source=name):
                 self.assertEqual(pp.start_bonus_state(old), "retail")
                 partial = pp.restore_sim(old)[0]
-                with_bonus, receipt = pp.apply(old)
-                self.assertEqual(sorted(e["label"] for e in receipt["edits"]),
-                                 ["pass_start_bonus", "sim_event_centre", "sim_event_chance"])
+                with_bonus = pp.apply(old)[0]
                 self.assertEqual(pp.start_bonus_state(with_bonus), "applied")
-                without_bonus = pp.apply(old, start_bonus=False)[0]
-                self.assertEqual(pp.start_bonus_state(without_bonus), "retail")
-                self.assertEqual(XbeImage(without_bonus).read(0x230398, 4), XbeImage(old).read(0x230398, 4))
                 self.assertEqual(pp.restore_sim(with_bonus)[0], partial)
-                self.assertEqual(pp.restore_sim(without_bonus)[0], partial)
                 self.assertEqual(pp.start_bonus_state(partial), "retail")
-                # the gated form never writes it, and a later full apply completes the install
-                self.assertEqual(pp.apply(without_bonus)[0], with_bonus)
+                self.assertEqual(XbeImage(partial).read(0x230398, 4), XbeImage(old).read(0x230398, 4))
+                self.assertEqual(pp.apply(partial)[0], with_bonus)
 
-    def test_in_place_calibration_writes_the_start_bonus_only_with_the_preset_gate(self):
-        """The same gate as a fresh build (_apply_pass_protection: plan.pass_protection, on in Advanced and Experimental,
-        off in Basic). The in-place plans (single-setting edit, v0.9 update) never carry it, so they keep the disc's
-        start roll; a plan that does carry the preset flag gets exactly what a full build writes."""
-        import dataclasses
+    def test_start_bonus_gate_three_cases(self):
+        """Coordinator 2026-12-05: a disc updated in place ends up like a fresh build of the same preset.
+        (1) fresh build: plan.pass_protection writes pass protection and the bonus; off writes nothing;
+        (2) in-place route, pass protection on the disc ('legacy', or 'applied' with a retail start roll): writes the
+            bonus; one that already has it is left alone;
+        (3) in-place route, a disc without pass protection: unchanged, no bonus."""
+        import types
         from mod_editor.core import mod_build
         self.assertEqual([mod_build.PRESETS[k]["pass_protection"]
                           for k in ("softdrink_basic", "softdrink_advanced", "softdrink_experimental")],
                          [False, True, True])
+        retail = retail_xbe()
+        # (1) a fresh build, through the build step itself
+        for flag in (False, True):
+            with self.subTest(case="fresh build", pass_protection=flag), tempfile.TemporaryDirectory() as folder:
+                target = Path(folder) / "default.xbe"
+                target.write_bytes(retail)
+                receipt = {"steps": [], "result": {}}
+                mod_build._apply_pass_protection(types.SimpleNamespace(pass_protection=flag), target, receipt,
+                                                 lambda *_: None)
+                built = target.read_bytes()
+                if flag:
+                    self.assertEqual(pp.status(built), "applied")
+                    self.assertEqual(pp.start_bonus_state(built), "applied")
+                    self.assertEqual(built, pp.apply(retail)[0])
+                else:
+                    self.assertEqual(built, retail)
+                    self.assertEqual(receipt["steps"], [])
+        # (2) pass protection on the disc
         for name, old in self.installs:
-            with self.subTest(source=name):
-                edit = mod_build.sim_qb_disc_edit("in.iso", "out.iso", "realistic")
-                update = mod_build.v09_disc_update("in.iso", "out.iso", sim_qb_injuries="realistic")
-                for plan in (edit, update):
-                    self.assertIs(plan.pass_protection, False)
-                    kept, receipt = mod_build._upgrade_legacy_pass_protection(old, plan)
-                    self.assertEqual(pp.status(kept), "applied")
-                    self.assertEqual(pp.start_bonus_state(kept), "retail")
-                    self.assertNotIn("pass_start_bonus", [e["label"] for e in receipt["edits"]])
-                preset = dataclasses.replace(edit, pass_protection=True)
-                built, receipt = mod_build._upgrade_legacy_pass_protection(old, preset)
-                self.assertEqual(built, pp.apply(old)[0])
+            with self.subTest(case="legacy disc", source=name):
+                self.assertEqual(pp.status(old), "legacy")
+                built, receipt = mod_build._upgrade_legacy_pass_protection(old)
                 self.assertIn("pass_start_bonus", [e["label"] for e in receipt["edits"]])
-                # a disc without the legacy owner is never touched, preset or not
-                retail = retail_xbe()
-                self.assertEqual(mod_build._upgrade_legacy_pass_protection(retail, preset), (retail, None))
+                self.assertEqual((pp.status(built), pp.start_bonus_state(built)), ("applied", "applied"))
+                self.assertEqual(built, pp.apply(old)[0])
+                self.assertEqual(mod_build._upgrade_legacy_pass_protection(built), (built, None))
+            with self.subTest(case="applied disc, retail start roll (beta 80 / preview)", source=name):
+                older = pp.apply(old)[0]
+                # an 'applied' install whose start roll is still retail: this release's sim half, no I38 operand
+                retail_start = _with_retail_start(older)
+                self.assertEqual((pp.status(retail_start), pp.start_bonus_state(retail_start)), ("applied", "retail"))
+                built, receipt = mod_build._upgrade_legacy_pass_protection(retail_start)
+                self.assertEqual([e["label"] for e in receipt["edits"]], ["pass_start_bonus"])
+                self.assertEqual(built, older)
+        # (3) a disc without pass protection is never given the bonus (nor the owner)
+        self.assertEqual(mod_build._upgrade_legacy_pass_protection(retail), (retail, None))
+        partial = pp.restore_sim(pp.apply(retail)[0])[0]           # the delay hook only: status 'partial', not on the disc
+        self.assertEqual(pp.status(partial), "partial")
+        self.assertEqual(mod_build._upgrade_legacy_pass_protection(partial), (partial, None))
 
 
 @unittest.skipUnless(uc is not None, "unicorn is not installed")
@@ -490,11 +522,10 @@ class RevisionFourBank(unittest.TestCase):
         changed = {i for i, (a, b) in enumerate(zip(free, realistic)) if a != b}
         self.assertTrue(changed and changed <= allowed, sorted(changed - allowed)[:10])
         # and the in-place route's extra step changes only pass protection's own bytes
-        for start_bonus in (False, True):       # the in-place route's form, and a full build's (with the I38 start bonus)
-            upgraded = pp.apply(realistic, start_bonus=start_bonus)[0]
-            self.assertEqual(qb.read_settings(upgraded), qb.read_settings(realistic))
-            self.assertEqual(pp.start_bonus_state(upgraded), "applied" if start_bonus else "retail")
-            self.assertEqual(pp.restore_sim(upgraded)[0], pp.restore_sim(realistic)[0])
+        upgraded = pp.apply(realistic)[0]
+        self.assertEqual(qb.read_settings(upgraded), qb.read_settings(realistic))
+        self.assertEqual(pp.start_bonus_state(upgraded), "applied")      # b81 I38: the in-place step writes the start bonus
+        self.assertEqual(pp.restore_sim(upgraded)[0], pp.restore_sim(realistic)[0])
 
 
 class StudioRoutes(unittest.TestCase):
@@ -521,7 +552,7 @@ class StudioRoutes(unittest.TestCase):
                 upgrade = mode != "retail"
                 self.assertEqual(update["pass_protection_upgraded"], upgrade)
                 expected = simulator.apply(base)[0] if simulator.status(base) == "legacy" and upgrade else base
-                expected = pp.apply(expected, start_bonus=False)[0] if upgrade else expected   # plan.pass_protection is off here
+                expected = pp.apply(expected)[0] if upgrade else expected
                 expected = qb.apply(expected, mode, custom_rate=rate)[0]
                 # b81 game outcomes: the copy carries the simulated-game outcomes with the realism owner (the plan's
                 # Simulated season realism, on for Realistic and Custom)

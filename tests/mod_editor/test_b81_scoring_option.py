@@ -238,7 +238,7 @@ class InPlaceRoutes(unittest.TestCase):
                 # Realistic also updates the disc's legacy pass protection (combined lever 1, nine bytes), and (b81
                 # fb-targets) the disc's season realism from before the fullback target rule, beneath the QB option
                 from mod_editor.core import nfl2k5_sim_realism as realism
-                upgraded = pressure.apply(realism.apply(source)[0], start_bonus=False)[0] if mode == "realistic" else source
+                upgraded = pressure.apply(realism.apply(source)[0])[0] if mode == "realistic" else source
                 expected = qb.apply(upgraded, mode)[0]
                 if plan.sim_realism:      # b81 game outcomes: the outcomes page rides with the realism owner
                     expected = mod_build._sim_outcomes_with_realism(expected)[0]

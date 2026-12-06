@@ -85,7 +85,7 @@ class ProjectSettings(unittest.TestCase):
                 # b81 combined calibration: both discs carry the older pass protection (its centre read the retail
                 # .rdata float); Realistic updates it in place to this release's centre float.
                 self.assertEqual(pressure.status(modern), "legacy")
-                modern, _ = pressure.apply(modern, start_bonus=False)   # the in-place route writes no I38 start bonus
+                modern, _ = pressure.apply(modern)
                 mode = mod_build.apply_preset(mod_build.BuildPlan(str(source), "copy.iso"),
                                               "softdrink_experimental").sim_qb_injuries
                 current, _ = medical.apply(modern, mode)

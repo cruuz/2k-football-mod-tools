@@ -397,7 +397,7 @@ class InPlaceUpgrades(_BuildPath):
         # b81 game outcomes: with Simulated season realism the route also installs the simulated-outcomes page (after
         # the simulator, before pass protection: _update_v09_disc's order)
         outcomes = lambda payload: mod_build._sim_outcomes_with_realism(payload)[0]
-        blank = space.extend_scaleout(pressure.apply(outcomes(simulator.apply(without)[0]), start_bonus=False)[0], qb.REQUESTS)[0]
+        blank = space.extend_scaleout(pressure.apply(outcomes(simulator.apply(without)[0]))[0], qb.REQUESTS)[0]
         rows = _rows(source)
         for mode, rate in (("realistic", .310), ("custom", 0.0), ("custom", 100.0)):
             with self.subTest(mode=mode, custom_rate=rate):
@@ -420,7 +420,7 @@ class InPlaceUpgrades(_BuildPath):
                 self.assertNotEqual(older[3], fresh)
                 for revision, old in older.items():
                     self.assertEqual(pressure.status(old), "legacy")
-                    upgraded, receipt = qb.apply(pressure.apply(outcomes(old), start_bonus=False)[0], mode, custom_rate=rate)
+                    upgraded, receipt = qb.apply(pressure.apply(outcomes(old))[0], mode, custom_rate=rate)
                     self.assertEqual(receipt.get("upgraded_from"), f"slice{revision}")
                     self.assertEqual(upgraded, fresh)
                     self.assertEqual(qb.apply(old, "retail")[0], legacy_blank)
