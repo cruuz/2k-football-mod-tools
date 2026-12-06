@@ -37,7 +37,7 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual(r.RUN_RZ_SCALE, 0.94)
         self.assertEqual(r.RZ_PASS_SCALE, 1.0)   # b81 scoring2: retired (b779-int1's 0.64 is frozen as "b81fb")
         self.assertEqual(r.RUSH_BONUS_PCT, 0)  # b780 db2: 0 with the fullback rule (b5-sim 8 lead backs; b779-int1 20)
-        self.assertEqual(r.INTERCEPT_SCALE, 1.35)
+        self.assertEqual(r.INTERCEPT_SCALE, 1.25)      # the 0x102C83 lever; b81int/b81fb/b81 froze 1.35
         self.assertEqual(r.TACKLE_BONUS_PCT, 10)
         self.assertEqual(r.SKIP_TACKLE_POSITION, 4)
 
@@ -84,7 +84,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(edits[0][2], bytes.fromhex("f6c4410f84f4fcffff"))
         self.assertEqual(edits[1][:3], ("qb", 0x106CFF, bytes.fromhex("8b3da071a900")))
         self.assertEqual(edits[2][:3], ("target", 0x107035, bytes.fromhex("e886c4ffff")))
-        self.assertEqual(edits[3][:3], ("intercept", 0x108D8B, bytes.fromhex("d8442430897c2430")))   # I40: fadd c + dead store
+        self.assertEqual(edits[3][:3], ("intercept", 0x102C83, bytes.fromhex("b9a0fce500")))   # the contested-ball lever
         self.assertEqual(edits[4][:3], ("tackle_entry", 0x1334D3, bytes.fromhex("8d9424dc000000")))
         self.assertEqual(edits[5][:3], ("tackle_return", 0x133798, bytes.fromhex("c208009090")))
         self.assertEqual(edits[6][:3], ("run_bonus", 0x107CFE, bytes.fromhex("8b038b4c2410")))
@@ -133,12 +133,15 @@ class CodeTests(unittest.TestCase):
             self.assertAlmostEqual(_s.unpack_from("<f", old, r.TARGET_WR1_OFF)[0], 0.75, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.MIX_QB_SLOPE_OFF)[0], 0.4, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.TARGET_SLOPE_OFF)[0], 0.015, places=6)
-        self.assertAlmostEqual(_s.unpack_from("<f", code, r.INTERCEPT_SCALE_OFF)[0], 0.89, places=6)   # I40: the real probability
-        self.assertAlmostEqual(_s.unpack_from("<f", code, r.INT_REAL_CAP_OFF)[0], 0.100, places=6)
-        for kw in ({"beta80": True}, {"fb": False}, {"frozen": "b81fb"}):
+        self.assertAlmostEqual(_s.unpack_from("<f", code, r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)   # the live lever
+        self.assertEqual(code[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)   # the cap went with I40's body
+        for kw in ({"beta80": True}, {"fb": False}, {"frozen": "b81fb"}, {"frozen": "b81int"}):
             old = r._assemble(0x14DA000, 0x14DC000, **kw)[1]
             self.assertAlmostEqual(_s.unpack_from("<f", old, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
             self.assertEqual(old[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)
+        i40 = r._assemble(0x14DA000, 0x14DC000, frozen="b81i40")[1]
+        self.assertAlmostEqual(_s.unpack_from("<f", i40, r.INTERCEPT_SCALE_OFF)[0], 0.89, places=6)
+        self.assertAlmostEqual(_s.unpack_from("<f", i40, r.INT_REAL_CAP_OFF)[0], 0.100, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.PASS_SCALE_OFF)[0], r.PASS_SCALE, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.RUN_RZ_SCALE_OFF)[0], 0.94, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.RZ_PASS_SCALE_OFF)[0], 1.0, places=6)   # b81 scoring2
@@ -206,18 +209,15 @@ class InstallTests(unittest.TestCase):
         old_body = r._assemble(code["va"], state["va"], fb=False)[1]
         cur = r.code_for(code["va"], state["va"])
         self.assertNotEqual(old_body, cur)
-        # before the interception block the two revisions are byte for byte the same; the block itself is the retired
-        # 20-byte fumble thunk in b81 and the 23-byte real-probability thunk in the current revision
+        # the interception block is the same 20-byte contested-ball thunk in both revisions; only its lever differs
         cut = r.label_offsets()["int_cap"]
         self.assertEqual(old_body[:cut], cur[:cut])
-        self.assertEqual(old_body[cut:cut + 20], bytes.fromhex(
+        self.assertEqual(cur[cut:cut + 20], bytes.fromhex(
             "d9442404" "d80d" + struct.pack("<I", code["va"] + r.INTERCEPT_SCALE_OFF).hex()
             + "d95c2404" "b9" + struct.pack("<I", r.MATCH_RNG).hex() + "c3"))
-        self.assertEqual(cur[cut], 0xD8)                     # fmul [scale]: the real-probability thunk
         self.assertAlmostEqual(struct.unpack_from("<f", old_body, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
-        self.assertEqual(old_body[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)
-        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 0.89, places=6)
-        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INT_REAL_CAP_OFF)[0], 0.10, places=6)
+        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)
+        self.assertEqual(cur[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)
         self.assertAlmostEqual(struct.unpack_from("<f", old_body, r.RZ_PASS_SCALE_OFF)[0], 0.64, places=6)
         self.assertEqual(struct.unpack_from("<f", cur, r.RZ_PASS_SCALE_OFF)[0], 1.0)
         old = space.install_code(allocated, r.OWNER, old_body)[0]
@@ -392,19 +392,21 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(self._mix(99, margin), "pass")
 
 class RealInterceptPathTests(unittest.TestCase):
-    """I40 (12/06): the simulated interception that the verdict measured comes from the ratings contest tail
-    0x108CF4..0x108DA0, not the fumble contest at 0x102C83. The hook must scale that probability and cap its tail,
-    and the old fumble-contest edit must be retired from the installed revision (it changed fumbles)."""
+    """Round 2 (12/06): I40's 0x108D8B hook is retired and the live lever is again the 0x102C83 contested-ball call
+    site with its 20-byte thunk. The I40 site is restored to retail on upgrade, so a disc built by I40 reads applied
+    and updates in place without leaving the real-contest patch behind."""
 
-    def test_the_hook_is_the_real_contest_decision_and_the_fumble_site_is_retired(self):
-        self.assertEqual((r.INTERCEPT_SITE, r.INTERCEPT_BEFORE), (0x108D8B, bytes.fromhex("d8442430897c2430")))
+    def test_the_hook_is_the_contested_ball_call_and_the_i40_site_is_retired(self):
+        self.assertEqual((r.INTERCEPT_SITE, r.INTERCEPT_BEFORE), (0x102C83, bytes.fromhex("b9a0fce500")))
+        self.assertEqual((r.I40_INTERCEPT_SITE, r.I40_INTERCEPT_BEFORE),
+                         (0x108D8B, bytes.fromhex("d8442430897c2430")))
         data = retail_bytes()
         applied, _receipt = r.apply(data)
-        self.assertEqual(XbeImage(applied).read(0x102C83, 5), bytes.fromhex("b9a0fce500"))
-        self.assertEqual(XbeImage(applied).read(0x108D8B, 1), b"\xe8")
-        self.assertEqual(XbeImage(applied).read(0x108D90, 3), b"\x90" * 3)
-        self.assertEqual(XbeImage(data).read(0x108D8B, 8), r.INTERCEPT_BEFORE)
-        self.assertEqual(XbeImage(data).read(0x102C83, 5), bytes.fromhex("b9a0fce500"))
+        self.assertEqual(XbeImage(applied).read(0x102C83, 1), b"\xe8")
+        self.assertEqual(XbeImage(applied).read(0x108D8B, 8), r.I40_INTERCEPT_BEFORE)
+        self.assertEqual(XbeImage(applied).read(0x108D8F, 4), bytes.fromhex("897c2430"))
+        self.assertEqual(XbeImage(data).read(0x108D8B, 8), r.I40_INTERCEPT_BEFORE)
+        self.assertEqual(XbeImage(data).read(0x102C83, 5), r.INTERCEPT_BEFORE)
 
     def test_the_upgrade_from_the_fumble_revision_restores_the_fumble_site(self):
         from unittest import mock
@@ -418,39 +420,33 @@ class RealInterceptPathTests(unittest.TestCase):
         self.assertEqual(XbeImage(old).read(0x102C83, 1), b"\xe8")
         new, _receipt = r.apply(old)
         self.assertEqual(r.revision(new), "current")
-        self.assertEqual(XbeImage(new).read(0x102C83, 5), bytes.fromhex("b9a0fce500"))
+        self.assertEqual(XbeImage(new).read(0x102C83, 1), b"\xe8")
+        self.assertEqual(XbeImage(new).read(0x108D8B, 8), r.I40_INTERCEPT_BEFORE)
         self.assertEqual(new, r.apply(data)[0])
 
     def test_the_thunk_moves_no_label_the_qb_injury_bank_links(self):
-        # I40 (12/06, panel rebuild): the QB injury bank links `pass_scale` and the mix block by class offset, so a
-        # label that moves with the new thunk turns every installed QB option foreign ("Foreign or mixed simulated QB
-        # injury bytes at 0x1524000") and blocks the in-place upgrade of a disc built before I40. The thunk therefore
-        # lives in the bytes the retired fumble thunk left free: its own 20 bytes and two gaps of the code page.
+        # The QB injury bank links `pass_scale` and the mix block by class offset, so a label that moves turns every
+        # installed QB option foreign ("Foreign or mixed simulated QB injury bytes at 0x1524000") and blocks the
+        # in-place upgrade of a disc built before the revision. The contested-ball thunk keeps the exact 20 bytes and
+        # the label set the beta 81 bodies have; `int_cap` is only the alias the bank's offset lookup publishes.
         current = r.label_offsets()
         frozen = dict(r._assemble(0x1000000, 0x2000000, frozen="b81fb")[0].labels)
         self.assertEqual({k: v for k, v in current.items() if k in frozen}, frozen)   # every label the bank links
-        self.assertEqual(set(current) - set(frozen), {"int_cap"})                     # the retired thunk's own entry
+        self.assertEqual(set(current), set(frozen))                                  # not one label moves or appears
 
-    def test_the_thunk_is_split_into_the_bytes_the_retired_fumble_thunk_left_free(self):
+    def test_the_thunk_keeps_the_retired_fumble_bytes_and_leaves_the_gaps_empty(self):
         code_va, data_va = 0x14DA000, 0x14DC000
         body = r.code_for(code_va, data_va)
         frozen = r._assemble(code_va, data_va, frozen="b81fb")[1]
         cut = r.label_offsets()["int_cap"]
-        self.assertEqual(body[:cut], frozen[:cut])
         scale = struct.pack("<I", code_va + r.INTERCEPT_SCALE_OFF).hex()
-        stage_a = bytes.fromhex("d80d" + scale + "d8442434" + "e9" + struct.pack("<i", 806 - (cut + 15)).hex())
-        self.assertEqual(body[cut:cut + 15], stage_a)                # fmul [scale]; fadd [esp+0x34] c; jmp
-        self.assertEqual(body[cut + 15:cut + 20], b"\x90" * 5)       # the rest of the retired 20 bytes
-        # the code page's own gaps: the padding after the fullback thunk and the tail before the data page
-        self.assertEqual(body[806:814], bytes.fromhex(
-            "d905" + struct.pack("<I", code_va + r.INT_REAL_CAP_OFF).hex() + "eb" + struct.pack("B", 888 - 814).hex()))
-        self.assertEqual(body[814:816], b"\xcc\xcc")
-        self.assertEqual(body[888:895], bytes.fromhex("dbf1dbc1ddd9c3"))   # fcomi; fcmovnb; fstp st(1); ret
-        self.assertEqual(body[895], 0xcc)
+        self.assertEqual(body[cut:cut + 20], bytes.fromhex("d9442404d80d" + scale + "d95c2404b9a0fce500c3"))
+        self.assertEqual(body[806:816], b"\xcc" * 10)                # I40's cap stages are gone with its body
+        self.assertEqual(body[888:896], b"\xcc" * 8)
         self.assertEqual(frozen[806:816], b"\xcc" * 10)              # the frozen bodies leave both gaps empty
         self.assertEqual(frozen[888:896], b"\xcc" * 8)
 
-    def test_the_installed_thunk_scales_and_caps_the_real_probability(self):
+    def test_the_installed_thunk_scales_the_contested_ball_probability(self):
         import importlib.util
         if importlib.util.find_spec("unicorn") is None:
             raise unittest.SkipTest("unicorn is needed")
@@ -459,26 +455,17 @@ class RealInterceptPathTests(unittest.TestCase):
         code_va = int(receipt["code_va"], 16)
         m = Machine(applied)
         entry = code_va + r.label_offsets()["int_cap"]
-        out, prod = m.HEAP + 0x70000, m.HEAP + 0x70200
-        stub = m.HEAP + 0x70100                      # fld [prod]; jmp entry -- the thunk's entry state
-        m.uc.mem_write(stub, b"\xd9\x05" + struct.pack("<I", prod) + b"\xe9" +
-                       struct.pack("<i", entry - stub - 11))
-        m.uc.mem_write(m.HEAP + 0x70300, b"\xd9\x1d" + struct.pack("<I", out) + b"\xc3")
 
-        def run(p_term, constant):
-            m.uc.mem_write(prod, struct.pack("<f", p_term))
-            sp = m.SP - 0x80
-            m.uc.mem_write(sp + 0x34, struct.pack("<f", constant))   # the situation constant c after the hook call
-            m.put(sp, m.HEAP + 0x70300)                     # the thunk's ret target: store st0; ret
-            m.put(sp + 4, m.HEAP + 0x70400)                 # its own ret target: stop
-            m.reg("ESP", sp)
-            m.uc.emu_start(stub, m.HEAP + 0x70400, count=40)
-            return m.float_at(out)
+        def run(p):
+            # call(entry, stack=(p,)) puts the return address at [esp] and the probability at [esp+4], exactly the
+            # thunk's entry state; it multiplies [esp+4] by slot 836 in place and returns. The slot stays at SP-4.
+            at = m.SP - 4
+            m.call(entry, stack=(struct.unpack("<I", struct.pack("<f", p))[0],))
+            return m.float_at(at)
 
-        for p_term, constant in ((0.05, 0.0), (0.01, 0.0), (0.05, 0.3), (0.5, 0.0), (0.0, 0.0)):
-            want = min(p_term * r.INT_REAL_SCALE + constant, r.INT_REAL_CAP)
-            self.assertAlmostEqual(run(p_term, constant), want, places=6, msg=f"{p_term}+{constant}")
-            self.assertLessEqual(run(p_term, constant), r.INT_REAL_CAP + 1e-7)
+        for p in (0.0, 0.001, 0.01, 0.05, 0.2):
+            self.assertAlmostEqual(run(p), p * r.INTERCEPT_SCALE, places=6, msg=str(p))
+        self.assertAlmostEqual(run(0.02), 0.025, places=6)    # 1.25 x 0.02, the live lever
 
 
 class FrozenRevisionTests(unittest.TestCase):
@@ -543,12 +530,11 @@ class FrozenRevisionTests(unittest.TestCase):
         self.assertEqual(new, r.apply(data)[0])
         cur = r.code_for(code["va"], state["va"])
         prev = r._assemble(code["va"], state["va"], frozen="b81fb")[1]
-        # the preview revision keeps its 20-byte fumble thunk; the current revision carries the real-probability thunk
+        # both revisions carry the same 20-byte contested-ball thunk; only the retired red-zone scale differs
         self.assertEqual(prev[r.label_offsets()["int"]:r.label_offsets()["int"] + 4], bytes.fromhex("d9442404"))
-        self.assertEqual(cur[r.label_offsets()["int_cap"]:r.label_offsets()["int_cap"] + 6],
-                         bytes.fromhex("d80d" + struct.pack("<I", code["va"] + r.INTERCEPT_SCALE_OFF).hex()))
+        self.assertEqual(cur[r.label_offsets()["int_cap"]:r.label_offsets()["int_cap"] + 4], bytes.fromhex("d9442404"))
         self.assertEqual(prev[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)
-        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INT_REAL_CAP_OFF)[0], 0.10, places=6)
+        self.assertEqual(cur[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)
         pool = XbeImage(new).read(code["va"] + r.RZ_PASS_SCALE_OFF, 4)
         self.assertEqual(struct.unpack("<f", pool)[0], 1.0)
 
@@ -576,16 +562,37 @@ class FrozenRevisionTests(unittest.TestCase):
         prev = r._assemble(code["va"], state["va"], frozen="b81int")[1]
         cur = r.code_for(code["va"], state["va"])
         lo = r.label_offsets()["int_cap"]
-        # the predecessor keeps the whole fumble-contest thunk (fmul, fld, fdiv/fmul, the retail hook body)
-        self.assertEqual(prev[lo:lo + 20], bytes.fromhex("d9442404d80d44a34d01d95c2404b9a0fce500c3"))
-        # the current revision splits the real-probability thunk into the bytes that thunk retires: the fmul and the
-        # centre add in the thunk's tail, the fld/jmp and the fcomi in the code page's slack (I40 no label moves)
-        self.assertEqual(cur[lo:lo + 20], bytes.fromhex("d80d" + struct.pack("<I", code["va"] + r.INTERCEPT_SCALE_OFF).hex()
-                                                        + "d8442434e9" + struct.pack("<i", 806 - (lo + 15)).hex()
-                                                        + "90" * 5))
-        self.assertEqual(cur[806:814], bytes.fromhex("d905" + struct.pack("<I", code["va"] + r.INT_REAL_CAP_OFF).hex()
-                                                     + "eb" + struct.pack("<b", 888 - 814).hex()))
-        self.assertEqual(cur[888:896], bytes.fromhex("dbf1dbc1ddd9c3cc"))
+        # both revisions carry the 20-byte contested-ball thunk; the lever float is slot 836
+        self.assertEqual(prev[lo:lo + 20], bytes.fromhex("d9442404d80d"
+                                                         + struct.pack("<I", code["va"] + r.INTERCEPT_SCALE_OFF).hex()
+                                                         + "d95c2404b9a0fce500c3"))
+        self.assertEqual(cur[lo:lo + 20], prev[lo:lo + 20])
+        self.assertAlmostEqual(struct.unpack_from("<f", prev, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
+        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)
+
+    def test_the_i40_real_contest_body_reads_b81i40_and_updates_in_place(self):
+        """I40 (970a1deb5) moved the hook to the real-contest decision at 0x108D8B, scale 0.89 and cap 0.10. The
+        current revision hooks 0x102C83 again, so that body reads "b81i40" (not foreign) and updates in place, restoring
+        0x108D8B to retail while the QB injury option survives. Failing first: without the frozen "b81i40" body the
+        module read it foreign."""
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        self.assertEqual(r.FROZEN_CONSTANTS["b81i40"]["INT_REAL_SCALE"], 0.89)
+        self.assertEqual(r.FROZEN_CONSTANTS["b81i40"]["INT_REAL_CAP"], 0.100)
+        data = retail_bytes()
+        allocated = space.apply(data, r.REQUESTS, scaleout=True)[0]
+        code, state = r._allocations(allocated)
+        old = space.install_code(allocated, r.OWNER, r._assemble(code["va"], state["va"], frozen="b81i40")[1])[0]
+        old = rdata.apply(old, r.sites(code["va"], frozen="b81i40"), r.OWNER)[0]
+        self.assertEqual((r.status(old), r.revision(old)), ("legacy", "b81i40"))
+        self.assertEqual(XbeImage(old).read(r.I40_INTERCEPT_SITE, 1), b"\xe8")
+        self.assertEqual(XbeImage(old).read(r.INTERCEPT_SITE, 5), r.INTERCEPT_BEFORE)
+        new, _receipt = r.apply(old)
+        self.assertEqual((r.status(new), r.revision(new)), ("applied", "current"))
+        self.assertEqual(new, r.apply(data)[0])
+        self.assertEqual(XbeImage(new).read(r.I40_INTERCEPT_SITE, 8), r.I40_INTERCEPT_BEFORE)
+        self.assertEqual(XbeImage(new).read(r.INTERCEPT_SITE, 1), b"\xe8")
+        self.assertAlmostEqual(struct.unpack_from("<f", r.code_for(code["va"], state["va"]),
+                                                  r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)
 
     def test_a_non_zero_rush_correction_is_refused(self):
         from unittest import mock
