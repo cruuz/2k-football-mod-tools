@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import struct
 import sys
 import tempfile
 import unittest
@@ -127,27 +128,134 @@ class AutosaveNoticeStepTests(unittest.TestCase):
         self.assertIn("autosave_notices", mod_build.build_steps.STEP_LABELS)
 
 
-def _pack(directory: str, size: int, *, text: bool = False) -> tuple[int, dict]:
-    """A pack 0 stand-in of ``size`` bytes (sparse zeros, or retail's text at the fitted sites) in a temp file."""
-    path = Path(directory) / f"pack0-{size}-{int(text)}.bin"
-    descriptor = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0))
-    if text:
-        from tests.mod_editor.test_nfl2k5_xbe_space import retail_text_pack0
-        body = retail_text_pack0()
+    @unittest.skipUnless(V09_XBE, "the released v0.9 default.xbe fixture (NFL2K5_V09_RELEASED_XBE) is required")
+    def test_the_released_shortcut_gives_the_same_bytes_as_the_full_check_and_is_fast(self):
+        """Round 2 (B): the update proves by hash that its first step's input is the released executable, so the Auto Save is
+        judged on its own bytes (0.1 s) instead of the companion check (about 100 s, twice an update). Same result bytes."""
+        import time
+        from mod_editor.core import nfl2k5_franchise_autosave as autosave
+
+        original = V09_XBE.read_bytes()
+        started = time.monotonic()
+        quick, receipt = autosave.upgrade_notices(original, released_previous=True)
+        quick_seconds = time.monotonic() - started
+        self.assertEqual(receipt["status"], "notices_current")
+        self.assertLess(quick_seconds, 20)                 # the full check measured 100+ s on this machine
+        started = time.monotonic()
+        full, _receipt = autosave.upgrade_notices(original)
+        print(f"auto save notices: released shortcut {quick_seconds:.2f} s, full check {time.monotonic() - started:.1f} s")
+        self.assertEqual(quick, full)
+        # the shortcut is only a shortcut: an Auto Save that is not exactly the earlier revision takes the full check
+        damaged = bytearray(original)
+        owned = autosave.allocations(original)
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        damaged[XbeImage(original).offset(owned["code"]["va"], 64) + 20] ^= 0x01
+        self.assertFalse(autosave._structurally_previous(bytes(damaged)))
+        with self.assertRaises(ValueError):
+            autosave.upgrade_notices(bytes(damaged), released_previous=True)
+
+
+class UpdateTextFitStepTests(unittest.TestCase):
+    """Round 2 (A): the v0.9 update brings the clipped-text fixes too (the executable half and the five pack 0 sites)."""
+
+    def test_the_pack_step_fits_a_moved_disc_in_place_and_the_check_after_the_compaction_notices_a_loss(self):
+        from tests.mod_editor.test_nfl2k5_xbe_space import image_with_xbe_and_pack0
+        from mod_editor.core import mod_build, nfl2k5_throw_tuning as tt
+
+        for shift in (0, 0x6800):
+            with self.subTest(shift=shift), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "disc.iso"
+                before = image_with_xbe_and_pack0(bytes(4096), shift)
+                path.write_bytes(before)
+                receipt = {"steps": [], "result": {}}
+                mod_build._apply_text_fit_pack_in_place(path, receipt, lambda *_: None)
+                self.assertEqual(receipt["result"], {"text_fit_pack": "applied"})
+                self.assertEqual(len(receipt["steps"][0]["written"]), 5)
+                after = path.read_bytes()
+                changed = _changed(before, after)
+                descriptor = os.open(path, os.O_RDONLY)
+                try:
+                    entries, _ = tt._xdvdfs_module().parse_xdvdfs(descriptor, len(after))
+                    entry = entries[fit.PACK0]
+                    read = lambda _pack, offset, size: platform_compat.pread(descriptor, size, entry.byte_offset + offset)
+                    allowed = [(entry.byte_offset + lo, entry.byte_offset + hi) for lo, hi in _site_ranges(read, entry.size)]
+                finally:
+                    os.close(descriptor)
+                self.assertTrue(changed)
+                self.assertTrue(all(any(lo <= i < hi for lo, hi in allowed) for i in changed))
+                self.assertEqual(after[-2048:][:8], b"KEEPTHIS")
+                mod_build._verify_text_fit_pack(path, receipt)
+                again = {"steps": [], "result": {}}
+                mod_build._apply_text_fit_pack_in_place(path, again, lambda *_: None)
+                self.assertEqual(again["steps"][0]["written"], [])
+                self.assertEqual(path.read_bytes(), after)
+                path.write_bytes(before)                                  # a later writer put the unfitted text back
+                with self.assertRaises(ValueError) as lost:
+                    mod_build._verify_text_fit_pack(path, receipt)
+                self.assertIn("did not survive", str(lost.exception))
+
+    @unittest.skipUnless(V09_XBE, "the released v0.9 default.xbe fixture (NFL2K5_V09_RELEASED_XBE) is required")
+    def test_the_executable_step_fits_the_released_v09_and_is_a_no_op_after(self):
+        from unittest import mock
+        from mod_editor.core import mod_build
+
+        original = V09_XBE.read_bytes()
+        self.assertEqual(fit.status(original), "retail")
+        expected, upgrade = mod_build._text_fit_upgrade(original)
+        self.assertEqual(fit.status(expected), "applied")
+        self.assertEqual(len(expected), len(original))
+        self.assertEqual(mod_build._text_fit_upgrade(expected), (expected, None))
+        held, writes = {"xbe": original}, []
+        receipt = {"steps": [], "result": {}}
+        with mock.patch.object(mod_build, "_xbe_bytes", side_effect=lambda _target: held["xbe"]), \
+                mock.patch.object(mod_build, "_write_xbe_bytes",
+                                  side_effect=lambda _target, data: (writes.append(len(data)), held.update(xbe=data))):
+            mod_build._apply_text_fit_xbe_in_place(Path("target.iso"), receipt, lambda *_: None)
+            mod_build._apply_text_fit_xbe_in_place(Path("target.iso"), receipt, lambda *_: None)
+        self.assertEqual((held["xbe"], len(writes)), (expected, 1))
+        self.assertEqual(receipt["result"], {"text_fit_xbe": "applied"})
+
+
+def _standin(directory: str, body: bytes = b"", *, size: int | None = None) -> tuple[int, dict]:
+    """A pack 0 stand-in file (``body``, or ``size`` bytes of zeros) opened read-write, with its disc file-table row."""
+    handle, path = tempfile.mkstemp(prefix="pack0-", dir=directory)
+    os.close(handle)
+    descriptor = os.open(path, os.O_RDWR | getattr(os, "O_BINARY", 0))
+    if body:
         platform_compat.pwrite(descriptor, body, 0)
-        os.ftruncate(descriptor, max(size, len(body)))
-    else:
+    if size is not None:
         os.ftruncate(descriptor, size)
-    size = os.fstat(descriptor).st_size
-    return descriptor, {fit.PACK0: SimpleNamespace(byte_offset=0, size=size)}
+    return descriptor, {fit.PACK0: SimpleNamespace(byte_offset=0, size=os.fstat(descriptor).st_size)}
 
 
 def _refuse_writes(*_args):
-    raise AssertionError("a skipped fit must not write")
+    raise AssertionError("this call must not write")
+
+
+def _read_all(descriptor: int) -> bytes:
+    return platform_compat.pread(descriptor, os.fstat(descriptor).st_size, 0)
+
+
+def _changed(before: bytes, after: bytes) -> list[int]:
+    """Offsets of every differing byte (whole-pack diff, chunk by chunk so a 194 MB pack stays cheap)."""
+    assert len(before) == len(after)
+    out, step = [], 1 << 22
+    for at in range(0, len(before), step):
+        if before[at:at + step] != after[at:at + step]:
+            out += [at + i for i, (a, b) in enumerate(zip(before[at:at + step], after[at:at + step])) if a != b]
+    return out
+
+
+def _site_ranges(read, size):
+    """The byte ranges of the five sites as the module places them on this pack."""
+    sites, scenes = fit._placed(read, size)
+    return ([(offset, offset + allocation) for _l, offset, allocation, *_ in sites]
+            + [(width_at, width_at + 4) for _l, _r, width_at in scenes])
 
 
 class PackTextFitLayoutTests(unittest.TestCase):
-    """The pack 0 text fit judges retail's offsets only in a pack of retail's size ("string absent" is not "does not fit")."""
+    """The pack 0 text fit finds its five sites through the pack's own archive table, so a modded disc is fitted too; it
+    refuses only when a site cannot be found or its text is neither retail's nor already fitted."""
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -155,8 +263,8 @@ class PackTextFitLayoutTests(unittest.TestCase):
         self.opened = []
         self.addCleanup(lambda: [os.close(fd) for fd in self.opened])
 
-    def pack(self, size, text=False):
-        descriptor, entries = _pack(self.directory.name, size, text=text)
+    def pack(self, body=b"", size=None):
+        descriptor, entries = _standin(self.directory.name, body, size=size)
         self.opened.append(descriptor)
         return descriptor, entries
 
@@ -165,76 +273,177 @@ class PackTextFitLayoutTests(unittest.TestCase):
         self.assertEqual(fit.RETAIL_PACK0_SIZE, identity.RETAIL_PACK0_SIZE)
 
     def test_a_disc_without_pack_0_is_still_refused(self):
-        descriptor, _entries = self.pack(1 << 20)
+        descriptor, _entries = self.pack(size=1 << 20)
         with self.assertRaises(fit.TextFitError) as refused:
             fit.disc_status(descriptor, {})
         self.assertIn("no vc_53450030/0", str(refused.exception))
         with self.assertRaises(fit.TextFitError):
             fit.apply_disc(descriptor, {}, _refuse_writes)
 
-    def test_damaged_text_in_a_retail_size_pack_still_fails_closed(self):
-        descriptor, entries = self.pack(fit.RETAIL_PACK0_SIZE)          # retail's size, none of retail's text
+    def test_a_retail_size_pack_without_a_table_uses_retails_offsets_and_fails_closed(self):
+        descriptor, entries = self.pack(size=fit.RETAIL_PACK0_SIZE)      # retail's size, none of retail's text
         self.assertEqual(fit.disc_status(descriptor, entries), "foreign")
         with self.assertRaises(fit.TextFitError) as refused:
             fit.apply_disc(descriptor, entries, _refuse_writes)
         self.assertIn("refusing", str(refused.exception))
 
-    def test_a_modded_disc_pack_is_skipped_with_its_reason_and_nothing_is_written(self):
-        for size in (194_246_656, 194_254_848, 1 << 20):               # v0.9, the beta 81 previews, too small for the sites
-            with self.subTest(size=size):
-                descriptor, entries = self.pack(size)
-                receipt = fit.apply_disc(descriptor, entries, _refuse_writes)
-                self.assertEqual((receipt["before"], receipt["after"], receipt["written"], receipt["changed_bytes"]),
-                                 ("foreign", "foreign", [], 0))
-                self.assertIn(str(size), receipt["skipped"])
-                self.assertIn("not retail's", receipt["skipped"])
-                self.assertEqual(fit.disc_status(descriptor, entries), "foreign")      # what the build's read-back sees
+    def test_a_pack_that_is_not_the_games_archive_is_refused(self):
+        descriptor, entries = self.pack(size=1 << 20)                    # no table and not retail's size
+        with self.assertRaises(fit.TextFitError) as refused:
+            fit.apply_disc(descriptor, entries, _refuse_writes)
+        self.assertIn("game's archive table", str(refused.exception))
 
-    def test_a_pack_with_retail_text_at_the_sites_is_fitted_whatever_its_size(self):
-        descriptor, entries = self.pack(16 << 20, text=True)
-        self.assertEqual(fit.disc_status(descriptor, entries), "retail")
-        receipt = fit.apply_disc(descriptor, entries, platform_compat.pwrite)
-        self.assertEqual((receipt["before"], receipt["after"]), ("retail", "applied"))
-        self.assertEqual(len(receipt["written"]), len(fit.PACK0_SITES) + len(fit.SCENE_WIDTH_SITES))
-        self.assertEqual(fit.disc_status(descriptor, entries), "applied")
-        again = fit.apply_disc(descriptor, entries, platform_compat.pwrite)
-        self.assertEqual((again["written"], again["changed_bytes"]), ([], 0))
+    def test_an_archive_with_neither_entry_is_not_a_game_disc_and_is_left_alone_with_its_reason(self):
+        body = bytearray(1 << 20)
+        struct.pack_into("<III", body, 0, 1, 0, 1)
+        struct.pack_into("<I", body, 12, len(body) // 0x800)
+        struct.pack_into("<3I", body, fit.OUTER_FIXED, 0x12345678, 0x1000, 0x40)
+        descriptor, entries = self.pack(bytes(body))
+        self.assertEqual(fit.disc_status(descriptor, entries), "absent")
+        receipt = fit.apply_disc(descriptor, entries, _refuse_writes)
+        self.assertEqual((receipt["before"], receipt["after"], receipt["written"]), ("absent", "absent", []))
+        self.assertIn("neither the text entry", receipt["skipped"])
+
+    def test_one_entry_without_the_other_or_a_wrong_sized_or_repeated_entry_is_refused(self):
+        from tests.mod_editor.test_nfl2k5_xbe_space import retail_text_pack0
+        good = retail_text_pack0()
+        rows = fit.OUTER_FIXED
+        cases = {}
+        one = bytearray(good)
+        struct.pack_into("<I", one, 0, 1)                                 # only the first row (the scene entry)
+        cases["only one of the two entries"] = bytes(one)
+        wrong = bytearray(good)
+        struct.pack_into("<I", wrong, rows + 12 + 4, fit.TEXT_ENTRY[1] + 0x800)   # the text entry's size
+        cases["a wrong sized entry"] = bytes(wrong)
+        twice = bytearray(good)
+        struct.pack_into("<I", twice, 0, 3)
+        struct.pack_into("<3I", twice, rows + 24, *struct.unpack_from("<3I", good, rows + 12))
+        cases["an entry that appears twice"] = bytes(twice)
+        outside = bytearray(good)
+        struct.pack_into("<I", outside, rows + 12 + 8, (len(good) // 0x800))       # the text entry starts at the pack's end
+        cases["an entry outside the pack"] = bytes(outside)
+        for label, body in cases.items():
+            with self.subTest(label):
+                descriptor, entries = self.pack(body)
+                with self.assertRaises(fit.TextFitError):
+                    fit.apply_disc(descriptor, entries, _refuse_writes)
+
+    def test_a_moved_layout_is_fitted_where_the_archive_puts_it_and_nothing_else_changes(self):
+        from tests.mod_editor.test_nfl2k5_xbe_space import retail_text_pack0
+        for shift in (0, 0x800, 0x6000, 0x6800):                          # retail, and as far as v0.8/v0.9/the previews move it
+            with self.subTest(shift=shift):
+                before = retail_text_pack0(shift)
+                descriptor, entries = self.pack(before)
+                read, size = fit._pack_reader(descriptor, entries[fit.PACK0])
+                self.assertEqual(fit.disc_status(descriptor, entries), "retail")
+                allowed = _site_ranges(read, size)
+                self.assertEqual(allowed[0][0], fit.PACK0_SITES[0][1] + shift)
+                receipt = fit.apply_disc(descriptor, entries, platform_compat.pwrite)
+                self.assertEqual((receipt["before"], receipt["after"]), ("retail", "applied"))
+                self.assertEqual(len(receipt["written"]), 5)
+                after = _read_all(descriptor)
+                changed = _changed(before, after)
+                self.assertTrue(changed)
+                self.assertTrue(all(any(lo <= i < hi for lo, hi in allowed) for i in changed))
+                self.assertEqual(fit.disc_status(descriptor, entries), "applied")
+                again = fit.apply_disc(descriptor, entries, _refuse_writes)
+                self.assertEqual((again["written"], again["changed_bytes"]), ([], 0))
+                self.assertEqual(_read_all(descriptor), after)
+
+    def test_damaged_text_at_a_located_site_fails_closed_in_a_moved_pack(self):
+        from tests.mod_editor.test_nfl2k5_xbe_space import retail_text_pack0
+        before = bytearray(retail_text_pack0(0x6800))
+        descriptor, entries = self.pack(bytes(before))
+        read, size = fit._pack_reader(descriptor, entries[fit.PACK0])
+        sites, scenes = fit._placed(read, size)
+        for label, offset, *_ in sites:
+            with self.subTest(label):
+                broken = bytearray(before)
+                broken[offset + 4] ^= 0x01
+                other, other_entries = self.pack(bytes(broken))
+                self.assertEqual(fit.disc_status(other, other_entries), "foreign")
+                with self.assertRaises(fit.TextFitError):
+                    fit.apply_disc(other, other_entries, _refuse_writes)
+        broken = bytearray(before)
+        struct.pack_into("<f", broken, scenes[0][2], 200.0)
+        other, other_entries = self.pack(bytes(broken))
+        with self.assertRaises(fit.TextFitError):
+            fit.apply_disc(other, other_entries, _refuse_writes)
+
+
+def _extract_pack0(path: str, destination: str) -> tuple[int, dict]:
+    """Copy a real disc's pack 0 (``vc_53450030/0``) to a scratch file and open it read-write: the module's own reader and
+    writer then run on the real pack's bytes without a disc copy."""
+    import nfl_uniform_color_xiso_direct_patch as xc
+
+    source = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    try:
+        entries, _directory = xc.parse_xdvdfs(source, os.fstat(source).st_size)
+        entry = entries[fit.PACK0]
+        target = os.open(destination, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0))
+        done, step = 0, 1 << 24
+        while done < int(entry.size):
+            chunk = platform_compat.pread(source, min(step, int(entry.size) - done), int(entry.byte_offset) + done)
+            platform_compat.pwrite(target, chunk, done)
+            done += len(chunk)
+        return target, {fit.PACK0: SimpleNamespace(byte_offset=0, size=int(entry.size))}
+    finally:
+        os.close(source)
 
 
 REAL_DISCS = (
-    ("retail", "NFL2K5_RETAIL_XISO", "retail"),
-    ("v0.8", "NFL2K5_V08_XISO", "foreign"),
-    ("v0.9", "NFL2K5_V09_XISO", "foreign"),
-    ("beta 81 reviewed test disc", "NFL2K5_B81_REVIEWED_TEST_DISC", "foreign"),
-    ("the Studio's v0.9 update output", "NFL2K5_V09_UPDATED_DISC", "foreign"),
+    ("retail", "NFL2K5_RETAIL_XISO"),
+    ("released v0.8", "NFL2K5_V08_XISO"),
+    ("released v0.9", "NFL2K5_V09_XISO"),
+    ("beta 81 preview 9ae8a19c9", "NFL2K5_B81_PREVIEW_DISC"),
+    ("the Studio's v0.9 update output", "NFL2K5_V09_UPDATED_DISC"),
+    ("beta 81 reviewed test disc", "NFL2K5_B81_REVIEWED_TEST_DISC"),
 )
 
 
-class RealDiscsTests(unittest.TestCase):
-    """Check of the real discs (read only): every one carries pack 0; only the retail disc has retail's text at retail's
-    offsets, and the build's text fit skips (does not refuse) the modded ones."""
+class RealDiscPackFitTests(unittest.TestCase):
+    """The fit on the real discs' real pack 0 (read from the disc into a scratch file): every one ends with all five sites
+    fitted and no other byte of the pack changed (whole-pack diff); a second pass changes nothing."""
 
-    def test_every_real_disc_carries_pack_0_and_the_fit_reads_it(self):
+    def test_every_real_disc_ends_with_the_five_sites_fitted_and_nothing_else_changed(self):
         import nfl_uniform_color_xiso_direct_patch as xc
 
-        seen = 0
-        for name, variable, expected in REAL_DISCS:
+        seen = []
+        for name, variable in REAL_DISCS:
             path = os.environ.get(variable)
             if not path or not Path(path).is_file():
                 continue
-            with self.subTest(name):
-                descriptor = os.open(path, os.O_RDONLY)
+            seen.append(name)
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                disc = os.open(path, os.O_RDONLY)
                 try:
-                    entries, _directory = xc.parse_xdvdfs(descriptor, os.fstat(descriptor).st_size)
+                    entries, _directory = xc.parse_xdvdfs(disc, os.fstat(disc).st_size)
                     self.assertIn(fit.PACK0, entries)
-                    self.assertEqual(fit.disc_status(descriptor, entries), expected)
-                    if expected != "retail":
-                        receipt = fit.apply_disc(descriptor, entries, _refuse_writes)   # a read only handle: nothing written
-                        self.assertEqual((receipt["written"], receipt["after"]), ([], "foreign"))
-                        self.assertIn("skipped", receipt)
+                    self.assertEqual(fit.disc_status(disc, entries), "retail")      # read in place on the disc itself
+                finally:
+                    os.close(disc)
+                descriptor, scratch = _extract_pack0(path, str(Path(directory) / "pack0.bin"))
+                try:
+                    before = _read_all(descriptor)
+                    read, size = fit._pack_reader(descriptor, scratch[fit.PACK0])
+                    allowed = _site_ranges(read, size)
+                    self.assertEqual(len(allowed), 5)
+                    receipt = fit.apply_disc(descriptor, scratch, platform_compat.pwrite)
+                    self.assertEqual((receipt["before"], receipt["after"], len(receipt["written"])), ("retail", "applied", 5))
+                    after = _read_all(descriptor)
+                    changed = _changed(before, after)
+                    self.assertTrue(changed)
+                    self.assertTrue(all(any(lo <= i < hi for lo, hi in allowed) for i in changed),
+                                    "a byte outside the five sites changed")
+                    self.assertEqual(fit.disc_status(descriptor, scratch), "applied")
+                    states = fit.disc_states(read, size)
+                    self.assertEqual(sorted(states), ["applied"])
+                    self.assertEqual(len(states["applied"]), 5)
+                    again = fit.apply_disc(descriptor, scratch, _refuse_writes)
+                    self.assertEqual((again["written"], again["changed_bytes"]), ([], 0))
+                    self.assertEqual(_read_all(descriptor), after)
                 finally:
                     os.close(descriptor)
-                seen += 1
         if not seen:
             self.skipTest("no real disc image is present (NFL2K5_RETAIL_XISO, NFL2K5_V09_XISO, ...)")
 

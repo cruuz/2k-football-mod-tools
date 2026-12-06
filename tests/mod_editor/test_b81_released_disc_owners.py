@@ -430,6 +430,16 @@ class CurrentV09Update(unittest.TestCase):
         self.assertIs(autosave.installed_revision(self.after_xbe), autosave.previous_assembly)
         self.assertEqual(new.read(owned["read_only"]["va"], owned["read_only"]["size"]), autosave.read_only_bytes())
 
+    def test_it_brings_the_clipped_text_fixes_to_the_executable_and_the_disc(self):
+        """Coordinator, round 2 (A): a v0.9 user who updates in place gets the text fixes a full build has. The executable
+        half is in the update's chain (retail on the released v0.9, applied after); the five pack 0 sites are written in
+        place (nfl2k5_b81_text_fit.apply_disc, proved on the released disc's own pack in test_b81_integ_r3_open)."""
+        from mod_editor.core import nfl2k5_b81_text_fit as fit
+        self.assertEqual(fit.status(self.before_xbe), "retail")
+        self.assertEqual(fit.status(self.after_xbe), "applied")
+        self.assertIn("text_fit_xbe", self.receipt["v09_update"])
+        self.assertIn("text_fit_pack", self.receipt["v09_update"])
+
     def test_the_played_kickoff_gets_this_releases_cpu_settings(self):
         # b81 sim kickoff: the released disc's dynamic kickoff carries 90/90; the update brings it to 72/65
         from mod_editor.core import nfl2k5_dynamic_kickoff as kickoff

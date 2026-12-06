@@ -313,13 +313,35 @@ def notices_are_previous(payload):
     return XbeImage(payload).read(owned["read_only"]["va"], RO_SIZE) == read_only_bytes(previous=True)
 
 
-def upgrade_notices(payload):
+def _structurally_previous(payload):
+    """True when the Auto Save is exactly the earlier revision as released: the owner's allocations, its code body, zero data
+    and every hook as that revision writes them. One pass over the owner's own bytes (about 0.1 s), not the companion check."""
+    try:
+        owned = allocations(payload)
+        image = XbeImage(payload)
+        code, data, ro = owned["code"], owned["data"], owned["read_only"]
+        return (space.status(payload) == "applied"
+                and image.read(code["va"], CODE_SIZE) == code_for(code["va"], data["va"], ro["va"], revision=previous_assembly)
+                and image.read(data["va"], DATA_SIZE) == bytes(DATA_SIZE)
+                and all(image.read(va, len(after)) == after
+                        for _name, va, _before, after in sites(code["va"], ro["va"], revision=previous_assembly)))
+    except (FranchiseAutosaveError, ValueError, KeyError, IndexError, struct.error):
+        return False
+
+
+def upgrade_notices(payload, *, released_previous=False):
     """Integration round 3: an Auto Save that reads "previous" (v0.9 .. beta 81 previews) gets this release's notices
     ("MyNFL" for "Franchise") by rewriting only its read-only text span. Its code, data, hooks and the MyCareer runtime
     that links it are untouched, so it still reads "previous" (the new Auto Save with the quiet week-save dialogs comes
     only with a build from retail, PREVIOUS_REFUSAL). Returns (payload, receipt); any other executable (retail, no
     Auto Save, notices already current) comes back unchanged with receipt None. A foreign Auto Save raises."""
-    state = _recognize(payload)   # complete refusal BEFORE any edit
+    # ``released_previous``: the caller has already proved by hash that this is the released v0.9 executable, whose Auto Save
+    # reads "previous" (the v0.9 update, which would otherwise pay the whole companion check, about 100 s, twice); it is
+    # then enough that the owner's own bytes are exactly the earlier revision, and anything else takes the full check.
+    if released_previous and _structurally_previous(payload):
+        state = "previous"
+    else:
+        state = _recognize(payload)   # complete refusal BEFORE any edit
     if state != "previous" or not notices_are_previous(payload):
         return payload, None
     result, ro_va = _rewrite_notices(payload)
