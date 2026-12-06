@@ -3412,7 +3412,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
         simulator_input, dependency = simulator.apply(original)
     pressure = None
     if plan.sim_qb_injuries in ("realistic", "custom"):
-        simulator_input, pressure = _upgrade_legacy_pass_protection(simulator_input)
+        simulator_input, pressure = _upgrade_legacy_pass_protection(simulator_input, plan)
     # The copy keeps this disc's roster. (`reference` here is the compaction's reference disc: do not reuse the name.)
     references, stability = _sim_qb_stability(plan, module, source)
     patched, patch = module.apply(simulator_input, plan.sim_qb_injuries, custom_rate=plan.sim_qb_injury_rate,
@@ -4170,15 +4170,20 @@ def _apply_backfield_cards(target, receipt, progress):
     receipt["result"]["backfield_cards"] = "applied"
 
 
-def _upgrade_legacy_pass_protection(payload):
+def _upgrade_legacy_pass_protection(payload, plan):
     """b81 combined calibration: Realistic and Custom simulated injuries are calibrated at this release's simulated
     pass-pressure centre, which the pass-protection owner holds (nfl2k5_pass_protection.SIM_CENTRE). An install of that
     owner from v0.8, v0.9 or beta 80 reads "legacy" and is updated in place; a disc without it (or with any other state)
-    is returned unchanged, so a single-setting route never adds pass protection. Returns (payload, receipt or None)."""
+    is returned unchanged, so a single-setting route never adds pass protection. Returns (payload, receipt or None).
+
+    b81 I38 (the pass start bonus, a played-game change) follows the same gate as a full build: the full build's
+    ``_apply_pass_protection`` writes it only when ``plan.pass_protection`` is on (Advanced and Experimental), so this
+    calibration writes it only for a plan that carries that preset flag too. The in-place plans (the single-setting edit
+    and the v0.9 update) do not, so they leave the disc's start roll as it is."""
     module = _core_module("nfl2k5_pass_protection")
     if module is None or module.status(payload) != "legacy":
         return payload, None
-    return module.apply(payload)
+    return module.apply(payload, start_bonus=bool(plan.pass_protection))
 
 
 @_core_step("pass_protection")
@@ -4187,7 +4192,7 @@ def _upgrade_pass_protection_in_place(plan, target, receipt, progress):
     simulated sacks as they are, like the simulator, which Retail does not update either)."""
     if plan.sim_qb_injuries not in ("realistic", "custom"):
         return
-    payload, upgrade = _upgrade_legacy_pass_protection(_xbe_bytes(target))
+    payload, upgrade = _upgrade_legacy_pass_protection(_xbe_bytes(target), plan)
     if upgrade is None:
         return
     progress("Pass protection: updating the simulated pass-pressure centre", 0, 0)
@@ -4976,7 +4981,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
             expected, _ = _core_module("nfl2k5_sim_realism").apply(expected)
             expected, _ = _sim_outcomes_with_realism(expected)  # b81 game outcomes: as _apply_sim_realism writes it
         if plan.sim_qb_injuries in ("realistic", "custom"):
-            expected, _ = _upgrade_legacy_pass_protection(expected)
+            expected, _ = _upgrade_legacy_pass_protection(expected, plan)
         medical = _core_module("nfl2k5_sim_qb_injuries")
         # The released disc's own roster; _apply_sim_qb_injuries measures the same roster again on the copy.
         references, receipt["v09_stability_reference"] = _sim_qb_stability(plan, medical, source)

@@ -170,7 +170,9 @@ class SackCentreBytes(unittest.TestCase):
     def test_retail_from_both_forms(self):
         legacy = pp._write_sim(pp.restore_sim(self.fresh)[0], "retail", "legacy")[0]
         self.assertEqual(pp.status(legacy), "legacy")
-        played_only = pp._apply_owner(self.retail)[0]
+        # b81 I38 / integration round 3: restore also takes the pass start bonus operand back to retail (it is an
+        # edit apply() adds), so what remains is the delay hook and the code, without the start roll's operand
+        played_only = pp._apply_owner(self.retail, start_bonus=False)[0]
         for form, payload in (("applied", self.fresh), ("legacy", legacy)):
             with self.subTest(form=form):
                 restored, receipt = pp.restore_sim(payload)
@@ -182,6 +184,35 @@ class SackCentreBytes(unittest.TestCase):
                     self.assertEqual(image.read(va, len(before)), retail.read(va, len(before)))
                 self.assertEqual(pp.apply(restored)[0], self.fresh)
                 self.assertEqual(pp.restore_sim(restored)[0], restored)
+
+    def test_restore_leaves_no_start_bonus_bytes(self):
+        """b81 I38 (pass_start_bonus, 0x230398): restore is the exact inverse of apply, so after it the operand reads the
+        retail float again and nothing points at the owner's k_min. Fails on 5c2c13921, where restore_sim left it."""
+        retail_operand = XbeImage(self.retail).read(0x230398, 4)
+        self.assertEqual(retail_operand, struct.pack("<I", 0x004E696C))
+        self.assertEqual(pp.start_bonus_state(self.fresh), "applied")
+        from mod_editor.core import nfl2k5_pass_protection_code as assembly
+        pointer = struct.pack("<I", pp._owner_va(self.fresh) + assembly.LABELS["k_min"])
+        self.assertEqual(XbeImage(self.fresh).read(0x230398, 4), pointer)
+        legacy = pp._write_sim(pp.restore_sim(self.fresh)[0], "retail", "legacy")[0]
+        # played half and start bonus installed, simulated half retail: restore must still clear the start bonus
+        partial_with_bonus = pp._apply_owner(self.retail)[0]
+        self.assertEqual(pp.start_bonus_state(partial_with_bonus), "applied")
+        for form, payload in (("applied", self.fresh), ("legacy+bonus", pp._write_sim(pp.apply(legacy)[0], "applied", "legacy")[0]),
+                              ("played half with bonus", partial_with_bonus)):
+            with self.subTest(form=form):
+                self.assertEqual(pp.start_bonus_state(payload), "applied")
+                restored, receipt = pp.restore_sim(payload)
+                self.assertEqual(XbeImage(restored).read(0x230398, 4), retail_operand)
+                self.assertEqual(pp.start_bonus_state(restored), "retail")
+                self.assertIn("pass_start_bonus", [e["label"] for e in receipt["edits"]])
+                self.assertEqual(pp.status(restored), "partial")
+                # the whole start roll (0x230320..0x2303A0) is retail again, not just the operand
+                self.assertEqual(XbeImage(restored).read(0x230320, 0x80), XbeImage(self.retail).read(0x230320, 0x80))
+                again, receipt = pp.restore_sim(restored)
+                self.assertEqual((again, receipt["changed_bytes"], receipt["edits"]), (restored, 0, []))
+                self.assertEqual(restored, pp.restore_sim(restored)[0])
+                self.assertEqual(pp.apply(restored)[0], self.fresh)         # apply puts all of it back
 
 
 class SackCentreLegacyInstalls(unittest.TestCase):
@@ -203,10 +234,13 @@ class SackCentreLegacyInstalls(unittest.TestCase):
                 # LEGACY_SIM_EDITS is exactly what that release wrote: restore and rewrite give the same bytes
                 partial = pp.restore_sim(old)[0]
                 self.assertEqual(pp._write_sim(partial, "retail", "legacy")[0], old)
-                new, receipt = pp.apply(old)
+                # the in-place calibration route (mod_build._upgrade_legacy_pass_protection for a plan without the
+                # pass-protection preset) writes no I38 start bonus; the full-build form is in the next test
+                new, receipt = pp.apply(old, start_bonus=False)
                 self.assertEqual((pp.status(new), receipt["upgraded_from"]), ("applied", "legacy"))
                 self.assertEqual(sorted(e["label"] for e in receipt["edits"]), ["sim_event_centre", "sim_event_chance"])
-                self.assertEqual(pp.apply(new)[1]["status"], "already_applied")
+                self.assertEqual(pp.start_bonus_state(new), "retail")
+                self.assertEqual(pp.apply(new, start_bonus=False)[1]["status"], "already_applied")
                 # only the jump, the float and the operand change, plus the .text digest
                 changed = {i for i, (a, b) in enumerate(zip(old, new)) if a != b}
                 text = next(s for s in image.sections if s.name == ".text")
@@ -215,6 +249,53 @@ class SackCentreLegacyInstalls(unittest.TestCase):
                 self.assertEqual(changed - set(range(text.header + 36, text.header + 56)), allowed)
                 self.assertEqual(len(new), len(old))
                 self.assertEqual(pp.restore_sim(new)[0], partial)          # Retail from either form
+
+    def test_start_bonus_is_the_full_builds_step_and_restore_is_the_inverse_of_apply(self):
+        """b81 I38: apply() of a legacy install in a build with the pass-protection preset also writes pass_start_bonus;
+        restore_sim takes every byte of it back, so restore(apply(x)) == restore(x) either way."""
+        for name, old in self.installs:
+            with self.subTest(source=name):
+                self.assertEqual(pp.start_bonus_state(old), "retail")
+                partial = pp.restore_sim(old)[0]
+                with_bonus, receipt = pp.apply(old)
+                self.assertEqual(sorted(e["label"] for e in receipt["edits"]),
+                                 ["pass_start_bonus", "sim_event_centre", "sim_event_chance"])
+                self.assertEqual(pp.start_bonus_state(with_bonus), "applied")
+                without_bonus = pp.apply(old, start_bonus=False)[0]
+                self.assertEqual(pp.start_bonus_state(without_bonus), "retail")
+                self.assertEqual(XbeImage(without_bonus).read(0x230398, 4), XbeImage(old).read(0x230398, 4))
+                self.assertEqual(pp.restore_sim(with_bonus)[0], partial)
+                self.assertEqual(pp.restore_sim(without_bonus)[0], partial)
+                self.assertEqual(pp.start_bonus_state(partial), "retail")
+                # the gated form never writes it, and a later full apply completes the install
+                self.assertEqual(pp.apply(without_bonus)[0], with_bonus)
+
+    def test_in_place_calibration_writes_the_start_bonus_only_with_the_preset_gate(self):
+        """The same gate as a fresh build (_apply_pass_protection: plan.pass_protection, on in Advanced and Experimental,
+        off in Basic). The in-place plans (single-setting edit, v0.9 update) never carry it, so they keep the disc's
+        start roll; a plan that does carry the preset flag gets exactly what a full build writes."""
+        import dataclasses
+        from mod_editor.core import mod_build
+        self.assertEqual([mod_build.PRESETS[k]["pass_protection"]
+                          for k in ("softdrink_basic", "softdrink_advanced", "softdrink_experimental")],
+                         [False, True, True])
+        for name, old in self.installs:
+            with self.subTest(source=name):
+                edit = mod_build.sim_qb_disc_edit("in.iso", "out.iso", "realistic")
+                update = mod_build.v09_disc_update("in.iso", "out.iso", sim_qb_injuries="realistic")
+                for plan in (edit, update):
+                    self.assertIs(plan.pass_protection, False)
+                    kept, receipt = mod_build._upgrade_legacy_pass_protection(old, plan)
+                    self.assertEqual(pp.status(kept), "applied")
+                    self.assertEqual(pp.start_bonus_state(kept), "retail")
+                    self.assertNotIn("pass_start_bonus", [e["label"] for e in receipt["edits"]])
+                preset = dataclasses.replace(edit, pass_protection=True)
+                built, receipt = mod_build._upgrade_legacy_pass_protection(old, preset)
+                self.assertEqual(built, pp.apply(old)[0])
+                self.assertIn("pass_start_bonus", [e["label"] for e in receipt["edits"]])
+                # a disc without the legacy owner is never touched, preset or not
+                retail = retail_xbe()
+                self.assertEqual(mod_build._upgrade_legacy_pass_protection(retail, preset), (retail, None))
 
 
 @unittest.skipUnless(uc is not None, "unicorn is not installed")
@@ -409,9 +490,11 @@ class RevisionFourBank(unittest.TestCase):
         changed = {i for i, (a, b) in enumerate(zip(free, realistic)) if a != b}
         self.assertTrue(changed and changed <= allowed, sorted(changed - allowed)[:10])
         # and the in-place route's extra step changes only pass protection's own bytes
-        upgraded = pp.apply(realistic)[0]
-        self.assertEqual(qb.read_settings(upgraded), qb.read_settings(realistic))
-        self.assertEqual(pp.restore_sim(upgraded)[0], pp.restore_sim(realistic)[0])
+        for start_bonus in (False, True):       # the in-place route's form, and a full build's (with the I38 start bonus)
+            upgraded = pp.apply(realistic, start_bonus=start_bonus)[0]
+            self.assertEqual(qb.read_settings(upgraded), qb.read_settings(realistic))
+            self.assertEqual(pp.start_bonus_state(upgraded), "applied" if start_bonus else "retail")
+            self.assertEqual(pp.restore_sim(upgraded)[0], pp.restore_sim(realistic)[0])
 
 
 class StudioRoutes(unittest.TestCase):
@@ -438,7 +521,7 @@ class StudioRoutes(unittest.TestCase):
                 upgrade = mode != "retail"
                 self.assertEqual(update["pass_protection_upgraded"], upgrade)
                 expected = simulator.apply(base)[0] if simulator.status(base) == "legacy" and upgrade else base
-                expected = pp.apply(expected)[0] if upgrade else expected
+                expected = pp.apply(expected, start_bonus=False)[0] if upgrade else expected   # plan.pass_protection is off here
                 expected = qb.apply(expected, mode, custom_rate=rate)[0]
                 # b81 game outcomes: the copy carries the simulated-game outcomes with the realism owner (the plan's
                 # Simulated season realism, on for Realistic and Custom)

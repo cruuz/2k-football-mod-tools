@@ -562,7 +562,7 @@ class FloorRuleTests(unittest.TestCase):
         from mod_editor.core import nfl2k5_sim_realism as realism
         # b81 game outcomes: and the simulated-outcomes page, which rides with the realism owner (after the option)
         aimed, _ = aim.apply(mod_build._sim_outcomes_with_realism(
-            qb.apply(pressure.apply(realism.apply(source)[0])[0], "realistic")[0])[0])
+            qb.apply(pressure.apply(realism.apply(source)[0], start_bonus=False)[0], "realistic")[0])[0])
         # b81 history-pool: and this release's career history pool (the disc carries the v0.9 revision), after
         # b81 rookie-faces: rookie faces' current revision (a GEN1 disc is upgraded in place; others are unchanged)
         aimed = mod_build._history_pool_upgrade(mod_build._league_aging_upgrade(  # b81 league-aging (after faces)
@@ -652,7 +652,7 @@ class InPlacePreflightTests(unittest.TestCase):
         from mod_editor.core import nfl2k5_pass_protection as pressure
         # The edit updates the legacy pass protection (combined levers), applies the option and writes the CPU kick aim
         from mod_editor.core import nfl2k5_sim_realism as realism   # b81 fb-targets: the pre-rule season realism first
-        slice1, _ = qb.apply(pressure.apply(realism.apply(source)[0])[0], "realistic")
+        slice1, _ = qb.apply(pressure.apply(realism.apply(source)[0], start_bonus=False)[0], "realistic")
         slice1 = mod_build._sim_outcomes_with_realism(slice1)[0]   # b81 game outcomes: the outcomes page, after the option
         slice1, _ = aim.apply(slice1)  # b81 integration (scoring merged): the edit writes the CPU kick aim too
         slice1 = mod_build._rookie_faces_upgrade(slice1)[0]   # b81 rookie-faces: the GEN1 disc's rookie faces upgraded

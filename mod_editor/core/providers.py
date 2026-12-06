@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "6ebea047174664aa00b0abcc449894c72b56e2604a226edf0d92c1d4436bcc98",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "b545c6052c4e0fae751cbecede0232e6f7092208f19e52409bcaaa5052680d56",
+        "mod_editor/core/mod_build.py": "ed56b335f2d8b28643674f080a68c169ddd86eb09adf0bf0f180e6d154fbab37",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -817,7 +817,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_number_scale.py": "1be5d406dfa34e809488f9c5efbcbdc23e012c697c118fa7ac665c8a4cc49269",
         "mod_editor/core/nfl2k5_run_blocking.py": "96251a09e80032838fc0cf9fa8ca187063fc2d7a60c823b7b4a3daca41e54d7f",
         "mod_editor/core/nfl2k5_run_blocking_code.py": "622c8683badbb73ad0997e96d68a9d116317c5916d92a70be2758b05914e244b",
-        "mod_editor/core/nfl2k5_pass_protection.py": "2cb58877dfc674574d852ce7c57386541a596a2bb0bee24665e6b895a93adf01",
+        "mod_editor/core/nfl2k5_pass_protection.py": "7b5ba35fa879d584f89e154afadc6bc8eb7df1c850b521cf99b0c1df6b34f99e",
         "mod_editor/core/nfl2k5_pass_protection_code.py": "a9d8e2bfb43cab4c95d2e5c909a47a5d84fbf3b927ce51f97da619728b49e8de",
         "mod_editor/core/nfl2k5_pass_rush_stats.py": "5c7dcf0f2e2ea48de71f4cf0fd19cbf9b86f2d606c605be8f03041c9ac29298b",
         "mod_editor/core/nfl2k5_pass_rush_stats_b779.py": "fbcb4f833109c64e8c5a159c010e68691203ae5147e8557842ca3212bd7b2554",  # b780 n6: frozen beta-79 revision

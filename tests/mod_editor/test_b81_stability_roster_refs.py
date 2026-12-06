@@ -428,7 +428,7 @@ class Routes(unittest.TestCase):
         expected = mod_build._history_pool_upgrade(mod_build._league_aging_upgrade(  # b81 league-aging
             mod_build._rookie_faces_upgrade(mod_build._cpu_kick_aim_with_kicking(
                 mod_build._sim_outcomes_with_realism(
-                    qb.apply(pressure.apply(realism.apply(xbe)[0])[0], "realistic", reference=reference)[0])[0])[0])[0])[0])[0]
+                    qb.apply(pressure.apply(realism.apply(xbe)[0], start_bonus=False)[0], "realistic", reference=reference)[0])[0])[0])[0])[0])[0]
         expected = mod_build._squads_upgrade(expected)[0]   # b81 squads: 16-man practice squads, before ot-crash
         expected = mod_build._sim_rb_injuries_upgrade(expected)[0]   # b81 economy2 (LA8): 8% carry rotation
         expected = mod_build._overtime_crash_fix_upgrade(expected)[0]   # b81 ot-crash review D3
@@ -599,7 +599,7 @@ class Routes(unittest.TestCase):
             mod_build._league_aging_upgrade(  # b81 aging
                 mod_build._rookie_faces_upgrade(  # b81 rookie-faces
                     mod_build._cpu_kick_aim_with_kicking(mod_build._sim_outcomes_with_realism(
-                        pressure.apply(realism.apply(frozen)[0])[0])[0])[0])[0])[0])[0])[0])[0])[0])
+                        pressure.apply(realism.apply(frozen)[0], start_bonus=False)[0])[0])[0])[0])[0])[0])[0])[0])[0])
         # The sentence once, next to the floor's own notes (practice squad merge: this disc's earlier economy is
         # upgraded in place for the floor, and the report says so).
         floor_notes = receipt["qb_room_source_update"].get("added") or []

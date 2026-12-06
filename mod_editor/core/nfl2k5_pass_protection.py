@@ -204,13 +204,16 @@ def code_for(code_va):
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
 
-def sites(code_va=0):
+def sites(code_va=0, *, start_bonus=True):
+    """The played-game sites: the pass delay hook and (``start_bonus``) the b81 I38 start-roll operand."""
     from . import nfl2k5_pass_protection_code as assembly
     name, va, before, label = HOOK
     call = b"\xe8" + struct.pack("<i", code_va + assembly.LABELS[label] - va - 5)
     start, start_va, start_before, start_label = START_HOOK
-    return [(name, va, before, call.ljust(len(before), b"\x90")),
-            (start, start_va, start_before, struct.pack("<I", (code_va + assembly.LABELS[start_label]) & 0xFFFFFFFF))]
+    out = [(name, va, before, call.ljust(len(before), b"\x90"))]
+    if start_bonus:
+        out.append((start, start_va, start_before, struct.pack("<I", (code_va + assembly.LABELS[start_label]) & 0xFFFFFFFF)))
+    return out
 
 
 def _recognize_owner(payload):
@@ -369,7 +372,25 @@ def _write_start_bonus(payload):
     return bytes(buf), [(name, va, before, after)]
 
 
-def _apply_owner(payload):
+def _clear_start_bonus(payload):
+    """The exact inverse of _write_start_bonus: the pass start roll's operand back to the retail float (0x4E696C).
+    The operand must read as this owner's applied form; only its four bytes (and the section digests) change."""
+    from . import nfl2k5_pass_protection_code as assembly
+    from .nfl2k5_bump_strength import _sections, section_digest
+    from .nfl2k5_cave_oracle import XbeImage
+    name, va, before, label = START_HOOK
+    after = struct.pack("<I", (_owner_va(payload) + assembly.LABELS[label]) & 0xFFFFFFFF)
+    image = XbeImage(payload)
+    off = image.offset(va, len(before))
+    buf = bytearray(payload)
+    require(bytes(buf[off:off + len(before)]) == after, f"Pass-protection start site {va:#x} is not applied")
+    buf[off:off + len(before)] = before
+    for section in _sections(buf):
+        buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
+    return bytes(buf), [(name, va, after, before)]
+
+
+def _apply_owner(payload, *, start_bonus=True):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
     from .nfl2k5_cave_oracle import XbeImage
@@ -382,7 +403,7 @@ def _apply_owner(payload):
             payload, allocation_receipt = space.extend_scaleout(payload, REQUESTS)
     code_va = allocation(payload)["va"]
     payload, _ = space.install_code(payload, OWNER, code_for(code_va))
-    edits = sites(code_va)
+    edits = sites(code_va, start_bonus=start_bonus)
     image = XbeImage(payload)
     buf = bytearray(payload)
     for _, va, old, new in edits:
@@ -423,17 +444,28 @@ def _apply_sim(payload):
 
 
 def restore_sim(payload):
-    """Retail for the simulated half: the nine simulated-game edits and the two taper calls back to their retail bytes,
-    from this release's form or the legacy one. The played half stays installed, so the result reads 'partial' (which
-    apply completes). A payload whose simulated half is already retail is returned unchanged."""
+    """Retail for everything ``apply`` adds beyond the played-game hook: the nine simulated-game edits and the two taper
+    calls back to their retail bytes, from this release's form or the legacy one, and the b81 I38 pass start bonus
+    operand (0x230398) back to the retail float, so this is the exact inverse of ``apply``'s later steps (no
+    pass_start_bonus bytes remain). The played delay hook and the owner's code stay installed, so the result reads
+    'partial' (which apply completes, start bonus included). A payload that is already retail in every one of those
+    sites is returned unchanged."""
     try:
         state = _sim_state(payload)
+        bonus = start_bonus_state(payload)
     except _ERRORS as exc:
         raise PassProtectionError(f"foreign/mixed pass-protection input: {exc}") from exc
-    if state == "retail":
+    require(bonus in ("retail", "applied"), "Foreign pass-protection start site: not restoring it")
+    if state == "retail" and bonus == "retail":
         return payload, dict(owner=OWNER, status="retail", changed_bytes=0, edits=[])
-    result, changed = _write_sim(payload, state, "retail")
-    require(_sim_state(result) == "retail", "Simulated pass-rush restore postcondition failed")
+    result, changed = payload, []
+    if state != "retail":
+        result, changed = _write_sim(result, state, "retail")
+        require(_sim_state(result) == "retail", "Simulated pass-rush restore postcondition failed")
+    if bonus == "applied":
+        result, cleared = _clear_start_bonus(result)
+        changed = changed + cleared
+    require(start_bonus_state(result) == "retail", "Pass start bonus restore postcondition failed")
     from . import nfl2k5_xbe_space as space
     return result, dict(owner=OWNER, status="retail", restored_from=state,
                         changed_bytes=space.count_differing_bytes(payload, result),
@@ -441,22 +473,28 @@ def restore_sim(payload):
                                for name, va, old, new in changed])
 
 
-def apply(payload):
-    """Install, or replay an identical installation.  Completes a 'partial' build (played half only) in place."""
+def apply(payload, *, start_bonus=True):
+    """Install, or replay an identical installation.  Completes a 'partial' build (played half only) in place.
+
+    ``start_bonus`` is the b81 I38 played-game gate: a build with the pass-protection preset on (the default) also
+    points the pass start roll at the owner's k_min float. ``False`` is the in-place calibration route
+    (mod_build._upgrade_legacy_pass_protection: a disc copy that does not carry the preset): it updates the simulated
+    pass-pressure centre of an existing install and writes no start bonus bytes; an install that already has them keeps
+    them."""
     from . import nfl2k5_xbe_space as space
     try:
         state = _recognize(payload)
     except _ERRORS as exc:
         raise PassProtectionError(f"foreign/mixed pass-protection input: {exc}") from exc
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False)
-    if state == "applied" and start_bonus_state(payload) == "applied":
+    if state == "applied" and (not start_bonus or start_bonus_state(payload) == "applied"):
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
     before = payload
     allocation_receipt, code_va, labels = {}, None, []
     if state == "retail":
-        payload, allocation_receipt, code_va, edits = _apply_owner(payload)
+        payload, allocation_receipt, code_va, edits = _apply_owner(payload, start_bonus=start_bonus)
         labels += [dict(label=name, va=hex(va), before=old.hex(), after=new.hex()) for name, va, old, new in edits]
-    elif start_bonus_state(payload) == "retail":
+    elif start_bonus and start_bonus_state(payload) == "retail":
         # b81 I38: an install from before this release (beta 80 and the preview discs) already carries the
         # played-game hook and the owner's code; only the pass start roll's operand is still retail, so it is
         # rewritten in place and the rest of the owner keeps its bytes.
