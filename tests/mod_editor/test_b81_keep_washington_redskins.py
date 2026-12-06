@@ -163,7 +163,7 @@ class ProjectFilterTests(unittest.TestCase):
     def test_the_predicate_names_washington_identity_and_never_san_francisco(self):
         self.assertTrue(keep.is_washington_edit({"kind": "torso", "asset_code": "29"}))
         self.assertTrue(keep.is_washington_edit({"kind": "p8_texture", "asset_id": "p8:3859:logo"}))
-        self.assertTrue(keep.is_washington_edit({"kind": "p8_texture", "asset_id": "p8:29:pdalogo"}))
+        self.assertTrue(keep.is_washington_edit({"kind": "p8_texture", "asset_id": "p8:53:pdalogo"}))   # outer 53 is Washington's
         self.assertTrue(keep.is_washington_edit({"kind": "unif_color", "selector": "29H9"}))
         self.assertFalse(keep.is_washington_edit({"kind": "p8_texture", "asset_id": "p8:3829:splayer"}))
         self.assertFalse(keep.is_washington_edit({"kind": "unif_color", "selector": "25H0"}))
@@ -172,7 +172,7 @@ class ProjectFilterTests(unittest.TestCase):
 
     def test_the_project_filter_drops_only_washington_edits(self):
         edits = [{"kind": "torso", "asset_code": "29"}, {"kind": "torso", "asset_code": "28"},
-                 {"kind": "p8_texture", "asset_id": "p8:29:pdalogo"},
+                 {"kind": "p8_texture", "asset_id": "p8:53:pdalogo"},
                  {"kind": "p8_texture", "asset_id": "p8:3829:logo"}]
         kept = keep.filter_project_edits(edits, keep_washington=True)
         self.assertEqual(len(kept), 2)

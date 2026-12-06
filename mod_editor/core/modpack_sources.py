@@ -362,7 +362,13 @@ def build_project(plan, project, progress):
     document = service.preflight_project(Path(project))
     mod_build.preflight_project_options(plan, document)
     mod_build.preflight_board_source(plan, progress)
+    edit_filter = nfl2k5_keep_redskins.plan_edit_filter(plan)
     if not document["edits"]:
+        return mod_build.build(plan, progress, require_change=True)
+    if edit_filter is not None and all(edit_filter(edit) for edit in document["edits"]):
+        # b81 W4: every edit of this project is Washington's identity, so with Washington kept nothing is left for
+        # the project builder (it refuses an empty edit list). The gameplay build still runs.
+        progress("Keep Washington Redskins: every edit of this artwork recipe is Washington's, so none is written", 0, 0)
         return mod_build.build(plan, progress, require_change=True)
     cache = Nfl2k5SourceCache().index(Path(plan.source), progress=progress)
     def project_progress(event):
@@ -371,4 +377,4 @@ def build_project(plan, project, progress):
         plan, progress, require_change=True,
         _project_builder=lambda output: service.build(
             cache, Path(project), output, project_progress,
-            edit_filter=nfl2k5_keep_redskins.plan_edit_filter(plan)))
+            edit_filter=edit_filter))

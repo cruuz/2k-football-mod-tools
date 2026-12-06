@@ -959,17 +959,19 @@ def _split_shared_endzones(span, name, plan, base):
     return endzone_art.split_span(span, name, painter=painter)
 
 
-def field_prefix_loan_prefixes(art_root):
-    """Explicit source-manifest selections needing full normals in the final pass."""
+def field_prefix_loan_prefixes(art_root, *, keep_washington=False):
+    """Explicit source-manifest selections needing full normals in the final pass (Washington's, when kept, is not
+    written by the venue art, so it has no loan)."""
     return tuple(sorted(prefix for prefix, art in load_art(art_root)["venues"].items()
-                        if art.get("field_prefix_loan")))
+                        if art.get("field_prefix_loan") and not (keep_washington and prefix == WASHINGTON_VENUE)))
 
 
-def field_normal_loan_prefixes(art_root):
-    """WAS's explicit clean donor keeps full surface detail within its bundle."""
+def field_normal_loan_prefixes(art_root, *, keep_washington=False):
+    """WAS's explicit clean donor keeps full surface detail within its bundle; kept, Washington has no 2026 donor."""
     art = load_art(art_root)
     return tuple(prefix for prefix in ("s29",)
-                 if art["venues"].get(prefix, {}).get("endzone_turf_from_field"))
+                 if art["venues"].get(prefix, {}).get("endzone_turf_from_field")
+                 and not (keep_washington and prefix == WASHINGTON_VENUE))
 
 
 def midfield_normal_loan_prefixes(art_root):
@@ -2047,6 +2049,8 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
                 "colour bytes differ from their receipt; rebuild from the original retail disc")
     receipt = dict(schema=RECEIPT_SCHEMA, label=LABEL, runtime_witnessed=False, table_sha256=sha(TABLE_PATH.read_bytes()),
                    combined_colour=combined, art_root=art["root"], skipped=art["skipped"], venues={}, bundles={})
+    if keep_washington:
+        receipt["keep_washington"] = True   # later owners (Modern surfaces) read the image the same way
     from . import nfl2k5_stadium_shared_art as shared
     receipt["shared_art_table_sha256"] = sha(shared.TABLE_PATH.read_bytes())
     receipt["event_fields_sha256"] = sha(shared.EVENT_PATH.read_bytes())

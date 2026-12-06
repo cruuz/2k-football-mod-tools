@@ -10,6 +10,7 @@ alternates ``29H9``/``29A9``, the stadium prefix ``s29`` and the menu colour row
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Callable, Iterable
 
 WASHINGTON_TEAM_INDEX = 25
@@ -19,13 +20,19 @@ WASHINGTON_VENUE = "s29"
 WASHINGTON_NICKNAME = "REDSKINS"
 DEFAULT_NICKNAME = "COMMANDERS"
 
-#: The league-project kinds whose asset_code is the club's. Portraits and faces are a person, not the club identity;
-#: uniform_equipment_texture rows name a texture set, not a team.
+#: The league-project kinds whose asset_code is the club's. Portraits and faces are a person, not the club identity.
 PROJECT_KINDS = frozenset({"live_number_nameplate", "team_select", "live_helmet", "torso", "sleeve", "pants"})
-#: P8 textures whose resource or name carries Washington's mark. ``p8:3829`` is San Francisco and stays.
-PROJECT_P8_PREFIXES = ("p8:3859:", "p8:4176:", "p8:3096:29_flipchip", "p8:3102:logo_29_",
-                       "p8:3103:logo_s29_", "p8:3103:mini_h29_", "p8:3103:mini_a29_", "p8:53:29_teamlogo_",
-                       "p8:29:")
+#: The archive outers that belong to Washington alone. A project asset id ``p8:<outer>:<name>`` or
+#: ``tset:<outer>:...`` names an archive outer, not a club code: outer 53 holds Washington's team logo and PDA logo
+#: (29_teamlogo_00_h0, pdalogo; outer 29 is CHICAGO's 05_teamlogo_00_h0), and the uniform sets 29H0..29H9 and
+#: 29A0..29A9 are outers 3859..3868 and 4176..4185 (mod_editor/data/nfl2k5_uniform_equipment_export_catalog.v1.json).
+WASHINGTON_LOGO_OUTER = 53
+WASHINGTON_UNIFORM_OUTERS = frozenset(range(3859, 3869)) | frozenset(range(4176, 4186))
+WASHINGTON_OUTERS = WASHINGTON_UNIFORM_OUTERS | {WASHINGTON_LOGO_OUTER}
+#: Shared menu atlases (one outer for many clubs) whose Washington texture is named by its resource name.
+PROJECT_P8_PREFIXES = ("p8:3096:29_flipchip", "p8:3102:logo_29_", "p8:3103:logo_s29_", "p8:3103:mini_h29_",
+                       "p8:3103:mini_a29_")
+_OUTER_ASSET = re.compile(r"^(?:p8|tset):(\d+):")
 
 
 def is_washington_code(code: Any) -> bool:
@@ -54,7 +61,12 @@ def is_washington_edit(edit: dict) -> bool:
     if kind == "unif_color" and is_washington_selector(edit.get("selector")):
         return True
     asset_id = edit.get("asset_id")
-    return isinstance(asset_id, str) and any(asset_id.startswith(prefix) for prefix in PROJECT_P8_PREFIXES)
+    if not isinstance(asset_id, str):
+        return False
+    found = _OUTER_ASSET.match(asset_id)
+    if found and int(found.group(1)) in WASHINGTON_OUTERS:
+        return True
+    return any(asset_id.startswith(prefix) for prefix in PROJECT_P8_PREFIXES)
 
 
 def filter_project_edits(edits: Iterable[Any], *, keep_washington: bool) -> list[Any]:

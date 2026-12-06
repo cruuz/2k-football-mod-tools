@@ -159,13 +159,8 @@ def without_washington(data: dict[str, Any]) -> dict[str, Any]:
             team["written"] = dict(team["retail"])
             team["full_name"] = "Washington Redskins"
     for block in out["blocks"]:
-        if block["id"] == "team.25":
-            written = [dict(item) for item in block["retail"]]
-            # The label pointer lives in the same run; keeping its field here keeps the pointer sets equal.
-            written.append({"offset": 0, "text": "Redskins", "fields": ["team_label.25.nickname"]})
-            block["written"] = written
-        elif block["id"] == "team_label.25.nickname":
-            block["written"] = []
+        if block["id"] in ("team.25", "team_label.25.nickname"):
+            block["written"] = [dict(item) for item in block["retail"]]
     return out
 
 
@@ -599,6 +594,14 @@ def _site_states(payload: bytes, *, keep_washington: bool = False) -> tuple[set[
         raw = image.read(va, len(before))
         state = "retail" if raw == before else "applied" if raw == after else "foreign"
         (rows if label.startswith("menu_colours.") else keys).add(state)
+    if keep_washington:
+        # The sites kept-Washington leaves out (the nickname alias paths and Washington's colour row) must still be
+        # retail: an executable that already took the Commanders conversion there is not the kept form, and replaying
+        # it as "applied" would keep the Commanders alias and colours under a build that says it keeps the Redskins.
+        kept = {label for label, *_ in xbe_sites(keep_washington=True)}
+        for label, va, before, _after in xbe_sites(keep_washington=False):
+            if label not in kept and image.read(va, len(before)) != before:
+                (rows if label.startswith("menu_colours.") else keys).add("foreign")
     return keys, rows
 
 

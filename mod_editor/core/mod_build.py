@@ -6120,7 +6120,7 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         out["modern_venues_2026"] = "needs_image"
     else:
         try:
-            out["modern_venues_2026"] = venues26.image_status(source)
+            out["modern_venues_2026"] = venues26.image_status(source, keep_washington=kept_washington_disc)
         except (OSError, ValueError):
             out["modern_venues_2026"] = "unknown"
     helmets = _core_module("nfl2k5_modern_helmets")  # b76-hm
@@ -7342,6 +7342,19 @@ def project_fingerprint(document) -> dict[str, Any]:
     return {"edits": len(edits), "kinds": dict(sorted(kinds.items())), "manifest_sha256": digest}
 
 
+def _keep_project_note(dropped, total) -> dict[str, Any]:
+    """The receipt step that says what Keep Washington Redskins left out of the open project's artwork."""
+    if dropped:
+        text = (f"{dropped} Washington identity edit{'s' if dropped != 1 else ''} of your open project "
+                "(names, colours, logos, uniforms and helmet art) "
+                + ("were" if dropped != 1 else "was") + " left out so Washington stays the retail Redskins.")
+        if total is not None and dropped == total:
+            text += " Nothing else was in the project, so only the gameplay options were built."
+    else:
+        text = "Washington's identity edits in your open project (if any) were left out so Washington stays the retail Redskins."
+    return dict(step="keep_washington_project_edits", state="filtered", dropped=dropped, user_notes=["Keep Washington Redskins: " + text])
+
+
 def _build_with_project(plan, service, cache, session, progress=None, *, require_change=False):
     from .nfl2k5_model_project import plan_rows, validate_build_plan
     from . import nfl2k5_keep_redskins as keep_redskins
@@ -7355,6 +7368,13 @@ def _build_with_project(plan, service, cache, session, progress=None, *, require
         preflight_project_options(plan, document)
         if not document["edits"]:
             return build(plan, progress, require_change=require_change)
+        if keep_redskins.plan_edit_filter(plan) is not None and all(
+                keep_redskins.is_washington_edit(edit) for edit in document["edits"]):
+            # b81 W4: every edit of the open project is Washington's identity; with Washington kept none is left for the
+            # project builder (it refuses an empty edit list), so the gameplay build runs alone and says so.
+            receipt = build(plan, progress, require_change=require_change)
+            receipt.setdefault("steps", []).append(_keep_project_note(len(document["edits"]), len(document["edits"])))
+            return receipt
         # b779-ce1: the quick "Check my project" findings come first, so a build that cannot finish stops now with
         # the list of what to change (the source-disc preflights follow inside build(), before any texture work).
         if callable(getattr(session, "iter_project_png_edits", None)):
@@ -7396,14 +7416,7 @@ def _build_with_project(plan, service, cache, session, progress=None, *, require
     if models:
         receipt["project_models"] = models
     if keep_filter is not None:
-        receipt.setdefault("steps", []).append(dict(
-            step="keep_washington_project_edits", state="filtered", dropped=dropped_for_keep,
-            user_notes=["Keep Washington Redskins: " + (
-                f"{dropped_for_keep} Washington identity edit{'s' if dropped_for_keep != 1 else ''} of your open project "
-                "(names, colours, logos, uniforms and helmet art) were left out so Washington stays the retail Redskins."
-                if dropped_for_keep else
-                "Washington's identity edits in your open project (if any) were left out so Washington stays the "
-                "retail Redskins.")]))
+        receipt.setdefault("steps", []).append(_keep_project_note(dropped_for_keep, None))
     if survival.get("snapshot") is not None:
         from . import nfl2k5_edit_survival as edit_survival
         # b780 rev1: the disc is published by now, so a Cancel (pressed while the publish waited for Windows to let go
@@ -10374,7 +10387,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         pants_hem = _core_module("nfl2k5_pants_hem_2026")
         if pants_hem is not None:
             with _optional(receipt, target, progress, "pants_hem_2026"):
-                hem_receipt = pants_hem.apply_to_image(target)
+                hem_receipt = pants_hem.apply_to_image(target, keep_washington=plan.keep_washington_redskins)
                 if hem_receipt["state"] == "applied":
                     receipt["steps"].append({"step": "pants_hem_2026",
                                              **{k: v for k, v in hem_receipt.items() if k != "kits"},
@@ -10588,7 +10601,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         b81u_digits = _core_module("nfl2k5_glyph_fixes_2026")
         if b81u_digits is not None:                 # as the first glyph pass: a build without the module goes on
             with _optional(receipt, target, progress, "glyph_fixes_2026_b81u"):
-                b81u_digit_receipt = b81u_digits.apply_digits_b81(target)
+                b81u_digit_receipt = b81u_digits.apply_digits_b81(target, keep_washington=plan.keep_washington_redskins)
                 if b81u_digit_receipt["state"] == "applied":
                     receipt["steps"].append({"step": "glyph_fixes_2026_b81u",
                                              **{k: v for k, v in b81u_digit_receipt.items() if k != "kits"},
@@ -10613,7 +10626,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if relief is not None:                      # as the glyph passes: a build without the module goes on
             with _optional(receipt, target, progress, "relief_2026_b81u"):
                 relief_receipt = relief.apply_relief_b81u(target, lambda: require_step_source(
-                    source if _retail_source is None else _retail_source, "2026 jersey relief"), progress=progress)
+                    source if _retail_source is None else _retail_source, "2026 jersey relief"), progress=progress,
+                    keep_washington=plan.keep_washington_redskins)
                 if relief_receipt["state"] == "applied":
                     receipt["steps"].append({"step": "relief_2026_b81u",
                                              **{k: v for k, v in relief_receipt.items() if k != "kits"}})
@@ -10948,10 +10962,12 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             # b791-h3: the loans only exist when the 2026 venue art was written (not left out).
             if plan.modern_venues_2026 and not build_steps.left_out(receipt, "modern_venues_2026"):
                 venues = _core_module("nfl2k5_modern_venues_2026")
-                full_normals = venues.field_prefix_loan_prefixes(plan.modern_venues_2026)
+                full_normals = venues.field_prefix_loan_prefixes(plan.modern_venues_2026,
+                                                                 keep_washington=plan.keep_washington_redskins)
                 if full_normals:
                     surface_options["preserve_full_normal_prefixes"] = full_normals
-                normal_loans = venues.field_normal_loan_prefixes(plan.modern_venues_2026)
+                normal_loans = venues.field_normal_loan_prefixes(plan.modern_venues_2026,
+                                                                 keep_washington=plan.keep_washington_redskins)
                 if normal_loans:
                     surface_options["field_normal_loan_prefixes"] = normal_loans
                 # gr3: PIT's late midfield compresses the surfaced normal for its loan, so it takes the tiled art

@@ -154,7 +154,7 @@ class BuildHook(unittest.TestCase):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
         atlas_at = source.index("apply_sideline_b81u(target")
         self.assertLess(source.index("apply_uniforms_b81(target"), atlas_at)
-        self.assertLess(source.index("apply_digits_b81(target)"), atlas_at)
+        self.assertLess(source.index("apply_digits_b81(target"), atlas_at)
         self.assertLess(atlas_at, source.index("apply_relief_b81u(target"))
 
     def test_the_document_is_shipped(self):

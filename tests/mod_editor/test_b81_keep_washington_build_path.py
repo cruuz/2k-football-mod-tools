@@ -32,7 +32,9 @@ class BuildStepArgumentsTests(unittest.TestCase):
 
     SPIED = (("nfl2k5_kit_fixes_2026", "apply_to_image"), ("nfl2k5_kit_fixes_2026", "apply_nameplates"),
              ("nfl2k5_stadium_welcome", "apply_to_image"), ("nfl2k5_stale_speech", "apply_to_image"),
-             ("nfl2k5_menu_helmet_w2026", "apply_to_image"))
+             ("nfl2k5_menu_helmet_w2026", "apply_to_image"),
+             ("nfl2k5_pants_hem_2026", "apply_to_image"), ("nfl2k5_glyph_fixes_2026", "apply_digits_b81"),
+             ("nfl2k5_relief_2026", "apply_relief_b81u"))
 
     @classmethod
     def setUpClass(cls):
@@ -100,6 +102,15 @@ class BuildStepArgumentsTests(unittest.TestCase):
                 calls = spies[key].call_args_list
                 self.assertGreaterEqual(len(calls), 1, key)  # the kit module also calls its own apply_to_image internally
                 self.assertIs(calls[0].kwargs["keep_washington"], keep, (key, keep))  # the first call is the build's own
+
+    def test_the_uniform_finish_passes_hear_the_plan_flag(self):
+        # review 12/05 item 3: their retail Washington bump and nameplate-width chunks match the passes' input pins
+        for keep in (False, True):
+            for key in (("nfl2k5_pants_hem_2026", "apply_to_image"), ("nfl2k5_glyph_fixes_2026", "apply_digits_b81"),
+                        ("nfl2k5_relief_2026", "apply_relief_b81u")):
+                calls = self.runs[keep]["spies"][key].call_args_list
+                self.assertEqual(len(calls), 1, key)
+                self.assertIs(calls[0].kwargs.get("keep_washington"), keep, (key, keep))
 
     def test_the_washington_menu_helmet_step_runs_only_when_washington_is_converted(self):
         key = ("nfl2k5_menu_helmet_w2026", "apply_to_image")
@@ -272,6 +283,10 @@ class ScorebugKeepTests(unittest.TestCase):
             ingame.runtime_apply_in_place(path, keep_washington=True)
 
 
+#: coord/BASE_DISC.md: the one clean full Studio build (Commanders conversion); override with NFL2K5_B81_BASE_DISC
+BASE_DISC = os.environ.get("NFL2K5_B81_BASE_DISC", "/media/noah/Storage/2K5-project/pos2-builds/full-20261120-032702/full.xiso.iso")
+
+
 class KeepStateTests(unittest.TestCase):
     """The state of the Keep Washington Redskins box read from a disc (``_inspect``'s names step)."""
 
@@ -309,11 +324,11 @@ class KeepStateTests(unittest.TestCase):
         # a kept ROST beside a converted executable is nothing this option wrote
         self.assertEqual(self.state(("foreign", "applied"), kept=("applied", "foreign"))[3], "foreign")
 
-    @unittest.skipUnless(Path("/media/noah/Storage/2K5-project/pos2-builds/full-20261120-032702/full.xiso.iso").is_file(),
-                         "needs the shared base disc (a real Studio Commanders build) under 2K5-project/pos2-builds")
+    @unittest.skipUnless(Path(BASE_DISC).is_file(),
+                         "needs the shared base disc, a real Studio Commanders build (NFL2K5_B81_BASE_DISC; coord/BASE_DISC.md)")
     def test_the_real_commanders_build_is_not_offered_the_box_and_the_retail_disc_is(self):
         names = build._core_module("nfl2k5_team_names_2026")
-        converted = Path("/media/noah/Storage/2K5-project/pos2-builds/full-20261120-032702/full.xiso.iso")
+        converted = Path(BASE_DISC)
         rost, xbe, kept, state = build._names_and_keep_state(names, converted, build._xbe_bytes(converted))
         self.assertEqual((rost, xbe, kept, state), ("foreign", "applied", False, "foreign"))
         retail = Path(os.environ.get("NFL2K5_RETAIL_XISO", ""))
@@ -327,6 +342,7 @@ class KeepStateTests(unittest.TestCase):
         names = build._core_module("nfl2k5_team_names_2026")
         boards = build._core_module("nfl2k5_board_kit")
         fans = build._core_module("nfl2k5_modern_fans")
+        venues = build._core_module("nfl2k5_modern_venues_2026")
         calls = {}
         for kept in (True, False):
             def rost(source, keep_washington=False, kept=kept):
@@ -339,18 +355,20 @@ class KeepStateTests(unittest.TestCase):
                 disc.write_bytes(image_with_xbe(RETAIL.read_bytes()))
                 with patch.object(names, "image_status", side_effect=rost), patch.object(names, "xbe_status", side_effect=xbe), \
                         patch.object(boards, "image_report", return_value={"state": "applied", "skipped": []}) as board_read, \
-                        patch.object(fans, "image_status", return_value="applied") as fan_read:
+                        patch.object(fans, "image_status", return_value="applied") as fan_read, \
+                        patch.object(venues, "image_status", return_value="applied") as venue_read:
                     out = build._inspect(disc)
-            calls[kept] = (board_read.call_args.kwargs["keep_washington"], fan_read.call_args.kwargs["keep_washington"])
+            calls[kept] = (board_read.call_args.kwargs["keep_washington"], fan_read.call_args.kwargs["keep_washington"],
+                           venue_read.call_args.kwargs["keep_washington"])
             self.assertEqual(out["keep_washington_redskins"], "applied" if kept else "foreign")
-        self.assertEqual(calls, {True: (True, True), False: (False, False)})
+        self.assertEqual(calls, {True: (True, True, True), False: (False, False, False)})
 
 
 class ProjectBuildTests(unittest.TestCase):
     """The two project routes that reach ``service.build`` hand the plan's Washington filter to it."""
 
     DOCUMENT = {"edits": [{"kind": "torso", "asset_code": "29"}, {"kind": "torso", "asset_code": "28"},
-                          {"kind": "p8_texture", "asset_id": "p8:29:pdalogo"}]}
+                          {"kind": "p8_texture", "asset_id": "p8:53:pdalogo"}]}
 
     class Service:
         built = []
@@ -531,3 +549,230 @@ class KeepPanelsAndPreviewTests(unittest.TestCase):
         self.assertEqual(host.text_catalog_snapshot(None).teams[0].display_name, "Washington Redskins")
         keep[0] = False
         self.assertEqual(host.text_value(nickname), "Commanders")   # the override cache follows the box
+
+
+class ReviewTwoTests(unittest.TestCase):
+    """Gemini's review of 9249fa5e9 (12/05 21:02): each claim checked against the code and the real data."""
+
+    FROZEN = Path(os.environ.get("NFL2K5_B81_FROZEN_PROJECT",
+                                 "/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/documents/frozen-project.json"))
+
+    # -- item 2: which project edits are Washington's ------------------------------------------------------------
+    def test_outer_29_is_chicago_and_washington_is_outer_53(self):
+        from mod_editor.core import nfl2k5_scorebug_resources as art
+        self.assertEqual((art.TEAM_LOGOS["CHI"]["outer"], art.TEAM_LOGOS["CHI"]["name"]), (29, "05_teamlogo_00_h0"))
+        self.assertEqual((art.TEAM_LOGOS["WAS"]["outer"], art.TEAM_LOGOS["WAS"]["name"]), (53, "29_teamlogo_00_h0"))
+
+    def test_chicago_art_stays_and_every_washington_outer_edit_goes(self):
+        from mod_editor.core import nfl2k5_keep_redskins as keep
+        edit = lambda kind, asset: {"kind": kind, "asset_id": asset}
+        for asset in ("p8:29:05_teamlogo_00_h0", "p8:29:pdalogo"):                 # Chicago Bears
+            self.assertFalse(keep.is_washington_edit(edit("p8_texture", asset)), asset)
+        for asset in ("p8:53:29_teamlogo_00_h0", "p8:53:pdalogo",                 # Washington's logo outer
+                      "p8:3868:splayer", "p8:4185:splayer",                       # 29H9 / 29A9 far-player atlases
+                      "p8:3859:logo", "p8:4176:flipchip", "p8:3861:splayer"):
+            self.assertTrue(keep.is_washington_edit(edit("p8_texture", asset)), asset)
+        for outer in (3859, 3868, 4176, 4185):                                     # the sock edits of 29H0/29H9/29A0/29A9
+            for tail in ("4:0:socks00", "4:1:socks00_mud"):
+                self.assertTrue(keep.is_washington_edit(edit("uniform_equipment_texture", f"tset:{outer}:{tail}")), (outer, tail))
+        for outer in (3858, 3869, 4175, 4186):                                     # the neighbours (28H9, 30H0, 28A9, 30A0)
+            self.assertFalse(keep.is_washington_edit(edit("uniform_equipment_texture", f"tset:{outer}:4:0:socks00")), outer)
+            self.assertFalse(keep.is_washington_edit(edit("p8_texture", f"p8:{outer}:splayer")), outer)
+
+    def test_the_uniform_outers_are_the_catalogs_29_sets(self):
+        import json
+        from mod_editor.core import nfl2k5_keep_redskins as keep
+        rows = json.loads((ROOT / "mod_editor/data/nfl2k5_uniform_equipment_export_catalog.v1.json").read_text())["rows"]
+        outers = {row[0] for row in rows if row[1][:2] == "29" and row[1][2] in "HA"}
+        self.assertEqual(outers, set(keep.WASHINGTON_UNIFORM_OUTERS))
+
+    @unittest.skipUnless(FROZEN.is_file(), "needs the v10 frozen league project (NFL2K5_B81_FROZEN_PROJECT)")
+    def test_the_real_league_project_loses_exactly_washingtons_edits(self):
+        import json
+        from mod_editor.core import nfl2k5_keep_redskins as keep
+        edits = json.loads(self.FROZEN.read_text())["edits"]
+        dropped = [e for e in edits if keep.is_washington_edit(e)]
+        ids = {e.get("asset_id") for e in dropped}
+        self.assertNotIn("p8:29:05_teamlogo_00_h0", ids)
+        self.assertNotIn("p8:29:pdalogo", ids)
+        for asset in ("p8:53:29_teamlogo_00_h0", "p8:53:pdalogo", "p8:3868:splayer", "p8:4185:splayer"):
+            self.assertIn(asset, ids)
+        self.assertEqual(sum(1 for e in dropped if e["kind"] == "uniform_equipment_texture"), 8)
+        self.assertEqual(sum(1 for e in dropped if e["kind"] == "p8_texture"), 17)
+        # nothing else of the project names a Washington outer
+        self.assertFalse([e for e in edits if not keep.is_washington_edit(e)
+                          and any(f":{o}:" in str(e.get("asset_id")) for o in keep.WASHINGTON_OUTERS)])
+
+    # -- item 5: a project of nothing but Washington's edits ---------------------------------------------------------
+    @unittest.skipUnless(Path("/media/noah/b81work2/b81-stream-redskins-build/project-min.json").is_file(),
+                         "needs the lane's Washington-only witness project")
+    def test_the_lanes_own_witness_project_drops_to_the_two_chicago_logos(self):
+        """The witness project (174 edits) was cut with the old filter: 172 are Washington's and the other two are the
+        Chicago logos that filter wrongly counted as Washington's. On 9249fa5e9 all 174 were dropped (an empty project)."""
+        import json
+        from mod_editor.core import nfl2k5_keep_redskins as keep
+        edits = json.loads(Path("/media/noah/b81work2/b81-stream-redskins-build/project-min.json").read_text())["edits"]
+        self.assertEqual(len(edits), 174)
+        left = keep.filter_project_edits(edits, keep_washington=True)
+        self.assertEqual(sorted(e["asset_id"] for e in left), ["p8:29:05_teamlogo_00_h0", "p8:29:pdalogo"])
+
+    def test_a_washington_only_project_builds_without_the_project_builder(self):
+        from types import SimpleNamespace
+        from mod_editor.core import modpack_sources, nfl2k5_build_service as service_module, nfl2k5_source_cache as caches
+        document = {"edits": [{"kind": "torso", "asset_code": "29"}, {"kind": "p8_texture", "asset_id": "p8:53:pdalogo"}]}
+
+        class Service:
+            built = []
+
+            def __init__(self, *_a, **_k):
+                pass
+
+            def preflight_project(self, _project):
+                return document
+
+            def build(self, *_a, **kwargs):
+                self.built.append(kwargs)
+                return "built"
+        builds = []
+
+        def fake_build(plan, progress=None, *, _project_builder=None, **_kwargs):
+            builds.append(_project_builder)
+            return {"steps": []}
+        for route in ("league", "session"):
+            Service.built, builds[:] = [], []
+            plan = build.BuildPlan("source.iso", "target.iso", keep_washington_redskins=True)
+            with patch.object(service_module, "Nfl2k5BuildService", Service), \
+                    patch.object(caches.Nfl2k5SourceCache, "index", return_value="cache"), \
+                    patch.object(build, "build", side_effect=fake_build), \
+                    patch.object(build, "preflight_project_options"), patch.object(build, "preflight_board_source"):
+                if route == "league":
+                    modpack_sources.build_project(plan, "project.json", None)
+                else:
+                    session = SimpleNamespace(model_records=(), iter_project_png_edits=lambda: ())
+                    receipt = build._build_with_project(plan, Service(), "cache", session, None)
+                    note = next(row for row in receipt["steps"] if row["step"] == "keep_washington_project_edits")
+                    self.assertEqual(note["dropped"], 2)
+                    self.assertIn("only the gameplay options were built", note["user_notes"][0])
+            self.assertEqual(Service.built, [], route)          # the backend (which refuses an empty edit list) is never called
+            self.assertEqual(builds, [None], route)             # the gameplay build still runs, with no project builder
+            # with the box off the same project goes to the backend as before
+            Service.built, builds[:] = [], []
+            plan = build.BuildPlan("source.iso", "target.iso", keep_washington_redskins=False)
+            with patch.object(service_module, "Nfl2k5BuildService", Service), \
+                    patch.object(caches.Nfl2k5SourceCache, "index", return_value="cache"), \
+                    patch.object(build, "build", side_effect=lambda plan, progress=None, *, _project_builder=None, **_k:
+                                 {"steps": [], "result": _project_builder("out.iso")}), \
+                    patch.object(build, "preflight_project_options"), patch.object(build, "preflight_board_source"), \
+                    patch.object(build, "_edit_survival_snapshot", return_value=None):
+                if route == "league":
+                    modpack_sources.build_project(plan, "project.json", None)
+                else:
+                    session = SimpleNamespace(model_records=(), iter_project_png_edits=lambda: ())
+                    build._build_with_project(plan, Service(), "cache", session, None)
+            self.assertEqual(len(Service.built), 1, route)
+
+    # -- item 1: the 2026 venue art with Washington kept ---------------------------------------------------------------
+    def test_kept_washington_has_no_field_loan_to_fit(self):
+        import json
+        from PIL import Image
+        from mod_editor.core import nfl2k5_modern_venues_2026 as mv
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            Image.new("RGBA", (256, 128)).save(root / "panel.png")
+            items = [dict(scene="field", material="endzone_N_" + part, size=[256, 128], file="panel.png", layer="overlay",
+                          sha256=mv.sha((root / "panel.png").read_bytes())) for part in "LMR"]
+            doc = dict(schema=mv.ART_SCHEMA, team="WAS", venue_prefix="s29", items=items, endzone_turf_from_field=True)
+            (root / "manifest.json").write_text(json.dumps(doc))
+            self.assertEqual(mv.field_normal_loan_prefixes(root), ("s29",))
+            self.assertEqual(mv.field_normal_loan_prefixes(root, keep_washington=True), ())
+            self.assertEqual(mv.field_prefix_loan_prefixes(root, keep_washington=True), ())
+
+    def test_modern_surfaces_reads_the_venue_art_the_way_the_venue_step_wrote_it(self):
+        from mod_editor.core import nfl2k5_modern_surfaces as surfaces, nfl2k5_modern_venues_2026 as mv
+        with patch.object(mv, "image_report", return_value={"state": "applied", "venues": {}, "names_state": "applied"}) as read:
+            surfaces._venue_readback("disc.iso", {"keep_washington": True, "bundles": {}})
+            self.assertIs(read.call_args.kwargs["keep_washington"], True)
+            surfaces._venue_readback("disc.iso", {"bundles": {}})
+            self.assertIs(read.call_args.kwargs["keep_washington"], False)
+        with patch.object(mv, "image_report", return_value={"state": "foreign", "venues": {}, "names_state": "foreign"}):
+            with self.assertRaisesRegex(ValueError, "read-back failed after Modern surfaces"):
+                surfaces._venue_readback("disc.iso", {"keep_washington": True})
+
+    @unittest.skipUnless(os.environ.get("NFL2K5_RETAIL_XISO") and Path(os.environ.get("NFL2K5_RETAIL_XISO", "")).is_file(),
+                         "needs NFL2K5_RETAIL_XISO")
+    def test_the_real_retail_roster_reads_applied_only_with_the_kept_reading(self):
+        from mod_editor.core import nfl2k5_modern_venues_2026 as mv
+        with mv._outer_image()(os.environ["NFL2K5_RETAIL_XISO"]) as archive:
+            _, rost = mv._read_rost(archive)
+        kept, _ = mv.rost_rename(rost, keep_washington=True)
+        self.assertEqual(mv.rost_state(kept, keep_washington=True), "applied")
+        self.assertEqual(mv.rost_state(kept, keep_washington=False), "foreign")   # why every later reader needs the flag
+
+    # -- item 3: the uniform finish passes on the real retail Redskins kits ---------------------------------------------
+    def test_the_finish_passes_skip_washingtons_four_kits_when_kept(self):
+        from mod_editor.core import nfl2k5_glyph_fixes_2026 as glyph, nfl2k5_pants_hem_2026 as hem, nfl2k5_relief_2026 as relief
+        washington = {"29H0", "29A0", "29H9", "29A9"}
+        for module, document in ((hem, hem.spec()), (glyph, glyph.digits_b81()), (relief, relief.relief_b81u())):
+            self.assertTrue(set(module.selectors(document)) & {"29H0", "29A0"}, module.__name__)
+            self.assertFalse(set(module.selectors(document, keep_washington=True)) & washington, module.__name__)
+            self.assertEqual(set(module.selectors(document)) - washington,
+                             set(module.selectors(document, keep_washington=True)))
+        self.assertEqual(set(hem.selectors()) & washington, washington)
+        self.assertEqual(set(relief.selectors()) & washington, washington)
+
+    @unittest.skipUnless(os.environ.get("NFL2K5_RETAIL_XISO") and Path(os.environ.get("NFL2K5_RETAIL_XISO", "")).is_file(),
+                         "needs NFL2K5_RETAIL_XISO")
+    def test_the_retail_redskins_kits_match_those_passes_input_pins(self):
+        """The claim behind the fix, on the real retail disc: without the gate each pass would rewrite a retail chunk."""
+        from mod_editor.core import nfl2k5_glyph_fixes_2026 as glyph, nfl2k5_pants_hem_2026 as hem, nfl2k5_relief_2026 as relief
+        kits = glyph._read_kits(os.environ["NFL2K5_RETAIL_XISO"], ["29H0", "29A0", "29H9", "29A9"])
+        self.assertEqual(set(kits), {"29H0", "29A0", "29H9", "29A9"})
+        for selector, raw in kits.items():
+            replacements, receipt = hem.compile_resource(selector, raw, strict=False)
+            self.assertTrue(replacements, selector + " pants hem")                    # the retail bump map is the input pin
+            rows = [r for r in relief.relief_b81u()["slots"] if r["selector"] == selector]
+            self.assertTrue([r for r in rows if relief.state_of(r, raw)[0] == "before"], selector + " relief")
+        replacements, _ = glyph.compile_resource("29H0", kits["29H0"], strict=False, document=glyph.digits_b81())
+        self.assertTrue(replacements, "29H0 nameplate widths")
+
+    # -- item 4: the executable ---------------------------------------------------------------------------------------------
+    @unittest.skipUnless(os.environ.get("NFL2K5_RETAIL_XBE") and Path(os.environ.get("NFL2K5_RETAIL_XBE", "")).is_file(),
+                         "needs NFL2K5_RETAIL_XBE")
+    def test_a_commanders_executable_is_not_the_kept_form(self):
+        from mod_editor.core import nfl2k5_team_names_2026 as names
+        retail = Path(os.environ["NFL2K5_RETAIL_XBE"]).read_bytes()
+        commanders, _ = names.apply_xbe(retail, keep_washington=False)
+        kept, _ = names.apply_xbe(retail, keep_washington=True)
+        self.assertEqual(names.xbe_status(commanders), "applied")
+        self.assertEqual(names.xbe_status(commanders, keep_washington=True), "foreign")
+        with self.assertRaisesRegex(ValueError, "foreign or mixed"):
+            names.apply_xbe(commanders, keep_washington=True)
+        self.assertEqual(names.xbe_status(kept, keep_washington=True), "applied")          # its own form still replays
+        self.assertEqual(names.apply_xbe(kept, keep_washington=True)[1]["status"], "already_applied")
+        self.assertEqual(names.xbe_status(retail, keep_washington=True), "retail")
+        self.assertEqual(names.xbe_status(kept), "foreign")                                   # and is no Commanders build
+        # a kept ROST beside a Commanders executable is a mixed disc: the box must not say "Already installed"
+        class Mixed:
+            image_status = staticmethod(lambda source, keep_washington=False: "applied" if keep_washington else "foreign")
+            xbe_status = staticmethod(lambda xbe, keep_washington=False: names.xbe_status(xbe, keep_washington=keep_washington))
+        rost, xbe, kept_flag, state = build._names_and_keep_state(Mixed, "disc", commanders)
+        self.assertEqual((kept_flag, state), (False, "foreign"))
+
+    # -- item 6 (low): Washington's ROST bytes stay retail --------------------------------------------------------------
+    @unittest.skipUnless(os.environ.get("NFL2K5_RETAIL_XISO") and Path(os.environ.get("NFL2K5_RETAIL_XISO", "")).is_file(),
+                         "needs NFL2K5_RETAIL_XISO")
+    def test_keeping_washington_leaves_its_roster_pointers_at_retail(self):
+        import struct
+        from mod_editor.core import nfl2k5_modern_venues_2026 as mv, nfl2k5_team_names_2026 as names
+        with mv._outer_image()(os.environ["NFL2K5_RETAIL_XISO"]) as archive:
+            entry = archive.entries[5]
+            before = archive.read(entry.virtual_offset, entry.size)
+        kept, _ = names.apply(before, keep_washington=True)
+        full, _ = names.apply(before)
+        changed = {i for i in range(len(before)) if before[i] != kept[i]}
+        everything = {i for i in range(len(before)) if before[i] != full[i]}
+        self.assertTrue(changed < everything)
+        self.assertEqual(kept[10904:10908], before[10904:10908])      # team_label.25.nickname's pointer stays where retail has it
+        self.assertEqual(kept[490746:490764], before[490746:490764])   # and so does the string it points at
+        self.assertEqual(kept[497900:497962], before[497900:497962])   # Washington's own team block
+        self.assertEqual(names.read_team_identities(kept)[25]["display"], "Washington Redskins")

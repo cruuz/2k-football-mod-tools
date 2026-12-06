@@ -374,11 +374,11 @@ class BuildHook(unittest.TestCase):
         self.assertIn("relief_2026_b81u", mod_build.OPTIONAL_STEPS)
         self.assertEqual(build_steps.STEP_LABELS["relief_2026_b81u"], "the 2026 jersey relief")
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        digits = source.index("apply_digits_b81(target)")
+        digits = source.index("apply_digits_b81(target")
         relief = source.index("apply_relief_b81u(target")
         self.assertLess(digits, relief)
         self.assertLess(relief, source.index('if loaded_weather_plan is not None:'))
-        self.assertIn('"2026 jersey relief"), progress=progress)', source[relief:relief + 400])
+        self.assertIn('"2026 jersey relief"), progress=progress,', source[relief:relief + 400])
 
     def test_the_module_document_and_art_are_shipped_and_pinned(self):
         from mod_editor.core.providers import Nfl2k5UnifiedVisualProvider

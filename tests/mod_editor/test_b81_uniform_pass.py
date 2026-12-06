@@ -828,7 +828,7 @@ class BuildHook(unittest.TestCase):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
         helmets = source.index("apply_helmets_b81(target, ")
         kits = source.index("apply_uniforms_b81(target")
-        digits = source.index("apply_digits_b81(target)")
+        digits = source.index("apply_digits_b81(target")
         self.assertLess(helmets, kits)
         self.assertLess(kits, digits)
         for earlier in ("kit_fixes.apply_sideline(target", "moment_kits.apply_to_image(target",
