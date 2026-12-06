@@ -193,6 +193,7 @@ STEP_LABELS: dict[str, str] = {
     "stale_speech": "the stale team and stadium booth lines",
     "sportscenter_news": "SportsCenter news",
     "edge_badge": "EDGE inside the position badge",
+    "autosave_notices": "the Franchise Auto Save wording",   # integration r3: v0.9 update, notices only
     "sportscenter_lines": "the SportsCenter playoff picture, sign-off and Primetime Players lines",
     "compensatory_picks": "Franchise compensatory draft picks",
     "front_office_delegation": "Front Office delegation (Auto Sign and Cut)",   # b81 stream-franchise I18

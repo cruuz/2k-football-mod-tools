@@ -379,6 +379,7 @@ class CurrentV09Update(unittest.TestCase):
                 mock.patch.object(mod_build, "_dynamic_kickoff_cpu_current", side_effect=last):
             cls.receipt = mod_build._update_v09_disc(plan, lambda *_: None, preflight=True, project=False)
         cls.folder = tempfile.TemporaryDirectory()
+        cls.before_xbe, cls.after_xbe = executable, steps[-1]
         before, after = Path(cls.folder.name) / "v09.xbe", Path(cls.folder.name) / "updated.xbe"
         before.write_bytes(executable)
         after.write_bytes(steps[-1])
@@ -398,6 +399,36 @@ class CurrentV09Update(unittest.TestCase):
                    "overtime", "show_block_guard", "rookie_faces", "cpu_kick_aim", "sim_outcomes", "sim_outcomes_r3",
                    "progression", "cpu_kick_range", "cpu_long_fg")   # b81 sim kickoff (SC3 + SC3b + R3-1..R3-3)
         self.assertEqual({key: self.after.get(key) for key in written if self.after.get(key) != "applied"}, {})
+
+    def test_the_news_and_the_edge_badge_both_read_applied_beside_the_earlier_mycareer(self):
+        """Integration round 3: the EDGE badge's chip block sits inside the renderer the news guard pins; the news read
+        foreign there, and MyCareer, Auto Save and eleven owners that validate through it read foreign with it."""
+        from mod_editor.core import nfl2k5_edge_badge as badge, nfl2k5_sportscenter_news as news
+        self.assertEqual((badge.status(self.after_xbe), news.status(self.after_xbe)), ("applied", "applied"))
+        self.assertEqual((badge.status(self.before_xbe), news.status(self.before_xbe)), ("retail", "retail"))
+        self.assertEqual((self.before["my_career"], self.after["my_career"]), ("previous", "previous"))
+        for key in ("franchise_practice", "franchise_edit_player", "practice_squad_screen", "practice_reserves",
+                    "music_shuffle", "module_loader", "player_star", "my_career_home", "history_screen"):
+            self.assertNotEqual(self.after.get(key), "foreign", key)
+
+    def test_its_auto_save_keeps_its_earlier_code_and_gets_the_new_notices(self):
+        """Coordinator, integration round 3: the update keeps the earlier Auto Save code (reads "previous", never foreign;
+        the new Auto Save comes only with a build from retail) and rewrites its three notices, which are data."""
+        from mod_editor.core import nfl2k5_franchise_autosave as autosave
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+
+        self.assertIn("autosave_notices", self.receipt["v09_update"])
+        self.assertEqual((self.before["franchise_autosave"], self.after["franchise_autosave"]), ("previous", "previous"))
+        self.assertTrue(autosave.notices_are_previous(self.before_xbe))
+        self.assertFalse(autosave.notices_are_previous(self.after_xbe))
+        old, new = XbeImage(self.before_xbe), XbeImage(self.after_xbe)
+        owned = autosave.allocations(self.after_xbe)
+        self.assertEqual(owned, autosave.allocations(self.before_xbe))
+        for kind in ("code", "data"):
+            self.assertEqual(new.read(owned[kind]["va"], owned[kind]["size"]),
+                             old.read(owned[kind]["va"], owned[kind]["size"]), kind)
+        self.assertIs(autosave.installed_revision(self.after_xbe), autosave.previous_assembly)
+        self.assertEqual(new.read(owned["read_only"]["va"], owned["read_only"]["size"]), autosave.read_only_bytes())
 
     def test_the_played_kickoff_gets_this_releases_cpu_settings(self):
         # b81 sim kickoff: the released disc's dynamic kickoff carries 90/90; the update brings it to 72/65

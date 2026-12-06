@@ -4781,6 +4781,32 @@ def _apply_edge_badge_in_place(target, receipt, progress):
     receipt["result"]["edge_badge"] = "applied"
 
 
+def _autosave_notices_upgrade(payload):
+    """b81 integration round 3 (coordinator: "franchise's design stands"): a released v0.9 disc keeps its earlier Franchise
+    Auto Save code (it reads "previous"; the new Auto Save comes only with a build from retail), but its three notices are
+    data in the owner's own read-only span, so the update rewrites that span to this release's "MyNFL" wording
+    (nfl2k5_franchise_autosave.upgrade_notices) and nothing else. Any other executable (no Auto Save, notices already
+    current) is returned unchanged. Returns (payload, receipt or None)."""
+    autosave = _core_module("nfl2k5_franchise_autosave")
+    if autosave is None or not autosave.notices_are_previous(payload):
+        return payload, None
+    return autosave.upgrade_notices(payload)
+
+
+@_core_step("autosave_notices")
+def _apply_autosave_notices_in_place(target, receipt, progress):
+    """The v0.9 update's write of _autosave_notices_upgrade."""
+    patched, upgrade = _autosave_notices_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise Auto Save: MyNFL wording", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_franchise_autosave").notices_are_previous(patched):
+        raise RuntimeError("The Auto Save wording update did not read back.")
+    receipt["steps"].append({"step": "autosave_notices", **upgrade})
+    receipt["result"]["franchise_autosave_notices"] = "applied"
+
+
 def _apply_sportscenter_news(plan, target, receipt, progress):
     """b81 sportscenter: SportsCenter news (nfl2k5_sportscenter_news), after every other executable owner: its fixed
     page is at 0x1533000 (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA). Franchise builds with the 2026 season (the presets
@@ -5117,6 +5143,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, badge_upgrade = _edge_badge_upgrade(expected)  # b81 stream-edge-badge: every v0.9 update, as a full build
     if badge_upgrade is not None:
         receipt["v09_update"].append("edge_badge")
+    expected, notices_upgrade = _autosave_notices_upgrade(expected)  # integration r3: the earlier Auto Save's notices (data only)
+    if notices_upgrade is not None:
+        receipt["v09_update"].append("autosave_notices")
     expected, range_upgrade = _cpu_kick_range_with_kicking(expected)  # b81 sim kickoff (SC3): pool owner
     if range_upgrade is not None:
         receipt["v09_update"].append("cpu_kick_range")
@@ -5167,6 +5196,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
     _apply_comp_picks_in_place(target, receipt, progress)  # b81 W1: compensatory draft picks (expected chain's order)
     _apply_edge_badge_in_place(target, receipt, progress)  # b81 stream-edge-badge (the expected chain's order)
+    _apply_autosave_notices_in_place(target, receipt, progress)  # integration r3 (the expected chain's order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
     _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the expected chain's order

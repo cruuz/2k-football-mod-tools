@@ -465,16 +465,66 @@ class ReleasedV09InPlaceTests(unittest.TestCase):
         self.assertNotIn("mode_save_label", {name for name, *_ in mode.sites(0x10000, 0x20000, previous="beta-80")})
         self.assertIn("mode_save_label", {name for name, *_ in mode.sites(0x10000, 0x20000)})
 
-    def test_the_v09_auto_save_notices_upgrade_in_place(self):
+    def test_the_v09_auto_save_notices_are_rewritten_beside_its_untouched_earlier_code(self):
+        """Integration round 3 (coordinator: franchise's design stands). An in-place v0.9 update keeps the earlier Auto
+        Save CODE (it reads "previous"; the new Auto Save with the quiet week-save dialogs comes only with a build from
+        retail), so ``apply`` still refuses it. The three notices are DATA in the owner's own read-only span, which the
+        code reaches only through fixed offsets, so ``upgrade_notices`` rewrites that span and nothing else. Proven on
+        the released v0.9 executable's bytes: every changed byte lies in the notice span, the allocator's seals or a
+        section digest; the Auto Save code and data, all its hooks and the MyCareer runtime are byte for byte as released."""
         from mod_editor.core import nfl2k5_franchise_autosave as autosave
+        from mod_editor.core import nfl2k5_my_career_mode as career
+        from mod_editor.core import nfl2k5_xbe_space as space
+        from mod_editor.core.nfl2k5_bump_strength import _sections
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 
-        self.assertEqual(autosave.status(self.xbe), "previous")
-        upgraded, receipt = autosave.apply(self.xbe)
-        self.assertEqual((receipt["status"], receipt["upgraded_from"]), ("applied", "previous"))
-        self.assertEqual(len(upgraded), len(self.xbe))
-        self.assertEqual(autosave.status(upgraded), "applied")
-        self.assertIn("Save MyNFL manually once.".encode("utf-16le"), upgraded)
-        self.assertNotIn("Save Franchise manually once.".encode("utf-16le"), upgraded)
+        before = self.xbe
+        self.assertEqual(autosave.status(before), "previous")
+        earlier = autosave.installed_revision(before)
+        self.assertIs(earlier, autosave.previous_assembly)
+        self.assertTrue(autosave.notices_are_previous(before))
+        with self.assertRaises(autosave.FranchiseAutosaveError) as refused:
+            autosave.apply(before)                       # the code is not replaced in place (franchise's decision)
+        self.assertEqual(str(refused.exception), autosave.PREVIOUS_REFUSAL)
+
+        after, receipt = autosave.upgrade_notices(before)
+        self.assertEqual((receipt["status"], receipt["upgraded_from"], receipt["file_growth"]),
+                         ("notices_current", "previous", 0))
+        self.assertEqual(len(after), len(before))
+        self.assertEqual(autosave.status(after), "previous")                 # still the earlier Auto Save, never foreign
+        self.assertIs(autosave.installed_revision(after), earlier)
+        self.assertFalse(autosave.notices_are_previous(after))
+        owned_before, owned_after = autosave.allocations(before), autosave.allocations(after)
+        self.assertEqual(owned_before, owned_after)
+        old, new = XbeImage(before), XbeImage(after)
+        for kind in ("code", "data"):
+            va, size = owned_before[kind]["va"], owned_before[kind]["size"]
+            self.assertEqual(new.read(va, size), old.read(va, size), kind)
+        ro = owned_before["read_only"]
+        self.assertEqual(new.read(ro["va"], ro["size"]), autosave.read_only_bytes())
+        self.assertEqual(old.read(ro["va"], ro["size"]), autosave.read_only_bytes(previous=True))
+        self.assertIn("Save MyNFL manually once.".encode("utf-16le"), after)
+        self.assertNotIn("Save Franchise manually once.".encode("utf-16le"), after)
+        # every hook site of the earlier Auto Save, and the whole MyCareer runtime that links it
+        for _name, va, _before_bytes, edit in autosave.installed_sites(before):
+            self.assertEqual(new.read(va, len(edit)), old.read(va, len(edit)), _name)
+        self.assertEqual(career.status(before), "previous")
+        self.assertEqual(career.status(after), "previous")
+        code, data = career.legacy.allocations(before)
+        for owned in (code, data):
+            self.assertEqual(new.read(owned["va"], owned["size"]), old.read(owned["va"], owned["size"]))
+        # no byte moves outside the notice span, the allocator's own seals and the section digests
+        allowed = [(ro["raw"], ro["raw"] + ro["size"]),
+                   (space.SCALE_DIRECTORY, space.SCALE_DIRECTORY + space.PAGE),
+                   (space.DIRECTORY, space.LIB_COPY),
+                   (space.META_START, space.META_START + 56 * space.SCALE_COUNT)]
+        allowed += [(s.header_offset + 36, s.header_offset + 56) for s in _sections(before)]
+        strays = [i for i, (a, b) in enumerate(zip(before, after)) if a != b
+                  and not any(lo <= i < hi for lo, hi in allowed)]
+        self.assertEqual(strays, [])
+        self.assertTrue(any(a != b for a, b in zip(before, after)))
+        # and a second pass finds nothing to do
+        self.assertEqual(autosave.upgrade_notices(after), (after, None))
 
 
 class MyCareerSaveNameTests(unittest.TestCase):

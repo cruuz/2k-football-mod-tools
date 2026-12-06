@@ -69,6 +69,44 @@ def image_with_xbe(payload):
     return bytes(image)
 
 
+def retail_text_pack0():
+    """A stand-in for pack 0 (``vc_53450030/0``) that holds retail's text at the sites the always-on text fit judges
+    (the welcome and scouting lines, the two SportsCenter header widths), built from that module's own constants and
+    zeros elsewhere: no game data. Every real disc carries this entry, so a synthetic disc the Studio builds from needs
+    it too (integration round 3)."""
+    from mod_editor.core import nfl2k5_b81_text_fit as fit
+    size = max(max(offset + allocation for _l, offset, allocation, *_ in fit.PACK0_SITES),
+               max(width_at + 4 for _l, _r, width_at in fit.SCENE_WIDTH_SITES))
+    pack = bytearray((size + 2047) // 2048 * 2048)
+    for _label, offset, _allocation, _sha, old, _new in fit.PACK0_SITES:
+        raw = old.encode("utf-16le") + b"\0\0"
+        pack[offset:offset + len(raw)] = raw
+    for label, record_at, width_at in fit.SCENE_WIDTH_SITES:
+        struct.pack_into("<I", pack, record_at, int(label.rsplit("_", 1)[1], 16))
+        struct.pack_into("<f", pack, width_at, fit.SCENE_WIDTH_RETAIL)
+    return bytes(pack)
+
+
+def image_with_xbe_and_pack0(payload):
+    """``image_with_xbe`` plus the ``vc_53450030/0`` entry every real disc has (see ``retail_text_pack0``)."""
+    from nfl2k5_xiso_fixture import dir_node, xiso
+    pack = retail_text_pack0()
+    pack_sector = 64 + (len(payload) + 2047) // 2048
+    neighbour = pack_sector + len(pack) // 2048
+    subdir = dir_node([(pack_sector, len(pack), 0x80, "0")])
+    root = dir_node([(64, len(payload), 0x80, "default.xbe"), (34, len(subdir), 0x10, "vc_53450030"),
+                     (neighbour, 8, 0x80, "neighbour")])
+    image = bytearray((neighbour + 1) * 2048)
+    image[0x10000:0x10014] = image[0x107EC:0x10800] = xiso.XDVDFS_MAGIC
+    struct.pack_into("<II", image, 0x10014, 33, len(root))
+    image[33 * 2048:33 * 2048 + len(root)] = root
+    image[34 * 2048:34 * 2048 + len(subdir)] = subdir
+    image[64 * 2048:64 * 2048 + len(payload)] = payload
+    image[pack_sector * 2048:pack_sector * 2048 + len(pack)] = pack
+    image[neighbour * 2048:neighbour * 2048 + 8] = b"KEEPTHIS"
+    return bytes(image)
+
+
 class PublicTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

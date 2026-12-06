@@ -598,8 +598,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "aeaf60582cc7d1f3ed2ed6be25ad94392aaadca8b5a0fa160af6277df637340e",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "b8cc51b62de865783bfdac6c3c2f2895e64b4a989a3f182200a00b19bc028059",
+        "mod_editor/core/build_steps.py": "a5f466ff0ff54e2d78bc7307bb1a5b322f9ff05e0b58ba7d791558ba6b61775e",  # b791-h3: step context and optional steps
+        "mod_editor/core/mod_build.py": "090bc987b22552784a1abbb06a71e0121f8257fa535a8a6aaf0e1df845291c06",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -681,7 +681,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_arrowhead.py": "0bd6686db5572940b95b0c75211a89ddfb1c8d30aeb278a5ccf6921fca524b17",
         "mod_editor/core/nfl2k5_modern_color.py": "07ba4a7667d28c989cb59d12da91e0e0e8189c68e8c1a971d39289ee0d03617e",
         "mod_editor/core/nfl2k5_bump_strength.py": "79f9264fbe0813db9be66f22e35f8944e35b92ae415132d819eda50920e41bb0",
-        "mod_editor/core/nfl2k5_b81_text_fit.py": "a1d89ae37eae7709472ce075be0eeb3be2c3db4a724a7e0d147154736f912f20",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
+        "mod_editor/core/nfl2k5_b81_text_fit.py": "62bf8fb70ca196c1dfe078e0f8e94cff367049b05964d9abd1f867dabc23f85b",  # b81 I24/I26: fixed text sites in the .string_ section and pack 0
         "mod_editor/core/nfl2k5_calendar_engine.py": "3085f0ba5466ead94a3f102cbbdc614aa6f0479cecbc73c5dd1ff9d5a9918859",
         "mod_editor/core/nfl2k5_calendar_engine_code.py": "9b43e835f1df76f85ecb13e7ef593d2eee884a1fa82fe41ea3d813186445ca22",
         "mod_editor/core/nfl2k5_later_schedule.py": "3bcf96d22a24338d02c7f930151d27c1d812612036a38fadfc0797f2a0e446ef",  # b780-season1
@@ -749,7 +749,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_formation_play_writer.py": "746974969f0e1b64f5954c24c6fd3d22e9e647f295f58c4cec03d24a3c48bffd",
         "mod_editor/core/nfl2k5_franchise_2026.py": "20a58ac47e48d96d5cfe338e6ebe45d7a52bfe7f880dc6b1b6cff29940ca77e2",
         "mod_editor/core/nfl2k5_franchise_2026_code.py": "3aaa62bc4282a7605823b30d20936d388916d2f5c51a4a4774f85c0af67efcfa",
-        "mod_editor/core/nfl2k5_franchise_autosave.py": "cfcb584e120a84991374b82a759d24bd3e50d51e4d828b47cb1f69a76177da92",
+        "mod_editor/core/nfl2k5_franchise_autosave.py": "22395b4f259c8024508d4f6a2776f3c988ec6a3b1db3cd9ca439d8475e8864fe",
         "mod_editor/core/nfl2k5_franchise_autosave_code.py": "fcb24aa13380afea544cafaa3fa2a42293adcfc050290cfc5ba53b93c00c731e",
         "mod_editor/core/nfl2k5_franchise_autosave_code_b81_pre_sf.py": "b61be9b464cbf6359eba436360247744fc9b775ec5d1a81f01f9b28a74bb0350",  # b81 stream-franchise: v0.9 .. 9ae8a19c9 Auto Save runtime, read "previous"
         "mod_editor/core/nfl2k5_franchise_edit_player.py": "54e99267d7c0eaa7edbd55311271905271246b255392e27555f58df42313206e",
@@ -1043,7 +1043,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_36.py": "1e6daba875d3eb1053083370edb227fb2d4a057e42f2a133722d2440d13af9c0",  # b81 trades-ledger: frozen queue-36 template (39a2db96f; "previous" since trades-ledger)
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_ledger.py": "5e85c6af9b248ac5e17b11c19525228884f8e9a05bd1c6e5bf8c0d747d3f4cd7",  # b81 W^X: frozen ledger (9ae8a19c9) template ("previous")
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "1f138abcdf1c88775ca1133e20586501e09d1891c882c38e335303646cbe2a2b",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
-        "mod_editor/core/nfl2k5_sportscenter_news.py": "2ec36af65c1757ed96d65c67047f23c5b665395a39356bf0bb7f1a6671c01e54",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
+        "mod_editor/core/nfl2k5_sportscenter_news.py": "b1728d88122c5af8e220976b6b140ed33d49a914bc6b62d55b02ce9faddf9698",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "709940dd6ef1fad6bd1f6dc15657b29e41c176824434c3269c2263c949a79d33",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
@@ -1147,7 +1147,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_logo_swap.py": "d4e46ff301b3449fc78a145548be2bcbc6104caad80563e1d940ef564fd73c12",
         "mod_editor/core/nfl2k5_text_catalog.py": "514706a38b28a4c7189f49e7601813cd55e16f1b9e81c9c8aa3e92c072e962c9",
         "mod_editor/core/nfl2k5_throw_arc.py": "0fbf33d12fe27a0f940fb7e13f375390b88701c4ccb7e89a1de895d8f66b9c3c",
-        "mod_editor/core/nfl2k5_throw_tuning.py": "41440a5c3be24e9e9b217926ea70d44755641c728b76fe598cb5d504f16ca8be",
+        "mod_editor/core/nfl2k5_throw_tuning.py": "7f7fc3093fc1951036b1b7d23cd719e1674459bb4202dbcc76ac300fd3afd565",
         "mod_editor/core/nfl2k5_resign_speech.py": "82032e90771dbdfcdceca6a8293db7835fee94968f0892102f4956ac0eb3fd9c",
         "mod_editor/core/nfl2k5_trade_deadline.py": "6d06124670e0c360c9c9600ee7010d8afd239df7cd6352e18dd3762fc72297f4",
         "mod_editor/core/nfl2k5_unif_color_writer.py": "5e950cc404e25c1fbeff7ee5aa2a3fad235115aeddd743e95be6862677a88324",

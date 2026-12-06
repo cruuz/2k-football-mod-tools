@@ -427,6 +427,16 @@ def disc_states(read) -> dict[str, list[tuple[str, int, str]]]:
     return rows
 
 
+#: Pack 0's size on the retail disc (nfl2k5_disc_identity): the PACK0_SITES and SCENE_WIDTH_SITES offsets are retail's, so
+#: they are authoritative only in a pack of exactly this size. A modded disc's pack 0 (v0.8, v0.9, the beta 81 previews:
+#: 194.2 MB) holds other data at those offsets.
+RETAIL_PACK0_SIZE = 193_710_080
+
+
+def _retail_layout(entry) -> bool:
+    return int(entry.size) == RETAIL_PACK0_SIZE
+
+
 def summarize_disc(states: Mapping[str, list[tuple[str, int, str]]]) -> str:
     """One state for all pack sites; a mix (or any foreign site) reads foreign."""
 
@@ -438,7 +448,9 @@ def disc_status(descriptor: int, entries: Mapping[str, object]) -> str:
     _require(entry is not None, f"disc image has no {PACK0}")
 
     def read(pack: str, offset: int, size: int) -> bytes:
-        _require(offset + size <= int(entry.size), f"{pack} is too small for offset 0x{offset:x}")
+        if offset + size > int(entry.size):
+            _require(not _retail_layout(entry), f"{pack} is too small for offset 0x{offset:x}")
+            return b""     # a smaller pack has no text there: the sites read foreign (and are skipped, see apply_disc)
         return platform_compat.pread(descriptor, size, int(entry.byte_offset) + offset)
 
     return summarize_disc(disc_states(read))
@@ -451,10 +463,21 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
     _require(entry is not None, f"disc image has no {PACK0}")
 
     def read(pack: str, offset: int, size: int) -> bytes:
-        _require(offset + size <= int(entry.size), f"{pack} is too small for offset 0x{offset:x}")
+        if offset + size > int(entry.size):
+            _require(not _retail_layout(entry), f"{pack} is too small for offset 0x{offset:x}")
+            return b""
         return platform_compat.pread(descriptor, size, int(entry.byte_offset) + offset)
 
     before = summarize_disc(disc_states(read))
+    if before == "foreign" and not _retail_layout(entry):
+        # Integration round 3: "the string is not there" is not "the text does not fit". A modded disc's pack 0 is not
+        # retail's size, so retail's offsets say nothing about it; fitting it would write into other data. The build
+        # goes on without this one fit and the receipt says why. A pack of retail's size whose text is damaged still
+        # refuses below (the fail-closed case).
+        return {"schema": SCHEMA, "before": "foreign", "after": "foreign", "written": [], "changed_bytes": 0,
+                "skipped": (f"pack 0 is {int(entry.size)} bytes, not retail's {RETAIL_PACK0_SIZE}: its text sits at other "
+                            "offsets than retail's, so the welcome and scouting lines and the SportsCenter header widths "
+                            "were not fitted")}
     _require(before in ("retail", "applied"),
              "pack text matches neither retail nor the fitted patch; refusing")
     written = []
@@ -490,6 +513,6 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
 
 __all__ = [
     "OWNER", "PACK0", "PACK0_SITES", "SCHEMA", "TextFitError", "XBE_SITES", "apply", "apply_disc",
-    "disc_states", "disc_status", "status", "summarize_disc", "SCENE_WIDTH_SITES", "XBE_POINTER_SITES",
+    "disc_states", "disc_status", "status", "summarize_disc", "RETAIL_PACK0_SIZE", "SCENE_WIDTH_SITES", "XBE_POINTER_SITES",
     "INJURIES_TITLE_POINTER", "apply_scene", "scene_state",
 ]

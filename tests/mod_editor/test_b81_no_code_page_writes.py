@@ -357,6 +357,18 @@ class WholeExecutableGate(unittest.TestCase):
         self.assertIn(step_byte, changed)
         self.assertEqual((preview[step_byte], cur[step_byte]), (0, 0xFF))
         self.assertEqual([i for i in changed if i != step_byte and i not in digest_bytes], [])
+        # integration round 3 (chain order): stream-franchise's injured reserve runtime (the I18/I19 revision) reads
+        # "applied" only in the current revision, and the 9ae8a19c9 preview carries the one before it ("previous"). Computer
+        # trades, like the quarterback room, need modern injured reserve APPLIED, so a Studio update brings it current
+        # first: mod_build._qb_floor_in_place runs ahead of the room and the trades in the in-place route
+        # (_edit_installed_sim_qb), exactly as below. Not a special case: the same helper the route calls.
+        from mod_editor.core import nfl2k5_injured_reserve as injured_reserve
+        self.assertEqual(injured_reserve.status(cur), "previous")
+        self.assertIn("Computer trades need modern injured reserve.", cpu_trades.requirements(cur))
+        cur, floor_notes = mod_build._qb_floor_in_place(cur)
+        self.assertEqual(injured_reserve.status(cur), "applied")
+        self.assertEqual(cpu_trades.requirements(cur), [])
+        self.assertTrue(floor_notes)
         for step in (team_building.apply, sim_outcomes.apply, sim_outcomes_r3.apply, helmet_sides.apply,
                      lambda p: gadget.apply(p, resources), cpu_trades.apply, qb_room.apply, qb_injuries.apply):
             cur, _ = step(cur)

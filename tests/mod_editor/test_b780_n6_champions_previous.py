@@ -488,11 +488,15 @@ class PreviousRecognitionReleaseTests(unittest.TestCase):
 
     def test_their_companions_read_applied_again(self):
         import importlib
-        for name in ("nfl2k5_franchise_autosave", "nfl2k5_franchise_practice", "nfl2k5_practice_reserves",
+        for name in ("nfl2k5_franchise_practice", "nfl2k5_practice_reserves",
                      "nfl2k5_player_star", "nfl2k5_franchise_edit_player", "nfl2k5_music_playlist",
                      "nfl2k5_letter_grades_attributes", "nfl2k5_module_loader"):
             with self.subTest(owner=name):
                 self.assertEqual(importlib.import_module("mod_editor.core." + name).status(self.v08), "applied")
+        # integration round 3 (stream-franchise I19): the released Auto Save code (v0.8, v0.9 .. the beta 81 previews) is the
+        # earlier revision, so it reads "previous" (recognised, never foreign); its companions above still read applied
+        from mod_editor.core import nfl2k5_franchise_autosave as autosave
+        self.assertEqual(autosave.status(self.v08), "previous")
         # b780-int: the cornerback tackle tail changed after beta-79 (n3), so it reads previous, not foreign
         from mod_editor.core import nfl2k5_sim_cb_tackles as cb
         self.assertEqual(cb.status(self.v08), "previous")

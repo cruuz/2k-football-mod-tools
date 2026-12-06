@@ -235,12 +235,23 @@ class CompleteOwnerTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), self.retail)
 
     def test_image_writer_and_reader_roundtrip_with_all_new_owners(self):
-        from tests.mod_editor.test_nfl2k5_xbe_space import image_with_xbe
+        from tests.mod_editor.test_nfl2k5_xbe_space import image_with_xbe_and_pack0 as image_with_xbe  # every real disc has pack 0
         with tempfile.TemporaryDirectory() as folder:
             source, target = Path(folder)/"source.iso", Path(folder)/"target.iso"
             original = image_with_xbe(self.retail)
             source.write_bytes(original)
             report = tt.write_image_copy(source, target, **{**OPTIONS, "scorebug_runtime": False})
+            # integration round 3: the always-on pack 0 text fit finds the pack through the file table, which a build
+            # without the EDGE rename (this one) used to leave unread ("disc image has no vc_53450030/0" on a real disc)
+            from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+            self.assertEqual(report["b81_text_fit_disc_patch"]["after"], "applied")
+            self.assertTrue(report["b81_text_fit_disc_patch"]["written"])
+            fd = os.open(target, os.O_RDONLY)
+            try:
+                entries, _ = tt._xdvdfs_module().parse_xdvdfs(fd, os.fstat(fd).st_size)
+                self.assertEqual(text_fit.disc_status(fd, entries), "applied")
+            finally:
+                os.close(fd)
             read = tt.read_image(target)
             for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap"):
                 self.assertEqual(report[key], "applied")
