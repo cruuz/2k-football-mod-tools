@@ -548,7 +548,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_metlife.py": "66ab7312df3d0e62881935a744cb9661c948b326302790063694dc44c5102fc2",
         "mod_editor/core/nfl2k5_modern_surfaces.py": "6466859d0ee0a84ef894813f4f83987ba14e4a1ea3e434f54b4d061eca0586ba",
         "mod_editor/core/nfl2k5_broadcast_greens.py": "1819a3085508cfc6493241ee87b6f53fed1a1b8ed6aaa64eaada77603eee7802",
-        "mod_editor/core/nfl2k5_modern_venues_2026.py": "e9fa9b662c5034a4158f855df9889c1d6ce2a6bbc86ca341d8d7860fe7dbcec3",
+        "mod_editor/core/nfl2k5_modern_venues_2026.py": "8343ea6aa5cf4779ed50e15873d55ab6c0a5ea938c35dbc02d8aacf46049c1d8",
         "mod_editor/core/nfl2k5_scne_builder.py": "28357fe693ded37f4f48808ad264d3378a6e923c5d27604b1b9a952020d404d7",
         "mod_editor/core/nfl2k5_sofi_crowd.py": "a3d8c12bf3da19bc35ab115c7e04220b5fd5e36e8ba272c91c9ac2b156c106dc",
         "mod_editor/core/nfl2k5_sofi_model.py": "c015932eca880ce0661cad8cb6f5b16de8e7d51ecfd41be121a7394f65a7355b",
@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "ca74f82edcecf602c5150387ea679bf24ed1af5e52fb4b28eb4dc22f8775a719",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "5fd8bbed7e219c770e2ba306adbf144f549d7e4ddd4e2ebfdf98c2bd81cb15b4",
+        "mod_editor/core/mod_build.py": "a601c04c0fc43193f468eea6918c203182050f748a92d31a933a4f7833094705",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -666,7 +666,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_modern_metlife.py": "66ab7312df3d0e62881935a744cb9661c948b326302790063694dc44c5102fc2",
         "mod_editor/core/nfl2k5_modern_surfaces.py": "6466859d0ee0a84ef894813f4f83987ba14e4a1ea3e434f54b4d061eca0586ba",
         "mod_editor/core/nfl2k5_broadcast_greens.py": "1819a3085508cfc6493241ee87b6f53fed1a1b8ed6aaa64eaada77603eee7802",
-        "mod_editor/core/nfl2k5_modern_venues_2026.py": "e9fa9b662c5034a4158f855df9889c1d6ce2a6bbc86ca341d8d7860fe7dbcec3",
+        "mod_editor/core/nfl2k5_modern_venues_2026.py": "8343ea6aa5cf4779ed50e15873d55ab6c0a5ea938c35dbc02d8aacf46049c1d8",
         "mod_editor/core/nfl2k5_scne_builder.py": "28357fe693ded37f4f48808ad264d3378a6e923c5d27604b1b9a952020d404d7",
         "mod_editor/core/nfl2k5_sofi_crowd.py": "a3d8c12bf3da19bc35ab115c7e04220b5fd5e36e8ba272c91c9ac2b156c106dc",
         "mod_editor/core/nfl2k5_sofi_model.py": "c015932eca880ce0661cad8cb6f5b16de8e7d51ecfd41be121a7394f65a7355b",
@@ -1091,7 +1091,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_scorebug_fonts.py": "b292f93b7bc25b64a379069b77c9172c1b92cf79553bfe4a7be835d1ad7119e9",
         "mod_editor/core/nfl2k5_indicator_names.py": "6d55f821ae030d506a20b0c863bf060b9bc2285ba063535ac9a49dbbfed809ec",
         "mod_editor/core/nfl2k5_scorebug_ingame.py": "c9fa032a5484c0ba4c2fab2fe09bfe7b433fa4866b57903dd8394da51b9e7e53",
-        "mod_editor/core/nfl2k5_team_names_2026.py": "d63694058e60119e58537716d0f72d9deca0d5ceb680cb3c1f183cd2736a769f",
+        "mod_editor/core/nfl2k5_team_names_2026.py": "530ac46aa7e97db757a06625e86a97ec618927f71270df60d10c6a5ef1b8a9ca",
         "mod_editor/core/nfl2k5_scorebug_mnf_font.py": "4aab9c01ea57c255671d7c3dde9e473173cf1b28fdd0004a4e2c053330415709",
         "mod_editor/core/nfl2k5_scorebug_resources.py": "7688056be051c9c9f73d16d8d4cd2cb53d2d46538bfeaf5d7a2171b789000764",
         'mod_editor/core/nfl2k5_scorebug_sprite.py': '9f63729f4c08e7d25310b6821065c560ac89109d9f7efe0d9d02bc514eda0b07',

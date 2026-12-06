@@ -287,6 +287,9 @@ class ScorebugKeepTests(unittest.TestCase):
 BASE_DISC = os.environ.get("NFL2K5_B81_BASE_DISC", "/media/noah/Storage/2K5-project/pos2-builds/full-20261120-032702/full.xiso.iso")
 
 
+WITNESS_PROJECT = os.environ.get("NFL2K5_B81_WITNESS_PROJECT", "/media/noah/b81work2/b81-stream-redskins-build/project-min.json")
+
+
 class KeepStateTests(unittest.TestCase):
     """The state of the Keep Washington Redskins box read from a disc (``_inspect``'s names step)."""
 
@@ -604,14 +607,13 @@ class ReviewTwoTests(unittest.TestCase):
                           and any(f":{o}:" in str(e.get("asset_id")) for o in keep.WASHINGTON_OUTERS)])
 
     # -- item 5: a project of nothing but Washington's edits ---------------------------------------------------------
-    @unittest.skipUnless(Path("/media/noah/b81work2/b81-stream-redskins-build/project-min.json").is_file(),
-                         "needs the lane's Washington-only witness project")
+    @unittest.skipUnless(Path(WITNESS_PROJECT).is_file(), "needs the lane's witness project (NFL2K5_B81_WITNESS_PROJECT)")
     def test_the_lanes_own_witness_project_drops_to_the_two_chicago_logos(self):
         """The witness project (174 edits) was cut with the old filter: 172 are Washington's and the other two are the
         Chicago logos that filter wrongly counted as Washington's. On 9249fa5e9 all 174 were dropped (an empty project)."""
         import json
         from mod_editor.core import nfl2k5_keep_redskins as keep
-        edits = json.loads(Path("/media/noah/b81work2/b81-stream-redskins-build/project-min.json").read_text())["edits"]
+        edits = json.loads(Path(WITNESS_PROJECT).read_text())["edits"]
         self.assertEqual(len(edits), 174)
         left = keep.filter_project_edits(edits, keep_washington=True)
         self.assertEqual(sorted(e["asset_id"] for e in left), ["p8:29:05_teamlogo_00_h0", "p8:29:pdalogo"])
@@ -776,3 +778,154 @@ class ReviewTwoTests(unittest.TestCase):
         self.assertEqual(kept[490746:490764], before[490746:490764])   # and so does the string it points at
         self.assertEqual(kept[497900:497962], before[497900:497962])   # Washington's own team block
         self.assertEqual(names.read_team_identities(kept)[25]["display"], "Washington Redskins")
+
+
+class GrownRosterTests(unittest.TestCase):
+    """Gemini round 3 (12/05): on a real 128 MB Studio build the main ROST is the grown 827,488-byte arena layout, which the
+    byte-exact name reader refuses ("foreign" for every name state), so a kept-Redskins disc read as not kept."""
+
+    BUILD = Path(os.environ.get("NFL2K5_B81_GROWN_DISC", "/media/noah/b81comb/full-20261130-010210/full.xiso.iso"))
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    @classmethod
+    def grown_rost(cls):
+        from mod_editor.core import nfl2k5_roster_records as rr
+        with rr._outer_image()(cls.BUILD) as archive:
+            entry = archive.entries[5]
+            return archive.read(entry.virtual_offset, entry.size)
+
+    @classmethod
+    def kept_variant(cls, commanders):
+        """The same grown roster with Washington's nickname back at the retail Redskins (in place, as the kept build writes)."""
+        wide = lambda text: text.encode("utf-16le") + b"\0\0"
+        return commanders.replace(wide("Commanders"), wide("Redskins").ljust(len(wide("Commanders")), b"\0"))
+
+    @unittest.skipUnless(BUILD.is_file() and os.environ.get("NFL2K5_RETAIL_XBE"), "needs a real 128 MB build (NFL2K5_B81_GROWN_DISC) and NFL2K5_RETAIL_XBE")
+    def test_the_byte_exact_reader_refuses_the_grown_roster_and_the_identity_reader_does_not(self):
+        from mod_editor.core import nfl2k5_team_names_2026 as names
+        commanders = self.grown_rost()
+        self.assertEqual(len(commanders), 827488)
+        self.assertEqual(names.status(commanders), "foreign")                   # why every state used to be foreign
+        self.assertEqual(names.image_status(self.BUILD), "foreign")
+        self.assertEqual(names.identity_status(commanders), "applied")           # the Commanders conversion
+        self.assertEqual(names.identity_status(commanders, keep_washington=True), "foreign")
+        kept = self.kept_variant(commanders)
+        self.assertNotEqual(kept, commanders)
+        self.assertEqual(names.identity_status(kept, keep_washington=True), "applied")
+        self.assertEqual(names.identity_status(kept), "foreign")                 # the kept form is no Commanders build
+
+    @unittest.skipUnless(BUILD.is_file() and os.environ.get("NFL2K5_RETAIL_XBE"), "needs a real 128 MB build (NFL2K5_B81_GROWN_DISC) and NFL2K5_RETAIL_XBE")
+    def test_a_grown_kept_disc_reads_kept_and_the_other_shapes_do_not(self):
+        from mod_editor.core import nfl2k5_team_names_2026 as names
+        retail_xbe = Path(os.environ["NFL2K5_RETAIL_XBE"]).read_bytes()
+        kept_xbe, _ = names.apply_xbe(retail_xbe, keep_washington=True)
+        commanders_xbe, _ = names.apply_xbe(retail_xbe)
+        commanders = self.grown_rost()
+        kept = self.kept_variant(commanders)
+
+        class Disc:
+            """names module facade for a disc whose ROST is ``rost`` (the exact reader refuses it, as on the real build)."""
+            def __init__(self, rost):
+                self.rost = rost
+            image_status = staticmethod(lambda source, keep_washington=False: "foreign")
+            xbe_status = staticmethod(names.xbe_status)
+            def image_identity_status(self, source, keep_washington=False):
+                return names.identity_status(self.rost, keep_washington=keep_washington)
+        # (1) grown kept ROST + kept XBE: kept, "Already installed"
+        self.assertEqual(build._names_and_keep_state(Disc(kept), "disc", kept_xbe), ("applied", "applied", True, "applied"))
+        # (2) grown Commanders ROST + kept XBE is a mixed disc
+        self.assertEqual(build._names_and_keep_state(Disc(commanders), "disc", kept_xbe)[2:], (False, "foreign"))
+        # (3) grown Commanders ROST + Commanders XBE: the Commanders build (the shipped 128 MB shape)
+        self.assertEqual(build._names_and_keep_state(Disc(commanders), "disc", commanders_xbe), ("foreign", "applied", False, "foreign"))
+        # (4) a grown disc built without the 2026 names (retail identities, retail executable) may be told to keep
+        class RetailNames(Disc):
+            def image_identity_status(self, source, keep_washington=False):
+                return "retail"
+        self.assertEqual(build._names_and_keep_state(RetailNames(None), "disc", retail_xbe), ("foreign", "retail", False, "retail"))
+        # ... but retail identities beside the Commanders executable are a half-converted disc
+        self.assertEqual(build._names_and_keep_state(RetailNames(None), "disc", commanders_xbe)[3], "foreign")
+
+    @unittest.skipUnless(BUILD.is_file() and os.environ.get("NFL2K5_RETAIL_XBE"), "needs a real 128 MB build (NFL2K5_B81_GROWN_DISC) and NFL2K5_RETAIL_XBE")
+    def test_the_real_disc_state_reads_through_the_real_readers(self):
+        from mod_editor.core import nfl2k5_team_names_2026 as names
+        retail_xbe = Path(os.environ["NFL2K5_RETAIL_XBE"]).read_bytes()
+        kept_xbe, _ = names.apply_xbe(retail_xbe, keep_washington=True)
+        commanders_xbe, _ = names.apply_xbe(retail_xbe)
+        self.assertEqual(build._names_and_keep_state(names, self.BUILD, commanders_xbe), ("foreign", "applied", False, "foreign"))
+        self.assertEqual(build._names_and_keep_state(names, self.BUILD, kept_xbe)[2:], (False, "foreign"))
+
+    def test_the_panels_tick_and_lock_the_box_for_the_grown_kept_state(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        try:
+            panel.apply_state({"container": "xiso", "path": "/tmp/x.iso", "keep_washington_redskins": "applied",
+                               "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}})
+            self.assertTrue(panel.keep_washington_redskins_check.isChecked())
+            self.assertFalse(panel.keep_washington_redskins_check.isEnabled())
+            self.assertTrue(panel.plan().keep_washington_redskins)
+        finally:
+            panel.deleteLater()
+
+    # -- the in-place tweak passes fail closed -------------------------------------------------------------------
+    @unittest.skipUnless(os.environ.get("NFL2K5_RETAIL_XBE"), "needs NFL2K5_RETAIL_XBE")
+    def test_a_build_without_the_box_from_a_kept_disc_is_refused(self):
+        from mod_editor.core import nfl2k5_team_names_2026 as names
+        retail_xbe = Path(os.environ["NFL2K5_RETAIL_XBE"]).read_bytes()
+        kept_xbe, _ = names.apply_xbe(retail_xbe, keep_washington=True)
+        commanders_xbe, _ = names.apply_xbe(retail_xbe)
+        module = build._core_module("nfl2k5_team_names_2026")
+        with patch.object(build, "_xbe_bytes", return_value=kept_xbe):
+            with self.assertRaisesRegex(ValueError, "keeps Washington as the Redskins"):
+                build._refuse_to_convert_a_kept_disc("disc.iso")                   # the kept executable alone is evidence
+        # a kept roster beside an unrecognised executable is evidence too (the grown layout the exact reader refuses)
+        with patch.object(build, "_xbe_bytes", return_value=retail_xbe), \
+                patch.object(module, "image_identity_status", return_value="applied"):
+            with self.assertRaisesRegex(ValueError, "keeps Washington as the Redskins"):
+                build._refuse_to_convert_a_kept_disc("disc.iso")
+        # a Commanders build or a retail disc is built as asked
+        for xbe, identity in ((commanders_xbe, "foreign"), (retail_xbe, "retail"), (retail_xbe, "foreign")):
+            with patch.object(build, "_xbe_bytes", return_value=xbe), patch.object(module, "image_identity_status", return_value=identity):
+                build._refuse_to_convert_a_kept_disc("disc.iso")
+        # nothing readable: no evidence either way, the build goes on as asked
+        with patch.object(build, "_xbe_bytes", side_effect=OSError("no disc")):
+            build._refuse_to_convert_a_kept_disc("disc.iso")
+
+    @unittest.skipUnless(RETAIL.is_file(), "needs the retail default.xbe for a synthetic disc")
+    def test_build_refuses_a_kept_disc_before_any_pass_runs_and_builds_it_with_the_box_ticked(self):
+        from mod_editor.core import nfl2k5_team_names_2026 as names
+        kept_xbe, _ = names.apply_xbe(RETAIL.read_bytes(), keep_washington=True)
+        passes = [(build._core_module("nfl2k5_pants_hem_2026"), "apply_to_image"),
+                  (build._core_module("nfl2k5_glyph_fixes_2026"), "apply_digits_b81"),
+                  (build._core_module("nfl2k5_relief_2026"), "apply_relief_b81u")]
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            spies = [stack.enter_context(patch.object(module, function, wraps=getattr(module, function)))
+                     for module, function in passes]
+            stack.enter_context(patch.object(build, "_xbe_bytes", return_value=kept_xbe))
+            source = Path(directory) / "source.iso"
+            source.write_bytes(image_with_xbe(RETAIL.read_bytes()))
+            plan = build.BuildPlan(str(source), str(Path(directory) / "out.iso"), keep_washington_redskins=False)
+            with self.assertRaisesRegex(ValueError, "keeps Washington as the Redskins"):
+                build._build(plan, _preflight_only=True)
+            self.assertEqual([spy.call_count for spy in spies], [0, 0, 0])
+            # ticked, the same disc passes the check
+            build._build(build.BuildPlan(str(source), str(Path(directory) / "out.iso"), keep_washington_redskins=True),
+                         _preflight_only=True)
+
+    # -- low: the venue names ------------------------------------------------------------------------------------------
+    @unittest.skipUnless(os.environ.get("NFL2K5_RETAIL_XISO") and Path(os.environ.get("NFL2K5_RETAIL_XISO", "")).is_file(),
+                         "needs NFL2K5_RETAIL_XISO")
+    def test_a_roster_with_the_commanders_stadium_name_is_not_the_kept_venue_form(self):
+        from mod_editor.core import nfl2k5_modern_venues_2026 as mv
+        with mv._outer_image()(os.environ["NFL2K5_RETAIL_XISO"]) as archive:
+            _, retail = mv._read_rost(archive)
+        converted, _ = mv.rost_rename(retail, keep_washington=False)
+        kept, _ = mv.rost_rename(retail, keep_washington=True)
+        self.assertEqual(mv.rost_state(retail, keep_washington=True), "retail")
+        self.assertEqual(mv.rost_state(converted), "applied")
+        self.assertEqual(mv.rost_state(converted, keep_washington=True), "foreign")      # Washington's stadium already renamed
+        self.assertEqual(mv.rost_state(kept, keep_washington=True), "applied")
+        self.assertEqual(mv.rost_state(kept), "foreign")

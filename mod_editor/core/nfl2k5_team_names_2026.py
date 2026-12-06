@@ -392,6 +392,52 @@ def image_status(path: Path | str, *, keep_washington: bool = False) -> str:
         return status(archive.read(entry.virtual_offset, entry.size), keep_washington=keep_washington)
 
 
+IDENTITY_FIELDS = ("nickname", "abbreviation", "city", "city_abbreviation")
+
+
+def identity_status(payload: bytes, *, keep_washington: bool = False) -> str:
+    """retail / applied / foreign by the clubs' identity strings alone (nickname, code, city, city code), read through
+    the roster document, for a main ROST of ANY size: the retail resource and the grown 128 MB arena layouts.
+
+    ``status`` checks every owned run byte for byte and so needs the retail-size resource; on a 128 MB Studio build the
+    arena grows outer 5 (the 2026 free agents ride in its capacity records) and the legacy-size rebuild ``status`` needs
+    is refused. This is the read-only answer for those discs. ``applied`` means every club the option changes reads as
+    the manifest writes it (with ``keep_washington`` Washington reads as retail Redskins), ``retail`` that every club
+    reads retail; a club that reads as neither makes it ``foreign``."""
+    try:
+        _require(payload[:4] == b"ROST" and len(payload) > rr.RESOURCE_HEADER_SIZE, "not a disc ROST")
+        doc = rr.RosterDocument(payload[rr.RESOURCE_HEADER_SIZE:])
+        seen = {team.index: {"nickname": team.nickname, "abbreviation": team.abbreviation, "city": team.city,
+                             "city_abbreviation": doc._string_at(team.offset + TEAM_CITY_ABBREVIATION)}
+                for team in doc.teams[:32]}
+        states = set()
+        for team in manifest(keep_washington=keep_washington)["teams"]:
+            retail = {f: team["retail"][f] for f in IDENTITY_FIELDS}
+            written = {f: team["written"][f] for f in IDENTITY_FIELDS}
+            if retail == written:
+                continue                                     # a club the option leaves alone says nothing
+            current = seen.get(team["index"])
+            states.add("retail" if current == retail else "applied" if current == written else "foreign")
+        if keep_washington:
+            # kept Washington must read as the retail Redskins (the loop above skips it: its written text is retail)
+            washington = next(t for t in manifest()["teams"] if t["index"] == 25)
+            if seen.get(25) != {f: washington["retail"][f] for f in IDENTITY_FIELDS}:
+                return "foreign"
+    except (ValueError, KeyError, StopIteration, OSError, struct.error, IndexError):
+        return "foreign"
+    return states.pop() if len(states) == 1 else "foreign"
+
+
+def image_identity_status(path: Path | str, *, keep_washington: bool = False) -> str:
+    """``identity_status`` of the disc's main ROST, whatever its size (retail or a grown 128 MB arena)."""
+    try:
+        with rr._outer_image()(path) as archive:
+            entry = archive.entries[ROST_OUTER_INDEX]
+            return identity_status(archive.read(entry.virtual_offset, entry.size), keep_washington=keep_washington)
+    except (ValueError, OSError, KeyError, IndexError, struct.error):
+        return "foreign"
+
+
 def apply_to_image(path: Path | str, *, progress: Callable[[str], None] | None = None,
                    keep_washington: bool = False) -> dict[str, Any]:
     """Build adapter, ROST half: write only the caller's disposable image copy, never a save."""

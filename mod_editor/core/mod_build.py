@@ -5632,19 +5632,53 @@ def _names_and_keep_state(names_2026, source, xbe) -> tuple[str, str, bool, str]
     "foreign": the panel disables it and says why."""
     rost_state = names_2026.image_status(source)
     xbe_state = names_2026.xbe_status(xbe)
+    # A 128 MB Studio build grows the main ROST (the 2026 free agents ride in the arena's capacity records) and the
+    # byte-exact reader refuses that layout, so it says "foreign" for every such disc. The identity strings of the
+    # clubs read the same in any layout: use them to tell the three forms apart there (never to widen a state the
+    # exact reader gave a verdict on).
+    identity = getattr(names_2026, "image_identity_status", None)
     kept = False
     if not (rost_state == xbe_state and rost_state in ("retail", "applied")):
         kept_rost = names_2026.image_status(source, keep_washington=True)
         kept_xbe = names_2026.xbe_status(xbe, keep_washington=True)
+        if kept_rost == "foreign" and kept_xbe == "applied" and identity is not None:
+            kept_rost = identity(source, keep_washington=True)
         if kept_rost == kept_xbe == "applied":
             rost_state, xbe_state, kept = kept_rost, kept_xbe, True
+    retail_names = rost_state == "retail"
+    if rost_state == "foreign" and xbe_state == "retail" and identity is not None:
+        retail_names = identity(source) == "retail"          # a grown 128 MB disc built without the 2026 names
     if kept:
         keep_state = "applied"
-    elif rost_state == xbe_state == "retail":
+    elif retail_names and xbe_state == "retail":
         keep_state = "retail"
     else:
         keep_state = "foreign"
     return rost_state, xbe_state, kept, keep_state
+
+
+def _refuse_to_convert_a_kept_disc(source) -> None:
+    """Fail closed (b81 W4): a build WITHOUT Keep Washington Redskins from a disc that carries the kept form would run
+    the uniform, nameplate and art passes on Washington's still-retail kits and convert the Redskins the disc keeps.
+    The panels tick and lock the box on such a disc; a plan that arrives without it (a recipe, a script, a panel
+    whose state read failed) is refused here instead of being built with the Redskins converted.
+
+    Evidence of the kept form is either half: the key paths in default.xbe (``xbe_status(keep_washington=True)`` reads
+    "applied" only for the kept form) or the clubs' identity strings (any ROST layout, including the grown 128 MB
+    arena the byte-exact reader refuses). A disc whose names cannot be read at all gives no evidence and is built as
+    asked; it is not a disc these readers know."""
+    names = _core_module("nfl2k5_team_names_2026")
+    if names is None:
+        return
+    try:
+        evidence = names.xbe_status(_xbe_bytes(source), keep_washington=True) == "applied"
+        if not evidence and hasattr(names, "image_identity_status"):
+            evidence = names.image_identity_status(source, keep_washington=True) == "applied"
+    except (OSError, ValueError, KeyError, struct.error):
+        return
+    if evidence:
+        raise ValueError("This disc keeps Washington as the Redskins. Tick Keep Washington Redskins to build from it: "
+                         "without it the uniform, nameplate and art steps would convert the Redskins' kits.")
 
 
 def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[str, Any]:
@@ -8799,6 +8833,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         scans_retail = source if _retail_source is None else _retail_source
         planned = scans_module.plan(scans_retail, scans_retail, photos=frozenset())
         receipt["moment_scans_preflight"] = {"spans": len(planned), "pairs": len(scans_module.load())}
+    if is_image and not plan.keep_washington_redskins:
+        _refuse_to_convert_a_kept_disc(source)
     if plan.team_names_2026:
         names = _core_module("nfl2k5_team_names_2026")
         if names is None:

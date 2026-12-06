@@ -281,6 +281,14 @@ def rost_state(resource, *, keep_washington: bool = False):
             states.add("applied")
         else:
             return "foreign"
+    if keep_washington:
+        # Washington's stadium is the one record the kept form leaves out of the loop above. It must still be retail:
+        # a ROST that already took the Commanders venue rename is not the kept form (b81 W4).
+        row = names()["venues"].get(WASHINGTON_VENUE)
+        fields = records.get(WASHINGTON_VENUE)
+        if row and row.get("rename") and fields is not None and \
+                {name: text for name, (_t, text) in fields.items()} != row["retail"]:
+            return "foreign"
     return states.pop() if len(states) == 1 else "foreign"
 
 
