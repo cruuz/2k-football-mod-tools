@@ -36,9 +36,12 @@ read-only code and leaves the played game alone:
   clubs snapping 20-40% more plays inside the 20 than NFL clubs (11-20 yards out: 3.71 passes a
   club-game against 2.67), and the extra snaps at the 1-5 made about 0.1 rushing touchdowns a
   club-game too many. A disc with 0.64 reads "legacy" (``b81fb``) and is updated in place.
-* **Interceptions** (``INTERCEPT_HOOK``): the native interception probability ``0x102ad0`` (already
-  built from the passer's and defender's ratings and clamped to 0.0015..0.035) is multiplied by
-  ``INTERCEPT_SCALE`` just before its random draw.
+* **Interceptions** (``INTERCEPT_HOOK``): the scheduled simulator's real interception decision
+  (``0x108D63..0x108DA0``) builds ``p * term + c`` -- the passer factor times the ratings-contest term plus the
+  situation constant -- and compares it with the league draw. I40 multiplies that probability by
+  ``INT_REAL_SCALE`` and clamps it at ``INT_REAL_CAP`` at ``0x108D8B``, so a bad passer's season stays inside the real
+  leader shape. The retired beta-79/beta-81 hook multiplied the *fumble* contest at ``0x102C83`` by
+  ``INTERCEPT_SCALE``; those frozen revisions keep it, and upgrading a disc restores the fumble site.
 * **Tackles** (``TACKLE_ENTRY_HOOK`` / ``TACKLE_RETURN_HOOK``): for a scheduled simulated game only,
   the career tackle delta of that game is read from the merge (career field 18 before/after) and
   ``TACKLE_BONUS_PCT`` of it is added back, so the single native tackle counter keeps its shape.
@@ -148,7 +151,8 @@ MIX_SITE, MIX_BEFORE, MIX_RUN, MIX_PASS = (
 QB_SITE, QB_BEFORE = 0x00106CFF, bytes.fromhex("8b3da071a900")   # after the RB carrier guard, if present
 QB_RESUME = 0x00106D05
 TARGET_SITE, TARGET_BEFORE = 0x00107035, bytes.fromhex("e886c4ffff")
-INTERCEPT_SITE, INTERCEPT_BEFORE = 0x00102C83, bytes.fromhex("b9a0fce500")
+INTERCEPT_SITE, INTERCEPT_BEFORE = 0x00108D8B, bytes.fromhex("d8442430897c2430")   # I40: fadd c; the dead store after it
+LEGACY_INTERCEPT_SITE, LEGACY_INTERCEPT_BEFORE = 0x00102C83, bytes.fromhex("b9a0fce500")   # I40: the fumble contest retires
 TACKLE_ENTRY_SITE, TACKLE_ENTRY_BEFORE = 0x001334D3, bytes.fromhex("8d9424dc000000")
 TACKLE_ENTRY_RESUME = 0x001334DA
 TACKLE_RETURN_SITE, TACKLE_RETURN_BEFORE = 0x00133798, bytes.fromhex("c208009090")
@@ -177,7 +181,9 @@ QB_SCRAMBLE_CAP = 40                 # cap used by the game for scramble points 
 QB_MOBILE_SUM = 150                  # mobile family: scramble + agility > 150
 QB_BONUS_YARDS = 3.5
 QB_BONUS_RZ_LINE = 20.0              # inside the opponent 20 is the red zone for both yard scales
-INTERCEPT_SCALE = 1.35
+INTERCEPT_SCALE = 1.35               # the retired fumble-contest multiplier, frozen with the beta 81 revisions
+INT_REAL_SCALE = 0.89                # I40: multiplies the real interception probability p*term (slot 836, the old fumble slot)
+INT_REAL_CAP = 0.100                 # I40: ceiling on the scaled interception probability (current revision slot 884)
 PASS_SCALE = 0.91                    # returned-yard scale across the three pass-yard calls
 RUN_RZ_SCALE = 0.94              # red-zone run yardage (round 6: near-retail, small trim)
 RZ_PASS_SCALE = 1.0              # b81 scoring2: retired (was 0.64, the round-6 scoring lever, frozen as "b81fb"); red-
@@ -198,6 +204,7 @@ SKIP_TACKLE_POSITION = 4             # cornerbacks are calibrated by nfl2k5_sim_
 FULLBACK_POSITION = 8
 FB_TARGET_KEEP_THRESHOLD = 21845
 FB_TARGET_REDRAWS = 3
+FN_INT_TERM = 0x00100F20             # I40: the real interception contest term, called at 0x108D5E
 FN_LEAGUE_DRAW = 0x00048BC0          # mov ecx,0xB12680; jmp 0x48B50: the league RNG (the carry rule's draw), dword in EAX
 TE1_SLOT, HB1_SLOT = 0x28, 0x0C      # sim team offense summary (EDI at the target call): TE1 (slot 8), HB1 (slot 1)
 
@@ -220,6 +227,7 @@ ZERO_OFF = 868
 MIX_QB_SLOPE_OFF = 872
 TARGET_SLOPE_OFF = 876
 WR2_SHARE_OFF = 880
+INT_REAL_CAP_OFF = 884                # I40: the current revision only (the frozen beta 81 bodies keep 0xcc here)
 FLOAT_POOL = MIX_BIAS_OFF
 
 
@@ -231,13 +239,15 @@ FLOAT_POOL = MIX_BIAS_OFF
 # in apply(), as "b81" is. FrozenRevisionTests pins both frozen bodies by sha256.
 _TUNED = ("MIX_BIAS", "MIX_QB_PIVOT", "MIX_QB_SLOPE", "TARGET_RATE", "TARGET_WR1_SHARE", "TARGET_PIVOT", "TARGET_SLOPE",
           "WR2_SHARE", "WR2_MIN_CATCH", "WR2_MAX_CATCH_GAP", "QB_SCRAMBLE_SCALE", "QB_SCRAMBLE_CAP", "QB_MOBILE_SUM",
-          "QB_BONUS_YARDS", "QB_BONUS_RZ_LINE", "INTERCEPT_SCALE", "PASS_SCALE", "RUN_RZ_SCALE", "RZ_PASS_SCALE",
+          "QB_BONUS_YARDS", "QB_BONUS_RZ_LINE", "INTERCEPT_SCALE", "INT_REAL_SCALE", "INT_REAL_CAP", "PASS_SCALE",
+          "RUN_RZ_SCALE", "RZ_PASS_SCALE",
           "RUSH_BONUS_PCT", "TACKLE_BONUS_PCT", "SKIP_TACKLE_POSITION", "LEAD_BACK_POSITION", "FULLBACK_POSITION",
           "FB_TARGET_KEEP_THRESHOLD", "FB_TARGET_REDRAWS", "TE1_SLOT", "HB1_SLOT")
 _B81_PRE_RULE = dict(MIX_BIAS=8.5, MIX_QB_PIVOT=87, MIX_QB_SLOPE=0.4, TARGET_RATE=0.08, TARGET_WR1_SHARE=0.75,
                      TARGET_PIVOT=90, TARGET_SLOPE=0.015, WR2_SHARE=0.28, WR2_MIN_CATCH=80, WR2_MAX_CATCH_GAP=8,
                      QB_SCRAMBLE_SCALE=0.0056, QB_SCRAMBLE_CAP=40, QB_MOBILE_SUM=150, QB_BONUS_YARDS=3.5,
-                     QB_BONUS_RZ_LINE=20.0, INTERCEPT_SCALE=1.35, PASS_SCALE=0.91, RUN_RZ_SCALE=0.94, RZ_PASS_SCALE=0.64,
+                     QB_BONUS_RZ_LINE=20.0, INTERCEPT_SCALE=1.35, INT_REAL_SCALE=1.35, PASS_SCALE=0.91,
+                     RUN_RZ_SCALE=0.94, RZ_PASS_SCALE=0.64,
                      RUSH_BONUS_PCT=0, TACKLE_BONUS_PCT=10, SKIP_TACKLE_POSITION=4, LEAD_BACK_POSITION=7,
                      FULLBACK_POSITION=None, FB_TARGET_KEEP_THRESHOLD=None, FB_TARGET_REDRAWS=None, TE1_SLOT=None,
                      HB1_SLOT=None)
@@ -649,13 +659,29 @@ def _assemble(code_va, data_va, *, beta80=False, fb=True, frozen=None):
     a.b("61")                                             # popad
     a.b("c3")
 
-    # ---- interception scale (inside the ratings-driven contest 0x102ad0) --------------------
+    # ---- interception probability (the real contest decision 0x108D8B, I40) ------------------
+    # The hook replaces `fadd [esp+0x30]` (the situation constant c) and the dead store that follows
+    # with a call. At entry st0 is p*term, the passer factor times the ratings-contest term; the
+    # thunk scales it, adds c (now at [esp+0x34] because of the pushed return address) and clamps the
+    # probability at INT_REAL_CAP, leaving it in st0 for the game's own draw and comparison.
     a.label("int")
-    a.b("d9442404")                                       # fld [esp+4]  interception probability
-    a.b("d80d" + _u32(code_va + INTERCEPT_SCALE_OFF).hex())
-    a.b("d95c2404")                                       # fstp [esp+4]
-    a.b("b9" + _u32(MATCH_RNG).hex())
-    a.b("c3")
+    if frozen is not None or beta80 or not fb:            # the shipped revisions keep the fumble-contest thunk
+        a.b("d9442404")                                   # fld [esp+4]  the fumble probability
+        a.b("d80d" + _u32(code_va + INTERCEPT_SCALE_OFF).hex())
+        a.b("d95c2404")                                   # fstp [esp+4]
+        a.b("b9" + _u32(MATCH_RNG).hex())
+        a.b("c3")
+    else:
+        # The current revision has no fumble thunk: the 20 bytes shrink to the real-probability thunk.
+        a.label("int_cap")
+        a.b("d80d" + _u32(code_va + INTERCEPT_SCALE_OFF).hex())           # fmul [scale] (slot 836)
+        a.b("d8442434")                                   # fadd [esp+0x34]  c (the dead store moved the slot)
+        a.b("d905" + _u32(code_va + INT_REAL_CAP_OFF).hex())              # fld [cap]
+        a.b("dbf1")                                       # fcomi st,st1   cap vs probability
+        a.b("dbc1")                                       # fcmovnb st,st1: cap >= p -> p, else the cap
+        a.b("ddd9")                                       # fstp st(1): keep the minimum in st0
+        a.b("c3")                                         # ret to 0x108D90, past the dead store
+
 
     # ---- run yardage scale and mobile-QB bonus (scrimmage run commit) ----------------------
     a.label("qb_bonus")
@@ -726,7 +752,7 @@ def _assemble(code_va, data_va, *, beta80=False, fb=True, frozen=None):
         a.jmp_abs(TACKLE_ENTRY_RESUME)
         _tackle_merge(a, state, K)
         _fullback_target(a, K)
-        return _finish(a, code_va, K)
+        return _finish(a, code_va, K, real_int=frozen is None)
     a.b("31c0")                                           # xor eax,eax
     a.b("a3" + _u32(state).hex())                         # [state]=0
     a.b("803d" + _u32(SIM_MODE).hex() + "04")             # cmp byte [mode],4
@@ -751,21 +777,23 @@ def _assemble(code_va, data_va, *, beta80=False, fb=True, frozen=None):
         _beta80_merge(a, state, K)
     else:
         _season_merge(a, state, K)
-    return _finish(a, code_va, K)
+    return _finish(a, code_va, K, real_int=frozen is None and not beta80 and fb)
 
 
-def _finish(a, code_va, K):
+def _finish(a, code_va, K, *, real_int=False):
     body = bytearray(a.assemble())
     require(len(body) <= FLOAT_POOL, f"sim realism code is {len(body)} bytes, float pool {FLOAT_POOL}")
     body = body.ljust(FLOAT_POOL, b"\xcc")
     pool = (_flt(K.MIX_BIAS) + _flt(K.TARGET_RATE) + _flt(K.TARGET_WR1_SHARE) + _flt(K.QB_SCRAMBLE_SCALE)
-            + _flt(K.QB_BONUS_YARDS) + _flt(K.INTERCEPT_SCALE) + _flt(K.PASS_SCALE) + _flt(K.TACKLE_BONUS_PCT)
+            + _flt(K.QB_BONUS_YARDS) + _flt(K.INT_REAL_SCALE) + _flt(K.PASS_SCALE) + _flt(K.TACKLE_BONUS_PCT)
             + _flt(K.QB_BONUS_RZ_LINE) + _flt(K.RUN_RZ_SCALE) + _flt(K.RUSH_BONUS_PCT)
             + _flt(K.RZ_PASS_SCALE))
     pool = (pool.ljust(RED_ZONE_OFF - FLOAT_POOL, b"\xcc") + _flt(79.5) + _flt(0.0) + _flt(K.MIX_QB_SLOPE)
             + _flt(K.TARGET_SLOPE))
     if K.WR2_SHARE is not None:                           # beta 80 had no WR2 share in its pool
         pool += _flt(K.WR2_SHARE)
+    if real_int:                                          # I40: only the current revision carries the real-INT cap
+        pool += _flt(K.INT_REAL_CAP)
     body += pool.ljust(CODE_SIZE - FLOAT_POOL, b"\xcc")
     require(len(body) == CODE_SIZE, "sim realism code size")
     return a, bytes(body)
@@ -785,20 +813,29 @@ def label_offsets():
     return _LABEL_CACHE
 
 
-def sites(code_va, *, beta80=False, fb=True):
-    """fb=False: the beta 81 revision before the fullback target rule (its target site calls the target step itself)."""
+def sites(code_va, *, beta80=False, fb=True, frozen=None):
+    """fb=False: the beta 81 revision before the fullback target rule (its target site calls the target step itself).
+    frozen="b81fb": the beta 81 scoring2 preview. Every shipped revision before I40 carries the retired fumble-contest
+    hook at 0x102C83; the current revision hooks the real contest decision at 0x108D8B (an 8-byte site: call + three
+    nops over the dead store that followed the constant add)."""
     fb = fb and not beta80
-    offs = (_assemble(code_va, 0, beta80=True)[0].labels if beta80 else label_offsets() if fb
-            else _assemble(code_va, 0, fb=False)[0].labels)
+    legacy = beta80 or frozen is not None or not fb
+    offs = (_assemble(code_va, 0, beta80=True)[0].labels if beta80
+            else _assemble(code_va, 0, frozen=frozen)[0].labels if frozen is not None
+            else label_offsets() if fb else _assemble(code_va, 0, fb=False)[0].labels)
     hook = lambda label, site, before, off: (label, site, before,
                                              b"\xe8" + struct.pack("<i", code_va + off - site - 5))
     mix = ("mix", MIX_SITE, MIX_BEFORE, b"\xe8" + struct.pack("<i", code_va - MIX_SITE - 5) + b"\x90" * 4)
     tackle_return = ("tackle_return", TACKLE_RETURN_SITE, TACKLE_RETURN_BEFORE,
                      b"\xe9" + struct.pack("<i", code_va + offs["tackle_return"] - TACKLE_RETURN_SITE - 5))
+    intercept = (("intercept", LEGACY_INTERCEPT_SITE, LEGACY_INTERCEPT_BEFORE,
+                  b"\xe8" + struct.pack("<i", code_va + offs["int"] - LEGACY_INTERCEPT_SITE - 5)) if legacy
+                 else ("intercept", INTERCEPT_SITE, INTERCEPT_BEFORE,
+                       b"\xe8" + struct.pack("<i", code_va + offs["int_cap"] - INTERCEPT_SITE - 5) + b"\x90" * 3))
     out = [mix,
            ("qb", QB_SITE, QB_BEFORE, b"\xe8" + struct.pack("<i", code_va + offs["qb"] - QB_SITE - 5) + b"\x90"),
            hook("target", TARGET_SITE, TARGET_BEFORE, offs["fb_entry" if fb else "target"]),
-           hook("intercept", INTERCEPT_SITE, INTERCEPT_BEFORE, offs["int"]),
+           intercept,
            ("tackle_entry", TACKLE_ENTRY_SITE, TACKLE_ENTRY_BEFORE,
             b"\xe8" + struct.pack("<i", code_va + offs["tackle_entry"] - TACKLE_ENTRY_SITE - 5) + b"\x90\x90"),
            tackle_return,
@@ -850,7 +887,7 @@ def _revision(payload):
             return _assemble(va, state, frozen="b81fb")[1]
         at = slice(RZ_PASS_SCALE_OFF, RZ_PASS_SCALE_OFF + 4)
         if raw[at] != code_for(code["va"], data["va"])[at] and raw[at] == b81fb_code(code["va"], data["va"])[at]:
-            return CODE_SIZE, b81fb_code, sites, "b81fb"
+            return CODE_SIZE, b81fb_code, lambda va: sites(va, frozen="b81fb"), "b81fb"
     return CODE_SIZE, code_for, sites, "applied"
 
 
@@ -946,7 +983,7 @@ def apply(payload):
     # target rule (b81 fb-targets).
     revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"}}.get(state)
     previous = _assemble(code["va"], data["va"], **revision)[1] if revision else None
-    site_revision = {k: v for k, v in (revision or {}).items() if k != "frozen"}      # "b81fb": this revision's sites
+    site_revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"}}.get(state, {})
     old_hooks = {va: after for _, va, _, after in sites(code["va"], **site_revision)} if revision else {}
     payload, _ = space.install_code(payload, OWNER, code_for(code["va"], data["va"]), previous=previous)
     image = XbeImage(payload)
@@ -956,6 +993,17 @@ def apply(payload):
         off = image.offset(va, len(old))
         require(bytes(buf[off:off + len(old)]) == old, f"Unrecognized sim realism site {va:#x}")
         buf[off:off + len(new)] = new
+    # I40: a revision before this one hooked the fumble contest at 0x102C83. Put its retail instruction back, so the
+    # fumble contest runs untouched and the current revision's hooks are exactly those in sites().
+    retired = (("intercept_retired", LEGACY_INTERCEPT_SITE, LEGACY_INTERCEPT_BEFORE),)
+    for _label, va, retail in retired:
+        old = old_hooks.get(va)
+        if old is None:
+            continue                                  # a retail build: the site already reads retail
+        off = image.offset(va, len(old))
+        require(bytes(buf[off:off + len(old)]) == old, f"Unrecognized retired sim realism site {va:#x}")
+        buf[off:off + len(retail)] = retail
+        edits.append(("intercept_retired", va, old, retail))
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
     payload = bytes(buf)

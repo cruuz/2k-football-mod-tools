@@ -749,6 +749,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_franchise_2026_code.py": "3aaa62bc4282a7605823b30d20936d388916d2f5c51a4a4774f85c0af67efcfa",
         "mod_editor/core/nfl2k5_franchise_autosave.py": "fb81a27618b12b4d664ec5cdd57bc17d03dc9a33037f3bf0d95b9b8d6d4fe9d1",
         "mod_editor/core/nfl2k5_franchise_autosave_code.py": "fcb24aa13380afea544cafaa3fa2a42293adcfc050290cfc5ba53b93c00c731e",
+        "mod_editor/core/nfl2k5_franchise_autosave_code_b81_pre_sf.py": "b61be9b464cbf6359eba436360247744fc9b775ec5d1a81f01f9b28a74bb0350",  # b81 stream-franchise: v0.9 .. 9ae8a19c9 Auto Save runtime, read "previous"
         "mod_editor/core/nfl2k5_franchise_edit_player.py": "54e99267d7c0eaa7edbd55311271905271246b255392e27555f58df42313206e",
         "mod_editor/core/nfl2k5_franchise_practice.py": "941f16e83b5205c36bba517b6fd20f0079e435f8c50b6a52d2b119ee58025c84",
         "mod_editor/core/nfl2k5_franchise_save.py": "97a9eca8375c675d9442f8290c9e22c5de6404adcabc03ab2af5e4ca279dcc5e",
@@ -1044,7 +1045,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
-        "mod_editor/core/nfl2k5_sim_realism.py": "52a9f459ceffc5900e54e058465515b1be320437fe7e9447ce166f8d4b8c5e2f",  # b779-sim2 r6
+        "mod_editor/core/nfl2k5_sim_realism.py": "5dd0e8ec4b14c30e6973f362778574b5dc01574f6b1d12d89dd5f95c5c0ebf20",  # b81 stream-sim-realism I40: real interception probability
         "mod_editor/core/nfl2k5_classic_crowd.py": "28e22e8e6041168d5791bcf9606eeb6e0401b5e5e8be99af39418556c7f4665c",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "85ab91714fa18aa2073562c76abef1b944f825c5a8d1ef7a8cdb6148dc6299ee",  # b81 game outcomes: rides with Simulated season realism
@@ -1069,9 +1070,11 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_intro_autoskip.py": "a836a0f77a6cdf1402a1d4ec0c66ebe0ac0b5d973c36dcc007b6434dce0b6d95",  # b780-mem1: imported by throw_tuning for the build union
         "mod_editor/core/nfl2k5_injured_reserve.py": "b209e1000b877c05c3e36f94c0b1d598107a1ef86576c1488760d858fe00f865",  # b780 IR1: modern injured reserve (late owner, imported by throw_tuning)
         "mod_editor/core/nfl2k5_injured_reserve_code.py": "c509f4f0302948ab165aa216b024bb148d3dc65f1e122b2cb0b113a1d9c896ef",  # b780 IR1: its generated runtime template
+        "mod_editor/core/nfl2k5_injured_reserve_code_b81_pre_sf.py": "f1a3c0e8861edbe0f0162821dd386b730c37d90bc83e5218015cfe70d9c694fb",  # b81 stream-franchise: the 9ae8a19c9 preview's IR runtime, read "previous"
         "mod_editor/core/nfl2k5_franchise_ownership.py": "13ed403c379cdc31a835721deb2882f6ba6ad76fafb6d5243114ac2e34bd4967",
         "mod_editor/core/nfl2k5_franchise_ownership_code.py": "3ea12d0bb2f9abab63b1b53191478b799ae263de934658210bd2462e0a3e6993",
         "mod_editor/core/nfl2k5_franchise_ownership_code_b81_prev.py": "8d15de32686ddef3052c7321f1ae8ff4f00a8c7150145d4561ac71094f4b1dde",  # b81 trades lane: frozen previous ownership page (refused listings stayed)
+        "mod_editor/core/nfl2k5_front_office_delegation.py": "586d4a4335ab213ef47564fcf010eff137e986900760361c71e9e7523dda7a8b",  # b81 I18/I12 (throw_tuning imports it)
         "mod_editor/core/nfl2k5_injured_reserve_code_b81_pre_ownership.py": "1e1f421ecfdc6dd9d40de2696d9fa9f146858b0488e46fe31f83d28ef5c4f387",
         "mod_editor/core/nfl2k5_injured_reserve_code_b81_pre_numbers.py": "2b1bcca499e6321285ccca8c6b06335961c6402f10df01ae4f9a83e58f219629",  # b81 modern numbers: frozen revision before the IR returns' jersey call ("previous")
         "mod_editor/core/nfl2k5_injured_reserve_code_b780.py": "0435e068e930f74a937e075f0f235fc61d951ba7b12873ac2b6fdcfc17f3b78a",
