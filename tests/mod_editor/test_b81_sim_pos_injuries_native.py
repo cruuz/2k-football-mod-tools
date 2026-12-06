@@ -449,8 +449,12 @@ class PositionDecisions(PositionGate):
         for _, side, slot, _ in WALK:
             self.place(slot, 0, side=side)
         self.write(CARRIER, self.players[(OFFENSE, 1)])
-        data = bytes(self.uc.mem_read(BANK + rules.LABELS['pos_year'], rules.LABELS['pos_enabled'] + 1
-                                      - rules.LABELS['pos_year']))
+        # The positions piece's own words: the runtime state on page 2 (pos_year .. pos_effective's last word, which ends
+        # where stab_factor starts) and, in the piece, the installer tables (pos_scale .. pos_enabled). Revision 5 kept them
+        # in one run from pos_year to pos_enabled.
+        spans = ((rules.LABELS['pos_year'], rules.LABELS['stab_factor'] - rules.LABELS['pos_year']),
+                 (rules.LABELS['pos_scale'], rules.LABELS['pos_enabled'] + 1 - rules.LABELS['pos_scale']))
+        data = [bytes(self.uc.mem_read(BANK + at, size)) for at, size in spans]
         for site in (RUSH, PASS, SACK_ESCAPE) * 20:
             self.writes.clear()
             self.assertIsNone(self.play(site, slider=1.0, force=0))
@@ -459,7 +463,7 @@ class PositionDecisions(PositionGate):
                         if pc in piece(BANK) and not
                         self.STACK - 0x1000 <= at < self.STACK + 0x1000]
             self.assertEqual(in_piece, [])
-        self.assertEqual(bytes(self.uc.mem_read(BANK + rules.LABELS['pos_year'], len(data))), data)
+        self.assertEqual([bytes(self.uc.mem_read(BANK + at, size)) for at, size in spans], data)
         self.assertEqual(self.position_seeds, [])
         self.assert_isolated()
 
@@ -663,14 +667,15 @@ class PositionDecisions(PositionGate):
         self.assertEqual(self.uc.mem_read(BANK + rules.LABELS['active'], 1), b'\x01')
         again = fixture_key(1000, 3500, 23, 8, *self.words)
         self.assertEqual(first(), (again, 1, play_draws(again, 1)[0]))
-        # The retained weekly-only entry (bank 0x3100, not hooked by any edit) clears both caches the same way.
-        self.assertEqual(rules._TEMPLATE[0x3100:0x3102], b'\x9c\x60')
+        # The retained weekly-only entry (the fixture_start piece, bank 0x3500 since revision 6, was 0x3100; not hooked by
+        # any edit) clears both caches the same way.
+        self.assertEqual(rules._TEMPLATE[0x3500:0x3502], b'\x9c\x60')
         self.write(self.STACK, 0x10B95F)
         self.write(self.STACK + 28, 0x10B9E0)
         self.write(self.STACK + 52, 0xC7B58)
         for register, value in zip(self.registers, incoming, strict=True):
             self.uc.reg_write(register, value)
-        self.uc.emu_start(BANK + 0x3100, BANK + rules.LABELS['match_hook'], count=500)
+        self.uc.emu_start(BANK + 0x3500, BANK + rules.LABELS['match_hook'], count=500)
         self.assertEqual(self.uc.reg_read(self.x.UC_X86_REG_EIP), BANK + rules.LABELS['match_hook'])
         self.assertEqual(self.word(BANK + rules.LABELS['pos_year']), M32)
         self.assertEqual(first(), (again, 1, play_draws(again, 1)[0]))
@@ -1538,7 +1543,7 @@ class StabilityGate(PositionGate):
     def gate_address(self):
         """The quarterback's gate sample and the instruction that loads it (fild directly after the factor multiply)."""
         gate = BANK + rules.LABELS['private_rng'] - 20
-        bank = bytes(self.uc.mem_read(BANK, 0x1400))
+        bank = bytes(self.uc.mem_read(BANK, rules.LABELS['positions']))      # the clinical piece (0x1200 since revision 6)
         load = b'\xdb\x05' + struct.pack('<I', gate)
         multiply = b'\xd8\x0d' + struct.pack('<I', BANK + rules.LABELS['stab_factor'] + 48)
         self.assertEqual(bank.count(load), 1)
@@ -1881,7 +1886,7 @@ class StabilityIdentity(UnscaledQuarterback, NativeMachine):
         self.lineup(((OFFENSE, 0, 59),) + tuple((side, slot, rating) for (_, side, slot, _), rating
                                                  in zip(WALK, self.RATINGS)))
         quarterback = self.players[(OFFENSE, 0)]
-        L, bank = module.LABELS, bytes(self.m.uc.mem_read(self.BANK, 0x1400))
+        L, bank = module.LABELS, bytes(self.m.uc.mem_read(self.BANK, module.LABELS['positions']))   # the clinical piece
         gate = self.BANK + L['private_rng'] - 20
         load = bank.index(b'\xdb\x05' + struct.pack('<I', gate))
         self.assertEqual(bank.count(b'\xdb\x05' + struct.pack('<I', gate)), 1)
@@ -1889,7 +1894,7 @@ class StabilityIdentity(UnscaledQuarterback, NativeMachine):
         self.assertEqual(bank[load + 6:load + 8], b'\xde\xd9')                 # fcompp
         rows, samples, thresholds, proposals = [], [], [], []
         rng = self.label('private_rng')
-        positions = range(self.BANK + L['positions'], self.BANK + 0x1C00)
+        positions = range(self.BANK + L['positions'], self.BANK + L.get('stability', 0x1C00))   # slice 3 has no stability piece
 
         def at_sampled(uc, pc, size, data):
             samples.append(self.m.get(self.label('pos_sample')))

@@ -447,7 +447,7 @@ PREVIOUS_REVISION_9 = {             # the sites revision 10 rewrites, as revisio
     0x3E9740: "569b2f5f0a7f1525246dd3aa3c8acb121fe1398affde306eac2bb68bfd370bb6",   # roster_k, the smart cut's pick as revisions 4-9 installed it (b81 #46c: healthy rating, no hurt starter)
     0x3E9A90: "0ccb3d08078a4b6f3959263383d321c3077c0ac1420e0d9b25c1e75d84722ff4",   # roster_s, squad expiry as revisions 8-9 installed it (b81 #46: its club walk now calls the economy's n_teams)
 }
-REVISION = 14
+REVISION = 15
 # b81 #49 (the quarterback floor's F1; coordinator 11/28 and the independent review), revision 12: no CPU signing takes, or
 # is stopped by, a man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
 # - The native CPU signing 0x322BB0 (every CPU caller: the weekly fill, upkeep and camp fills, the K/P cover, the
@@ -685,6 +685,43 @@ def with_current_r14_windows(payload: bytes) -> bytes | str | None:
     return bytes(out)
 
 
+# b81 integration round 3 (revision 15; stream-roster-logic, merged 82a9173a5): depth_step[0][8] 0 -> -1 in tools/franchise_economy/runtime.c
+# (the fullback's keep step: the retail minimum is 1 and cut_min is 0, so a computer club with no fullback signs none; with the
+# +1 the fill loop took two a club, twelve FB-less clubs and an empty market). That is one byte of the roster_n window (0x3C0920,
+# offset 440), and the lane changed it without a revision bump, so the beta 81 PREVIEW (9ae8a19c9, revision 14 with the old byte)
+# read "foreign" and its in-place upgrade failed with "CPU team building needs the franchise economy". Revision 15 names that
+# window. No site is new: an image with roster_n as revision 14 wrote it (every revision-14 image built before the change: the
+# PREVIEW) reads as the same image with revision 15's window, "legacy" where that reads "applied", so apply() upgrades it in
+# place (one window, 1 changed byte). Older images (v0.8, v0.9 and the revision-13 ones) are untouched by this rule: they read
+# through the revision-14 rule, which already writes the current window.
+# A change to ANY window or site byte needs a new revision and a previous table; tests/mod_editor/test_b81_economy_revision_pins.py
+# fails when the current code template differs from the one pinned at the last revision.
+PREVIOUS_REVISION_14 = {           # sha256 of each window revision 15 rewrites, as revision 14 left it
+    0x3C0920: "eefdd6f55789c93219f59059e32f7111a7a57b92e3937aa88694d3c67ffde4d2",   # roster_n (depth_step: fullback step +1)
+}
+
+
+def with_current_r15_windows(payload: bytes) -> bytes | None:
+    """b81 integration round 3: the image with each window revision 15 rewrites, as revision 14 left it, replaced by
+    revision 15's, or None when no window carries revision 14's bytes (an older revision, retail, or already current).
+    There is no new site, so there is nothing to mix: the window either matches revision 14's digest or it does not."""
+    image = XbeImage(payload)
+    out, touched = bytearray(payload), []
+    for va, digest in PREVIOUS_REVISION_14.items():
+        window = WINDOWS[va]
+        at = image.offset(va, len(window))
+        if hashlib.sha256(payload[at:at + len(window)]).hexdigest() == digest:
+            out[at:at + len(window)] = window
+            touched.append(at)
+    if not touched:
+        return None
+    sections = _sections(payload)
+    for index in {_section_for_offset(sections, at).index for at in touched}:
+        section = next(x for x in sections if x.index == index)
+        out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
 def with_current_class_window(payload: bytes) -> bytes | None:
     """The image with its 9/9 class window replaced by the current one, or None when it does not carry that window."""
     image = XbeImage(payload)
@@ -711,7 +748,7 @@ class Site:
 
 
 def sites(revision: int = REVISION) -> tuple[Site, ...]:
-    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
         raise EconomyError("unknown economy revision")
     windows = {va: code for va, code in WINDOWS.items()
                if (revision >= 3 or va not in REVISION_3_SITES) and (revision >= 4 or va not in REVISION_4_SITES)
@@ -791,6 +828,13 @@ def _standalone_status(payload: bytes) -> str:
     new sites retail and the rewritten ones as revision 8 or 9 left them reads "legacy" where those rules read "applied"
     or "legacy" (it upgrades in place); a mix is foreign. b81 revision 10 part 1: an image with the 9/9 class window reads
     as it would with the current window, "legacy" where that reads "applied" (a draft-class-only image reads "retail")."""
+    try:                                                    # b81 integration round 3: revision 14's roster_n
+        swapped = with_current_r15_windows(payload)
+    except (ValueError, struct.error, IndexError, KeyError):
+        return "foreign"
+    if swapped is not None:
+        state = _standalone_status(swapped)
+        return "legacy" if state == "applied" else state
     try:                                                    # b81 economy2: revision 13's windows
         swapped = with_current_r14_windows(payload)
     except (ValueError, struct.error, IndexError, KeyError):

@@ -3,6 +3,12 @@
 pos2/DESIGN.md and pos3/DESIGN.md section 6 test 3; the long-franchise stability piece, pos3/DESIGN.md addendum A.6
 test 2. The slice 3 template facts are checked on the frozen slice 3 module (the bytes of 712835585), and the current
 template against it. Native behaviour is in test_b81_sim_pos_injuries_native.py.
+
+Revision 6 (QBMEDv6, b81 stream-yards d1a6cfc07, W^X): every mutable word of the bank moved to the pure-data page 2
+(0x2000..0x2FFF, piece qb_state), the positions piece moved to 0x1200, the stability piece to 0x1900 and the recovery piece
+and everything after it to page 3. The revision 5 module (the module this file tested as "the current template" until then)
+is frozen verbatim as nfl2k5_sim_qb_injuries_code_b81_v5; the facts below that were stated about revision 5 (offsets 0x1400,
+0x1C00, 0x14C7 ...) are checked on that frozen module, unchanged, and RevisionSixLayout states the revision 6 layout.
 """
 from __future__ import annotations
 
@@ -13,7 +19,6 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -22,6 +27,7 @@ from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_slice1 as frozen
 from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_slice2 as frozen2
 from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_slice3 as frozen3
 from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v4 as frozen4  # b81 game outcomes
+from mod_editor.core import nfl2k5_sim_qb_injuries_code_b81_v5 as frozen5  # b81 W^X: revision 5, frozen when revision 6 moved the state
 from mod_editor.core import nfl2k5_sim_rb_injuries as running_backs
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
@@ -37,6 +43,8 @@ SLICE1_SHA256 = 'ab914dbc3989ecaf33799f95c0e555027c2ae097758e97b425b655227ceded3
 SLICE2_SHA256 = '392af556f5f034cc72da325931885b7a5b109f34d3e7112a8c5792b8f7e23329'
 # The bytes of `git show 712835585:mod_editor/core/nfl2k5_sim_qb_injuries_code.py`, the handed-over slice 3 head.
 SLICE3_SHA256 = '91184562d94f80fe78feec3cc80d78d2ab5df39dc90213e55ca0419df15f232f'
+# The whole file of `git show d1a6cfc07^:mod_editor/core/nfl2k5_sim_qb_injuries_code.py` (revision 5; the frozen module has no header lines).
+V5_FILE_SHA256 = '2c6397607463d932b41bcbb802f379f8e5e472d8e9c8b61c489d44ca2d882280'
 V4_SHA256 = 'd0c34226fe9ed023c88ee57ec105d76d00c349e86166244b430893d7338e2284'   # b81 game outcomes: revision 4 (bb5a408b1), frozen when revision 5 added K and P
 # The only template bytes that differ from the frozen slice 2 template: inside the positions piece, which now ends at
 # 0x1AF5 (slice 2's ended at 0x1B39; the rest of both is 0xCC fill up to 0x2000).
@@ -47,8 +55,6 @@ POSITIONS_END = 0x1AF5
 # added line lengthens the jumps that cross it.
 CHANGED = ((0xFB, 0x13B0), (0x1400, POSITIONS_END), (0x310C, 0x31AB), (0x361B, 0x3828))
 FINISHED = 0x21E
-ADDED_LINES = {'clinical.S': '    call POSITIONS', 'context.S': '    mov dword ptr [POS_CACHED_YEAR],-1',
-               'fixture_start.S': '    mov dword ptr [POS_CACHED_YEAR],-1'}
 # Long-franchise stability (pos3/DESIGN.md addendum A.3): the only source lines added to slice 3, and the new piece.
 STABILITY_LINES = {'clinical.S': ('    call STABILITY', '    fmul DWORD PTR [STAB_FACTOR+48]'),
                    'positions.S': ('    call STABILITY', '    fmul DWORD PTR [STAB_FACTOR+ecx*4]')}
@@ -59,26 +65,10 @@ CHANGED_FROM_SLICE3 = ((0x3F, 0x13B8), (0x1402, 0x1B01), STABILITY_PIECE)
 INSERTED = {'clinical': 0x119, 'positions': 0x14C7}   # where `call STABILITY` now starts in each piece
 
 
-def _strip_stability(folder):
-    """Remove the four stability lines (each exactly once) from copied sources."""
-    for name, lines in STABILITY_LINES.items():
-        text = (folder / name).read_text().split('\n')
-        for line in lines:
-            found = [n for n, each in enumerate(text) if each.split('#')[0].rstrip() == line]
-            assert len(found) == 1, (name, line, found)
-            del text[found[0]]
-        (folder / name).write_text('\n'.join(text))
-
-
-def _without_stability(build):
-    build.PIECES = tuple(piece for piece in build.PIECES if piece[0] != 'stability')
-    for name in ('STABILITY', 'STAB_FACTOR'):
-        del build.LOCAL[name]
-    del build.EXPORTED['stability']
-
-
 # b81 game outcomes, revision 5: every positions.S change it made (current lines -> revision 4 lines; a tuple is a run
-# of consecutive lines, matched exactly once; an empty replacement deletes it).
+# of consecutive lines, matched exactly once; an empty replacement deletes it). Revision 6 (W^X) moved the three counting
+# arrays pos_hits, pos_commits and pos_effective (revision 4: `.zero 48`, revision 5: `.zero 4*CLASS_COUNT`) out of
+# positions.S into qb_state.S, where POS_CLASS_COUNT is 14: KICKER_PUNTER_STATE_LINES.
 KICKER_PUNTER_EDITS = (
     (('.set SLOT_COUNT, 29', '.set CLASS_COUNT, 14',
       '.set STAB_CLASSES, 12                  # classes with a long-franchise factor; kicker and punter (12, 13) take none'),
@@ -104,9 +94,6 @@ KICKER_PUNTER_EDITS = (
       '    mov eax, [ecx+14*4+8]', '    test eax, eax', '    jz next', '    cmp BYTE PTR [eax+0x35], 2', '    jne next',
       'exposed:'),
      ('    jne next', 'exposed:')),
-    (('pos_hits: .zero 4*CLASS_COUNT',), ('pos_hits: .zero 48',)),
-    (('pos_commits: .zero 4*CLASS_COUNT',), ('pos_commits: .zero 48',)),
-    (('pos_effective: .zero 4*CLASS_COUNT',), ('pos_effective: .zero 48',)),
     (('pos_scale: .zero 4*CLASS_COUNT          # CLASS_COUNT floats, installer',),
      ('pos_scale: .zero 48                     # CLASS_COUNT floats, installer',)),
     (('pos_zero: .zero 4*CLASS_COUNT           # CLASS_COUNT dwords, installer: the zero point K per class',),
@@ -121,15 +108,25 @@ KICKER_PUNTER_EDITS = (
 )
 
 
-def _revert_kicker_punter(folder):
-    """Turn copied revision 5 sources back into revision 4's (each changed run of lines exactly once)."""
-    text = (folder / 'positions.S').read_text().split('\n')
-    for current, original in KICKER_PUNTER_EDITS:
-        found = [n for n in range(len(text) - len(current) + 1)
-                 if [line.rstrip() for line in text[n:n + len(current)]] == list(current)]
-        assert len(found) == 1, (current[0], found)
-        text[found[0]:found[0] + len(current)] = list(original)
-    (folder / 'positions.S').write_text('\n'.join(text))
+KICKER_PUNTER_STATE_LINES = ('.set POS_CLASS_COUNT, 14', 'pos_hits: .zero 4*POS_CLASS_COUNT',
+                             'pos_commits: .zero 4*POS_CLASS_COUNT', 'pos_effective: .zero 4*POS_CLASS_COUNT')
+
+
+def _runs_found(path, runs):
+    """How many times each run of consecutive lines occurs in the source file (trailing blanks ignored)."""
+    text = [line.rstrip() for line in path.read_text().split('\n')]
+    return [sum(text[n:n + len(run)] == list(run) for n in range(len(text) - len(run) + 1)) for run in runs]
+
+
+# Revision 6 (b81 W^X): the current build's pieces. Pages 0-1 hold code and installer tables, page 2 (0x2000..0x2FFF) only
+# mutable state (qb_state, then the recovery piece's .data from 0x2380), page 3 code and tables (GAIN_TABLE 0x3B00,
+# GAIN_CONSTANTS 0x3D80).
+W_X_PIECES = (('clinical', 0), ('positions', 0x1200), ('stability', 0x1900), ('qb_state', 0x2000), ('recovery', 0x3000),
+              ('fixture_start', 0x3500), ('clinical_return', 0x35C0), ('contest', 0x35F0), ('redzone', 0x36D0),
+              ('context', 0x3760), ('completed_entry', 0x3990), ('duration', 0x39B0), ('passing', 0x3A00),
+              ('completed_pass', 0x3D00))
+INSERTED_V6 = {'clinical': 0x119, 'positions': 0x12C7}   # where `call STABILITY` starts in each piece, revision 6
+FIXTURE_START_V6 = 0x3500                                # the retained weekly-only entry (pushfd; pushad), was 0x3100
 # pos2/DESIGN.md section 2 and pos3/DESIGN.md section 1: class, side (0 offense, 1 defense), lineup slot, flags
 # (bits 0-1 the rule: 0 every scrimmage play, 1 rushing ball carrier, 2 rush play; bits 4-7 the weight in sixteenths).
 SLOTS = ((0, 0, 12, 0), (0, 0, 13, 0), (1, 0, 10, 0), (1, 0, 11, 0), (2, 0, 9, 0), (3, 1, 15, 0), (3, 1, 16, 0),
@@ -160,36 +157,17 @@ def _build_module():
 
 
 class GeneratedTemplate(unittest.TestCase):
-    def test_build_check_passes_and_slice_1_sources_changed_only_by_the_three_added_lines(self):
+    def test_build_check_passes_and_the_current_sources_build_the_w_x_pieces(self):
+        """build.py --check (the checked-in module is what the current sources generate) and the revision 6 piece table.
+        Until revision 6 this test regenerated the frozen slice 1 template from the current sources less the three added
+        lines; the W^X change moved every mutable word out of the sources of clinical, positions, stability and context
+        into qb_state.S and re-based the pieces, so the slice 1 template is no longer one source edit away. Slice 1 is
+        pinned by its digest (test_the_frozen_modules...) and by the template relations below."""
         _toolchain()
         subprocess.run([sys.executable, str(TOOLS / 'build.py'), '--check'], check=True)
-        # The current sources without the call at `finished`, the two cache lines and the positions piece
-        # regenerate the frozen slice 1 template, relocations and labels byte for byte.
         build = _build_module()
-        self.assertIn(('positions', 0x1400), build.PIECES)
-        with tempfile.TemporaryDirectory(prefix='2k5-slice1-') as folder:
-            folder = Path(folder)
-            for source in TOOLS.iterdir():
-                if source.suffix in ('.S', '.c') and source.name not in ('positions.S', 'stability.S'):
-                    shutil.copy(source, folder / source.name)
-            shutil.copy(TOOLS / 'positions.S', folder / 'positions.S')
-            _strip_stability(folder)
-            (folder / 'positions.S').unlink()
-            for name, line in ADDED_LINES.items():
-                lines = (folder / name).read_text().split('\n')
-                found = [n for n, text in enumerate(lines) if text.split('#')[0].rstrip() == line]
-                self.assertEqual(len(found), 1, name)
-                del lines[found[0]]
-                (folder / name).write_text('\n'.join(lines))
-            build.HERE = folder
-            _without_stability(build)
-            build.PIECES = tuple(piece for piece in build.PIECES if piece[0] != 'positions')
-            for name in ('POSITIONS', 'POS_CACHED_YEAR', 'QB_PRIVATE_RNG'):
-                del build.LOCAL[name]
-            del build.EXPORTED['positions']
-            generated = build.render()
-        text = Path(frozen.__file__).read_text(encoding='utf-8')
-        self.assertEqual(text[text.index(build.DIVIDER):], generated)
+        self.assertEqual(build.PIECES, W_X_PIECES)
+        self.assertEqual((build.DATA_PAGE_START, build.DATA_PAGE_END, build.RECOVERY_DATA_BASE), (0x2000, 0x3000, 0x2380))
 
     def test_template_differs_from_slice_1_only_in_the_stated_ranges_inside_the_same_allocation(self):
         self.assertEqual(space.QB_INJURY_REQUEST, ('nfl2k5_sim_qb_injuries', 'code', 0x4000, 0x1000))
@@ -251,7 +229,10 @@ class GeneratedTemplate(unittest.TestCase):
         self.assertEqual(frozen2.MARK_SIGNATURE, b'QBMEDv2\0')
         self.assertEqual(frozen3.MARK_SIGNATURE, b'QBMEDv3\0')
         self.assertEqual(frozen4.MARK_SIGNATURE, b'QBMEDv4\0')
-        self.assertEqual(rules.MARK_SIGNATURE, b'QBMEDv5\0')   # b81 game outcomes: + kicker and punter classes
+        self.assertEqual(hashlib.sha256(Path(frozen5.__file__).read_bytes()).hexdigest(), V5_FILE_SHA256)   # no header lines
+        self.assertEqual(frozen5.MARK_SIGNATURE, b'QBMEDv5\0')   # b81 game outcomes: + kicker and punter classes
+        self.assertEqual((frozen5.MARK_OFFSET, frozen5.MARK_SIZE), (frozen3.MARK_OFFSET, frozen3.MARK_SIZE))
+        self.assertEqual(rules.MARK_SIGNATURE, b'QBMEDv6\0')   # b81 W^X: the mutable state on pure-data page 2
         self.assertEqual((rules.MARK_OFFSET, rules.MARK_SIZE), (frozen3.MARK_OFFSET, frozen3.MARK_SIZE))
         self.assertEqual(rules._TEMPLATE[rules.MARK_OFFSET:rules.MARK_OFFSET + rules.MARK_SIZE], b'\xcc' * rules.MARK_SIZE)
         self.assertEqual(frozen3.MARK_SIZE, struct.calcsize('<8sIII'))
@@ -264,26 +245,21 @@ class StabilityTemplate(unittest.TestCase):
     Since revision 5 (b81 game outcomes) these are facts of the frozen revision 4 module; KickerPunterTemplate below
     relates revision 5 to it."""
 
-    def test_build_check_passes_and_slice_3_sources_changed_only_by_the_four_lines_and_the_piece(self):
+    def test_build_check_passes_and_the_stability_piece_and_its_state_sit_where_the_w_x_layout_puts_them(self):
+        """Until revision 6 this regenerated the frozen slice 3 template from the current sources less the four stability
+        lines, the kicker and punter edits and the stability piece (see the first test of GeneratedTemplate for why that is
+        no longer one source edit). The stability piece is now at 0x1900 and its factor table is qb_state's."""
         _toolchain()
         subprocess.run([sys.executable, str(TOOLS / 'build.py'), '--check'], check=True)
         build = _build_module()
-        self.assertEqual([piece for piece in build.PIECES if piece[0] in ('positions', 'stability', 'recovery')],
-                         [('positions', 0x1400), ('stability', 0x1C00), ('recovery', 0x2000)])
+        self.assertEqual([piece for piece in build.PIECES if piece[0] in ('positions', 'stability', 'qb_state', 'recovery')],
+                         [('positions', 0x1200), ('stability', 0x1900), ('qb_state', 0x2000), ('recovery', 0x3000)])
         self.assertEqual((build.LOCAL['STABILITY'], build.LOCAL['STAB_FACTOR']),
-                         ('stability.stability', 'stability.stab_factor'))
-        with tempfile.TemporaryDirectory(prefix='2k5-slice3-') as folder:
-            folder = Path(folder)
-            for source in TOOLS.iterdir():
-                if source.suffix in ('.S', '.c') and source.name != 'stability.S':
-                    shutil.copy(source, folder / source.name)
-            _revert_kicker_punter(folder)
-            _strip_stability(folder)
-            build.HERE = folder
-            _without_stability(build)
-            generated = build.render()
-        text = Path(frozen3.__file__).read_text(encoding='utf-8')
-        self.assertEqual(text[text.index(build.DIVIDER):], generated)
+                         ('stability.stability', 'qb_state.stab_factor'))
+        for name, lines in STABILITY_LINES.items():
+            text = [each.split('#')[0].rstrip() for each in (TOOLS / name).read_text().split('\n')]
+            for line in lines:
+                self.assertEqual(text.count(line), 1, (name, line))
 
     def test_template_equals_the_frozen_slice_3_template_outside_the_stated_ranges(self):
         rules = frozen4                                  # revision 4's template (frozen since revision 5)
@@ -332,24 +308,30 @@ class StabilityTemplate(unittest.TestCase):
         self.assertEqual({name: rules.LABELS[name] for name in unmoved}, {name: frozen3.LABELS[name] for name in unmoved})
 
     def test_the_four_lines_link_to_the_piece_and_its_factor_table(self):
-        for module in (frozen4, rules):                  # revision 4 and revision 5 (the same four lines)
+        # revision 4 and the frozen revision 5 (the same four lines at the same offsets), then revision 6 (W^X layout)
+        for module, inserted, spans in ((frozen4, INSERTED, ((0, 0x1400), (0x1400, 0x1C00))),
+                                        (frozen5, INSERTED, ((0, 0x1400), (0x1400, 0x1C00))),
+                                        (rules, INSERTED_V6, ((0, 0x1200), (0x1200, 0x1900)))):
             with self.subTest(revision=module.MARK_SIGNATURE):
-                self._four_lines(module)
+                self._four_lines(module, inserted, *spans)
 
-    def _four_lines(self, rules):
+    def _four_lines(self, rules, inserted, clinical_span, positions_span):
         linked = rules._link_authored(BANK, SIM, DATA, LINEUP + 0x455)
         L = rules.LABELS
         factor = BANK + L['stab_factor']
-        for at in INSERTED.values():
+        for at in inserted.values():
             self.assertEqual(linked[at:at + 5], b'\xe8' + struct.pack('<i', L['stability'] - at - 5))
-        clinical = bytes(linked[:0x1400])
+        calls = [at for at in range(len(linked) - 5) if linked[at] == 0xE8
+                 and struct.unpack_from('<i', linked, at + 1)[0] == L['stability'] - at - 5]
+        self.assertEqual(calls, sorted(inserted.values()))                 # these two and no other call reaches the piece
+        clinical = bytes(linked[clinical_span[0]:clinical_span[1]])
         # evaluate_gate: fld [table]; fmul [slider]; fmul [stab_factor+48]; fild [gate sample]
         self.assertEqual(clinical.count(b'\xd8\x0d' + struct.pack('<I', 0xE60204) + b'\xd8\x0d' + struct.pack('<I', factor + 48)
                                         + b'\xdb\x05' + struct.pack('<I', BANK + L['private_rng'] - 20)), 1)
         # effective: fld [pos_scale+ecx*4]; fmul [slider]; fmul [stab_factor+ecx*4]; fistp qword [pos_wide]. Revision 5
         # (b81 game outcomes) skips the factor for classes 12 and 13 (kicker, punter): cmp ecx, 12; jae over the fmul.
-        skip = b'\x83\xf9\x0c\x73\x07' if rules.MARK_SIGNATURE == b'QBMEDv5\0' else b''
-        positions = bytes(linked[0x1400:0x1C00])
+        skip = b'\x83\xf9\x0c\x73\x07' if rules.MARK_SIGNATURE in (b'QBMEDv5\0', b'QBMEDv6\0') else b''
+        positions = bytes(linked[positions_span[0]:positions_span[1]])
         self.assertEqual(positions.count(b'\xd8\x0d' + struct.pack('<I', 0xE60204) + skip + b'\xd8\x0c\x8d'
                                          + struct.pack('<I', factor) + b'\xdf\x3d' + struct.pack('<I', BANK + L['pos_wide'])), 1)
         self.assertEqual(L['stab_count'], L['stab_sum'] + 52)            # one loop clears both
@@ -357,24 +339,20 @@ class StabilityTemplate(unittest.TestCase):
 
 
 class KickerPunterTemplate(unittest.TestCase):
-    """b81 game outcomes, revision 5: the current sources less exactly the kicker and punter edits regenerate the frozen
-    revision 4 module byte for byte, and the template differs from revision 4's only inside the positions piece."""
+    """b81 game outcomes, revision 5: the sources carry exactly the kicker and punter edits, and the revision 5 template (the
+    frozen module since revision 6) differs from revision 4's only inside the positions piece."""
 
-    def test_current_sources_without_the_kicker_punter_edits_regenerate_revision_4(self):
-        _toolchain()
-        build = _build_module()
-        with tempfile.TemporaryDirectory(prefix='2k5-v4-') as folder:
-            folder = Path(folder)
-            for source in TOOLS.iterdir():
-                if source.suffix in ('.S', '.c'):
-                    shutil.copy(source, folder / source.name)
-            _revert_kicker_punter(folder)
-            build.HERE = folder
-            generated = build.render()
-        text = Path(frozen4.__file__).read_text(encoding='utf-8')
-        self.assertEqual(text[text.index(build.DIVIDER):], generated)
+    def test_current_sources_carry_each_kicker_punter_edit_exactly_once(self):
+        """Until revision 6 this reverted the edits in copied sources and regenerated the frozen revision 4 module byte for
+        byte (see the first test of GeneratedTemplate for why the regeneration is gone). Each edit is still a fact of the
+        sources: its run of lines is in positions.S exactly once and the original lines it replaced are in it zero times
+        (the runs that only deleted lines are absent), and the three counting arrays are the 14-class ones of qb_state.S."""
+        found = _runs_found(TOOLS / 'positions.S', [current for current, _ in KICKER_PUNTER_EDITS])
+        self.assertEqual(found, [1] * len(KICKER_PUNTER_EDITS))
+        self.assertEqual(_runs_found(TOOLS / 'qb_state.S', [(line,) for line in KICKER_PUNTER_STATE_LINES]), [1, 1, 1, 1])
 
     def test_template_differs_from_revision_4_only_inside_the_positions_piece(self):
+        rules = frozen5                                  # revision 5's template (frozen since revision 6)
         old, new = frozen4._TEMPLATE, rules._TEMPLATE
         self.assertEqual((len(old), len(new)), (rules.CODE_SIZE, rules.CODE_SIZE))
         differ = [n for n in range(len(new)) if old[n] != new[n]]
@@ -396,6 +374,39 @@ class KickerPunterTemplate(unittest.TestCase):
         self.assertEqual(rules.LABELS['pos_slots'] + 4 * 29, rules.LABELS['pos_enabled'])   # 29 rows of four bytes
         self.assertEqual(bytes(new[rules.LABELS['pos_slots'] + 4 * 27:rules.LABELS['pos_slots'] + 4 * 29]),
                          bytes((12, 0, 32, 3, 13, 0, 14, 3)))   # rule 3: only while both specialists play
+
+
+class RevisionSixLayout(unittest.TestCase):
+    """b81 stream-yards d1a6cfc07 (QBMEDv6, W^X): the layout the bank has now. Revision 5 is the frozen module; the same
+    labels, the same sizes, and every mutable word on the pure-data page 2 so no executing page is ever written."""
+
+    STATE = ('private_rng', 'active', 'pos_year', 'pos_week', 'pos_club_a', 'pos_club_b', 'pos_key', 'pos_seq', 'pos_hash',
+             'pos_sample', 'pos_wide', 'pos_class', 'victim_side', 'victim_slot', 'accept_ptr', 'pos_plays', 'pos_hits',
+             'pos_commits', 'pos_effective', 'stab_factor', 'stab_sum', 'stab_count')
+
+    def test_same_labels_as_revision_5_with_exactly_the_state_on_page_2(self):
+        self.assertEqual(set(rules.LABELS), set(frozen5.LABELS))
+        on_page_2 = {name for name, at in rules.LABELS.items() if 0x2000 <= at < 0x3000}
+        self.assertEqual(on_page_2, set(self.STATE))
+        for name in self.STATE:                 # revision 5 kept them inside the clinical, positions, stability and context pieces
+            self.assertTrue(frozen5.LABELS[name] < 0x2000 or name == 'active', name)
+        self.assertEqual(frozen5.LABELS['active'], 0x3818)          # context.S's byte, on the page of the context piece's code
+        # the code pieces moved down to make page 2 pure data: positions 0x1400 -> 0x1200, stability 0x1C00 -> 0x1900
+        self.assertEqual((frozen5.LABELS['positions'], rules.LABELS['positions']), (0x1400, 0x1200))
+        self.assertEqual((frozen5.LABELS['stability'], rules.LABELS['stability']), (0x1C00, 0x1900))
+
+    def test_page_2_holds_no_code_reference_and_the_state_tables_keep_their_sizes(self):
+        self.assertEqual([row for row in rules._RELOCATIONS if 0x2000 <= row[0] < 0x3000], [])
+        self.assertEqual(rules.CODE_SIZE, 0x4000)
+        self.assertEqual(rules.LABELS['stab_sum'] + 52, rules.LABELS['stab_count'])             # one loop clears both
+        self.assertLess(rules.LABELS['active'] + 1, 0x2380)                                      # qb_state ends before the recovery data
+        self.assertEqual(rules.LABELS['pos_hits'] + 4 * 14, rules.LABELS['pos_commits'])         # 14 position classes
+        self.assertEqual(rules.LABELS['pos_commits'] + 4 * 14, rules.LABELS['pos_effective'])
+        self.assertEqual(rules.LABELS['pos_effective'] + 4 * 14, rules.LABELS['stab_factor'])
+
+    def test_the_retained_weekly_only_entry_is_the_fixture_start_piece(self):
+        self.assertEqual(rules._TEMPLATE[FIXTURE_START_V6:FIXTURE_START_V6 + 2], b'\x9c\x60')          # pushfd; pushad
+        self.assertEqual(frozen5._TEMPLATE[0x3100:0x3102], b'\x9c\x60')
 
 
 class StabilityTables(unittest.TestCase):

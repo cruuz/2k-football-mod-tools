@@ -926,7 +926,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_preseason.py": "5e18c2bba83005798237cc3c85b0e10ee9f7dd8f4e179f52a430f46ed02c951b",
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
-        "mod_editor/core/nfl2k5_franchise_economy.py": "37614f5035307927ea2a37de24d1661a5c6912442a03c658d70fad4825e6ba89",
+        "mod_editor/core/nfl2k5_franchise_economy.py": "b963d713a53589f85969134a6806fe4c27270acf66961d926c60ca09dd645990",
         "mod_editor/core/nfl2k5_franchise_economy_code.py": "a989e1c37a0b0d01e7b80ca3d701ee9f0ace0f24d23a2ee21e8487a430bf6fb0",
         "mod_editor/core/nfl2k5_progression.py": "27ade5b5cb60ad5b5df17fab4d3d6974c52d9995c3bb428c2d25a9a652894f20",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
