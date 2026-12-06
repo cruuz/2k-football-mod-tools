@@ -800,8 +800,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_honors_code.py": "e4a4554f1ac6df9ae267f47ec5095f84cd80015fb68f640a78f76d27263f9202",
         "mod_editor/core/nfl2k5_honors_code_b779.py": "94dda893841e3d46989aa77ebc77b50cfa08206adb38c66f6176ef4b09d06c30",  # b81 sb-ir-honors: the earlier runtime
         "mod_editor/core/nfl2k5_champions.py": "f0291e02e9794d2421b588150e294a5898bc20d5e621eceeed0ed7eec3dcc682",
-        "mod_editor/core/nfl2k5_awards.py": "43c8209763b4ed9d50766718d1b42a3a990b2f6594f425a9ceb051d9bee2492e",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
-        "mod_editor/core/nfl2k5_awards_code.py": "227e9ed4a7f9d2b89eee984ea183491c68fb71b38074ccfcb2db7b6708c99408",  # b81 awards: its generated page
+        "mod_editor/core/nfl2k5_awards.py": "98191d2e5aee94fceb590e7917c08d8c248a71a7ebba08eef865d0ca623772d3",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
+        "mod_editor/core/nfl2k5_awards_code.py": "8b1c6e42ce3497073c23d3cb35afaa3a7c30c2940479c97af1f2c1cc24cddc0c",  # b81 awards: its generated page
         "mod_editor/core/nfl2k5_awards_code_b81v1.py": "995c1395ca33aaa1185f5ee87cbdcf186c811ff1ec93e761303bca102167c81d",  # b81 def-credit: the frozen vote-only page (revision 1, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v2.py": "db26052d3cc450da96df379a0a48bfa4d40b29bfca78fb6e9a6613dd00eef575",  # b81 def-credit: the frozen first credit page (revision 2, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v3.py": "c89f0f8f7204fa7b84904c232545cc1e0fbdd5fdbbd40b74685a3dd439251f40",  # b81 def-credit: the frozen first per-role credit page (revision 3, "previous")

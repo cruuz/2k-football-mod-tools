@@ -210,6 +210,17 @@ static u32 offense_award(const Line *s, u32 ref, u32 pct) {
     return ref ? offense_points(s) * 10 / ref * tf / 100 : 0;
 }
 
+/* OROY (revision 9): a rookie quarterback who threw more interceptions than touchdown passes is no candidate. A 1-16
+   rookie quarterback with 2,691 yards, 16 touchdowns and 19 interceptions won the vote over a 1,164-yard, 7-touchdown
+   rookie back (the offence points already subtract 200 an interception, but 16 touchdowns still cleared the 250-point
+   quarterback reference). Every OROY quarterback since 1999 threw at least as many touchdown passes as interceptions
+   (Manning 1998, 26/28, is the last exception). */
+static u32 oroy_award(const Line *s, u32 pos, u32 pct) {
+    if (pos == P_QB && s->pass_int > s->pass_td)
+        return 0;
+    return offense_award(s, oroy_ref[pos], pct);
+}
+
 /* the All-Pro score of a man at his category */
 static u32 all_pro_score(u32 p, u32 pos, const Line *s, u32 pct) {
     u32 c = ap_cat[pos];
@@ -288,7 +299,7 @@ static void walk(Vote *v, u32 pass, u32 mvp) {
                 if (p != mvp)
                     consider(&v->aw[1 + def], sc, p, team);
                 if (rookie)
-                    consider(&v->aw[3 + def], def ? sc : offense_award(&s, oroy_ref[pos], pct), p, team);
+                    consider(&v->aw[3 + def], def ? sc : oroy_award(&s, pos, pct), p, team);
             }
         }
     }
