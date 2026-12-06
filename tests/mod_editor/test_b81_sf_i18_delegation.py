@@ -144,8 +144,12 @@ class ProviderBundleTests(unittest.TestCase):
             probe = ("import sys; sys.path.insert(0, sys.argv[1]); from mod_editor.core import mod_build; "
                      "m = mod_build._core_module('nfl2k5_front_office_delegation'); "
                      "print(m is not None and m.__file__.startswith(sys.argv[1]))")
+            # integrator round 3: without the caller's PYTHONPATH, or the repository's mod_editor package (a regular
+            # package on PYTHONPATH) shadows the bundle's and the probe reads the repository copy
+            import os
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
             done = subprocess.run((sys.executable, "-B", "-c", probe, str(bundle)), capture_output=True, text=True,
-                                  cwd="/", timeout=600)
+                                  cwd="/", timeout=600, env=env)
             self.assertEqual(done.stdout.strip().splitlines()[-1:], ["True"], done.stderr[-2000:])
 
 

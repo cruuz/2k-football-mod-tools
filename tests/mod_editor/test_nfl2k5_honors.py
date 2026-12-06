@@ -129,10 +129,11 @@ class TemplateTests(unittest.TestCase):
         # b776-ns1's jersey number sizes (int2 order), then b777-ol1's run blocking and b777-qb3's QB accuracy (int7).
         # b778-fo1/pi1/ai5/fa1/st2/ai6/dr1/pg1/pg2/cr1/cb1/sd4/ai8/kr1/pr1 append the rest; xs1's module loader is last.
         # b780-c6: anchored at the team ratings owner, so owners appended after the b779 tail keep this check exact
-        self.assertEqual(late[late.index("nfl2k5_team_ratings"):][:33], (
+        self.assertEqual(late[late.index("nfl2k5_team_ratings"):][:34], (  # 33 + front_office_delegation (integrator round 3)
             "nfl2k5_team_ratings", "nfl2k5_team_ratings_display", "nfl2k5_classic_teams", "nfl2k5_hair_styles",
             "nfl2k5_cpu_qb_reads", "nfl2k5_db_ball_play", "nfl2k5_play_art_routes", "nfl2k5_team_number_scale",
             "nfl2k5_run_blocking", "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out",
+            "nfl2k5_front_office_delegation",  # b81 stream-franchise I18: after force-out (integrator round 3)
             "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career",
             "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock",
             "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard",
