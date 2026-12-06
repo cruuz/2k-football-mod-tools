@@ -51,7 +51,7 @@ class OwnerTests(unittest.TestCase):
         # b81 #45: revision 11 keeps every revision-10 site (only its rank windows change); #49's revision 12 too (only the
         # week window changes)
         # b81 squads: revision 13 keeps every revision-10 site too (only the squad windows and the promotion change)
-        self.assertIn(economy.REVISION, (12, 13, 14))
+        self.assertIn(economy.REVISION, (12, 13, 14, 15))
         self.assertEqual((self.receipt["revision"], economy.status(self.current)), (economy.REVISION, "applied"))
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.OFFER_JITTER, 6), bytes.fromhex("31f690909090"))   # the offer's jitter is 0

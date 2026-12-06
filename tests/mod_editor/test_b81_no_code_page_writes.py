@@ -332,9 +332,9 @@ class WholeExecutableGate(unittest.TestCase):
         disc = os.environ.get("NFL2K5_B81_PREVIEW_DISC")
         if not disc or not Path(disc).is_file():
             self.skipTest("NFL2K5_B81_PREVIEW_DISC not set (the 9ae8a19c9 PREVIEW disc)")
-        from mod_editor.core import (mod_build, nfl2k5_cpu_trades as cpu_trades, nfl2k5_gadget_play as gadget,
-                                     nfl2k5_qb_room as qb_room, nfl2k5_sim_qb_injuries as qb_injuries,
-                                     nfl2k5_team_building as team_building)
+        from mod_editor.core import (mod_build, nfl2k5_cpu_trades as cpu_trades, nfl2k5_franchise_economy as economy,
+                                     nfl2k5_gadget_play as gadget, nfl2k5_qb_room as qb_room,
+                                     nfl2k5_sim_qb_injuries as qb_injuries, nfl2k5_team_building as team_building)
         preview = mod_build._xbe_bytes(Path(disc))
         before = scan_xbe(preview)
         self.assertGreaterEqual(set(before), {"nfl2k5_sim_outcomes", "nfl2k5_sim_qb_injuries", "nfl2k5_qb_room",
@@ -342,6 +342,21 @@ class WholeExecutableGate(unittest.TestCase):
                                               "nfl2k5_team_building_pace"}, before.keys())
         resources = mod_build._gadget_resources(Path(disc))
         cur = preview
+        # integration round 3 (economy revision 15): the preview's economy is revision 14 with the roster_n bytes before
+        # stream-roster-logic's one-byte fullback step (depth_step[0][8] 0 -> -1). It reads "legacy", and the in-place chain
+        # (mod_build._team_building_edit_payload, _squads_upgrade) upgrades a legacy economy first, so the owners
+        # below find it applied. Exactly that one byte changes.
+        self.assertEqual(economy.status(preview), "legacy")
+        cur, economy_receipt = economy.apply(preview)
+        self.assertEqual(economy.status(cur), "applied")
+        from mod_editor.core.nfl2k5_bump_strength import _sections
+        from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+        digest_bytes = {h + i for h in (x.header_offset + 36 for x in _sections(preview)) for i in range(20)}
+        changed = [i for i, (a, b) in enumerate(zip(preview, cur)) if a != b]
+        step_byte = XbeImage(preview).offset(0x3C0920, 537) + 440      # depth_step[0][8]: 0 -> 0xFF
+        self.assertIn(step_byte, changed)
+        self.assertEqual((preview[step_byte], cur[step_byte]), (0, 0xFF))
+        self.assertEqual([i for i in changed if i != step_byte and i not in digest_bytes], [])
         for step in (team_building.apply, sim_outcomes.apply, sim_outcomes_r3.apply, helmet_sides.apply,
                      lambda p: gadget.apply(p, resources), cpu_trades.apply, qb_room.apply, qb_injuries.apply):
             cur, _ = step(cur)

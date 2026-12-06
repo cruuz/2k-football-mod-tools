@@ -1,0 +1,302 @@
+"""Economy revision pin (integration round 3, claude-sonnet-5.5, 12/5): a change to ANY byte the franchise economy writes
+needs a new REVISION, a PREVIOUS_REVISION table for what changed and an in-place upgrade rule, or an image built before the
+change reads "foreign" and its in-place upgrade fails. That happened once: stream-roster-logic (merged 82a9173a5) changed
+one byte of roster_n (0x3C0920, depth_step[0][8]) without a bump, so the beta 81 PREVIEW's economy (revision 14 with the old
+byte) read "foreign" and test_b81_no_code_page_writes failed on 'CPU team building needs the franchise economy'.
+
+PIN is the first 20 hex digits of the sha256 of every site's patched bytes (windows, jumps, tables: nfl2k5_franchise_economy
+.sites()) as revision PIN_REVISION writes them. The tests fail, naming the addresses, when those bytes differ while
+economy.REVISION is still PIN_REVISION. A deliberate change is: bump REVISION, add the PREVIOUS_REVISION_<old> table and the
+upgrade rule, then run this file as a script (`python3 tests/mod_editor/test_b81_economy_revision_pins.py --print`) and
+paste the new PIN and PIN_REVISION. Pasting a new PIN without the bump leaves test_revision_matches_the_pin and
+test_every_window_that_changed_since_the_last_revision_has_a_previous_table failing.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from mod_editor.core import nfl2k5_franchise_economy as economy
+from mod_editor.core.nfl2k5_bump_strength import _section_for_offset, _sections, section_digest
+from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+
+PIN_REVISION = 15
+# roster_n as revision 14 left it (the 9ae8a19c9 preview): the one window revision 15 rewrote, and its one changed byte.
+ROSTER_N, STEP_BYTE, STEP_REV14, STEP_REV15 = 0x3C0920, 440, 0x00, 0xFF
+PIN = {
+    0x05DE10: "6bb2e40f53ff7bdfa660",
+    0x065380: "f6adddc7f0a1746f4ab1",
+    0x065940: "c8d1c94e3b49aac1b537",
+    0x06F420: "745864d0d82fdb1c5833",
+    0x087DC0: "e36acdd6ffc14c6a11b4",
+    0x08DFE0: "b2509af171f459004f8d",
+    0x08E150: "f9e1c693bb05cc9465fd",
+    0x0975A0: "a617513001a69f23e921",
+    0x09AB90: "3457370ab47e7b042066",
+    0x0C4930: "be12d5953a454855055e",
+    0x0DEA70: "70c5a6c797a9340b45d7",
+    0x0ECCE0: "2adbbabf629fec9fcd61",
+    0x0F3300: "fa0dc20a8fb8c7c07e66",
+    0x0FAA20: "2e7a1280cd1f0f24dab7",
+    0x10D210: "f3d1eb4751c49cb523c5",
+    0x118A40: "d297fa6e7a26873cc6ca",
+    0x121900: "aa7379db89c36049ed33",
+    0x12E110: "872c425951545c262faa",
+    0x13ECA0: "60b93e84c8f9d1f12744",
+    0x13ED30: "e6cc8db886ba847f6cad",
+    0x13EF17: "dc73b2ed7773ffde0e06",
+    0x156B30: "b924d444093c6b9eb436",
+    0x15E9D0: "83f7df7affb86ee8cfe6",
+    0x1646E0: "fa744cc693894b780fa4",
+    0x179070: "31251ce615623ca0eb3a",
+    0x17A480: "6e80bcc8e64ea343982a",
+    0x1B6CB0: "0b08ad4e3875daf6bc0a",
+    0x1C62E0: "ae4987059b8d96062e2a",
+    0x1D12C0: "db96f4c0131ae9d0a199",
+    0x224420: "4a26cdfdf3772512f026",
+    0x247B79: "4307b8aa859cfe87a997",
+    0x247BA8: "932256b9eae65644be27",
+    0x247BC6: "77c92eadf294667cede7",
+    0x247E77: "04ff313ecb4d03ee71fc",
+    0x24809C: "ffba3d1e8671bc9ead0f",
+    0x248241: "4e59ae9c3c860e299b8f",
+    0x248426: "3e5f5e1e88b0351a2a4b",
+    0x2485E0: "ade335ab5eb5eb32e0fa",
+    0x248628: "6583d740e2196efe9ca8",
+    0x250B70: "b8554205ecb714c96f26",
+    0x256120: "3eae5e9673ea07788755",
+    0x256230: "2948f42e420627411563",
+    0x25CC20: "15c50993b138d3d7f518",
+    0x25DEE0: "b793e346e18e6970206a",
+    0x264AC0: "0f54cbf4c81a47001a6b",
+    0x26CB60: "57781aca4e161d4b0721",
+    0x28C2F0: "473d738ced66c3c26356",
+    0x28D4A0: "8fe9db357979deff9ffc",
+    0x28DC10: "b73fffc7fdcf89d63dda",
+    0x28F2A0: "bc6eda5abe5bbae75f1a",
+    0x2B3F40: "8231dee588f2d188d626",
+    0x2B7D90: "975d72d1f80c4983f96f",
+    0x2BAB20: "71f8f1f89ac3c4a19e54",
+    0x2BACCA: "5bbc5bfabfc3553dfedc",
+    0x2BB13C: "4c905af25a39f687b746",
+    0x2BD3C0: "6338e210442cc56731a9",
+    0x2BD440: "463d7c7cc01c2db1d731",
+    0x2BD906: "573391b9f9a5ba9c1915",
+    0x2BDB74: "6b6f590214f3dca97b91",
+    0x2BDCAE: "642e0a4659f5592b62d2",
+    0x2BDCC4: "4407cfa876339a8853a9",
+    0x2BDCCB: "209bc37b63d809fbff3d",
+    0x2BDCD6: "10b14bfd5d21ec17d5db",
+    0x2BE91D: "ea47da07a2441153a69e",
+    0x2BF942: "209bc37b63d809fbff3d",
+    0x2BF992: "718316c1275a06af0a0b",
+    0x2BF9A0: "53c3d7b03e71fd892c80",
+    0x2BFB61: "91046df2aa008410555d",
+    0x2BFBBD: "d1adf9921da124787ca8",
+    0x2BFBE0: "6870f6232e21c6e9ffbb",
+    0x2D82F0: "281a737e2a450ebe9726",
+    0x2DCC10: "418de35ffe914482a427",
+    0x2EC530: "739b99d4fcad96bd72d7",
+    0x2EE400: "52dc969b739946c88659",
+    0x2F7D00: "5c6d9ac3bc5d20afd582",
+    0x31B000: "3c2fbf542597189e1749",
+    0x31E02D: "1f2ceb83a5a2e007239f",
+    0x31E580: "e9bdd1036a90519b11a8",
+    0x31EFA0: "bc068a483aada821f35e",
+    0x3220B0: "ad50ab5bfefd742a2663",
+    0x322690: "ea4358bed4beaad163c4",
+    0x3228A0: "7f292744b99cd7b30704",
+    0x322980: "e861abaab68ae3d1e907",
+    0x322BB0: "caec4bcba268c71dbd13",
+    0x322BE4: "ee84203ae0b987659e43",
+    0x322C59: "2fc8d413a60ff0c76666",
+    0x322CD6: "eb6bd22f797260b29364",
+    0x322EB0: "356e80b0bc021777c7d6",
+    0x32327E: "05251ffe5c8d843e37b8",
+    0x3237AC: "a034df089714c9e8b4d1",
+    0x323870: "1a2e86e2832eca3c47a6",
+    0x323BB3: "5069920a6bfeb6858e00",
+    0x3241A3: "20b037f6c0f449813a25",
+    0x324321: "d0dc11dbbace4ee91070",
+    0x324730: "ebef752e13d8248ec4a4",
+    0x328CE0: "fa673c5945af118eb198",
+    0x329C50: "4477dacb21f87bbf6720",
+    0x332940: "738b59279790703d58bd",
+    0x343040: "675f648850b4e87fb68d",
+    0x347F40: "2230c19aa37ccc646744",
+    0x351D60: "f29f0ae5276e79a9ca2d",
+    0x357960: "7a0ff96c3247d04ebafe",
+    0x35B2F0: "6e1084e048b5d6deae28",
+    0x369133: "68f4c573b1a861f8ef25",
+    0x36F380: "859f75fdda125e37b493",
+    0x382200: "ac37501338f55249f22f",
+    0x38D3E0: "05f98b3b6e52a6814374",
+    0x396F50: "fa50fc96539054c09924",
+    0x3975F0: "74aff7af2a0b39f830f2",
+    0x39C3F0: "6c6899110b0b37b8347a",
+    0x3A5F20: "621da1ace0b48eb225ad",
+    0x3B9840: "c0d3aa6adfbad1f98138",
+    0x3B9F60: "35f043a6e83bf5e0040f",
+    0x3BA4B0: "e43d06b4f8c437223bc1",
+    0x3BAB20: "18729a5709bd6a48047e",
+    0x3C0920: "68672f15dc1709baa5c2",
+    0x3C8E00: "eca5cb657da764425b4d",
+    0x3C98C0: "09511b110579e76c37a7",
+    0x3CA060: "790d63ed0cbddc043676",
+    0x3D2890: "879b022c4a80455f04d2",
+    0x3D3390: "46ff9735ba95af6fb11d",
+    0x3D62D0: "38b2f2dd5766adf8e958",
+    0x3DBC10: "a9eb05c9cbf140a84612",
+    0x3DC980: "60cc799555083abe99d3",
+    0x3E1030: "9f122bd372c6d84d9ba1",
+    0x3E21D0: "f01a82bf7ece309495ae",
+    0x3E2310: "517e92d06f50ebf5d388",
+    0x3E9340: "6d74bc40698f1d5a4df3",
+    0x3E9740: "f495ec2d1da5c89ab363",
+    0x3E9A90: "90a8d2f71ad4c89ab8c3",
+    0x3E9CD0: "25c5e480ab7bb3fc728a",
+    0x3F59D0: "37698ba4cfa1fe0e67ee",
+    0x41E2A0: "7e2cfd667ba3cfd745f5",
+    0x4FE7A0: "4ae97a5bdbcfa2e55373",
+    0x521598: "a9d26d181da5a7097262",
+    0xE8922A: "bb3524fa8c809e675a20",
+    0xE99FA4: "bb3524fa8c809e675a20",
+}
+
+
+def fingerprint() -> dict[int, str]:
+    return {site.va: hashlib.sha256(site.patched).hexdigest()[:20] for site in economy.sites()}
+
+
+def drift(current: dict[int, str]) -> list[str]:
+    """The addresses whose written bytes differ from the pin (changed, new or gone)."""
+    return [hex(va) for va in sorted(set(PIN) | set(current)) if PIN.get(va) != current.get(va)]
+
+
+def repin_digests(image: bytes, touched_offsets) -> bytes:
+    out = bytearray(image)
+    sections = _sections(image)
+    for index in {_section_for_offset(sections, at).index for at in touched_offsets}:
+        section = next(x for x in sections if x.index == index)
+        out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
+def as_revision_14(applied: bytes) -> bytes:
+    """A current image with roster_n as revision 14 wrote it (depth_step[0][8] 0), section digest repinned."""
+    at = XbeImage(applied).offset(ROSTER_N, 537) + STEP_BYTE
+    assert applied[at] == STEP_REV15
+    out = bytearray(applied)
+    out[at] = STEP_REV14
+    return repin_digests(bytes(out), [at])
+
+
+class RevisionPin(unittest.TestCase):
+    def test_revision_matches_the_pin(self):
+        """A bump without a re-pin, or a re-pin without a bump, fails here."""
+        self.assertEqual(economy.REVISION, PIN_REVISION,
+                         "economy.REVISION and PIN_REVISION differ: a revision bump needs the pin regenerated "
+                         "(`python3 tests/mod_editor/test_b81_economy_revision_pins.py --print`)")
+
+    def test_economy_bytes_unchanged_since_the_pinned_revision(self):
+        """A one-byte economy change without a REVISION bump fails loudly."""
+        changed = drift(fingerprint())
+        self.assertEqual(changed, [], f"the franchise economy writes different bytes at {changed} but REVISION is still "
+                                      f"{economy.REVISION}: bump REVISION, add a PREVIOUS_REVISION table + upgrade rule "
+                                      "(an image built before this change reads 'foreign'), then re-pin")
+
+    def test_a_one_byte_change_is_caught(self):
+        """Fail-first witness: flipping one byte of one window (what the roster-logic lane did) is reported at that window."""
+        for va in (ROSTER_N, 0x2BD440):
+            window = bytearray(economy.WINDOWS[va])
+            window[STEP_BYTE if va == ROSTER_N else 3] ^= 0x01
+            with mock.patch.dict(economy.WINDOWS, {va: bytes(window)}):
+                self.assertEqual(drift(fingerprint()), [hex(va)])
+        self.assertEqual(drift(fingerprint()), [])
+
+    def test_every_window_that_changed_since_the_last_revision_has_a_previous_table(self):
+        """Revision 15 rewrote exactly roster_n: the previous table names it with revision 14's digest, which is the current
+        window with the one step byte back at 0."""
+        self.assertEqual(set(economy.PREVIOUS_REVISION_14), {ROSTER_N})
+        window = bytearray(economy.WINDOWS[ROSTER_N])
+        self.assertEqual(window[STEP_BYTE], STEP_REV15)
+        window[STEP_BYTE] = STEP_REV14
+        self.assertEqual(hashlib.sha256(bytes(window)).hexdigest(), economy.PREVIOUS_REVISION_14[ROSTER_N])
+        self.assertNotEqual(economy.PREVIOUS_REVISION_14[ROSTER_N], hashlib.sha256(economy.WINDOWS[ROSTER_N]).hexdigest())
+
+
+class InPlaceUpgrade(unittest.TestCase):
+    def test_a_revision_14_image_reads_legacy_and_upgrades_one_byte(self):
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        retail = retail_bytes()
+        applied, _ = economy.apply(retail)
+        old = as_revision_14(applied)
+        self.assertEqual(economy.status(applied), "applied")
+        self.assertEqual(economy.status(old), "legacy")
+        upgraded, receipt = economy.apply(old)
+        self.assertEqual(economy.status(upgraded), "applied")
+        self.assertEqual(upgraded, applied)                         # byte for byte the fresh revision-15 image
+        self.assertEqual(receipt["revision"], 15)
+        self.assertEqual(receipt["upgraded_from"], "legacy")
+        at = XbeImage(applied).offset(ROSTER_N, 537) + STEP_BYTE
+        sections = _sections(applied)
+        digests = {h + i for h in (x.header_offset + 36 for x in sections) for i in range(20)}
+        changed = [i for i, (a, b) in enumerate(zip(old, upgraded)) if a != b]
+        self.assertIn(at, changed)
+        self.assertEqual([i for i in changed if i != at and i not in digests], [])
+
+    def test_a_revision_14_image_with_another_window_edited_stays_foreign(self):
+        """Only the exact revision-14 roster_n upgrades: a second changed byte in it (or in another window) is refused."""
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        applied, _ = economy.apply(retail_bytes())
+        old = bytearray(as_revision_14(applied))
+        at = XbeImage(applied).offset(ROSTER_N, 537) + STEP_BYTE + 1
+        old[at] ^= 0x01
+        self.assertEqual(economy.status(repin_digests(bytes(old), [at])), "foreign")
+
+    def test_the_beta_81_preview_executable_upgrades_in_place(self):
+        path = os.environ.get("NFL2K5_B81_PREVIEW_9AE8A19C9_XBE")
+        if not path or not Path(path).is_file():
+            self.skipTest("NFL2K5_B81_PREVIEW_9AE8A19C9_XBE not loaded (the 9ae8a19c9 preview default.xbe, 88c0e059)")
+        preview = Path(path).read_bytes()
+        self.assertEqual(economy.status(preview), "legacy")
+        upgraded, receipt = economy.apply(preview)
+        self.assertEqual(economy.status(upgraded), "applied")
+        self.assertEqual(receipt["revision"], 15)
+        at = XbeImage(preview).offset(ROSTER_N, 537) + STEP_BYTE
+        self.assertEqual((preview[at], upgraded[at]), (STEP_REV14, STEP_REV15))
+        # the revision-14 window digest in the preview is the pinned one
+        self.assertEqual(hashlib.sha256(XbeImage(preview).read(ROSTER_N, 537)).hexdigest(),
+                         economy.PREVIOUS_REVISION_14[ROSTER_N])
+
+    def test_the_released_v09_executable_still_upgrades(self):
+        path = os.environ.get("NFL2K5_V09_RELEASED_XBE")
+        if not path or not Path(path).is_file():
+            self.skipTest("NFL2K5_V09_RELEASED_XBE not loaded (source b81/env.sh)")
+        v09 = Path(path).read_bytes()
+        self.assertEqual(economy.status(v09), "legacy")
+        upgraded, receipt = economy.apply(v09)
+        self.assertEqual(economy.status(upgraded), "applied")
+        self.assertEqual(receipt["upgraded_from"], "legacy")
+        # v0.9's roster_n is an older revision's: the revision-14 rule writes the current window, revision 15's included
+        self.assertEqual(XbeImage(upgraded).read(ROSTER_N, 537), economy.WINDOWS[ROSTER_N])
+        self.assertEqual(economy.apply(upgraded)[0], upgraded)
+
+
+if __name__ == "__main__":
+    if "--print" in sys.argv:
+        print(f"PIN_REVISION = {economy.REVISION}")
+        print("PIN = {")
+        for va, digest in fingerprint().items():
+            print(f'    0x{va:06X}: "{digest}",')
+        print("}")
+    else:
+        unittest.main()
