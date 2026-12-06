@@ -90,6 +90,40 @@ def compose(order=BUILD_ORDER, *, reserve_history=None) -> bytes:
     return payload
 
 
+def w5_sites(payload) -> list:
+    """(label, VA, retail bytes, W5 bytes) of the stream-history W5 Comeback Player of the Year sites (the vote hook at
+    0x115A30 and the six Season Awards menu table sites) when this release's History screen is installed, else [].
+    stream-history's review (REVIEW_fizz.txt, W5: MERGE) is the record that those bytes are intended: the vote replaces
+    retail 0x115A30 and the menu grows from seven to eight entries. A previous-release or absent screen keeps all of them
+    retail, so it returns nothing and the guarded spans must read as retail."""
+    if hist.status(payload) != "applied":
+        return []
+    found = hist.allocations(payload)
+    ro = XbeImage(payload).read(found["read_only"]["va"], found["read_only"]["size"])
+    names = {label for label, *_ in hist.CPOY_SITE_TABLE}
+    return [row for row in hist.sites(found["code"]["va"], found["read_only"]["va"], hist.ro_rows_offset(ro))
+            if row[0] in names]
+
+
+def assert_guarded_spans_are_retail(test, payload, retail, companions):
+    """Every History screen guarded span reads as retail once the hooks that are allowed there are put back: the
+    screen's own two sites, the companions' exact hooks and, exactly when W5 is applied, W5's seven sites. W5 bytes
+    anywhere else, or W5 sites that are only partly written, are not accepted."""
+    image = XbeImage(payload)
+    w5 = w5_sites(payload)
+    for label, va, before, after in w5:                       # all seven are applied, none half-written
+        test.assertEqual(image.read(va, len(after)), after, label)
+        test.assertNotEqual(before, after, label)
+    own = [(label, va, before, None) for label, va, before, _kind in hist.SITE_TABLE] + [(l, v, b, None) for l, v, b, _ in w5]
+    for name, va, size in hist.GUARDS:
+        raw = bytearray(image.read(va, size))
+        for _label, at, before, _after in companions + own:
+            if va <= at < va + size:
+                raw[at - va:at - va + len(before)] = before
+        test.assertEqual(bytes(raw), retail.read(va, size), name)
+    return w5
+
+
 def expected_status(name, order):
     return "hosted" if name == "player_progress" and "footer" in order else "applied"
 
@@ -178,15 +212,33 @@ class CompositionTests(unittest.TestCase):
                       [tuple(s) for s in m["my_career"].sites(code["va"], data["va"])])
         self.assertEqual(m["module_loader"].sites(m["module_loader"].allocation(self.full)[0]["va"])[0][1:],
                          found[1][1:])
-        # the guarded spans hold nothing else that differs from retail
+        # the guarded spans hold nothing else that differs from retail, except W5's seven sites (applied here)
+        w5 = assert_guarded_spans_are_retail(self, self.full, XbeImage(self.retail), found)
+        self.assertEqual([label for label, *_ in w5], [label for label, *_ in hist.CPOY_SITE_TABLE])
+        self.assertEqual(w5[0][3][0], 0xE9)                                   # the vote is a jump into the owner's code
+        self.assertEqual([row[3] for row in w5 if row[0].endswith("_max")], [b"\x07", b"\x07"])   # eight entries, not seven
+        self.assertEqual(w5[0][1], 0x115A30)
+
+    def test_w5_bytes_are_accepted_only_when_w5_is_applied(self):
+        """The guard stays strict: with no History screen (or a half-written W5) the same spans must be retail."""
         retail = XbeImage(self.retail)
-        own = [(label, va, before, None) for label, va, before, _kind in hist.SITE_TABLE]
-        for name, va, size in hist.GUARDS:
-            raw = bytearray(image.read(va, size))
-            for _label, at, before, _after in found + own:
-                if va <= at < va + size:
-                    raw[at - va:at - va + len(before)] = before
-            self.assertEqual(bytes(raw), retail.read(va, size), name)
+        no_history = compose(("playlist",))
+        self.assertEqual(w5_sites(no_history), [])
+        assert_guarded_spans_are_retail(self, no_history, retail, hist.companion_sites(no_history))
+        w5 = w5_sites(self.full)
+        for label, va, _before, after in w5:
+            with self.subTest(label):
+                # W5's bytes on an image where W5 is not applied are a foreign change, not an accepted hook
+                stray = repin_edit(no_history, va, after)
+                self.assertEqual(w5_sites(stray), [])
+                with self.assertRaises(AssertionError):
+                    assert_guarded_spans_are_retail(self, stray, retail, hist.companion_sites(stray))
+                # and one W5 site back to retail on the applied image makes the screen foreign: never half applied
+                half = repin_edit(self.full, va, _before)
+                self.assertEqual(hist.status(half), "foreign")
+                self.assertEqual(w5_sites(half), [])
+                with self.assertRaises(AssertionError):
+                    assert_guarded_spans_are_retail(self, half, retail, hist.companion_sites(half))
 
     def test_replay_is_a_no_op(self):
         again, receipt = hist.install(self.full, seed=hist.load_seed(), xtnd_ptr_va=hist.footer_pointer_va(self.full))

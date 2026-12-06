@@ -4216,11 +4216,20 @@ def _upgrade_legacy_pass_protection(payload):
     """b81 combined calibration: Realistic and Custom simulated injuries are calibrated at this release's simulated
     pass-pressure centre, which the pass-protection owner holds (nfl2k5_pass_protection.SIM_CENTRE). An install of that
     owner from v0.8, v0.9 or beta 80 reads "legacy" and is updated in place; a disc without it (or with any other state)
-    is returned unchanged, so a single-setting route never adds pass protection. Returns (payload, receipt or None)."""
+    is returned unchanged, so a single-setting route never adds pass protection. Returns (payload, receipt or None).
+
+    b81 I38 (the pass start bonus) and the preset gate (coordinator 2026-12-05): a disc that already carries pass protection
+    chose it (a full build writes the owner only for ``plan.pass_protection``, on in Advanced and Experimental), so its
+    in-place update ends up like a fresh build of that preset and also writes the start bonus. That covers a "legacy"
+    install and an "applied" one whose start roll is still retail (beta 80 and the preview discs); an install that already
+    has the bonus, and a disc without pass protection, return unchanged and get no bonus."""
     module = _core_module("nfl2k5_pass_protection")
-    if module is None or module.status(payload) != "legacy":
+    if module is None:
         return payload, None
-    return module.apply(payload)
+    state = module.status(payload)
+    if state == "legacy" or (state == "applied" and module.start_bonus_state(payload) == "retail"):
+        return module.apply(payload)
+    return payload, None
 
 
 @_core_step("pass_protection")
