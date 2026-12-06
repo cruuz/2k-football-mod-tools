@@ -131,6 +131,10 @@ XBE_CODE_SITES: tuple[tuple[str, int, bytes, bytes], ...] = (
      + bytes.fromhex("595a8bf0")),
     ("penalty_distance_reuse", 0x00117EB9, bytes.fromhex("56e811fcffff"), bytes.fromhex("8bc690909090")),
 )
+#: the banner's down-and-distance case 0x117DDB..0x117EFE with both sites zeroed: an image whose formatter is not this
+#: retail code (a reduced synthetic test image) has no banner part; one with this code and other bytes at a site is
+#: foreign
+PENALTY_FORMATTER = (0x00117DDB, 0x00117EFE, "53d5d64ab0644089701c0fe310206b4dd6bbdcdf4bf142b3436e55088bad8beb")
 
 
 # FRANCHISE_SHOW.IFF is pack 0 outer entry 18 at pack-0 0xA57000 (sha256 2b21f097...06c7).  The box score's team
@@ -214,11 +218,18 @@ def _pointer_state(payload: bytes) -> str | None:
 def _code_state(payload: bytes) -> str | None:
     """'retail', 'applied', 'foreign', or None when the image has no code section there (a reduced synthetic image)."""
 
+    lo, hi, digest = PENALTY_FORMATTER
+    start = _pointer_site_offset(payload, lo)
+    if start is None or _pointer_site_offset(payload, hi - 1) is None:
+        return None
+    context = bytearray(payload[start:start + (hi - lo)])
+    for _label, va, old, _new in XBE_CODE_SITES:
+        context[va - lo:va - lo + len(old)] = bytes(len(old))
+    if _sha(bytes(context)) != digest:
+        return None
     states = set()
     for _label, va, old, new in XBE_CODE_SITES:
         offset = _pointer_site_offset(payload, va)
-        if offset is None:
-            continue
         got = bytes(payload[offset:offset + len(old)])
         states.add("retail" if got == old else "applied" if got == new else "foreign")
     if not states:

@@ -273,7 +273,7 @@ class HostBudgetTests(unittest.TestCase):
                 # screen chained over the inline footer hooks (runtime code unchanged).
                 # b780-int: b8 + j23 + n1 (defensive camera read and its five byte-identical rewrites).
                 # D11: the native Settings footer explains Supersim and where to save.
-                'dbdcffdba09e391aebda1697118833bc83b31ed1c87f284b9296377943f7e1d6',
+                '4080c7909c6939592043f82cfcdd3c9c1c0895ae54e177899dabc18ba5b9089c',
             'mod_editor/core/nfl2k5_my_career_code.py':
                 '0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b',
             'mod_editor/core/nfl2k5_my_career_progression.py':

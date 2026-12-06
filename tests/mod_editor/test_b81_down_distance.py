@@ -171,6 +171,19 @@ class NativeTests(unittest.TestCase):
             at = text.raw_offset + va - text.virtual_address
             self.assertEqual(self.fitted[at:at + 6], self.retail[at:at + 6], hex(va))
 
+    def test_foreign_banner_bytes_refuse_and_an_image_without_the_formatter_skips_it(self):
+        site = text_fit._xbe_offset(self.retail, 0x117E79)
+        foreign = bytearray(self.retail)
+        foreign[site] = 0x90
+        self.assertEqual(text_fit.status(bytes(foreign)), "foreign")
+        with self.assertRaises(text_fit.TextFitError):
+            text_fit.apply(bytes(foreign))
+        other = bytearray(self.retail)
+        lo = text_fit._xbe_offset(self.retail, text_fit.PENALTY_FORMATTER[0])
+        other[lo:lo + 4] = b"\0\0\0\0"                      # not this formatter: the banner part is absent
+        self.assertNotIn("code", text_fit._part_states(bytes(other)))
+        self.assertEqual(text_fit.status(bytes(other)), "retail")
+
     def test_an_executable_fitted_before_the_banner_part_upgrades(self):
         partial = bytearray(self.fitted)
         for _label, va, old, _new in text_fit.XBE_CODE_SITES:

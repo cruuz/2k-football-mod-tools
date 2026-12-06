@@ -108,13 +108,19 @@ def require(value, message):
         raise FranchiseAutosaveError(message)
 
 
-def read_only_bytes():
+#: b81 I26: the notices name MyNFL. A released install (beta 80 / v0.9) still says "Franchise" and reads "previous";
+#: apply() rewrites only its read-only text span, so a v0.9 disc updates in place.
+UPGRADES_PREVIOUS = True
+
+
+def read_only_bytes(previous=False):
     result = bytearray(RO_SIZE)
+    franchise = "Franchise" if previous else "MyNFL"
     for offset, text, limit in (
         (0, "Auto Save", 32),
-        (128, "Auto Save needs a slot. Save MyNFL manually once.", 128),
-        (256, "Auto Save could not find this MyNFL save. Save manually.", 128),
-        (384, "Auto Save failed. Save MyNFL manually.", 128),
+        (128, f"Auto Save needs a slot. Save {franchise} manually once.", 128),
+        (256, f"Auto Save could not find this {franchise} save. Save manually.", 128),
+        (384, f"Auto Save failed. Save {franchise} manually.", 128),
     ):
         encoded = (text + "\0").encode("utf-16le")
         require(len(encoded) <= limit, "Auto Save text exceeds its fixed span")
@@ -178,8 +184,9 @@ def _recognize(payload):
         text = image.read(ro["va"], RO_SIZE)
         states.add("retail" if body == b"\xcc"*CODE_SIZE else
                    "applied" if body == code_for(code["va"], data["va"], ro["va"]) else "foreign")
-        states.add("retail" if text == bytes(RO_SIZE) else "applied" if text == read_only_bytes() else "foreign")
-    require(states in ({"retail"}, {"applied"}), "foreign/mixed Auto Save hooks or owned spans")
+        states.add("retail" if text == bytes(RO_SIZE) else "applied" if text == read_only_bytes() else
+                   "previous" if text == read_only_bytes(previous=True) else "foreign")
+    require(states in ({"retail"}, {"applied"}, {"applied", "previous"}), "foreign/mixed Auto Save hooks or owned spans")
     # Franchise Practice relocates this list to make room for its extra row.
     # Accept only its complete recognized installation and exact event list.
     from . import nfl2k5_franchise_practice as practice
@@ -236,7 +243,7 @@ def _recognize(payload):
         require(hashlib.sha256(raw).hexdigest() == digest, f"foreign Auto Save prerequisite at {va:#x}")
     from . import nfl2k5_loader_wakeup as loader_wakeup
     require(loader_wakeup.status(payload) in ("retail", "applied"), "foreign disc loader worker (0x4D810)")
-    return next(iter(states))
+    return "previous" if "previous" in states else next(iter(states))
 
 
 def status(payload):
@@ -254,6 +261,19 @@ def apply(payload):
                   native_save=hex(SYMBOLS["save_native"]), in_game_default="Off")
     if state == "applied":
         return payload, dict(common, status="already_applied", changed_bytes=0, edits=[])
+    if state == "previous":
+        # b81 I26: the released install differs only in its read-only notices; rewrite that span in place
+        ro_va = allocations(payload)["read_only"]["va"]
+        cleared, _ = space.uninstall_read_only(payload, OWNER)
+        result, _ = space.install_read_only(cleared, OWNER, read_only_bytes())
+        buffer = bytearray(result)
+        for s in _sections(buffer):
+            buffer[s.header_offset+36:s.header_offset+56] = section_digest(buffer, s)
+        result = bytes(buffer)
+        require(status(result) == "applied", "Auto Save text upgrade postcondition failed")
+        return result, dict(common, status="applied", upgraded_from="previous",
+                            changed_bytes=sum(a != b for a, b in zip(payload, result)), file_growth=0,
+                            edits=[dict(label="owned_text", va=hex(ro_va), size=RO_SIZE)])
     if space.status(payload) == "retail":
         allocated, allocation_receipt = space.apply(payload, REQUESTS, scaleout=True)
     else:

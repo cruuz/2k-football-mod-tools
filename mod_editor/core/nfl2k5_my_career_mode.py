@@ -62,6 +62,8 @@ PREVIOUS_REVISION = "beta-79"
 PREVIOUS_POOL2_END = 2700
 # b780-int: hooks this release added after beta-79 (n1's defensive camera read); a beta-79 install has none of them
 PREVIOUS_ABSENT_HOOKS = frozenset(("mode_camera_dir",))
+#: b81 hooks no released revision (beta 79, beta 80 = v0.9) carries: I26's save-label hook
+B81_HOOKS = frozenset(("mode_save_label",))
 # b780-int: beta-79's own second pool (n2 later pooled the ticker's wait line, which beta-79 kept in RX)
 PREVIOUS_POOLED2 = frozenset(("m3_prep_note", "m3_prospect_error", "m3_sign_cut_text", "m3_unavailable_text",
                               "m3_confirm_text", "m3_drafted_format"))
@@ -358,8 +360,10 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         ("m3_next_text", "Next attribute"), ("m3_buy_text", "Buy one point"),
         ("m3_back_text", "Back"),
         # lg3 (Noah 10/20): buying a point edits an attribute, so it stays numeric with letter grades on.
-        ("m3_upgrade_format", "%s %u/%u. %u XP. %u XP left."),
-        # b81 I27c: one table row (name and current value) beside the menu.
+        # b81 I27c: the table's bottom line; a released revision (beta 79/80) keeps its own line, byte for byte.
+        ("m3_upgrade_format", "%s: %u. Cap %u. Cost %u XP. Balance %u XP." if previous
+         else "%s %u/%u. %u XP. %u XP left."),
+        # b81 I27c: one table row (name and current value) beside the menu (this release only, see below).
         ("m3_row_format", "%s %u"),
         ("m3_calendar_format", "Week %u. %u/%u/%u at %02u:%02u"),
         ("m3_pick_format", "Round %u, pick %u"),
@@ -395,6 +399,8 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
         # nl1: the notice after the draft places MyPlayer (city, nickname).
         ("m3_drafted_format", "You were drafted by the %s %s."),
     ):
+        if previous and name == "m3_row_format":
+            continue                    # released revisions have no Upgrades table
         string(name, value)
     if not previous:
         string("m3_quarter_played", "Played Quarter Length")
@@ -411,7 +417,7 @@ def code_for(code_va, data_va, *, letter_grades=False, grade_bands=None, home=No
              "consistency": "Consist.", "aggressiveness": "Aggress."}
     for field, key, label in progression.FIELDS:
         name = "m3_rating_" + key
-        string(name, short.get(key, label))
+        string(name, label if previous else short.get(key, label))
         names.append(labels[name])
     at = reserve("m3_rating_names", 4 * len(names))
     struct.pack_into("<" + "I" * len(names), out, at, *names)
@@ -573,7 +579,8 @@ def sites(code_va, data_va, *, season_birth_dates=False, previous=False):
     labels = code_for(code_va, data_va, previous=previous)[1]
     hooks = [(name, va, pin, handler, op) for name, va, pin, handler, op in legacy.HOOKS if name in COMMON]
     hooks += [(name, va, pin, name, op) for name, va, pin, op in (*SAVE_HOOKS, *MODE_HOOKS)
-              if not ((previous is True or previous == "beta-79") and name in PREVIOUS_ABSENT_HOOKS)]
+              if not ((previous is True or previous == "beta-79") and name in PREVIOUS_ABSENT_HOOKS)
+              and not (previous and name in B81_HOOKS)]
     edits = [(name, va, bytes.fromhex(pin), legacy.branch(va, labels["mode_camera_focus" if handler == "camera_focus" else handler], len(bytes.fromhex(pin)), op))
              for name, va, pin, handler, op in hooks]
     for name, va, before, after in (("entry_kind", 0x501494, 0, 9),

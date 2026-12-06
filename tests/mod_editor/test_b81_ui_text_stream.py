@@ -256,7 +256,8 @@ class InjuryReasonFitTests(unittest.TestCase):
         patched, receipt = fit.apply(RETAIL_XBE)
         self.assertEqual(receipt["status"], "applied")
         self.assertFalse(receipt["already_applied"])
-        self.assertEqual(len(receipt["sites"]), len(fit.XBE_SITES) + len(fit.XBE_POINTER_SITES))
+        self.assertEqual(len(receipt["sites"]),
+                         len(fit.XBE_SITES) + len(fit.XBE_POINTER_SITES) + len(fit.XBE_CODE_SITES))
         self.assertEqual(len(patched), len(RETAIL_XBE), "text fitting must not move the executable")
         self.assertEqual(fit.status(patched), "applied")
         for label, old, new, _pinned in fit.XBE_SITES:
@@ -433,6 +434,47 @@ class PackTextFitTests(unittest.TestCase):
         self.assertEqual(fit.disc_status(self.fd, self.entries), "foreign")
         with self.assertRaises(fit.TextFitError):
             fit.apply_disc(self.fd, self.entries, self.platform.pwrite)
+
+
+def _released_v09_xbe():
+    import os
+    from pathlib import Path
+
+    named = os.environ.get("NFL2K5_V09_RELEASED_XBE")
+    return Path(named) if named and Path(named).is_file() else None
+
+
+@unittest.skipUnless(_released_v09_xbe(), "the released v0.9 default.xbe fixture (NFL2K5_V09_RELEASED_XBE) is required")
+class ReleasedV09InPlaceTests(unittest.TestCase):
+    """I26/I27c on a released v0.9 disc: the text changes are this release's only.
+
+    12/5 battery: the I27c Upgrades strings and the I26 save-label hook were built into the beta-80 "previous" blob and
+    hook list too, and the I26 Auto Save notices changed under the installed v0.9 span, so the v0.9 MyCareer and Auto
+    Save read "foreign" and the history screen and v0.9 update refused for the wrong reason. Released revisions keep
+    their own strings and hooks; Auto Save reads the v0.9 notices as "previous" and rewrites only that span."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.xbe = _released_v09_xbe().read_bytes()
+
+    def test_the_v09_mycareer_is_the_beta_80_revision(self):
+        from mod_editor.core import nfl2k5_my_career_mode as mode
+
+        self.assertEqual(mode.previous_revision(self.xbe), "beta-80")
+        self.assertEqual(mode.status(self.xbe), "previous")
+        self.assertNotIn("mode_save_label", {name for name, *_ in mode.sites(0x10000, 0x20000, previous="beta-80")})
+        self.assertIn("mode_save_label", {name for name, *_ in mode.sites(0x10000, 0x20000)})
+
+    def test_the_v09_auto_save_notices_upgrade_in_place(self):
+        from mod_editor.core import nfl2k5_franchise_autosave as autosave
+
+        self.assertEqual(autosave.status(self.xbe), "previous")
+        upgraded, receipt = autosave.apply(self.xbe)
+        self.assertEqual((receipt["status"], receipt["upgraded_from"]), ("applied", "previous"))
+        self.assertEqual(len(upgraded), len(self.xbe))
+        self.assertEqual(autosave.status(upgraded), "applied")
+        self.assertIn("Save MyNFL manually once.".encode("utf-16le"), upgraded)
+        self.assertNotIn("Save Franchise manually once.".encode("utf-16le"), upgraded)
 
 
 class MyCareerSaveNameTests(unittest.TestCase):
