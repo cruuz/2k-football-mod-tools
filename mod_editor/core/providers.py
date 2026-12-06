@@ -822,7 +822,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_pass_rush_stats.py": "5c7dcf0f2e2ea48de71f4cf0fd19cbf9b86f2d606c605be8f03041c9ac29298b",
         "mod_editor/core/nfl2k5_pass_rush_stats_b779.py": "fbcb4f833109c64e8c5a159c010e68691203ae5147e8557842ca3212bd7b2554",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_pass_rush_stats_b780.py": "becddf9d5730af4804d732ccdd7bb5bb139e57585fc217a74fb76e83b1112d98",
-        "mod_editor/core/nfl2k5_pass_rush_stats_code.py": "0b99d5c88f6c083fb09d38b5ba5b11c341192f9f4c2f457c9020eb0bc48d8bd1",
+        "mod_editor/core/nfl2k5_pass_rush_stats_code.py": "0b9d3f120b4ee54ffbe4e3ad48d773c54a5e559024171d91268752846ba0cc0b",
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b81prev.py": "7ae1f6b16903831cc76db878ac0447386e99e40b0df94c7c93c45eee0f86adbb",  # b81 stream-career: frozen 9ae8a19c9 preview revision
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b779.py": "1aaa9727867ef483c1bc53696ab98efefe1440381cdb1771cba1d05f31413c9d",  # b780 n6: frozen beta-79 revision
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b780.py": "1f15e31239b14696c9167851dea4f907b720c07c5d0dce3ca3b0ce4329a0d5fc",
