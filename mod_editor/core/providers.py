@@ -1012,7 +1012,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_cb_tackles.py": "0b5655021e33a2c28bff7523399321f588aa4f925cf84823b9603c474c94f7a7",  # b778-cb1
         "mod_editor/core/nfl2k5_sim_rb_injuries.py": "58388004dda398bd07fa1df3f658d9d7ec5377b481f180649bdc8a82a68e5d2a",  # b779-sim2
         "mod_editor/core/nfl2k5_sim_rb_injuries_b779.py": "87b8403aaba06c2fe1879de873188e465383abc636f7cd9f69ed51f8a6100a00",  # b780 hunt1: frozen beta-79 roll for the previous state
-        "mod_editor/core/nfl2k5_sim_qb_injuries.py": "f2f923a56446f983de0fecabcdcafe4a71b6d3c32169ac0b44e67861d5eb323e",
+        "mod_editor/core/nfl2k5_sim_qb_injuries.py": "43c0f5ee71f06eb9d7ae7d2170b95db044a7521cc49315f12802a0b44c4eb256",  # b81 stream-sim-realism I40: accepts the "b81int" predecessor
         "mod_editor/core/nfl2k5_sim_qb_injuries_code.py": "ab47f0091032b29f5ef243e389899c8ea20853fd08bc75bd2284ac4c20485aa4",
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice1.py": "bb25da81abf8bd62c615d1cc676401a5050f4ab0f982fff243dea14af53cdfd0",  # b81 slice 2: frozen slice 1 bank, read to reverse a QBMEDv1 install
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice2.py": "a893ed713c2a16ec9a4fbf33d8e3cdc330d6f80578cd3d3eefe04dd9ee211873",  # b81 slice 3: frozen slice 2 bank, read to reverse a QBMEDv2 install
@@ -1045,7 +1045,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
-        "mod_editor/core/nfl2k5_sim_realism.py": "5dd0e8ec4b14c30e6973f362778574b5dc01574f6b1d12d89dd5f95c5c0ebf20",  # b81 stream-sim-realism I40: real interception probability
+        "mod_editor/core/nfl2k5_sim_realism.py": "37a9c04719a4bde04a597068360f4d9a5d8e69d81db995678a6a5fd353186de3",  # b81 stream-sim-realism I40: real interception probability, split thunk (no label moves)
         "mod_editor/core/nfl2k5_classic_crowd.py": "28e22e8e6041168d5791bcf9606eeb6e0401b5e5e8be99af39418556c7f4665c",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "85ab91714fa18aa2073562c76abef1b944f825c5a8d1ef7a8cdb6148dc6299ee",  # b81 game outcomes: rides with Simulated season realism

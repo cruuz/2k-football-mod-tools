@@ -421,6 +421,35 @@ class RealInterceptPathTests(unittest.TestCase):
         self.assertEqual(XbeImage(new).read(0x102C83, 5), bytes.fromhex("b9a0fce500"))
         self.assertEqual(new, r.apply(data)[0])
 
+    def test_the_thunk_moves_no_label_the_qb_injury_bank_links(self):
+        # I40 (12/06, panel rebuild): the QB injury bank links `pass_scale` and the mix block by class offset, so a
+        # label that moves with the new thunk turns every installed QB option foreign ("Foreign or mixed simulated QB
+        # injury bytes at 0x1524000") and blocks the in-place upgrade of a disc built before I40. The thunk therefore
+        # lives in the bytes the retired fumble thunk left free: its own 20 bytes and two gaps of the code page.
+        current = r.label_offsets()
+        frozen = dict(r._assemble(0x1000000, 0x2000000, frozen="b81fb")[0].labels)
+        self.assertEqual({k: v for k, v in current.items() if k in frozen}, frozen)   # every label the bank links
+        self.assertEqual(set(current) - set(frozen), {"int_cap"})                     # the retired thunk's own entry
+
+    def test_the_thunk_is_split_into_the_bytes_the_retired_fumble_thunk_left_free(self):
+        code_va, data_va = 0x14DA000, 0x14DC000
+        body = r.code_for(code_va, data_va)
+        frozen = r._assemble(code_va, data_va, frozen="b81fb")[1]
+        cut = r.label_offsets()["int_cap"]
+        self.assertEqual(body[:cut], frozen[:cut])
+        scale = struct.pack("<I", code_va + r.INTERCEPT_SCALE_OFF).hex()
+        stage_a = bytes.fromhex("d80d" + scale + "d8442434" + "e9" + struct.pack("<i", 806 - (cut + 15)).hex())
+        self.assertEqual(body[cut:cut + 15], stage_a)                # fmul [scale]; fadd [esp+0x34] c; jmp
+        self.assertEqual(body[cut + 15:cut + 20], b"\x90" * 5)       # the rest of the retired 20 bytes
+        # the code page's own gaps: the padding after the fullback thunk and the tail before the data page
+        self.assertEqual(body[806:814], bytes.fromhex(
+            "d905" + struct.pack("<I", code_va + r.INT_REAL_CAP_OFF).hex() + "eb" + struct.pack("B", 888 - 814).hex()))
+        self.assertEqual(body[814:816], b"\xcc\xcc")
+        self.assertEqual(body[888:895], bytes.fromhex("dbf1dbc1ddd9c3"))   # fcomi; fcmovnb; fstp st(1); ret
+        self.assertEqual(body[895], 0xcc)
+        self.assertEqual(frozen[806:816], b"\xcc" * 10)              # the frozen bodies leave both gaps empty
+        self.assertEqual(frozen[888:896], b"\xcc" * 8)
+
     def test_the_installed_thunk_scales_and_caps_the_real_probability(self):
         import importlib.util
         if importlib.util.find_spec("unicorn") is None:
@@ -456,14 +485,16 @@ class FrozenRevisionTests(unittest.TestCase):
     """Review S1: the earlier revisions are rebuilt from frozen constants, so tuning a live constant (game-outcomes will
     refit the red-zone pass scale) cannot turn a v0.9 or pre-rule beta 81 disc foreign."""
 
-    PINS = {"b81fb": "5e46bda5eeca4e80909b3dd6c9286f3409c9cd3017eed5d52b64ebe452bd842d",    # cb688cea9's code_for
+    PINS = {"b81int": "c762189bc6902627915a88cce7533f9146cf70b2e71ad0d47782cacb1665b390",    # 34458703f's code_for
+            "b81fb": "5e46bda5eeca4e80909b3dd6c9286f3409c9cd3017eed5d52b64ebe452bd842d",    # cb688cea9's code_for
             "b81": "a2d6fdc0bbf3983a96cb5b5b6cca9ab21d92401df0e27221fd1efc82928078f6",      # c4406481b's code_for
             "beta80": "c89d42e3f4fa73abb05718e1ac7d246d1829b072785d34264d62b6252bbf15a7"}   # beta-80 / v0.9
     TUNED = {"RZ_PASS_SCALE": 0.60, "MIX_BIAS": 9.25, "PASS_SCALE": 0.95, "TARGET_RATE": 0.2, "TACKLE_BONUS_PCT": 12,
              "INTERCEPT_SCALE": 1.2, "RUN_RZ_SCALE": 0.9, "WR2_SHARE": 0.3}
 
     def bodies(self):
-        return {"b81fb": r._assemble(0x14DA000, 0x14DC000, frozen="b81fb")[1],
+        return {"b81int": r._assemble(0x14DA000, 0x14DC000, frozen="b81int")[1],
+                "b81fb": r._assemble(0x14DA000, 0x14DC000, frozen="b81fb")[1],
                 "b81": r._assemble(0x14DA000, 0x14DC000, fb=False)[1],
                 "beta80": r._assemble(0x14DA000, 0x14DC000, beta80=True)[1]}
 
@@ -478,7 +509,8 @@ class FrozenRevisionTests(unittest.TestCase):
         allocated = space.apply(data, r.REQUESTS, scaleout=True)[0]
         code, state = r._allocations(allocated)
         installs = {}
-        for revision, kw in (("b81fb", {"frozen": "b81fb"}), ("b81", {"fb": False}), ("beta80", {"beta80": True})):
+        for revision, kw in (("b81int", {"frozen": "b81int"}), ("b81fb", {"frozen": "b81fb"}),
+                             ("b81", {"fb": False}), ("beta80", {"beta80": True})):
             old = space.install_code(allocated, r.OWNER, r._assemble(code["va"], state["va"], **kw)[1])[0]
             installs[revision] = rdata.apply(old, r.sites(code["va"], **kw), r.OWNER)[0]
         with mock.patch.multiple(r, **self.TUNED):
@@ -519,6 +551,41 @@ class FrozenRevisionTests(unittest.TestCase):
         self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INT_REAL_CAP_OFF)[0], 0.10, places=6)
         pool = XbeImage(new).read(code["va"] + r.RZ_PASS_SCALE_OFF, 4)
         self.assertEqual(struct.unpack("<f", pool)[0], 1.0)
+
+    def test_the_i40_predecessor_reads_b81int_and_updates_in_place(self):
+        """I40 (stream-sim-realism): the 34458703f scoring2 panel arm is beta 81 with the fullback rule, the retired
+        red-zone pass scale (1.0) and the fumble-contest thunk -- the revision between cb688cea9 and this one. It reads
+        "b81int", not foreign, and updates in place to the fresh install. Failing first: the live module called it
+        foreign, so no disc of that revision could be read or upgraded."""
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        self.assertEqual(r.FROZEN_CONSTANTS["b81int"]["RZ_PASS_SCALE"], 1.0)
+        self.assertEqual(r.FROZEN_CONSTANTS["b81int"]["FB_TARGET_KEEP_THRESHOLD"],
+                         r.FROZEN_CONSTANTS["b81fb"]["FB_TARGET_KEEP_THRESHOLD"])
+        data = retail_bytes()
+        allocated = space.apply(data, r.REQUESTS, scaleout=True)[0]
+        code, state = r._allocations(allocated)
+        old = space.install_code(allocated, r.OWNER, r._assemble(code["va"], state["va"], frozen="b81int")[1])[0]
+        old = rdata.apply(old, r.sites(code["va"], frozen="b81int"), r.OWNER)[0]
+        self.assertEqual((r.status(old), r.revision(old)), ("legacy", "b81int"))
+        # the predecessor is told apart from b81fb by the retired scale and from the current revision by the thunk
+        self.assertEqual(XbeImage(old).read(code["va"] + r.RZ_PASS_SCALE_OFF, 4), struct.pack("<f", 1.0))
+
+        new, _receipt = r.apply(old)
+        self.assertEqual((r.status(new), r.revision(new)), ("applied", "current"))
+        self.assertEqual(new, r.apply(data)[0])
+        prev = r._assemble(code["va"], state["va"], frozen="b81int")[1]
+        cur = r.code_for(code["va"], state["va"])
+        lo = r.label_offsets()["int_cap"]
+        # the predecessor keeps the whole fumble-contest thunk (fmul, fld, fdiv/fmul, the retail hook body)
+        self.assertEqual(prev[lo:lo + 20], bytes.fromhex("d9442404d80d44a34d01d95c2404b9a0fce500c3"))
+        # the current revision splits the real-probability thunk into the bytes that thunk retires: the fmul and the
+        # centre add in the thunk's tail, the fld/jmp and the fcomi in the code page's slack (I40 no label moves)
+        self.assertEqual(cur[lo:lo + 20], bytes.fromhex("d80d" + struct.pack("<I", code["va"] + r.INTERCEPT_SCALE_OFF).hex()
+                                                        + "d8442434e9" + struct.pack("<i", 806 - (lo + 15)).hex()
+                                                        + "90" * 5))
+        self.assertEqual(cur[806:814], bytes.fromhex("d905" + struct.pack("<I", code["va"] + r.INT_REAL_CAP_OFF).hex()
+                                                     + "eb" + struct.pack("<b", 888 - 814).hex()))
+        self.assertEqual(cur[888:896], bytes.fromhex("dbf1dbc1ddd9c3cc"))
 
     def test_a_non_zero_rush_correction_is_refused(self):
         from unittest import mock

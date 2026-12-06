@@ -307,8 +307,9 @@ def reinstall_on(payload, physical):
 def _validate_simulation(payload):
     _require(memory.read_settings(payload).get('require_128'), 'Simulated QB injuries require a 128 MiB standard executable')
     # b81 fb-targets: the season realism revision before the fullback target rule links the same way (the option uses
-    # its mix block, pass converter and float pool, which that update leaves in place)
-    _require(simulator._recognize_physical(payload) in ('applied', 'b81', 'b81fb'),
+    # its mix block, pass converter and float pool, which that update leaves in place). I40 adds its predecessor
+    # ("b81int", the 34458703f arm: the same edits, the retired fumble-contest thunk).
+    _require(simulator._recognize_physical(payload) in ('applied', 'b81', 'b81fb', 'b81int'),
              'Enable the current simulated season realism before QB injuries')
     roles = lineup._read_physical_settings(payload)
     _require(roles['status'] in ('applied','retail'), 'Simulated QB injuries found an unknown lineup patch')

@@ -228,6 +228,8 @@ MIX_QB_SLOPE_OFF = 872
 TARGET_SLOPE_OFF = 876
 WR2_SHARE_OFF = 880
 INT_REAL_CAP_OFF = 884                # I40: the current revision only (the frozen beta 81 bodies keep 0xcc here)
+INT_REAL_CAP_HOOK = 806               # I40: where the cap stage lives, the code page's first padding byte
+INT_REAL_CAP_TAIL = 888               # I40: where the compare stage lives, the code page's tail before the pool's end
 FLOAT_POOL = MIX_BIAS_OFF
 
 
@@ -255,7 +257,12 @@ _B81_PRE_RULE = dict(MIX_BIAS=8.5, MIX_QB_PIVOT=87, MIX_QB_SLOPE=0.4, TARGET_RAT
 # scale 0.64); the current revision retires that scale (1.0), nothing else.
 _B81_FB = dict(_B81_PRE_RULE, TARGET_RATE=0.14, TARGET_WR1_SHARE=0.5, FULLBACK_POSITION=8, FB_TARGET_KEEP_THRESHOLD=21845,
                FB_TARGET_REDRAWS=3, TE1_SLOT=40, HB1_SLOT=12)
+# I40: the revision between cb688cea9 and this one. The 11/30 red-zone ruling retired the 0.64 pass scale (1.0) and
+# I40 then replaced the fumble-contest thunk; a disc built in between (the 34458703f scoring2 panel arm) carries the
+# fumble thunk with the retired scale. It reads "b81int" and is updated in place, like the two beta 81 revisions.
+_B81_INT = dict(_B81_FB, RZ_PASS_SCALE=1.0)
 FROZEN_CONSTANTS = {
+    "b81int": _B81_INT,                                        # beta 81 scoring2 before I40's real interception path
     "b81fb": _B81_FB,                                           # beta 81 with the fullback target rule (cb688cea9)
     "b81": _B81_PRE_RULE,                                       # beta 81 before the fullback target rule (c4406481b)
     "beta80": {**_B81_PRE_RULE, "QB_SCRAMBLE_SCALE": 0.0036, "QB_BONUS_YARDS": 3.0, "PASS_SCALE": 0.86,
@@ -672,15 +679,16 @@ def _assemble(code_va, data_va, *, beta80=False, fb=True, frozen=None):
         a.b("b9" + _u32(MATCH_RNG).hex())
         a.b("c3")
     else:
-        # The current revision has no fumble thunk: the 20 bytes shrink to the real-probability thunk.
+        # The current revision has no fumble thunk: the retired 20 bytes carry the first stage and two code-page gaps
+        # carry the rest, so no label of the page moves. The QB injury bank links `pass_scale` and the mix block by
+        # class offset, and `label_offsets()` is what `nfl2k5_sim_qb_injuries` relocates its installed bank against:
+        # a shifted label turns every disc built before I40 foreign (the 0x1524000 refusal) and blocks its upgrade.
         a.label("int_cap")
         a.b("d80d" + _u32(code_va + INTERCEPT_SCALE_OFF).hex())           # fmul [scale] (slot 836)
         a.b("d8442434")                                   # fadd [esp+0x34]  c (the dead store moved the slot)
-        a.b("d905" + _u32(code_va + INT_REAL_CAP_OFF).hex())              # fld [cap]
-        a.b("dbf1")                                       # fcomi st,st1   cap vs probability
-        a.b("dbc1")                                       # fcmovnb st,st1: cap >= p -> p, else the cap
-        a.b("ddd9")                                       # fstp st(1): keep the minimum in st0
-        a.b("c3")                                         # ret to 0x108D90, past the dead store
+        a.jmp_abs(code_va + INT_REAL_CAP_HOOK)            # stage 2: load the cap, then stage 3: compare and clamp
+        for _ in range(5):                                # the retired fumble thunk was 20 bytes
+            a.b("90")
 
 
     # ---- run yardage scale and mobile-QB bonus (scrimmage run commit) ----------------------
@@ -795,6 +803,15 @@ def _finish(a, code_va, K, *, real_int=False):
     if real_int:                                          # I40: only the current revision carries the real-INT cap
         pool += _flt(K.INT_REAL_CAP)
     body += pool.ljust(CODE_SIZE - FLOAT_POOL, b"\xcc")
+    if real_int:                                          # I40: the two stages that do not fit the retired 20 bytes
+        require(body[INT_REAL_CAP_HOOK:FLOAT_POOL] == b"\xcc" * (FLOAT_POOL - INT_REAL_CAP_HOOK)
+                and body[INT_REAL_CAP_TAIL:CODE_SIZE] == b"\xcc" * (CODE_SIZE - INT_REAL_CAP_TAIL),
+                "the real-INT stages need the code page gaps the current revision leaves free")
+        after_stage_b = INT_REAL_CAP_HOOK + 8             # fld [cap]; jmp short stage 3
+        require(INT_REAL_CAP_TAIL - after_stage_b < 0x80, "the real-INT stage 2 jump must be a short jump")
+        body[INT_REAL_CAP_HOOK:after_stage_b] = (b"\xd9\x05" + struct.pack("<I", code_va + INT_REAL_CAP_OFF)
+                                                 + b"\xeb" + bytes([INT_REAL_CAP_TAIL - after_stage_b]))
+        body[INT_REAL_CAP_TAIL:INT_REAL_CAP_TAIL + 7] = bytes.fromhex("dbf1dbc1ddd9c3")   # fcomi; fcmovnb; fstp; ret
     require(len(body) == CODE_SIZE, "sim realism code size")
     return a, bytes(body)
 
@@ -888,6 +905,13 @@ def _revision(payload):
         at = slice(RZ_PASS_SCALE_OFF, RZ_PASS_SCALE_OFF + 4)
         if raw[at] != code_for(code["va"], data["va"])[at] and raw[at] == b81fb_code(code["va"], data["va"])[at]:
             return CODE_SIZE, b81fb_code, lambda va: sites(va, frozen="b81fb"), "b81fb"
+        # I40: the revision between the cb688cea9 preview and this one (the 34458703f scoring2 panel arm): the retired
+        # red-zone scale with the fumble-contest thunk. Detected on that 20-byte thunk, which the QB option never edits.
+        def b81int_code(va, state):
+            return _assemble(va, state, frozen="b81int")[1]
+        thunk = slice(label_offsets()["int_cap"], label_offsets()["int_cap"] + 20)
+        if raw[thunk] == b81int_code(code["va"], data["va"])[thunk]:
+            return CODE_SIZE, b81int_code, lambda va: sites(va, frozen="b81int"), "b81int"
     return CODE_SIZE, code_for, sites, "applied"
 
 
@@ -936,7 +960,7 @@ def _recognize_physical(payload):
         states.add("retail" if raw == b"\xcc" * size else "applied" if raw == expected else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed sim realism site/code")
     state = next(iter(states))
-    if state == "applied" and installed in ("previous", "beta80", "b81", "b81fb"):
+    if state == "applied" and installed in ("previous", "beta80", "b81", "b81fb", "b81int"):
         return installed
     require(state == "applied" or size == CODE_SIZE, "an empty beta-79 sim realism allocation; rebuild from retail")
     return state
@@ -953,7 +977,7 @@ def apply(payload):
         code, data = _allocations(payload)
         return payload, {"owner": OWNER, "status": "already_applied", "code_va": hex(code["va"]),
                          "data_va": hex(data["va"]), "changed_bytes": 0}
-    if state in ("b81", "b81fb"):
+    if state in ("b81", "b81fb", "b81int"):
         # b81 fb-targets (and b81 scoring2's "b81fb"): a beta 81 executable with the simulated QB injury option installed carries that option's
         # edits inside this owner's code (the mix block and the float pool). Update the physical executable beneath
         # it, then write the option again exactly as it was; none of its bytes is one this update changes.
@@ -981,9 +1005,11 @@ def apply(payload):
     code, data = _allocations(payload)
     # In-place updates in the same allocation: the beta 80 / v0.9 revision and the beta 81 one before the fullback
     # target rule (b81 fb-targets).
-    revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"}}.get(state)
+    revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"},
+                "b81int": {"frozen": "b81int"}}.get(state)
     previous = _assemble(code["va"], data["va"], **revision)[1] if revision else None
-    site_revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"}}.get(state, {})
+    site_revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"},
+                     "b81int": {"frozen": "b81int"}}.get(state, {})
     old_hooks = {va: after for _, va, _, after in sites(code["va"], **site_revision)} if revision else {}
     payload, _ = space.install_code(payload, OWNER, code_for(code["va"], data["va"]), previous=previous)
     image = XbeImage(payload)
@@ -1019,12 +1045,13 @@ def apply(payload):
 
 
 def status(payload):
-    """retail | applied | legacy (the beta 80 / v0.9 revision, beta 81's before the fullback target rule, or beta 81's
-    with the red-zone pass scale 0.64, "b81fb"; apply() updates them in place) | previous (beta 79; rebuild from retail) | foreign. Beta 81 review: the beta 80 revision used
-    to read "applied", so a disc report could not tell v0.9 from v0.10."""
+    """retail | applied | legacy (the beta 80 / v0.9 revision, beta 81's before the fullback target rule, beta 81's
+    with the red-zone pass scale 0.64, "b81fb", or I40's predecessor "b81int"; apply() updates them in place) | previous
+    (beta 79; rebuild from retail) | foreign. Beta 81 review: the beta 80 revision used to read "applied", so a disc
+    report could not tell v0.9 from v0.10."""
     try:
         state = _recognize(payload)
-        return "legacy" if state in ("beta80", "b81", "b81fb") else state
+        return "legacy" if state in ("beta80", "b81", "b81fb", "b81int") else state
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
         return "foreign"
 
