@@ -71,7 +71,7 @@ class SiteTests(unittest.TestCase):
         cls.after, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_seven_applies(self):
-        self.assertIn(economy.REVISION, (7, 8, 9, 10, 11, 12, 13, 14))     # b81: revisions 8 (practice squads), 10, 11, 12 (#49) and 13 (squads) keep every revision-7 site
+        self.assertIn(economy.REVISION, (7, 8, 9, 10, 11, 12, 13, 14, 15))     # b81: revisions 8 (practice squads), 10, 11, 12 (#49) and 13 (squads) keep every revision-7 site
         self.assertEqual(self.receipt["revision"], economy.REVISION)
         self.assertEqual(economy.status(self.after), "applied")
         call = next(s.patched for s in economy.sites() if s.va == economy.DRAFT_NEED_MINIMUM)
@@ -177,13 +177,16 @@ class NativeTests(unittest.TestCase):
             native = m.call(0x2BD410, ecx=pos)
             # b81 economy2 (LA8, revision 14): HB minimum 3 too
             modern = (FS, SS, TE) + ((7,) if economy.REVISION >= 14 else ())
-            self.assertEqual(m.call(SYMBOLS["economy_draft_min"], ecx=pos), native + (pos in modern), pos)
+            # b81 stream-roster-logic (economy revision 15): FB (8) minimum 0, the retail 1 less one (depth_step[0][8] = -1)
+            step = (pos in modern) - (pos == FB and economy.REVISION >= 15)
+            self.assertEqual(m.call(SYMBOLS["economy_draft_min"], ecx=pos), native + step, pos)
 
     def test_the_fill_need_has_the_modern_cells(self):
         m = self.machine()
         team = self.cpu_club(m)
         buf = m.ARENA + 0x1F0000
-        low = {FS: 1, SS: 1, TE: 1, **({7: 1} if economy.REVISION >= 14 else {})}   # b81 economy2 (LA8): HB minimum 3
+        low = {FS: 1, SS: 1, TE: 1, **({7: 1} if economy.REVISION >= 14 else {}),   # b81 economy2 (LA8): HB minimum 3
+               **({FB: -1} if economy.REVISION >= 15 else {})}   # b81 stream-roster-logic (revision 15): FB minimum 0 (retail 1)
         for want, native_fn, step in ((0, 0x2BD880, low), (1, 0x2BD8C0, {QB: -1})):
             m.call(native_fn, ecx=buf, edx=team)
             native = struct.unpack("<17i", bytes(m.uc.mem_read(buf, 68)))

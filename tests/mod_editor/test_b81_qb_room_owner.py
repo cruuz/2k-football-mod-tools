@@ -583,17 +583,22 @@ class PreviousRevisionTests(unittest.TestCase):
     # Integrator round 3 (stream-yards merged onto the round-2 scoring guard): re-pinned again; stream-yards' own values were
     # D1D2 40e942ab, REVIEW_67 a65d2ed7, REVIEW_64 eabfcfda, FLOOR 3eddd19d, FLOOR_EMPTY ee84d176, STAGE_3A f4ba29aa, STAGE_3A_EMPTY ecb0d971, HANDOVER_67 55015792, HANDOVER_64 30c72361.
     # Before: D1D2 bdc08eea, REVIEW_67 b5cf384e, REVIEW_64 c744a340, FLOOR b030664f, FLOOR_EMPTY 4616b15e, STAGE_3A b664bc86, STAGE_3A_EMPTY bfa614af, HANDOVER_67 dc1b5fc1, HANDOVER_64 4aaa3752.
-    D1D2_SHA = "9d037144851a877b03b0c1c8772abc5a9278846edfe2e10a02c1c09a5a524307"
-    REVIEW_67_SHA = "6a84e0271058a55c558d4a039d15610eb64850a9e9fe79390d1bf99eaa651fb9"
-    REVIEW_64_SHA = "71cc120fa424f6df399b4f33dffc9e7ee1a327f61b9a5f55fdc3c2b8db785373"
-    FLOOR_SHA = "63c7c4a11ca29dc9b328b8c6810ab4718ec8b0bd40bc8d5365aa449a34182bcc"
-    FLOOR_EMPTY_SHA = "dea97ac43549050bcbbe540847bb6081c209f32e4470830e6fc3ec72b39cc7dc"
-    STAGE_3A_SHA = "b86789e57cea97ae9622f515d3503b69ddbc23e5376f843675412a0f0a0e6e63"
-    STAGE_3A_EMPTY_SHA = "cdcbbc833b8ff690c63fa82d6587628fdb09966708ab1357f2368abad9c7d68c"
+    # Integration round 3 (economy revision 15, stream-roster-logic's one-byte fullback step, depth_step[0][8] 0 -> -1 in roster_n):
+    # re-pinned; every rebuild runs economy.apply on its base, so all nine moved. Proof that the byte is the only cause: with that
+    # one byte put back to 0 the same rebuild code reproduces every previous value below byte for byte (D1D2 9d037144, REVIEW_67
+    # 6a84e027, REVIEW_64 71cc120f, FLOOR 63c7c4a1, FLOOR_EMPTY dea97ac4, STAGE_3A b86789e5, STAGE_3A_EMPTY cdcbbc83,
+    # HANDOVER_67 0dd349ab, HANDOVER_64 90b9b812).
+    D1D2_SHA = "37235df680aff1b715055521891c828d0dfaac58bbb3e91ab6266b55c415375d"
+    REVIEW_67_SHA = "21a9fb0a2ef77e8b9ee2cf2e7015e64aa3e5b3b730cd7c9887c7c254f28e926e"
+    REVIEW_64_SHA = "cbccf2fa21d144e5d423b9d9d94476969e549134b24f64ccba7a752080f0be81"
+    FLOOR_SHA = "e79cae4127f0b67d737fa08ac6142bbfef28df490e7dca7e3cd101deb8f8fb7e"
+    FLOOR_EMPTY_SHA = "a657f55e2ad6e3155e12ff11751c2f9256201a8acf41c374fc9d6c70df67008d"
+    STAGE_3A_SHA = "c4404135ec3b700c1db3f513f752d5150c3f64e66638d3b5744540fd9c5eccd4"
+    STAGE_3A_EMPTY_SHA = "11cd9f6ea749ef1756ccb6e6dcee9353320e617a5448047ba179f9eb717a312d"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "0dd349ab3a2eb2862d4d668a2a5aa58c2da885748eac6c62b4f131aeed4bb45d"
-    HANDOVER_64_SHA = "90b9b812dd9bf608dcf52552931ad930a02a6deee3ada80c601241060f0e3c79"
+    HANDOVER_67_SHA = "71fb2a05be8bcc66c57ff90f783099a56e9ba527c4c6a3d75b5d034e899dad43"
+    HANDOVER_64_SHA = "789129b6cb1aebc74d6273ab029ed645270fa70b7fc0eb85aa485ceff3b02f6a"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with
