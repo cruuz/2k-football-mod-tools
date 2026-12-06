@@ -2526,7 +2526,10 @@ class BuildPanel(QWidget):
         # Every feature toggle is cleared here explicitly: throw used not to be
         # reset, so opening another disc silently carried the previous one's
         # throw option (and its plan) into the new build (b778-bd2).
+        keep_locked = str(state.get("keep_washington_redskins")) == "applied"
         for box in self._toggle_boxes():
+            if keep_locked and box is self.keep_washington_redskins_check:
+                continue    # b81 W4: a kept-Redskins disc keeps its box ticked; no transient "Commanders" for listeners
             box.setChecked(False)
         if not keep_selection:
             self._memory_ticks.clear()  # b780-m64b: a new disc starts clean at 128 MB too
@@ -2643,7 +2646,10 @@ class BuildPanel(QWidget):
             declined = bool(rebuild_only) and update_only and not v09_update
             box.setEnabled(available and (value == "retail" or (update_only and not declined))
                            and (is_image or not needs_image))
-            box.setChecked(False)
+            if not (key == "keep_washington_redskins" and value == "applied"):
+                # b81 W4: the kept-Redskins box stays ticked across a state refresh; a transient unticked step would
+                # tell the Details label and the Text tab preview that Washington is converted
+                box.setChecked(False)
             if not available:
                 box.setToolTip("Not available in this release.")
                 self._set_badge(key, "Not available in this release")
@@ -3249,8 +3255,15 @@ class BuildPanel(QWidget):
         return tuple(box for box in self._boxes().values()
                      if box not in (self.realistic_check, self.arc_by_distance_check))
 
+    def _locked_on(self, key: str, box) -> bool:
+        """A box that is ticked and cannot be changed: the disc already carries that change (or the option is locked on
+        for it). Presets and saved projects do not own such a box, so they leave it as it is; unticking it would turn the
+        change into one the plan no longer says the disc has. Memory-locked boxes are greyed off, never ticked."""
+        return box.isChecked() and not box.isEnabled() and key not in self._memory_locks
+
     def apply_preset(self, name: str) -> dict[str, list[str]]:
         """Tick the preset's toggles (only those the source can still take); returns what was skipped."""
+        keep_before = self.keep_washington_redskins_check.isChecked()
 
         self._sim_qb_authored = True
         self._set_helper_note("depth_chart_rows", "")
@@ -3334,6 +3347,8 @@ class BuildPanel(QWidget):
                     if key in self._memory_locks:
                         self._memory_ticks.add(key)  # b780-m64b: off at 64 MB, back with the preset at 128 MB
                     continue
+                if not want and key not in ("realistic_flight", "arc_by_distance") and self._locked_on(key, box):
+                    continue        # installed on this disc and locked: a preset cannot take it back (b81 W4 class fix)
                 box.setChecked(want)
                 if want and key not in ("realistic_flight", "arc_by_distance"):
                     applied.append(key)
@@ -3352,6 +3367,7 @@ class BuildPanel(QWidget):
             self.cpu_money_downs_level.setCurrentIndex(self.cpu_money_downs_level.findData(preset_money))
             self.cpu_money_downs_level.blockSignals(False)
         self._refresh()
+        self._announce_keep_change(keep_before)
         title = PRESET_LABELS.get(name, name)
         tested = ("" if name == "softdrink_basic"
                   else " Includes experimental changes not yet tested in-game.")
@@ -4708,7 +4724,8 @@ class BuildPanel(QWidget):
             combo.setEnabled(False)
         else:
             combo.setEnabled(clock.isEnabled() and clock.isChecked())
-        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes"):
+        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes",
+                    "keep_washington_redskins"):
             # b780 n6: a beta-79 install ("previous") is installed too: kept on, and the build upgrades it in place
             if (self._state or {}).get(key) == "applied" or (key in PREVIOUS_UPGRADE_KEYS
                                                              and (self._state or {}).get(key) == "previous"):
@@ -5535,7 +5552,15 @@ class BuildPanel(QWidget):
             if dialog is not None:
                 dialog.deleteLater()
 
+    def _announce_keep_change(self, before: bool) -> None:
+        """Panels restore under blocked signals; tell the listeners of the Keep Washington Redskins box (the team-name
+        Details, the Text tab's preview) when the box ended up different from what they last saw."""
+        now = self.keep_washington_redskins_check.isChecked()
+        if now != before:
+            self.keep_washington_redskins_check.toggled.emit(now)
+
     def restore_project_build_settings(self, state):
+        keep_before = self.keep_washington_redskins_check.isChecked()
         self._project_settings_restored = bool(state)
         from .gameplay_project_ui import restore
         from mod_editor.core import nfl2k5_build_settings as saved
@@ -5550,7 +5575,9 @@ class BuildPanel(QWidget):
                                 ("modern_venues_2026", self.modern_venues_field, self.modern_venues_check)):
             path = choices.get(key) or ""
             field.setText(path)
-            box.setChecked(bool(path))
+            if not (not path and self._locked_on(key, box)):
+                box.setChecked(bool(path))
+        self._announce_keep_change(keep_before)
 
     def music_build_settings(self):
         document = tt.music_playlist_patch.copy_options(self._music_shuffle_selection)

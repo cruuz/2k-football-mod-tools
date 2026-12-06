@@ -929,3 +929,118 @@ class GrownRosterTests(unittest.TestCase):
         self.assertEqual(mv.rost_state(converted, keep_washington=True), "foreign")      # Washington's stadium already renamed
         self.assertEqual(mv.rost_state(kept, keep_washington=True), "applied")
         self.assertEqual(mv.rost_state(kept), "foreign")
+
+
+class LockedOnBoxesTests(unittest.TestCase):
+    """Gemini round 4: on a kept-Redskins disc the disabled, ticked "Already installed" box was silently unticked by opening
+    the disc with a league project set (A), by any preset button (B) and by restoring a saved project (C); the plan then
+    said keep=False and the fail-closed rebuild guard asked the user to tick a box they could not tick."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def panel_on_a_kept_disc(self, **extra):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        state = {"container": "xiso", "path": "/tmp/kept.iso", "keep_washington_redskins": "applied",
+                 "team_names_2026": "applied", "screen_timing_details": {"level": panel.screen_timing_combo.currentText()},
+                 **extra}
+        panel.apply_state(state)
+        return panel, state
+
+    def assert_locked_on(self, panel, flow):
+        box = panel.keep_washington_redskins_check
+        self.assertEqual((box.isEnabled(), box.isChecked(), panel.plan().keep_washington_redskins), (False, True, True), flow)
+        self.assertNotIn("Commanders", panel._detail_labels["team_names_2026"].text(), flow)
+        self.assertIn("Keep Washington Redskins is ticked", panel._detail_labels["team_names_2026"].text(), flow)
+
+    def test_the_box_is_locked_on_when_the_disc_is_opened(self):
+        panel, _state = self.panel_on_a_kept_disc()
+        self.assert_locked_on(panel, "open")
+
+    def test_flow_a_opening_the_disc_with_a_league_project_set(self):
+        panel, state = self.panel_on_a_kept_disc()
+        panel.softdrink_project_field.setText("/tmp/league.json")
+        with patch.object(type(panel), "_softdrink_build_settings", return_value={"keep_washington_redskins": False}):
+            panel.apply_state(state)          # the second open runs restore_project_build_settings over the new disc
+        self.assert_locked_on(panel, "A")
+
+    def test_flow_b_every_preset_button(self):
+        for preset in build.PRESETS:
+            panel, _state = self.panel_on_a_kept_disc()
+            panel.apply_preset(preset)
+            self.assert_locked_on(panel, "B " + preset)
+
+    def test_flow_c_restoring_a_saved_project_or_opening_one(self):
+        from mod_editor.core import nfl2k5_build_settings as saved
+        panel, _state = self.panel_on_a_kept_disc()
+        for settings in ({"keep_washington_redskins": False}, {}, saved.from_plan(build.BuildPlan("s", "t"))):
+            panel.restore_project_build_settings(settings)
+            self.assert_locked_on(panel, f"C {sorted(settings)[:2]}")
+
+    def test_no_flow_ever_flips_the_box_or_the_listeners_see_it_untick(self):
+        panel, state = self.panel_on_a_kept_disc()
+        seen = []
+        panel.keep_washington_redskins_check.toggled.connect(seen.append)       # the Details label and the Text tab preview
+        panel.apply_preset("softdrink_basic")
+        panel.restore_project_build_settings({})
+        panel.apply_state(state)
+        self.assertNotIn(False, seen)
+
+    def test_listeners_hear_when_a_restore_ticks_the_box(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        panel.apply_state({"container": "xiso", "path": "/tmp/retail.iso", "keep_washington_redskins": "retail",
+                           "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}})
+        seen = []
+        panel.keep_washington_redskins_check.toggled.connect(seen.append)
+        panel.restore_project_build_settings({"keep_washington_redskins": True})      # restore runs with signals blocked
+        self.assertEqual(seen, [True])
+        self.assertNotIn("Commanders", panel._detail_labels["team_names_2026"].text())
+
+    def test_the_whole_class_of_locked_on_boxes_survives_the_same_flows(self):
+        """Every box the panel locks on for an installed change (about forty: the 2026 art, the K128 pieces, the clock rules,
+        the ESPN marks...) goes through the same preset and restore paths; none may be unticked by them."""
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        boxes = panel._boxes()
+        state = {"container": "xiso", "path": "/tmp/installed.iso", **{key: "applied" for key in boxes},
+                 "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}}
+        free = {"realistic_flight", "arc_by_distance"}           # the preset sets these two itself, as it always did
+
+        def locked():
+            return {key for key, box in boxes.items() if box.isChecked() and not box.isEnabled()} - free
+        panel.apply_state(state)
+        before = locked()
+        self.assertIn("keep_washington_redskins", before)
+        self.assertGreater(len(before), 20)
+        panel.softdrink_project_field.setText("/tmp/league.json")
+        with patch.object(type(panel), "_softdrink_build_settings", return_value={}):
+            panel.apply_state(state)
+        self.assertEqual(before - locked(), set(), "A")
+        panel.softdrink_project_field.setText("")
+        for preset in build.PRESETS:
+            panel.apply_state(state)
+            panel.apply_preset(preset)
+            self.assertEqual(before - locked(), set(), "B " + preset)
+        panel.apply_state(state)
+        panel.restore_project_build_settings({})
+        self.assertEqual(before - locked(), set(), "C")
+
+    def test_the_gameplay_page_keeps_the_box_locked_through_a_refresh_and_a_screen_level_change(self):
+        from mod_editor.gui.gameplay_patches_panel_qt import GameplayPatchesPanel
+        panel = GameplayPatchesPanel()
+        self.addCleanup(panel.deleteLater)
+        panel.apply_state({"container": "xiso", "path": "/tmp/kept.iso", "keep_washington_redskins": "applied"})
+        check = panel.checks["keep_washington_redskins"]
+        for _ in range(2):
+            panel._refresh()
+            self.assertEqual((check.isEnabled(), check.isChecked(), panel.plan().keep_washington_redskins), (False, True, True))
+        check.setChecked(False)                      # a stale unticked box (e.g. after a source reload) is put back
+        panel._refresh()
+        self.assertTrue(check.isChecked())

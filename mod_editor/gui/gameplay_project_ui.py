@@ -56,6 +56,8 @@ def restore(panel, state):
             # b81 integration: a recipe leaves modern_numbers out when it is None (it follows season_2026), so it reads
             # None here; like the preset (build_panel_qt.wanted) only an explicit choice ticks it, and "retail" clears it
             value = choices.get(key) if key == "modern_numbers" else choices[key]
+            if box.isChecked() and not box.isEnabled() and key not in getattr(panel, "_memory_locks", ()):
+                continue    # locked on (the disc carries it): a saved project does not own it (b81 W4 class fix)
             box.setChecked(value == "matte" if key == "helmet_finish"
                            else value == "jukebox_menus" if key == "music_policy"
                            else value in (True, "modern") if key == "modern_numbers"
