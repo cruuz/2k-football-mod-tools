@@ -35,17 +35,30 @@ class TypeChoiceTests(unittest.TestCase):
                 self.assertGreaterEqual(weeks, out_from, (part, weeks, name))
                 self.assertTrue(career_above is None or weeks <= career_above, (part, weeks, name))
 
-    def test_a_body_part_or_duration_does_not_supply_a_diagnosis(self):
-        for part in ("Ankle", "Achilles", "Knee", "Hamstring", "Foot", "Biceps"):
-            self.assertIsNone(refresh.injury_type(part, 17))
+    # b81 stream-franchise I06 (the 12/2 stream: every opening-day IR player read "Being looked at by the training
+    # staff", a blank duration and "Healthy"): an untyped IR record is the defect, so b780's "a body part does not
+    # supply a diagnosis" rule is replaced. A body part now gets its part's always-Out type, a part the game has no type
+    # for gets the generic Out type, and a full diagnosis still wins when the game can use it at that duration.
+    def test_a_body_part_supplies_its_parts_out_type_and_a_full_diagnosis_wins(self):
+        by_key = {row[:2]: row for row in refresh.INJURY_TYPES}
+        for part, name in (("Ankle", "broken ankle"), ("Achilles", "ruptured achilles"), ("Knee", "torn MCL"),
+                           ("Hamstring", "torn hamstring"), ("Foot", "broken foot"), ("Biceps", "torn bicep")):
+            choice = refresh.injury_type(part, 17)
+            self.assertEqual(choice[2], name, part)
+            self.assertIsNotNone(by_key[choice[:2]][4], part)                  # Out at 17 weeks
         self.assertEqual(refresh.injury_type("Knee", 17, "ACL tear")[2], "torn ACL")
         self.assertEqual(refresh.injury_type("torn hamstring", 8)[2], "torn hamstring")
-        self.assertIsNone(refresh.injury_type("Achilles", 17, "torn Achilles"))
+        # torn Achilles ends a career past 16 weeks, so at 17 the row's body part decides (not the generic type)
+        self.assertEqual(refresh.injury_type("Achilles", 17, "torn Achilles")[2], "ruptured achilles")
 
-    def test_a_part_the_game_has_no_type_for_stays_untyped(self):
+    def test_a_part_the_game_has_no_type_for_gets_an_out_type(self):
+        by_key = {row[:2]: row for row in refresh.INJURY_TYPES}
         for part in ("Concussion", "Neck", "Illness", "Chest", "Pectoral", "Groin", "Abdomen", "Stinger", "", None,
                      "Not injury related - resting player"):
-            self.assertIsNone(refresh.injury_type(part, 8), part)
+            choice = refresh.injury_type(part, 8)
+            self.assertIsNotNone(choice, part)
+            _g, _i, _name, _normal, out_from, career_above = by_key[choice[:2]]
+            self.assertTrue(out_from is not None and out_from <= 8 and (career_above is None or 8 <= career_above), part)
 
     def test_the_type_bits_leave_the_depth_rank_and_side_alone(self):
         half = refresh.with_injury_type(0b101_110_0000000000, 20, 23)

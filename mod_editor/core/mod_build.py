@@ -642,6 +642,10 @@ class BuildPlan:
     # 0x15799B; Anniversary moments of seasons before 2008 keep the credit. EXPERIMENTAL: on in the Advanced and
     # Experimental presets (the SOFTDRINK 2K28 recipe builds from Experimental); Basic keeps the 2004 rule.
     modern_force_out: bool = False
+    # b81 I18: retail's offseason Front Office delegation overwrites [0xE60138] (Auto Sign) and [0xE6013C] (Auto Sign
+    # and Cut / Free Agency) and never restores them. A small late owner (nfl2k5_front_office_delegation) wraps the
+    # four branches and restores the user's setting after the stage advance. A retail bug fix, on in every preset.
+    front_office_delegation: bool = False
     # b778-xs1: on-demand modules prototype: Career Home is not read at boot; the module loader (a late allocator
     # owner, nfl2k5_module_loader) reads its section with the kernel's XeLoadSection when a MyCareer screen opens.
     # EXPERIMENTAL and OFF in every preset until Noah's witnessed MyCareer session (docs/mod_editor/overlay_modules.md).
@@ -1469,6 +1473,10 @@ for _preset in PRESETS.values():
     _preset["modern_force_out"] = False
 PRESETS["softdrink_advanced"]["modern_force_out"] = True
 PRESETS["softdrink_experimental"]["modern_force_out"] = True
+# b81 I18: the Front Office delegation flag restore is a retail bug fix with no rule change, so every preset gets it.
+for _preset in PRESETS.values():
+    _preset["front_office_delegation"] = True
+del _preset
 for _preset in PRESETS.values():  # b778-pg1: weekly progression is off until the combined layout has room (xs1)
     _preset["weekly_progression"] = False
 del _preset
@@ -2047,6 +2055,21 @@ def _force_out_preflight(source: Path, progress) -> None:
                          "or build from your unmodified retail dump.")
 
 
+def _front_office_delegation_preflight(source: Path, progress) -> None:
+    """b81 I18: refuse a source whose Front Office delegation branches are foreign, before any write."""
+    module = _core_module("nfl2k5_front_office_delegation")
+    if module is None or _core_module("nfl2k5_xbe_space") is None:
+        raise ValueError("Front Office delegation restore is not available in this installation.")
+    progress("Checking the Front Office delegation branches", 0, 0)
+    try:
+        payload = _xbe_bytes(source)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Front Office delegation restore cannot read default.xbe: {exc}") from exc
+    if module.status(payload) == "foreign":
+        raise ValueError("The Front Office delegation code in this source is not retail or the restore owner. Turn it "
+                         "off or build from your unmodified retail dump.")
+
+
 def _practice_injuries_preflight(source: Path, progress) -> None:
     """b778-pi1: refuse a source whose practice injury handling is foreign, before any write (as fo1 does)."""
     module = _core_module("nfl2k5_practice_injuries")
@@ -2105,6 +2128,7 @@ _LATE_OWNER_OPTIONS = (
     ("nfl2k5_qb_accuracy", "Accurate short throws", lambda p: p.qb_accuracy),
     ("nfl2k5_formation_art_spacing", "Play art: icon spacing", lambda p: p.play_art_routes),  # b777-tp1
     ("nfl2k5_force_out", "Modern sideline catches", lambda p: p.modern_force_out),  # b778-fo1
+    ("nfl2k5_front_office_delegation", "Front Office flag restore", lambda p: p.front_office_delegation),  # b81 I18
     ("nfl2k5_module_loader", "On-demand Career Home", lambda p: p.module_loader),  # b778-xs1
     ("nfl2k5_practice_injuries", "Franchise practice injuries", lambda p: p.practice_injuries),  # b778-pi1
     ("nfl2k5_ball_carrier_ai", "CPU ball carriers", lambda p: p.cpu_ball_carriers),  # b778-ai5
@@ -2421,6 +2445,24 @@ def _apply_force_out(plan: "BuildPlan", target: Path, receipt: dict, progress) -
         raise RuntimeError("Modern sideline catches: the output does not read back as applied")
     receipt["steps"].append({"step": "modern_force_out", **{k: v for k, v in force_receipt.items() if k != "reservations"}})
     receipt["result"]["modern_force_out"] = "applied"
+
+
+@_core_step("front_office_delegation")
+def _apply_front_office_delegation(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
+    """b81 I18: restore Auto Sign / Auto Sign and Cut after Front Office delegation, a late allocator owner."""
+    if not plan.front_office_delegation:
+        return
+    module = _core_module("nfl2k5_front_office_delegation")
+    if module is None:
+        raise RuntimeError("Front Office delegation restore needs nfl2k5_front_office_delegation.")
+    progress("Franchise: Front Office delegation restores your Auto Sign settings", 0, 0)
+    payload, detail = module.apply(_xbe_bytes(target))
+    _write_xbe_bytes(target, payload)
+    final = _xbe_bytes(target)
+    if final != payload or module.status(final) != "applied":
+        raise RuntimeError("Front Office delegation restore: the output does not read back as applied")
+    receipt["steps"].append({"step": "front_office_delegation", **{k: v for k, v in detail.items() if k != "reservations"}})
+    receipt["result"]["front_office_delegation"] = "applied"
 
 
 def _injured_reserve_preflight(source: Path, progress) -> None:
@@ -5495,6 +5537,7 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
                                ("protection_calls", "nfl2k5_protection_calls"),  # b780 p1-slide
                                ("intro_autoskip", "nfl2k5_intro_autoskip"),  # b780-mem1
                                ("modern_force_out", "nfl2k5_force_out"),  # b778-fo1
+                               ("front_office_delegation", "nfl2k5_front_office_delegation"),  # b81 I18
                                ("module_loader", "nfl2k5_module_loader"),  # b778-xs1
                                ("crib_trophy_room", "nfl2k5_crib_trophy_room"),  # b778-xs1
                                ("inbox_standings", "nfl2k5_inbox_standings"),  # b778-pc3; no allocation
@@ -5791,6 +5834,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["intro_autoskip"] = intro_autoskip.status(_xbe_bytes(source)) if intro_autoskip is not None else "unavailable"
     force_out = _core_module("nfl2k5_force_out")  # b778-fo1
     out["modern_force_out"] = force_out.status(_xbe_bytes(source)) if force_out is not None else "unavailable"
+    delegation = _core_module("nfl2k5_front_office_delegation")  # b81 I18
+    out["front_office_delegation"] = delegation.status(_xbe_bytes(source)) if delegation is not None else "unavailable"
     inbox = _core_module("nfl2k5_inbox_standings")
     out["inbox_standings"] = inbox.status(_xbe_bytes(source)) if inbox is not None else "unavailable"
     rookie_faces = _core_module("nfl2k5_rookie_faces")  # b778-rh1
@@ -8531,6 +8576,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("Weekly player progression must be Off or On.")
     if type(plan.modern_force_out) is not bool:  # b778-fo1
         raise ValueError("Modern sideline catches must be Off or On.")
+    if type(plan.front_office_delegation) is not bool:  # b81 I18
+        raise ValueError("The Front Office delegation restore must be Off or On.")
     if type(plan.crib_trophy_room) is not bool:  # b778-xs1
         raise ValueError("The Crib Trophy Room cut must be Off or On.")
     if type(plan.module_loader) is not bool:  # b778-xs1
@@ -9399,6 +9446,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         _intro_autoskip_preflight(source, progress)
     if plan.modern_force_out:  # b778-fo1: like qb3, before any write
         _force_out_preflight(source, progress)
+    if plan.front_office_delegation:  # b81 I18: before any write
+        _front_office_delegation_preflight(source, progress)
     if plan.inbox_standings:
         inbox = _core_module("nfl2k5_inbox_standings")
         if inbox is None or inbox.status(_xbe_bytes(source)) == "foreign":
@@ -10062,6 +10111,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         intro_autoskip=plan.intro_autoskip,  # b780-mem1
         injured_reserve=plan.modern_injured_reserve,
         ownership_guard=plan.console_memory == 128 and plan.injured_reserve_guard)  # b780 IR1
+    if plan.front_office_delegation:  # b81 I18: a late owner appended after force-out
+        all_requests = tuple(all_requests) + _core_module("nfl2k5_front_office_delegation").REQUESTS
     if plan.read_option_runtime or plan.qb_spy:
         _step("play_intents")
         resolver = _core_module("nfl2k5_play_intents")
@@ -11498,6 +11549,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     _apply_formation_art_spacing(plan, target, receipt, progress)
     # b778-fo1: modern sideline catches (nfl2k5_xbe_space.LATE_OWNERS order)
     _apply_force_out(plan, target, receipt, progress)
+    # b81 I18: Front Office delegation flag restore, after force-out (LATE_OWNERS order)
+    _apply_front_office_delegation(plan, target, receipt, progress)
     # b778-pi1: franchise practice injuries, after force-out (LATE_OWNERS order)
     _apply_practice_injuries(plan, target, receipt, progress)
     # No cave or allocator request. Integration must keep this after pi1's
@@ -11691,6 +11744,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("the play art icon spacing did not survive the final passes")  # b777-tp1
     if plan.modern_force_out and _core_module("nfl2k5_force_out").status(_xbe_bytes(target)) != "applied":  # b778-fo1
         raise ValueError("modern sideline catches did not survive the final passes")
+    if plan.front_office_delegation and _core_module("nfl2k5_front_office_delegation").status(_xbe_bytes(target)) != "applied":  # b81 I18
+        raise ValueError("the Front Office delegation flag restore did not survive the final passes")
     if plan.crib_trophy_room and _core_module("nfl2k5_crib_trophy_room").status(_xbe_bytes(target)) != "applied":  # b778-xs1
         raise ValueError("the Crib Trophy Room cut did not survive the final passes")
     if plan.module_loader and _core_module("nfl2k5_module_loader").status(_xbe_bytes(target)) != "applied":  # b778-xs1

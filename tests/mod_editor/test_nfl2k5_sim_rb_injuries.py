@@ -171,6 +171,25 @@ def patch_code(m, va, blob):
 
 
 @unittest.skipUnless(HAVE_UC, "unicorn is needed")
+class DiagnosedBitPreviousTests(unittest.TestCase):
+    def test_the_preview_cave_without_the_diagnosed_bit_reads_previous_and_upgrades(self):
+        """b81 stream-franchise (FIX-FIRST): an executable with the economy2 .. 9ae8a19c9 cave (bit 30 left clear)
+        reads "previous" (b81_econ2) and the in-place upgrade writes the I06 cave."""
+        from mod_editor.core import nfl2k5_xbe_space as space
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        data = retail_bytes()
+        if data is None:
+            self.skipTest("private USA retail XBE is absent")
+        applied, _ = inj.apply(data)
+        va = inj.allocation(applied)["va"]
+        old, _ = space.install_code(applied, inj.OWNER, inj._code_for_b81_econ2(va), previous=inj.code_for(va))
+        self.assertNotEqual(inj._code_for_b81_econ2(va), inj.code_for(va))
+        self.assertEqual((inj.status(old), inj.previous_revision(old)), ("previous", "b81_econ2"))
+        upgraded, receipt = inj.apply(old)
+        self.assertEqual((receipt["status"], receipt["upgraded_from"]), ("applied", "previous"))
+        self.assertEqual(inj.status(upgraded), "applied")
+
+
 class RollTests(unittest.TestCase):
     """The assembled weekly entry, with the six game routines it calls stubbed to fixed answers."""
 
@@ -216,6 +235,10 @@ class RollTests(unittest.TestCase):
                 word28 = struct.unpack("<H", bytes(m.uc.mem_read(self.player + 0x28, 2)))[0]
                 self.assertEqual((word20 >> 22) & 0xFF, weeks)
                 self.assertEqual((word20 >> 31) & 1, bool(weeks))
+                # b81 stream-franchise I06 (FIX-FIRST): the rolled back is "evaluated" (+0x20 bit 30) like a retail
+                # injury, so the Injuries screen (0xE66F0) names his diagnosis instead of "Being looked at by the
+                # training staff". Fails on the economy2 .. 9ae8a19c9 cave, which cleared bit 30.
+                self.assertEqual((word20 >> 30) & 1, bool(weeks))
                 self.assertEqual((word24 >> 28) & 7, 4 if weeks else 0)
                 self.assertEqual(word28 & 0xFC00, 0xAC00)
                 if weeks:

@@ -1,0 +1,99 @@
+{
+  "item": "I42",
+  "kind": "ten-season offline model panel",
+  "status": "measured_offline",
+  "seasons": 10,
+  "seed": 81,
+  "reason": "run_root.py supports one or two signed seasons; the owner decisions are measured on the models that mirror the native code, ten seasons each.",
+  "before_after": {
+    "fa_qb_age_preference": {
+      "before_old_qb_seasons": 10,
+      "after_old_qb_seasons": 4,
+      "seasons": 10
+    },
+    "double_qb_draft": {
+      "before_second_qb_drafts": 10,
+      "after_second_qb_drafts": 0,
+      "seasons": 10
+    },
+    "star_player_for_player_trades": {
+      "before_retail_accepts": 10,
+      "after_our_owner_posts": 0,
+      "retail_example": {
+        "star": "Nico Collins WR 97",
+        "value": 997,
+        "return": "Landon Dickerson G 92",
+        "return_value": 1052,
+        "verdict": "RETAIL_LIMIT"
+      },
+      "seasons": 10
+    }
+  },
+  "rooms": [
+    {
+      "season": 0,
+      "younger": 3,
+      "healthy_affordable": 1,
+      "after_old": false
+    },
+    {
+      "season": 1,
+      "younger": 2,
+      "healthy_affordable": 0,
+      "after_old": true
+    },
+    {
+      "season": 2,
+      "younger": 2,
+      "healthy_affordable": 1,
+      "after_old": false
+    },
+    {
+      "season": 3,
+      "younger": 3,
+      "healthy_affordable": 2,
+      "after_old": false
+    },
+    {
+      "season": 4,
+      "younger": 2,
+      "healthy_affordable": 1,
+      "after_old": false
+    },
+    {
+      "season": 5,
+      "younger": 1,
+      "healthy_affordable": 1,
+      "after_old": false
+    },
+    {
+      "season": 6,
+      "younger": 1,
+      "healthy_affordable": 1,
+      "after_old": false
+    },
+    {
+      "season": 7,
+      "younger": 0,
+      "healthy_affordable": 0,
+      "after_old": true
+    },
+    {
+      "season": 8,
+      "younger": 3,
+      "healthy_affordable": 0,
+      "after_old": true
+    },
+    {
+      "season": 9,
+      "younger": 3,
+      "healthy_affordable": 0,
+      "after_old": true
+    }
+  ],
+  "tests": [
+    "tests/mod_editor/test_b81_sf_i42_fa_qb.py",
+    "tests/mod_editor/test_b81_sf_i42_draft_qb.py",
+    "tests/mod_editor/test_b81_cpu_trades.py::test_a_star_tagged_man_is_never_offered"
+  ]
+}

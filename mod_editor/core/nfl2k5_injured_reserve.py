@@ -42,6 +42,7 @@ from . import nfl2k5_injured_reserve_code as runtime
 from . import nfl2k5_injured_reserve_code_b780 as previous_runtime
 from . import nfl2k5_injured_reserve_code_b81_pre_ownership as pre_ownership_runtime
 from . import nfl2k5_injured_reserve_code_b81_pre_numbers as pre_numbers_runtime   # b81 modern numbers: before the returns' jersey call
+from . import nfl2k5_injured_reserve_code_b81_pre_sf as pre_sf_runtime   # b81 stream-franchise: the 9ae8a19c9 preview's runtime
 from . import nfl2k5_franchise_ownership as ownership
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_bump_strength import _sections, section_digest
@@ -178,7 +179,7 @@ def _recognize(payload: bytes):
         # b81 modern numbers: every earlier beta 81 install (with the ownership bank) reads "previous" and is updated in
         # place: the current revision renumbers a returning IR man whose number a club-mate wears.
         entry = ownership.load_entry(payload)
-        revision = next((rev for rev in (runtime, pre_numbers_runtime)
+        revision = next((rev for rev in (runtime, pre_sf_runtime, pre_numbers_runtime)
                          if code == code_for(code_va, store_va, revision=rev, load_entry=entry)), None)
     else:
         _require(bank in ("retail", "guard"), "foreign franchise ownership installation")
@@ -262,7 +263,7 @@ def apply(payload: bytes, mode: str = "modern", *, standard_guard: bool = False)
     rows = allocations(payload)
     code_va, store_va = rows["code"]["va"], rows["data"]["va"]
     old_code = (code_for(code_va, store_va, revision=prior,
-                         load_entry=ownership.load_entry(payload) if prior is pre_numbers_runtime else 0)
+                         load_entry=ownership.load_entry(payload) if prior in (pre_numbers_runtime, pre_sf_runtime) else 0)
                 if prior is not None else None)
     old_sites = {va: after for _, va, _, after in sites(code_va, revision=prior)} if prior is not None else {}
     payload, ownership_receipt = ownership.apply(payload, store_va)

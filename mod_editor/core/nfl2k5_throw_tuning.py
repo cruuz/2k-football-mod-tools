@@ -163,6 +163,7 @@ from . import nfl2k5_return_coverage as return_coverage_patch  # noqa: F401  b77
 from . import nfl2k5_star_retention as star_retention_patch  # noqa: F401  b778-fa1: late owner (CPU clubs keep their stars); imported so the cave manifest recorder observes it
 from . import nfl2k5_weekly_progression as weekly_progression_patch  # noqa: F401  b778-pg1: late owner (weekly progression); imported so the cave manifest recorder observes it
 from . import nfl2k5_force_out as force_out_patch  # noqa: F401  b778-fo1: late owner (modern sideline catches); imported so the cave manifest recorder observes it
+from . import nfl2k5_front_office_delegation as front_office_delegation_patch  # noqa: F401  b81 I18/I12: late owner (Front Office fixes); imported so the provider bundle and the cave manifest recorder carry it
 from . import nfl2k5_practice_injuries as practice_injuries_patch  # noqa: F401  b778-pi1: late owner (franchise practice injuries); imported so the cave manifest recorder observes it
 from . import nfl2k5_star_career as star_career_patch  # noqa: F401  b778-st2: late owner (rookie/career stars); imported so the cave manifest recorder observes it
 from . import nfl2k5_draft_clock as draft_clock_patch  # noqa: F401  b778-dr1: late owner (franchise draft clock); imported so the cave manifest recorder observes it

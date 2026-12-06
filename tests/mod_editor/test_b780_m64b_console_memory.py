@@ -478,7 +478,11 @@ PINNED_BASE_SHA256 = "12701297fd05f86ff513acad4363dbe059cdb499d95d13976acb16dd87
 PINNED_FIT_FINAL_SHA256 = "a763287bc066260298adeedd6ffa0c6a418bf0d24b1d31061d68d3835eacd3e3"  # the fit's body on it (rst2 report)
 # its rebuild (b81 fixtures ro1/baseline.body: users_dump_base of this roster on the retail XISO) and the fit's body on it
 REBUILT_BASE_SHA256 = "4385a8bcdb40a91c7747be3d4d2e0e830dc2a09d8db2e94fbe278fd6e9b30647"
-REBUILT_FIT_FINAL_SHA256 = "1fdf203df2d7613e3e72961ec603a0a225260ecb1a8cb0138dfea39caed0eadf"
+# b81 stream-franchise I06: re-pinned (was 1fdf203d at 61f7f7008). The roster refresh now marks every opening-day IR
+# man diagnosed (+0x20 bit 30) and gives him an always-Out injury type (+0x28 bits 0..9): the fit's body differs from
+# the 61f7f7008 one in exactly those bits of 119 injured players (357 bytes); the fit JSON, the receipt and every count
+# (533 / 0 / 19 / 100) are unchanged apart from this hash.
+REBUILT_FIT_FINAL_SHA256 = "f68e62ee1a7ee95ac6adb545c35546ddc9a6221e9c28ab7148c71a06b88913e6"
 
 
 def _proof_inputs():

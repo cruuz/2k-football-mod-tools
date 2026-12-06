@@ -82,6 +82,7 @@ FEATURE_KEYS += ("cpu_ball_carriers",)  # b778-ai5: CPU ball carriers stay in bo
 FEATURE_KEYS += ("cpu_runner_vision",)  # b780 cv2-runner: CPU ball carriers see where defenders go (needs cpu_ball_carriers)
 FEATURE_KEYS += ("return_coverage",)  # b778-kr1: return coverage pursuit angles, late owner
 FEATURE_KEYS += ("modern_force_out",)  # b778-fo1: modern sideline catches (no force-out from 2008), late executable owner
+FEATURE_KEYS += ("front_office_delegation",)  # b81 stream-franchise: Front Office fixes (I18/I12/I07), late executable owner
 FEATURE_KEYS += ("crib_trophy_room",)  # b778-xs1: the Crib keeps only the Trophy Room side (shop cut), in place
 FEATURE_KEYS += ("module_loader",)  # b778-xs1: on-demand Career Home (module loader prototype), late executable owner, off
 FEATURE_KEYS += ("star_career",)  # b778-st2: rookie stars and stars earned/lost over a career, late executable owner
