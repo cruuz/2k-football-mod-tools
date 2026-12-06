@@ -131,9 +131,9 @@ XBE_CODE_SITES: tuple[tuple[str, int, bytes, bytes], ...] = (
      + bytes.fromhex("595a8bf0")),
     ("penalty_distance_reuse", 0x00117EB9, bytes.fromhex("56e811fcffff"), bytes.fromhex("8bc690909090")),
 )
-#: the banner's down-and-distance case 0x117DDB..0x117EFE with both sites zeroed: an image whose formatter is not this
-#: retail code (a reduced synthetic test image) has no banner part; one with this code and other bytes at a site is
-#: foreign
+#: the banner's down-and-distance case 0x117DDB..0x117EFE with both sites zeroed.  Fail closed: any window that is not
+#: this retail code is foreign (refused).  Only a reduced image has no banner part: one with no section there, or one
+#: whose whole window is zero fill (no code was ever placed there, as in the synthetic test executables)
 PENALTY_FORMATTER = (0x00117DDB, 0x00117EFE, "53d5d64ab0644089701c0fe310206b4dd6bbdcdf4bf142b3436e55088bad8beb")
 
 
@@ -216,17 +216,21 @@ def _pointer_state(payload: bytes) -> str | None:
 
 
 def _code_state(payload: bytes) -> str | None:
-    """'retail', 'applied', 'foreign', or None when the image has no code section there (a reduced synthetic image)."""
+    """'retail', 'applied' or 'foreign'; None only for a reduced image (no section at the formatter, or a window that is
+    all zero fill).  A formatter window with any other bytes than the retail code reads foreign (fail closed)."""
 
     lo, hi, digest = PENALTY_FORMATTER
     start = _pointer_site_offset(payload, lo)
     if start is None or _pointer_site_offset(payload, hi - 1) is None:
         return None
-    context = bytearray(payload[start:start + (hi - lo)])
+    window = bytes(payload[start:start + (hi - lo)])
+    if not any(window):
+        return None
+    context = bytearray(window)
     for _label, va, old, _new in XBE_CODE_SITES:
         context[va - lo:va - lo + len(old)] = bytes(len(old))
     if _sha(bytes(context)) != digest:
-        return None
+        return "foreign"
     states = set()
     for _label, va, old, new in XBE_CODE_SITES:
         offset = _pointer_site_offset(payload, va)

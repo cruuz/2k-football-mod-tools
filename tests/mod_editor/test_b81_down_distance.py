@@ -178,11 +178,29 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(text_fit.status(bytes(foreign)), "foreign")
         with self.assertRaises(text_fit.TextFitError):
             text_fit.apply(bytes(foreign))
-        other = bytearray(self.retail)
-        lo = text_fit._xbe_offset(self.retail, text_fit.PENALTY_FORMATTER[0])
-        other[lo:lo + 4] = b"\0\0\0\0"                      # not this formatter: the banner part is absent
-        self.assertNotIn("code", text_fit._part_states(bytes(other)))
-        self.assertEqual(text_fit.status(bytes(other)), "retail")
+        lo, hi, _digest = text_fit.PENALTY_FORMATTER
+        start = text_fit._xbe_offset(self.retail, lo)
+        reduced = bytearray(self.retail)
+        reduced[start:start + (hi - lo)] = bytes(hi - lo)    # zero fill: no code was ever placed there
+        self.assertNotIn("code", text_fit._part_states(bytes(reduced)))
+        self.assertEqual(text_fit.status(bytes(reduced)), "retail")
+
+    def test_a_changed_formatter_window_outside_the_sites_fails_closed(self):
+        """Round-2 review F1: one byte flipped inside the formatter but outside both sites (VA 0x117E00) used to read as
+        "no banner part", so apply() fitted the strings and reported applied without the I16 fix. It must refuse."""
+        for payload in (self.retail, self.fitted):
+            changed = bytearray(payload)
+            at = text_fit._xbe_offset(payload, 0x117E00)
+            changed[at] ^= 0x01
+            self.assertEqual(text_fit._part_states(bytes(changed)).get("code"), "foreign")
+            self.assertEqual(text_fit.status(bytes(changed)), "foreign")
+            with self.assertRaises(text_fit.TextFitError):
+                text_fit.apply(bytes(changed))
+        lo, hi, _digest = text_fit.PENALTY_FORMATTER
+        start = text_fit._xbe_offset(self.retail, lo)
+        partly = bytearray(self.retail)
+        partly[start:start + 4] = bytes(4)                   # a partly zeroed formatter is damage, not a reduced image
+        self.assertEqual(text_fit.status(bytes(partly)), "foreign")
 
     def test_an_executable_fitted_before_the_banner_part_upgrades(self):
         partial = bytearray(self.fitted)
