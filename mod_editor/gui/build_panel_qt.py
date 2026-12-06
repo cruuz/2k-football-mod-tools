@@ -626,6 +626,9 @@ class BuildPanel(QWidget):
         # b780-m64b: the console memory target. At 64 MB the options that need 128 MB are greyed out; each lock keeps what
         # the box was before (enabled, tooltip, badge) so 128 MB gives it back exactly, and the ticks it took away.
         self._memory_locks: dict[str, tuple[bool, str, str | None]] = {}
+        # b81 W4: the boxes the OPEN DISC's state locks on (ticked and disabled by apply_state + _refresh); nothing else is
+        # ever treated as installed, whatever the widgets happen to read
+        self._locked_on_keys: frozenset[str] = frozenset()
         self._memory_ticks: set[str] = set()
         self._memory_cost_labels: dict[str, QLabel] = {}
         self._memory_applying = False
@@ -3195,6 +3198,7 @@ class BuildPanel(QWidget):
             self._sim_qb_injury_mode_changed()
         if not self._sim_qb_other_choice and self._sim_qb_source_choices is None:
             self._sim_qb_source_choices = self._sim_qb_companion_choices(self.plan())
+        self._derive_locked_on()
         pending, self.pending_preset = self.pending_preset, None
         if pending:
             self.apply_preset_if_fresh(pending)
@@ -3259,7 +3263,16 @@ class BuildPanel(QWidget):
         """A box that is ticked and cannot be changed: the disc already carries that change (or the option is locked on
         for it). Presets and saved projects do not own such a box, so they leave it as it is; unticking it would turn the
         change into one the plan no longer says the disc has. Memory-locked boxes are greyed off, never ticked."""
-        return box.isChecked() and not box.isEnabled() and key not in self._memory_locks
+        return (key in self._locked_on_keys and box.isChecked() and not box.isEnabled()
+                and key not in self._memory_locks)
+
+    def _derive_locked_on(self) -> None:
+        """Record which boxes the open disc's state locks on. Called once the state has been applied and refreshed, before
+        any preset or saved project; a different disc re-derives it from its own state, and a fresh panel has none."""
+        self._locked_on_keys = frozenset(
+            key for key, box in self._boxes().items()
+            if box.isChecked() and not box.isEnabled() and key not in self._memory_locks
+            and key not in ("realistic_flight", "arc_by_distance"))
 
     def apply_preset(self, name: str) -> dict[str, list[str]]:
         """Tick the preset's toggles (only those the source can still take); returns what was skipped."""
@@ -5575,7 +5588,7 @@ class BuildPanel(QWidget):
                                 ("modern_venues_2026", self.modern_venues_field, self.modern_venues_check)):
             path = choices.get(key) or ""
             field.setText(path)
-            if not (not path and self._locked_on(key, box)):
+            if box.isEnabled():     # a disabled box takes its value from the disc state alone (b81 W4)
                 box.setChecked(bool(path))
         self._announce_keep_change(keep_before)
 

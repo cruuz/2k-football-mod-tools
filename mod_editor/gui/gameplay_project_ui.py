@@ -52,16 +52,28 @@ def restore(panel, state):
         if hasattr(panel, "set_console_memory"):
             # b780-m64b: the target first, so the boxes below land under its rules; an older project reads 128 MB
             panel.set_console_memory(choices.get("console_memory", 128), keep_ticks=False, refresh=False)
-        for key, box in panel._boxes().items():
+        def tick(key, box):
             # b81 integration: a recipe leaves modern_numbers out when it is None (it follows season_2026), so it reads
             # None here; like the preset (build_panel_qt.wanted) only an explicit choice ticks it, and "retail" clears it
             value = choices.get(key) if key == "modern_numbers" else choices[key]
-            if box.isChecked() and not box.isEnabled() and key not in getattr(panel, "_memory_locks", ()):
-                continue    # locked on (the disc carries it): a saved project does not own it (b81 W4 class fix)
             box.setChecked(value == "matte" if key == "helmet_finish"
                            else value == "jukebox_menus" if key == "music_policy"
                            else value in (True, "modern") if key == "modern_numbers"
                            else value != "retail" if key == "cpu_money_downs" else bool(value))
+        # b81 W4: a saved project never changes a disabled box. A box is disabled because the open disc cannot take the
+        # change (not recognized, a bare executable, an unavailable option) or because the disc already carries it; either
+        # way its ticked value comes from the disc state (apply_state, then _refresh), never from a project. Boxes a
+        # parent switch enables are done in a second pass, once the first has set the switches.
+        locks = getattr(panel, "_memory_locks", {})
+        done = set()
+        for _pass in range(2):
+            for key, box in panel._boxes().items():
+                if key in done or not (box.isEnabled() or key in locks):
+                    continue
+                tick(key, box)
+                done.add(key)
+            if _pass == 0:
+                panel._refresh()
         panel.colour_lighting.set_settings(choices["modern_color_settings"])
         panel.colour_lighting.set_active(choices["modern_color"])
         panel.ceiling_spin.setValue(round(choices["max_deep_yards"]))

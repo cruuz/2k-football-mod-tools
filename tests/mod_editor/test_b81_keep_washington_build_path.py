@@ -1044,3 +1044,125 @@ class LockedOnBoxesTests(unittest.TestCase):
         check.setChecked(False)                      # a stale unticked box (e.g. after a source reload) is put back
         panel._refresh()
         self.assertTrue(check.isChecked())
+
+
+class DisabledBoxesFollowTheDiscTests(unittest.TestCase):
+    """Gemini round 5: "locked on" must come from the open disc's state, never from the widget. A disabled box is not a choice
+    a preset or a saved project makes: restore ticked disabled boxes (a Commanders disc's "Not recognized" keep box, the
+    disc-only boxes on a bare executable, boxes of a fresh panel, an unavailable option), and the round-4 rule then mistook them
+    for installed changes and latched them on for good."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def disc(self, panel, name, **state):
+        return {"container": "xiso", "path": f"/tmp/{name}.iso", "team_names_2026": "applied",
+                "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}, **state}
+
+    def shown(self, panel):
+        box = panel.keep_washington_redskins_check
+        return box.isEnabled(), box.isChecked(), panel.plan().keep_washington_redskins
+
+    def test_r1a_switching_from_a_kept_disc_to_a_commanders_disc_with_a_league_project(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        panel.softdrink_project_field.setText("/tmp/league.json")
+        kept = self.disc(panel, "kept", keep_washington_redskins="applied")
+        commanders = self.disc(panel, "comm", keep_washington_redskins="foreign")
+        with patch.object(type(panel), "_softdrink_build_settings", return_value={"keep_washington_redskins": True}):
+            panel.apply_state(kept)
+            self.assertEqual(self.shown(panel), (False, True, True))
+            panel.apply_state(commanders)                      # the project (saved on a kept disc) says keep
+        self.assertEqual(self.shown(panel), (False, False, False))
+        self.assertEqual(panel._badges["keep_washington_redskins"].text(), "Not recognized by this Studio")
+        self.assertIn("Commanders", panel._detail_labels["team_names_2026"].text())
+        panel.apply_preset("softdrink_basic")
+        panel.restore_project_build_settings({"keep_washington_redskins": False})
+        self.assertEqual(self.shown(panel), (False, False, False))
+
+    def test_r1b_a_saved_redskins_project_on_a_commanders_disc_with_both_tabs_linked(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        from mod_editor.gui.gameplay_patches_panel_qt import GameplayPatchesPanel
+        from mod_editor.gui.gameplay_project_ui import GameplayBuildLink
+        build_panel, gameplay = BuildPanel(), GameplayPatchesPanel()
+        self.addCleanup(build_panel.deleteLater)
+        self.addCleanup(gameplay.deleteLater)
+        GameplayBuildLink(build_panel, gameplay, lambda: None)
+        commanders = self.disc(build_panel, "comm", keep_washington_redskins="foreign")
+        build_panel.apply_state(commanders)
+        gameplay.apply_state(commanders)
+        build_panel.restore_project_build_settings({"keep_washington_redskins": True})
+        self.assertEqual((build_panel.plan().keep_washington_redskins, gameplay.plan().keep_washington_redskins), (False, False))
+        build_panel.apply_preset("softdrink_basic")
+        build_panel.restore_project_build_settings({"keep_washington_redskins": False})
+        self.assertEqual((build_panel.plan().keep_washington_redskins, gameplay.plan().keep_washington_redskins), (False, False))
+
+    def test_r2_a_bare_executable_takes_nothing_from_a_saved_project(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        panel.apply_state({"container": "xbe", "path": "/tmp/default.xbe", "catch_slider": "retail"})
+        panel.restore_project_build_settings({"team_names_2026": True, "keep_washington_redskins": True,
+                                              "scorebug_runtime": True, "modern_venues_2026": "/tmp/venues.zip"})
+        for step in ("project", "preset", "empty project"):
+            plan = panel.plan()
+            self.assertEqual((plan.team_names_2026, plan.keep_washington_redskins, plan.scorebug_runtime,
+                              panel.modern_venues_check.isChecked()), (False, False, False, False), step)
+            if step == "project":
+                panel.apply_preset("softdrink_basic")
+            elif step == "preset":
+                panel.restore_project_build_settings({})
+
+    def test_r3_a_fresh_panel_with_no_disc_latches_nothing(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        disabled = [key for key, box in panel._boxes().items() if not box.isEnabled()
+                    and (key.startswith("modern_") or key in ("team_names_2026", "keep_washington_redskins", "scorebug_runtime"))]
+        self.assertGreater(len(disabled), 5)
+        panel.restore_project_build_settings({key: True for key in disabled})
+        panel.restore_project_build_settings({})
+        self.assertEqual([key for key in disabled if panel._boxes()[key].isChecked()], [])
+
+    def test_r4_an_unavailable_option_stays_off_whatever_a_project_says(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel(available={"custom_intro": False})
+        self.addCleanup(panel.deleteLater)
+        panel.apply_state({"container": "xiso", "path": "/tmp/retail.iso", "custom_intro": "retail",
+                           "screen_timing_details": {"level": "D"}})
+        panel.restore_project_build_settings({"custom_intro": "/tmp/a.bik"})
+        panel.restore_project_build_settings({})
+        self.assertEqual((panel.custom_intro_check.isEnabled(), panel.custom_intro_check.isChecked(),
+                          panel.custom_intro_field.text()), (False, False, ""))
+
+    def test_an_enabled_box_still_takes_its_value_from_a_saved_project(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        panel.apply_state(self.disc(panel, "retail", keep_washington_redskins="retail", team_names_2026="retail"))
+        self.assertEqual(self.shown(panel), (True, False, False))
+        panel.restore_project_build_settings({"keep_washington_redskins": True, "team_names_2026": True})
+        self.assertEqual(self.shown(panel), (True, True, True))
+        self.assertTrue(panel.plan().team_names_2026)
+        panel.restore_project_build_settings({})
+        self.assertEqual(self.shown(panel), (True, False, False))
+
+    def test_a_different_disc_derives_every_locked_box_again(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        boxes = panel._boxes()
+        state = lambda value: {"container": "xiso", "path": "/tmp/x.iso", **{key: value for key in boxes},
+                               "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}}
+        panel.apply_state(state("applied"))
+        first = panel._locked_on_keys
+        self.assertIn("keep_washington_redskins", first)
+        self.assertGreater(len(first), 20)
+        panel.apply_state(state("retail"))                         # another disc that carries none of it
+        self.assertEqual(panel._locked_on_keys & first, frozenset())
+        self.assertFalse([key for key in first if boxes[key].isChecked() and not boxes[key].isEnabled()])
+        panel.apply_state(state("applied"))
+        self.assertEqual(panel._locked_on_keys, first)
