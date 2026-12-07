@@ -26,6 +26,7 @@ import hashlib
 import struct
 
 from .nfl2k5_cave_oracle import XbeImage
+from .nfl2k5_bump_strength import _section_for_offset, _sections, section_digest
 
 OWNER = "nfl2k5_resign_speech"
 LABEL = "Re-signing speech reads the scaled contract"
@@ -94,12 +95,23 @@ def apply(payload: bytes, *, progress=None) -> tuple[bytes, dict]:
     image = XbeImage(payload)
     changed = 0
     if state == "retail":
+        sections = _sections(payload)
+        touched: set[int] = set()
         for va, old, new, sha in SITES:
             at = image.offset(va, len(old))
             require(hashlib.sha256(result[at:at + len(old)]).hexdigest() == sha,
                     f"retail getter at {va:#x} does not match its pin")
             result[at:at + len(new)] = new
+            touched.add(_section_for_offset(sections, at).index)
             changed += len(new)
+        # integrator round 3 (sim-int-tail battery, cave manifest): refresh the digest of every section written, as the
+        # edge badge and the draft class do. Without it the next owner in throw_tuning._apply_all that reads the
+        # allocator layout (practice squad -> roster arena growth -> nfl2k5_xbe_space.layout) saw "stale section
+        # digest" and read foreign, and the full build refused: "practice-reserves sites are foreign".
+        for section in sections:
+            if section.index in touched:
+                d = section.header_offset + 36
+                result[d:d + 20] = section_digest(bytes(result), section)
         require(status(bytes(result)) == "applied", "the re-signing speech patch did not install")
         if progress:
             progress("Re-signing speech reads the scaled contract")
