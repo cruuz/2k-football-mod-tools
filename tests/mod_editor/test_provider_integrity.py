@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [670, 10, 8, 9, 8, 9]
+            [671, 10, 8, 9, 8, 9]
+            # b81 sim-int-tail (merged at integrator round 3): 671 = 670 + nfl2k5_sim_int_tail (the simulated interception
+            # roll's page; mod_build imports it for the sim_int_tail step and the disc report; 667 on its own base).
             # b81 stream-redskins W4 (merged at integrator round 3): 670 = 669 + nfl2k5_keep_redskins (the kit and venue
             # layers import it; 656 = 655 + 1 on its own base).
             # integrator round 3: 669 = 668 + nfl2k5_resign_speech (stream-ui-text's resign speech rescale, imported

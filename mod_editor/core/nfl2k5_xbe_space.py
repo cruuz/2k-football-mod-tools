@@ -1099,6 +1099,17 @@ CAPTAIN_PATCH_REQUEST = (CAPTAIN_PATCH_OWNER, "code", CAPTAIN_PATCH_SIZE, PAGE)
 LATE_OWNERS += (CAPTAIN_PATCH_OWNER,)
 FIXED_PAGE_OWNERS += (CAPTAIN_PATCH_OWNER,)
 
+# b81 sim-int-tail (I40, stream items I40/I41c): one fixed page at 0x1550000 (s47int_tail) for the simulated interception
+# roll's scale and season-line feedback (nfl2k5_sim_int_tail). Claimed in PAGES_AND_SEEDS.md above the standard recipe's
+# 16 KiB QB injury bank (0x1548000-0x154BFFF) and every late pool owner after it, so it moves no existing allocation and
+# works in any install order. Code and read-only constants only (no writes into the page).
+SIM_INT_TAIL_OWNER = "s47int_tail"
+SIM_INT_TAIL_VA = 0x1550000
+SIM_INT_TAIL_SIZE = PAGE
+SIM_INT_TAIL_REQUEST = (SIM_INT_TAIL_OWNER, "code", SIM_INT_TAIL_SIZE, PAGE)
+LATE_OWNERS += (SIM_INT_TAIL_OWNER,)
+FIXED_PAGE_OWNERS += (SIM_INT_TAIL_OWNER,)
+
 # b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
 # Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
 # other owner past each page it would overlap, rescanning from the lowest page after every step until it overlaps none, so
@@ -1118,7 +1129,8 @@ POST_SPAN_PAGES = tuple(sorted(((MODERN_NUMBERS_OWNER, MODERN_NUMBERS_VA, MODERN
                                 (ALT_FIELD_OWNER, ALT_FIELD_VA, ALT_FIELD_SIZE),
                                 (CAPTAIN_PATCH_OWNER, CAPTAIN_PATCH_VA, CAPTAIN_PATCH_SIZE),
                                 (COMP_PICKS_OWNER, COMP_PICKS_VA, COMP_PICKS_SIZE),                          # W1 comp picks (RX)
-                                (COMP_PICKS_STATE_OWNER, COMP_PICKS_STATE_VA, COMP_PICKS_STATE_SIZE)),       # W1 comp picks (RW data)
+                                (COMP_PICKS_STATE_OWNER, COMP_PICKS_STATE_VA, COMP_PICKS_STATE_SIZE),        # W1 comp picks (RW data)
+                                (SIM_INT_TAIL_OWNER, SIM_INT_TAIL_VA, SIM_INT_TAIL_SIZE)),                   # I40 interception roll
                                key=lambda page: page[1]))
 _require(all(a[1] + a[2] <= b[1] for a, b in zip(POST_SPAN_PAGES, POST_SPAN_PAGES[1:]))
          and POST_SPAN_PAGES[0][1] >= FIXED_SPAN_END
@@ -1238,7 +1250,8 @@ def dormant_union():
             + (SIM_OUTCOMES_STATE_REQUEST, CPU_TRADES_STATE_REQUEST, HELMET_SIDES_STATE_REQUEST,
                GADGET_STATE_REQUEST, QB_ROOM_TAIL_REQUEST)
             + (ALT_FIELD_REQUEST, CAPTAIN_PATCH_REQUEST)   # b81 stream-art W3/W2 fixed pages (integrator r3: union owns them)
-            + (COMP_PICKS_REQUEST, COMP_PICKS_STATE_REQUEST))  # b81 W1: compensatory draft picks (RX + RW data pages)
+            + (COMP_PICKS_REQUEST, COMP_PICKS_STATE_REQUEST)   # b81 W1: compensatory draft picks (RX + RW data pages)
+            + (SIM_INT_TAIL_REQUEST,))   # b81 sim-int-tail: the interception roll's fixed page, appended last
 
 
 def is_scaleout(payload):

@@ -71,8 +71,9 @@ class Recorder:
 
     def observe(self, module: ModuleType, function: str, before: bytes, after: bytes, receipt: dict):
         owner = module.__name__.split(".")[-1]
-        if owner in ("nfl2k5_qb_spy_runtime", "nfl2k5_my_career_mode", "nfl2k5_gadget_play"):
-            owner = module.OWNER  # allocator budget retains the research owner name (beta 81: the gadget slots' name)
+        if owner in ("nfl2k5_qb_spy_runtime", "nfl2k5_my_career_mode", "nfl2k5_gadget_play", "nfl2k5_sim_int_tail"):
+            owner = module.OWNER  # allocator budget retains the research owner name (beta 81: the gadget slots' name;
+            #                       b81 sim-int-tail: the allocator row is the lane-prefixed s47int_tail)
         post_image = XbeImage(after)
         allow_append = False
         if len(before) != len(after):
@@ -180,6 +181,14 @@ class Recorder:
         if owner == "nfl2k5_sim_outcomes_r3":  # b81 R3-1..R3-3: 5 pinned live sites + late pool helper + 16-byte RW state
             from . import nfl2k5_sim_outcomes_r3 as outcomes_r3
             for name, va, retail, _ in outcomes_r3.sites(0):
+                self.reserve(va, len(retail), owner, "full owner site: " + name)
+            from . import nfl2k5_xbe_space as space
+            for reservation in space.reservations(after):
+                if reservation["owner"] == owner and not reservation["basis"].startswith("named "):
+                    self.reserve(int(reservation["start"], 0), reservation["size"], owner, reservation["basis"])
+        if owner == "s47int_tail":  # b81 sim-int-tail: the interception roll's 8-byte site + its fixed page
+            from . import nfl2k5_sim_int_tail as int_tail
+            for name, va, retail, _ in int_tail.sites():
                 self.reserve(va, len(retail), owner, "full owner site: " + name)
             from . import nfl2k5_xbe_space as space
             for reservation in space.reservations(after):
@@ -642,6 +651,8 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     modules[cpu_long_fg.__name__] = cpu_long_fg
     from . import nfl2k5_sim_outcomes_r3 as sim_outcomes_r3  # b81 R3-1..R3-3: late-pool helper riding with sim_outcomes
     modules[sim_outcomes_r3.__name__] = sim_outcomes_r3
+    from . import nfl2k5_sim_int_tail as sim_int_tail  # b81 sim-int-tail: rides with realism in the same build (fixed page)
+    modules[sim_int_tail.__name__] = sim_int_tail
     # b81 integration: CPU team building's windows and branches are written by the probe (team_building.apply over the
     # draft AI and the economy); its writes must be recorded under its owner (the f46b51163 regeneration stopped at
     # "unattributed final XBE changes" at its windows 0x11C150, 0x137D50, 0x1B8DA0, ...)

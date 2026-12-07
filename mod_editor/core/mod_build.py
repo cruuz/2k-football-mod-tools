@@ -3131,6 +3131,36 @@ def _apply_sim_outcomes_r3_in_place(target, receipt, progress):
     receipt["result"]["sim_outcomes_r3"] = "applied"
 
 
+def _sim_int_tail_with_realism(payload):
+    """b81 sim-int-tail (I40): the simulated interception roll's scale and season-line feedback (owner s47int_tail, one
+    fixed page) ride with Simulated season realism, so a full build and every in-place copy (update-v09, edit-sim-qb)
+    that carries the realism owner carry them too. Returns (payload, receipt or None without the realism owner); an
+    earlier revision of the page is updated in place."""
+    realism = _core_module("nfl2k5_sim_realism")
+    if realism is None or realism.status(payload) != "applied":
+        return payload, None
+    from . import nfl2k5_sim_int_tail as tail           # (static import: module is in the provider closure)
+    if tail.status(payload) == "foreign":
+        raise ValueError("The simulated interception roll on this disc is not recognized by this Studio." + _REBUILD_HINT)
+    return tail.apply(payload)                          # idempotent; a fixed page, so it moves nothing
+
+
+@_core_step("sim_int_tail")
+def _apply_sim_int_tail_in_place(target, receipt, progress):
+    patched, tail_receipt = _sim_int_tail_with_realism(_xbe_bytes(target))
+    if tail_receipt is None:
+        return
+    progress("Simulated games: interceptions", 0, 0)
+    if not tail_receipt.get("already_applied"):
+        _write_xbe_bytes(target, patched)
+        from . import nfl2k5_sim_int_tail as tail
+        if _xbe_bytes(target) != patched or tail.status(patched) != "applied":
+            raise RuntimeError("Simulated interceptions: the output does not read back as applied")
+    receipt["steps"].append({"step": "sim_int_tail",
+                             **{k: v for k, v in tail_receipt.items() if k != "reservations"}})
+    receipt["result"]["sim_int_tail"] = "applied"
+
+
 def _verify_sim_qb_injuries(plan, module, payload):
     settings = module.read_settings(payload)
     expected_status = "retail" if plan.sim_qb_injuries == "retail" else "applied"
@@ -3577,6 +3607,10 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     final, r3_receipt = _sim_outcomes_r3_with_outcomes(final)   # b81 R3-1..R3-3: last pool owner after SC3b
     if r3_receipt is not None:
         receipt["sim_outcomes_r3_source_update"] = {"result_sha256": sha256(final).hexdigest(), **r3_receipt}
+    final, tail_receipt = _sim_int_tail_with_realism(final)    # b81 sim-int-tail: fixed page, after R3 as everywhere
+    if tail_receipt is not None:
+        receipt["sim_int_tail_source_update"] = {"result_sha256": sha256(final).hexdigest(),
+                                                 **{k: v for k, v in tail_receipt.items() if k != "reservations"}}
     final, kickoff_retune = _dynamic_kickoff_cpu_current(final)   # b81 sim kickoff: the played kickoff's CPU settings
     if kickoff_retune is not None:
         receipt["dynamic_kickoff_cpu_source_update"] = {"result_sha256": sha256(final).hexdigest(), **kickoff_retune}
@@ -3594,6 +3628,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): after the last allocator owner
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): right after SC3
     _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: right after SC3b
+    _apply_sim_int_tail_in_place(target, receipt, progress)  # b81 sim-int-tail: the expected chain's order
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the played kickoff's CPU settings
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2), as a full build
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: the main roster's 16-reserve layout
@@ -3606,7 +3641,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     if cpu_prepared:
         _verify_cpu_trades(plan, cpu, _xbe_bytes(target))
     if (room_prepared or cpu_prepared or range_receipt is not None or long_fg_receipt is not None
-            or kickoff_retune is not None) and _xbe_bytes(target) != final:
+            or kickoff_retune is not None or tail_receipt is not None) and _xbe_bytes(target) != final:
         raise ValueError("The quarterback edit did not read back as the prepared executable.")
     receipt["result"] = {**inspection, **receipt["result"], "path": str(target)}
     _verify_finished_game_disc(target, receipt, progress)
@@ -5275,6 +5310,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, r3_upgrade = _sim_outcomes_r3_with_outcomes(expected)  # b81 R3-1..R3-3: the last pool owner
     if r3_upgrade is not None:
         receipt["v09_update"].append("sim_outcomes_r3")
+    expected, tail_upgrade = _sim_int_tail_with_realism(expected)  # b81 sim-int-tail: fixed page, after R3
+    if tail_upgrade is not None:
+        receipt["v09_update"].append("sim_int_tail")
     expected, kickoff_retune = _dynamic_kickoff_cpu_current(expected)  # b81 sim kickoff: the played kickoff's CPU settings
     if kickoff_retune is not None:
         receipt["v09_update"].append("dynamic_kickoff_cpu")
@@ -5322,6 +5360,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
     _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): the expected chain's order
     _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the expected chain's order
+    _apply_sim_int_tail_in_place(target, receipt, progress)  # b81 sim-int-tail: the expected chain's order
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_text_fit_pack_in_place(target, receipt, progress)  # integration r3 (A): pack 0 text, found through the archive table
@@ -6145,6 +6184,8 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["sim_outcomes"] = outcomes.status(_xbe_bytes(source)) if outcomes is not None else "unavailable"
     from . import nfl2k5_sim_outcomes_r3 as outcomes_r3  # b81 R3-1..R3-3 late-pool helper
     out["sim_outcomes_r3"] = outcomes_r3.status(_xbe_bytes(source))
+    from . import nfl2k5_sim_int_tail as int_tail  # b81 sim-int-tail: the interception roll's page
+    out["sim_int_tail"] = int_tail.status(_xbe_bytes(source))
     qb_injuries = _core_module("nfl2k5_sim_qb_injuries")
     qb_settings = qb_injuries.read_settings(_xbe_bytes(source)) if qb_injuries is not None else {"status": "unavailable"}
     out["sim_qb_injuries"] = qb_settings["status"]
@@ -12011,6 +12052,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         _apply_cpu_long_fg_in_place(target, receipt, progress)  # b81 sim kickoff (SC3b): pool owner
     if plan.sim_realism or _build_has_sim_outcomes(target):
         _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the last pool owner
+        _apply_sim_int_tail_in_place(target, receipt, progress)  # b81 sim-int-tail: fixed page (any order), after R3
 
     if tt.is_disc_image(target):
         compacted = _compact_build_disc(target, _retail_source or source, receipt, progress)

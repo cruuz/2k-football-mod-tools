@@ -189,6 +189,19 @@ class TwinTests(unittest.TestCase):
         self.assertIs(self.vote([a, b], {0: (13, 4, 0), 3: (13, 4, 0)})["mvp"], a)
         self.assertEqual([awards.fatigue(x) for x in ([], [1], [0, 1], [1, 1, 1, 1, 1])], [100, 85, 92, 70])
 
+    def test_a_losing_rookie_quarterback_with_more_interceptions_than_touchdowns_is_no_oroy(self):
+        # I41a, the reported vote (video, 2028 season): a 1-16 rookie quarterback with 2,691 yards, 16 TD and 19 INT
+        # won OROY over rookie backs with 1,164, 1,017, 1,004 and 940 yards. Fail-first on 1340549d5: his 13,364
+        # offence points beat 1,164-yard Austin's 15,840 because the QB reference is 250 against the back's 355.
+        qb = man("Lawson", "QB", 0, yrs=1, pass_yds=2691, pass_td=16, pass_int=19)
+        austin = man("Austin", "HB", 1, yrs=1, rush_yds=1164, rush_td=7)
+        sutton = man("Sutton", "HB", 2, yrs=1, rush_yds=1017, rush_td=7)
+        records = {0: (1, 16, 0), 1: (7, 10, 0), 2: (10, 7, 0)}
+        self.assertIs(self.vote([qb, austin, sutton], records)["oroy"], austin)
+        # the gate is about the rookie vote only: a good rookie quarterback still wins it
+        good = man("Good", "QB", 0, yrs=1, pass_yds=3600, pass_td=26, pass_int=9)
+        self.assertIs(self.vote([good, austin], {0: (11, 6, 0), 1: (7, 10, 0)})["oroy"], good)
+
     def test_pass_rushers_beat_a_tackle_pile(self):
         lb = man("LB", "ILB", 0, tackles=150, sacks2=12, def_int=3, ff=2, qbh=14)
         de = man("DE", "DE", 1, tackles=60, sacks2=36, ff=3, qbh=40)
@@ -350,6 +363,22 @@ class NativeVoteTests(unittest.TestCase):
         # RBA's 2,400 scrimmage yards and 21 touchdowns pass the historic gate, but QBA's 36,600 offence points on a
         # 14-3 club are an MVP-calibre season (review S6), so the exception cannot take it; QBB won last year (fatigue)
         self.assertEqual(want["mvp"]["name"], "QBA")
+
+    def test_a_losing_rookie_quarterback_with_more_interceptions_than_touchdowns_is_no_oroy(self):
+        # I41a: the reported 1-16 rookie (2,691 yards, 16 TD, 19 INT) against two 1,000-yard rookie backs; the native
+        # vote must give the 1,164-yard back OROY, then the same vote with a 26-TD, 9-INT rookie quarterback keeps him.
+        specs = [("Lawson", "QB", 0, 1, dict(pass_yds=2691, pass_td=16, pass_int=19), ()),
+                 ("Austin", "HB", 1, 1, dict(rush_yds=1164, rush_td=7), ()),
+                 ("Sutton", "HB", 2, 1, dict(rush_yds=1017, rush_td=7), ())]
+        records = {0: (1, 16, 0), 1: (7, 10, 0), 2: (10, 7, 0)}
+        m = self.machine()
+        recs = self.run_vote(m, specs, records)
+        self.assertEqual(self.slot(m, 0x5820), recs[1])
+        self.assertEqual(self.slot(m, 0x5824), m.team_ptr(1))
+        specs[0] = ("Good", "QB", 0, 1, dict(pass_yds=3600, pass_td=26, pass_int=9), ())
+        m = self.machine()
+        recs = self.run_vote(m, specs, {0: (11, 6, 0), 1: (7, 10, 0), 2: (10, 7, 0)})
+        self.assertEqual(self.slot(m, 0x5820), recs[0])
 
     def test_the_reported_seasons_go_to_the_quarterback(self):
         cases = (

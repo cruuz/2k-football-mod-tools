@@ -453,6 +453,15 @@ def offense_award(s, ref, pct) -> int:
     return offense_points(s) * 10 // ref * tf // 100
 
 
+def oroy_award(s, pct) -> int:
+    """Revision 9: a rookie quarterback with more interceptions than touchdown passes is no OROY candidate (a 1-16
+    rookie with 16 TD and 19 INT cleared the 250-point reference and beat three 1,000-yard backs; every OROY
+    quarterback since 1999 threw at least as many touchdown passes as interceptions)."""
+    if s["pos"] == P["QB"] and s["pass_int"] > s["pass_td"]:
+        return 0
+    return offense_award(s, OROY_REF.get(s["pos"], 0), pct)
+
+
 def defense_peer_refs(players) -> dict[str, int]:
     """Within-season peer mean defense_points per defensive group (clubs 0..31, games >= 12, dp > 0), shrunk with
     PEER_PRIOR_WEIGHT toward PEER_PRIOR (matching runtime.c pass 0 -> pass 1)."""
@@ -549,7 +558,7 @@ def choose_awards(players, record, clubs=None) -> dict:
                 for p in rows if p["pos"] in OFFENSE and p is not mvp)
     dpoy = best((p, defense_award(p, peer_refs)) for p in rows if p["pos"] in DEFENSE and p is not mvp)
     rookies = [p for p in rows if p.get("yrs") == 1]
-    oroy = best((p, offense_award(p, OROY_REF.get(p["pos"], 0), win_pct1000(record(p["team"]))))
+    oroy = best((p, oroy_award(p, win_pct1000(record(p["team"]))))
                 for p in rookies if p["pos"] in OFFENSE)
     droy = best((p, defense_award(p, peer_refs)) for p in rookies if p["pos"] in DEFENSE)
     return {"mvp": mvp, "opoy": opoy, "dpoy": dpoy, "oroy": oroy, "droy": droy, "all_pro": all_pro(rows, record)}

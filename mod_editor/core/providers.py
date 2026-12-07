@@ -598,8 +598,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "5a8b6446cddf31f63549d5e7e5ba67a0b0fa6a63a971dbc57ed0b6005ce4d6f9",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "6b5dba91a4987ba066ef6af5e6c07640cc09ff3031a70c839b944002e6e99e7d",
+        "mod_editor/core/build_steps.py": "f43099d9d9dfd9eadf9b9de046236177e077e84c607650e543767f3d21334fa6",  # b791-h3: step context and optional steps
+        "mod_editor/core/mod_build.py": "0dbd88e065c8374bcc757d8fb746161d82146a863081f9623b35e79e720ee228",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -802,8 +802,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_honors_code.py": "e4a4554f1ac6df9ae267f47ec5095f84cd80015fb68f640a78f76d27263f9202",
         "mod_editor/core/nfl2k5_honors_code_b779.py": "94dda893841e3d46989aa77ebc77b50cfa08206adb38c66f6176ef4b09d06c30",  # b81 sb-ir-honors: the earlier runtime
         "mod_editor/core/nfl2k5_champions.py": "f0291e02e9794d2421b588150e294a5898bc20d5e621eceeed0ed7eec3dcc682",
-        "mod_editor/core/nfl2k5_awards.py": "43c8209763b4ed9d50766718d1b42a3a990b2f6594f425a9ceb051d9bee2492e",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
-        "mod_editor/core/nfl2k5_awards_code.py": "227e9ed4a7f9d2b89eee984ea183491c68fb71b38074ccfcb2db7b6708c99408",  # b81 awards: its generated page
+        "mod_editor/core/nfl2k5_awards.py": "98191d2e5aee94fceb590e7917c08d8c248a71a7ebba08eef865d0ca623772d3",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
+        "mod_editor/core/nfl2k5_awards_code.py": "8b1c6e42ce3497073c23d3cb35afaa3a7c30c2940479c97af1f2c1cc24cddc0c",  # b81 awards: its generated page
         "mod_editor/core/nfl2k5_awards_code_b81v1.py": "995c1395ca33aaa1185f5ee87cbdcf186c811ff1ec93e761303bca102167c81d",  # b81 def-credit: the frozen vote-only page (revision 1, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v2.py": "db26052d3cc450da96df379a0a48bfa4d40b29bfca78fb6e9a6613dd00eef575",  # b81 def-credit: the frozen first credit page (revision 2, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v3.py": "c89f0f8f7204fa7b84904c232545cc1e0fbdd5fdbbd40b74685a3dd439251f40",  # b81 def-credit: the frozen first per-role credit page (revision 3, "previous")
@@ -1016,7 +1016,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_cb_tackles.py": "0b5655021e33a2c28bff7523399321f588aa4f925cf84823b9603c474c94f7a7",  # b778-cb1
         "mod_editor/core/nfl2k5_sim_rb_injuries.py": "58388004dda398bd07fa1df3f658d9d7ec5377b481f180649bdc8a82a68e5d2a",  # b779-sim2
         "mod_editor/core/nfl2k5_sim_rb_injuries_b779.py": "87b8403aaba06c2fe1879de873188e465383abc636f7cd9f69ed51f8a6100a00",  # b780 hunt1: frozen beta-79 roll for the previous state
-        "mod_editor/core/nfl2k5_sim_qb_injuries.py": "f2f923a56446f983de0fecabcdcafe4a71b6d3c32169ac0b44e67861d5eb323e",
+        "mod_editor/core/nfl2k5_sim_qb_injuries.py": "3d6ba9985889fe1b639b51e5739a97bb30617971e35da01366d03af8cd6ce42d",
         "mod_editor/core/nfl2k5_sim_qb_injuries_code.py": "ab47f0091032b29f5ef243e389899c8ea20853fd08bc75bd2284ac4c20485aa4",
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice1.py": "bb25da81abf8bd62c615d1cc676401a5050f4ab0f982fff243dea14af53cdfd0",  # b81 slice 2: frozen slice 1 bank, read to reverse a QBMEDv1 install
         "mod_editor/core/nfl2k5_sim_qb_injuries_code_b81_slice2.py": "a893ed713c2a16ec9a4fbf33d8e3cdc330d6f80578cd3d3eefe04dd9ee211873",  # b81 slice 3: frozen slice 2 bank, read to reverse a QBMEDv2 install
@@ -1049,7 +1049,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
-        "mod_editor/core/nfl2k5_sim_realism.py": "52a9f459ceffc5900e54e058465515b1be320437fe7e9447ce166f8d4b8c5e2f",  # b779-sim2 r6
+        "mod_editor/core/nfl2k5_sim_realism.py": "4f3cb640dcf03f37d597c468cb0ca4e7f71ee51b71a77875a3805f7040b5e98a",  # b779-sim2 r6
         "mod_editor/core/nfl2k5_classic_crowd.py": "28e22e8e6041168d5791bcf9606eeb6e0401b5e5e8be99af39418556c7f4665c",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "7ff0dac39ab6432418613dc8c5e572b596cf72fcfd01b1923a6ee24eaa2df6c3",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "85ab91714fa18aa2073562c76abef1b944f825c5a8d1ef7a8cdb6148dc6299ee",  # b81 game outcomes: rides with Simulated season realism
@@ -1162,7 +1162,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_weekly_prep_save.py": "aedb0576c3a19a3a6574362729f83d3dfac5bc4aae7eb203388403c721a83720",
         "mod_editor/core/nfl2k5_widescreen.py": "98e3fd35f5c45a35143e678055872fe405447a735b211cd2897119d3ed801b4c",
         "mod_editor/core/nfl2k5_widescreen_menus.py": "a72a4d2387e023c0552c9bfb6c5b3330a689bbe00ed5619853260a7c13012701",
-        "mod_editor/core/nfl2k5_xbe_space.py": "527876b79f5ed8acb605f0cc84c9c859fd555810bee1c9a1523805f2841d1cc5",
+        "mod_editor/core/nfl2k5_xbe_space.py": "cb410a854c7d1afb06bf8c6a648a56c3f674fe6058fd584ae5c78c1a3e9a1b75",
         "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
         "mod_editor/core/nfl_audio.py": "31193529647bd5fc35a2c25d38bccb83d20b16d46358169c26ced120c6c8e05c",
         "mod_editor/core/platform_compat.py": "b63521c9b17119b87558aff36a5a914d0c3fdd42e96240cf7de20065ead644d7",
