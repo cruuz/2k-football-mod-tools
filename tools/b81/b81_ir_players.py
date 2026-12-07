@@ -224,6 +224,20 @@ def build(args) -> int:
     report["out"], report["out_bytes"] = str(out), out.stat().st_size
     report["out_sha256"] = hashlib.sha256(out.read_bytes()).hexdigest()
     RELEASE.mkdir(parents=True, exist_ok=True)
+    carry = args.carry_report or (args.base.parent / "generator-report.json")
+    if carry.is_file():
+        # the stream-roster-logic tests and checker read generator-report.json beside the documents: carry its sections
+        # (colleges, ratings, hb_consistency, ...) and replace what this document changes
+        general = json.loads(carry.read_text(encoding="utf-8"))
+        general["colleges"] = {**general.get("colleges", {}), **report["colleges"]}
+        general.update(base=str(args.base), base_sha256=report["base_sha256"], contracts=report["contracts"], out=report["out"],
+                       out_sha256=report["out_sha256"], out_bytes=report["out_bytes"],
+                       counts={"edits": len(doc["edits"]), "players": len(doc["roster_refresh"]["players"]),
+                               "free_agents": len(doc["roster_refresh"]["free_agents"]),
+                               "capacity_free_agents": doc["free_agent_capacity"].get("free_agents"),
+                               "final_primary": doc["free_agent_capacity"].get("final_primary")},
+                       ir_players={"added": len(report["added"]), "report": "ir-players-report.json"})
+        (RELEASE / "generator-report.json").write_text(json.dumps(general, indent=2) + "\n", encoding="utf-8")
     (RELEASE / "ir-players-report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k not in ("added", "left_out")}, indent=1))
     return 0
@@ -233,6 +247,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", type=Path, default=BASE_128, help="the finished 128 MB document (the wam-guards one)")
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--carry-report", type=Path, default=None,
+                        help="generator-report.json to carry into the new one (default: the one beside --base, if any)")
     parser.add_argument("--limit", type=int, default=None, help="add at most N (default: as many as the capacity allows)")
     parser.add_argument("--margin", type=int, default=DEFAULT_MARGIN, help="import vacancies kept above the floor")
     parser.add_argument("--displace-share", type=float, default=0.1,
