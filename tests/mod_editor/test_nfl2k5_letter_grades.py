@@ -228,7 +228,8 @@ class AllocatorTests(unittest.TestCase):
         # b81 sim kickoff (R3-1..R3-3): + the 288-byte sim_outcomes_r3 helper (one pool row): 45
         # b81 W^X separation: + 5 fixed pages (0x153D000..0x1541000): 50
         # integrator round 3: + stream-art's two (0x1544000, 0x1545000) and comp picks' two (0x1546000, 0x1547000): 54
-        self.assertEqual(len(union) - len(without), 54)
+        # b81 sim-int-tail: + the interception roll's fixed page (0x1550000): 55
+        self.assertEqual(len(union) - len(without), 55)
         plan_with, plan_without = space.plan(union), space.plan(without)
         # b778 xs1/bd3: a union that no longer fits the v3 runs is a v4 image, which adds a second
         # allocator-directory row at POOL_VA; owner_offset keeps the two pages apart.
@@ -270,6 +271,11 @@ class AllocatorTests(unittest.TestCase):
                                         ("nfl2k5_helmet_side_numbers_state", "data"),  # b81 W^X: 0x153F000
                                         ("nfl2k5_gadget_proof_state", "data"),  # b81 W^X: 0x1540000
                                         ("nfl2k5_qb_room_tail", "code"),  # b81 W^X: 0x1541000
+                                        ("s47art_alt_field", "code"),  # b81 stream-art W3: 0x1544000
+                                        ("s47art_captain_patch", "code"),  # b81 stream-art W2: 0x1545000
+                                        ("s47comp_picks", "code"),  # b81 W1: 0x1546000
+                                        ("s47comp_picks_state", "data"),  # b81 W1: 0x1547000
+                                        ("s47int_tail", "code"),  # b81 sim-int-tail: 0x1550000
                                         ("nfl2k5_period_goalposts", "code"), ("nfl2k5_period_goalposts", "read_only"),
                                         ("nfl2k5_honors", "code"), ("nfl2k5_honors", "data"),
                                         ("nfl2k5_champions", "code"),  # b779-hn1

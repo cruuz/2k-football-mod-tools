@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "14533efb4370af58f2ea0022f7b61879795e453ef5401253db2c9eda4d40f582",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "6a7975496dafc17de90689710f31b6434946eaee4ec5723414e87477d6e6d0fb",
+        "mod_editor/core/mod_build.py": "a45776f00afed7e35c67add6b29438ed3b4b73c45b186332e9101201f0860b6c",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "1c8e413bca8f8584cd76020692b4b7036e4a87bf2941faa26f53b3bb78e7141b",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -1045,7 +1045,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state
         "mod_editor/core/nfl2k5_number_kerning.py": "48405334b32b7495399f204a898825531423ed6025e848b51ac0c86891df6902",  # b81 helmet-sides: the owner reads Number kerning's state (same cell addressing)
-        "mod_editor/core/nfl2k5_sim_realism.py": "62a4ad7f101d196f503e6df9c06de5e91eed15b522f54ca384a3e037500f1245",  # b81 stream-sim-realism I40: real interception probability, split thunk (no label moves)
+        "mod_editor/core/nfl2k5_sim_realism.py": "4f3cb640dcf03f37d597c468cb0ca4e7f71ee51b71a77875a3805f7040b5e98a",  # b81 stream-sim-realism I40: real interception probability, split thunk (no label moves)
         "mod_editor/core/nfl2k5_classic_crowd.py": "28e22e8e6041168d5791bcf9606eeb6e0401b5e5e8be99af39418556c7f4665c",  # b81-seamen: the Seamen's crowd, its fixed page (mod_build loads it by name; throw_tuning imports it for the cave manifest recorder)
         "mod_editor/core/nfl2k5_modern_fans.py": "2252c602b9ddb4a543836124ffeaacbcea3824a182587cf12357aae3ee307514",  # b81-seamen: the crowd composer refits its spans with the 2026 fans writer
         "mod_editor/core/nfl2k5_sim_outcomes.py": "85ab91714fa18aa2073562c76abef1b944f825c5a8d1ef7a8cdb6148dc6299ee",  # b81 game outcomes: rides with Simulated season realism

@@ -954,7 +954,15 @@ def installed_sites(payload):
     """The installed revision's sites (this release's or the beta-79 one), [] without the owner's allocation. Owners
     that restore this one's hooks before hashing a shared context (nfl2k5_sim_cb_tackles) use this."""
     code, _data = _allocations(payload)
-    return _revision(payload)[2](code["va"])
+    # b81 sim-int-tail (review 7b): recognise the revision on the physical executable, as _recognize does; with the
+    # simulated QB injury option installed its edits inside this owner's code would otherwise defeat the exact-body
+    # checks in _revision (harmless while every recognised revision shares sites(), fragile if one ever differs).
+    from . import nfl2k5_sim_qb_injuries as quarterback
+    try:
+        physical = quarterback.physical_view(payload)
+    except (ValueError, TypeError, KeyError, IndexError, struct.error):
+        physical = payload                        # unreadable option bytes: the old behaviour, on the raw image
+    return _revision(physical)[2](code["va"])
 
 
 def _allocations(payload):

@@ -342,8 +342,8 @@ class EarlierDiscTests(unittest.TestCase):
     """The released v0.9 executable and the 9ae8a19c9 preview: realism reads legacy (never foreign), the interception
     page reads retail, and the realism update then the page give the current revision of both."""
 
-    def check(self, path, realism_before):
-        payload = Path(path).read_bytes()
+    def check(self, path, realism_before, payload=None):
+        payload = Path(path).read_bytes() if payload is None else payload
         self.assertIn((r.status(payload), r.revision(payload)), realism_before)
         self.assertEqual(t.status(payload), "retail")
         realism, _ = r.apply(payload)
@@ -359,10 +359,20 @@ class EarlierDiscTests(unittest.TestCase):
         self.check(path, {("legacy", "beta80")})
 
     def test_preview_9ae8a19c9(self):
+        """The 9ae8a19c9 preview: its default.xbe when NFL2K5_B81_PREVIEW_9AE8A19C9_XBE names one, else read from the
+        preview disc B81/env.sh names (NFL2K5_B81_PREVIEW_DISC), as test_b81_no_code_page_writes does."""
         path = os.environ.get("NFL2K5_B81_PREVIEW_9AE8A19C9_XBE")
-        if not path or not Path(path).is_file():
-            self.skipTest("NFL2K5_B81_PREVIEW_9AE8A19C9_XBE not loaded (the 9ae8a19c9 preview default.xbe, 88c0e059)")
-        self.check(path, {("legacy", "b81int"), ("legacy", "b81fb")})
+        if path and Path(path).is_file():
+            payload = Path(path).read_bytes()
+        else:
+            disc = os.environ.get("NFL2K5_B81_PREVIEW_DISC")
+            if not disc or not Path(disc).is_file():
+                self.skipTest("neither NFL2K5_B81_PREVIEW_9AE8A19C9_XBE nor NFL2K5_B81_PREVIEW_DISC is loaded "
+                              "(the 9ae8a19c9 preview, default.xbe 88c0e059)")
+            from mod_editor.core import mod_build
+            payload, path = mod_build._xbe_bytes(Path(disc)), disc
+        self.assertEqual(hashlib.sha256(payload).hexdigest()[:16], "88c0e05912db19d2")
+        self.check(path, {("legacy", "b81int"), ("legacy", "b81fb")}, payload)
 
 
 if __name__ == "__main__":

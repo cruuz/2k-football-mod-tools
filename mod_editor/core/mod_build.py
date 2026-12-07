@@ -3633,7 +3633,7 @@ def _edit_installed_sim_qb(plan, source, target, original, receipt, progress, *,
     if cpu_prepared:
         _verify_cpu_trades(plan, cpu, _xbe_bytes(target))
     if (room_prepared or cpu_prepared or range_receipt is not None or long_fg_receipt is not None
-            or kickoff_retune is not None) and _xbe_bytes(target) != final:
+            or kickoff_retune is not None or tail_receipt is not None) and _xbe_bytes(target) != final:
         raise ValueError("The quarterback edit did not read back as the prepared executable.")
     receipt["result"] = {**inspection, **receipt["result"], "path": str(target)}
     _verify_finished_game_disc(target, receipt, progress)
