@@ -92,9 +92,9 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # consistency map is now applied to the 40 best club halfbacks, and eight college labels wider than the 20-character
 # retail ceiling take their short form (University of British Columbia -> British Columbia, ...).
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261125.json",
-                         "19aa593f4406af48f5f7a2c6b6d5e530e8759e495c934e024fca724e4ca4ed7a"),
+                         "9a9366865e8e939b2cda4beaefe98965bcd983ecc440c2a184e4e44acaa3fb80"),
                    64: ("roster-edits-b81-refresh-20261125-retail-capacity-64mb.json",
-                        "1b55f6900acab7e54348dc36221fbc6e93cc545503b8590f7f6dadfbfa92f4df")}
+                        "05389b777eb9fa26f90c75f177fe732d28abd05a1c29b46c6666b3bb90b8b65e")}
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")
@@ -241,7 +241,8 @@ class ReleaseRosterCapacityTests(unittest.TestCase):
         out, receipt = refresh.apply_body(grown, document["roster_refresh"])
         # RO7: every club IR player (including all 8 injured joiners) rejoins his club on IR (0 freed)
         self.assertEqual(receipt["injured_reserve"]["to_free_agents"], 0)
-        self.assertEqual(receipt["injured_reserve"]["rejoined"], 162)
+        # b81 wam-guards (12/06): 162 + Mike Onwenu (NE, IR since before the 11/03 pull; no record until then)
+        self.assertEqual(receipt["injured_reserve"]["rejoined"], 163)
         # RO2: replay is byte-for-byte idempotent (0 pbp_id or field drift on pass 2)
         self.assertEqual(refresh.apply_body(out, document["roster_refresh"])[0], out)
         # RO3: all 170 long-tail free agents and every listed real portrait resolve cleanly
