@@ -1483,6 +1483,8 @@ class Nfl2k5BuildService:
         project: Path | str | CanonicalProjectWriter,
         output_xiso: Path,
         progress: BuildProgress | None = None,
+        *,
+        edit_filter=None,
     ) -> BuildResult:
         """Publish one verified output, or leave the destination untouched.
 
@@ -1505,7 +1507,8 @@ class Nfl2k5BuildService:
             os.chmod(stage, 0o700)
             started = time.monotonic()
             timings = {}
-            project_path, needs_audio_safety = self._project_path(project, stage)
+            project_path, needs_audio_safety = self._project_path(
+                project, stage, edit_filter=edit_filter)
             audio_safety = (
                 _private_audio_inputs(cache) if needs_audio_safety else None
             )
@@ -1861,7 +1864,8 @@ class Nfl2k5BuildService:
 
     @staticmethod
     def _project_path(
-        project: Path | str | CanonicalProjectWriter, stage: Path,
+        project: Path | str | CanonicalProjectWriter, stage: Path, *,
+        edit_filter=None,
     ) -> tuple[Path, bool]:
         if isinstance(project, (str, os.PathLike)):
             source_path = Path(project)
@@ -1900,6 +1904,8 @@ class Nfl2k5BuildService:
                 supplied = Path(supplied_text)
                 if not supplied.is_absolute():
                     edit[field] = os.fspath((path.parent / supplied).absolute())
+        if edit_filter is not None:
+            value["edits"] = [edit for edit in value["edits"] if not edit_filter(edit)]
         staged_payload = (
             json.dumps(value, indent=2, sort_keys=True) + "\n"
         ).encode("utf-8")

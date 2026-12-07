@@ -136,8 +136,8 @@ class Contract(unittest.TestCase):
             self.assertIn(path, allow)
         text = (ROOT / "mod_editor/core/mod_build.py").read_text()
         hem = text.index('_core_module("nfl2k5_pants_hem_2026")')
-        self.assertLess(hem, text.index("kit_fixes.apply_chiefs(target)"))
-        self.assertLess(text.index("kit_fixes.apply_chiefs(target)"), text.index('_core_module("nfl2k5_moment_kits")'))
+        self.assertLess(hem, text.index("kit_fixes.apply_chiefs(target"))
+        self.assertLess(text.index("kit_fixes.apply_chiefs(target"), text.index('_core_module("nfl2k5_moment_kits")'))
         self.assertLess(text.index('_core_module("nfl2k5_menu_helmet_w2026")'),
                         text.index('_core_module("nfl2k5_menu_chiefs_2026")'))
         self.assertIn('"mod_editor.core.nfl2k5_menu_chiefs_2026"',

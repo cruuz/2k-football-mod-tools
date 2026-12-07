@@ -52,7 +52,7 @@ from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core.errors import ModEditorError
 from mod_editor.gui.playbook_pack_dialog_qt import BOOK_SET_EXPLAINER, BookSetTeamsDialog, book_set_status_text
 from mod_editor.gui.ux_text import (
-    NOT_TESTED, STUDIO_THEMES, XEMU_LINE, Details, WrappedLabel, WrappingCheckBox, build_panel_stylesheet,
+    KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, STUDIO_THEMES, XEMU_LINE, Details, WrappedLabel, WrappingCheckBox, build_panel_stylesheet,
     build_summary_lines, plain_failure, show_build_failure, show_operation_error, source_captions, suggest_copy_name,
     tab_title,
 )
@@ -626,6 +626,12 @@ class BuildPanel(QWidget):
         # b780-m64b: the console memory target. At 64 MB the options that need 128 MB are greyed out; each lock keeps what
         # the box was before (enabled, tooltip, badge) so 128 MB gives it back exactly, and the ticks it took away.
         self._memory_locks: dict[str, tuple[bool, str, str | None]] = {}
+        # b81 W4: the boxes the OPEN DISC's state locks on (ticked and disabled by apply_state + _refresh); nothing else is
+        # ever treated as installed, whatever the widgets happen to read
+        self._locked_on_keys: frozenset[str] = frozenset()
+        # the choices of the last saved project that the open disc could not take (a box it disables); carried to the next
+        # disc together with the league project, where they are made if that disc allows them
+        self._project_wishes: dict[str, object] = {}
         self._memory_ticks: set[str] = set()
         self._memory_cost_labels: dict[str, QLabel] = {}
         self._memory_applying = False
@@ -904,6 +910,7 @@ class BuildPanel(QWidget):
         # tested in-game / New franchises only / Not available in this release.  The long
         # technical story sits under Details so the labels never push the page wide.
         self._helpers: dict[str, QLabel] = {}
+        self._detail_labels: dict[str, QLabel] = {}
         self._helper_bases: dict[str, str] = {}   # b81 relrev M3: a helper's own text under a one-line note
         self._badges: dict[str, QLabel] = {}
         self._static_badges: dict[str, str] = {}
@@ -1356,6 +1363,12 @@ class BuildPanel(QWidget):
             "team; playbook files and team art keep their names. Existing saves keep their names. "
             "EXPERIMENTAL / UNWITNESSED.",
             needs_image=True, details=self._team_names_details())
+        self.keep_washington_redskins_check = self._option(
+            f, "keep_washington_redskins", "Keep Washington Redskins", "Leave Washington's retail Redskins name, colours, logos, stadium and booth lines as they are.",
+            needs_image=True, details="The 2026 conversion normally renames Washington to the Commanders and repaints their menu "
+                                    "colours, artwork, stadium and commentary. With this on, every other club still takes its 2026 "
+                                    "conversion while Washington stays exactly as the retail disc has it.")
+        self.keep_washington_redskins_check.toggled.connect(self._refresh_team_names_details)
         self.season_cap_check = self._option(
             f, "season_cap", "128-season franchise (experimental)",
             tt.calendar_engine_patch.UI_TEXT, badge=NOT_TESTED, needs_image=True)
@@ -2273,21 +2286,23 @@ class BuildPanel(QWidget):
             values.pop(name, None)
         return values
 
+    @staticmethod
+    def _lab_scoped(key: str, text: str) -> str:
+        """Remove only superseded blanket claims. Keep feature instructions and append the exact observed scope and
+        remaining limits."""
+        import re
+        text = re.sub(r"EXPERIMENTAL / UNWITNESSED", "EXPERIMENTAL", text)
+        text = re.sub(r"(?i)[^.]*\b(?:unwitnessed|not yet (?:run|tested|witnessed)|no lab run yet|no game (?:was|has been) run)[^.]*\.?", "", text)
+        return text.strip() + " " + LAB_SCOPES[key]
+
     def _option(self, layout: QVBoxLayout, key: str, label: str, helper: str = "", *, badge: str = "",
                 needs_image: bool = False, details: str = "") -> QCheckBox:
         """One change: a real check box, a helper line, a qualifier badge and an optional Details."""
 
         if key in LAB_SCOPES:
-            # Remove only superseded blanket claims. Keep feature instructions
-            # and append the exact observed scope and remaining limits.
-            import re
-            def scoped(text):
-                text = re.sub(r"EXPERIMENTAL / UNWITNESSED", "EXPERIMENTAL", text)
-                text = re.sub(r"(?i)[^.]*\b(?:unwitnessed|not yet (?:run|tested|witnessed)|no lab run yet|no game (?:was|has been) run)[^.]*\.?", "", text)
-                return text.strip() + " " + LAB_SCOPES[key]
-            helper = scoped(helper)
+            helper = self._lab_scoped(key, helper)
             if details:
-                details = scoped(details)
+                details = self._lab_scoped(key, details)
             badge = "EXPERIMENTAL / LAB OBSERVED"
         row = QWidget()
         rl = QVBoxLayout(row)
@@ -2322,7 +2337,7 @@ class BuildPanel(QWidget):
         rl.addWidget(helper_label)
         if details:
             more = Details("Details")
-            more.add_text(details)
+            self._detail_labels[key] = more.add_text(details)
             more.setContentsMargins(30, 0, 0, 0)
             rl.addWidget(more)
         layout.addWidget(row)
@@ -2517,7 +2532,10 @@ class BuildPanel(QWidget):
         # Every feature toggle is cleared here explicitly: throw used not to be
         # reset, so opening another disc silently carried the previous one's
         # throw option (and its plan) into the new build (b778-bd2).
+        keep_locked = str(state.get("keep_washington_redskins")) == "applied"
         for box in self._toggle_boxes():
+            if keep_locked and box is self.keep_washington_redskins_check:
+                continue    # b81 W4: a kept-Redskins disc keeps its box ticked; no transient "Commanders" for listeners
             box.setChecked(False)
         if not keep_selection:
             self._memory_ticks.clear()  # b780-m64b: a new disc starts clean at 128 MB too
@@ -2634,7 +2652,10 @@ class BuildPanel(QWidget):
             declined = bool(rebuild_only) and update_only and not v09_update
             box.setEnabled(available and (value == "retail" or (update_only and not declined))
                            and (is_image or not needs_image))
-            box.setChecked(False)
+            if not (key == "keep_washington_redskins" and value == "applied"):
+                # b81 W4: the kept-Redskins box stays ticked across a state refresh; a transient unticked step would
+                # tell the Details label and the Text tab preview that Washington is converted
+                box.setChecked(False)
             if not available:
                 box.setToolTip("Not available in this release.")
                 self._set_badge(key, "Not available in this release")
@@ -2671,7 +2692,7 @@ class BuildPanel(QWidget):
                                "update it in place; build from your retail game to get this release's version.")
                 self._set_badge(key, version + " version: rebuild from retail")
             elif value == "foreign":
-                box.setToolTip(NOT_RECOGNIZED_TIP)
+                box.setToolTip(KEEP_REDSKINS_FOREIGN_TIP if key == "keep_washington_redskins" else NOT_RECOGNIZED_TIP)
                 self._set_badge(key, NOT_RECOGNIZED_BADGE)
             elif needs_image and not is_image:
                 box.setToolTip("Full disc required (not a bare default.xbe).")
@@ -2684,9 +2705,16 @@ class BuildPanel(QWidget):
         self._set_badge("hires_pack", str(state.get("hires_pack", "requires image")))
         gate(self.catch_check, "catch_slider")
         gate(self.accel_check, "accel_ramp")
-        for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026", "coverage_slider", "scramble_tuning",
-                    "music_shuffle", "practice_squad_screen", "abilities", "qb_spy", *BUILD_KEYS):
+        for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026",
+                    "coverage_slider", "scramble_tuning",
+                    "music_shuffle", "practice_squad_screen", "abilities", "qb_spy",
+                    "keep_washington_redskins",
+                    *BUILD_KEYS):
             gate(getattr(self, key + "_check"), key, needs_image=True)
+        if str(state.get("keep_washington_redskins")) == "applied":
+            # b81 stream-redskins: this source already keeps the Redskins, so a rebuild from it keeps them too (the
+            # box reads "Already installed" and stays disabled; tick it so plan() does not silently convert them).
+            self.keep_washington_redskins_check.setChecked(True)
         gate(self.trim_intro_videos_check, "trim_intro_videos", needs_image=True)
         # b780 studio1: CPU ball carrier vision is the wider sideline taper of the carrier owner, which can only be chosen
         # when the owner is first written (nfl2k5_ball_carrier_ai.apply refuses the other taper on an installed one). The box
@@ -3173,6 +3201,11 @@ class BuildPanel(QWidget):
             self._sim_qb_injury_mode_changed()
         if not self._sim_qb_other_choice and self._sim_qb_source_choices is None:
             self._sim_qb_source_choices = self._sim_qb_companion_choices(self.plan())
+        self._derive_locked_on()
+        if softdrink_choices is None:
+            self._project_wishes = {}
+        else:
+            softdrink_choices = {**softdrink_choices, **self._project_wishes}
         pending, self.pending_preset = self.pending_preset, None
         if pending:
             self.apply_preset_if_fresh(pending)
@@ -3199,7 +3232,7 @@ class BuildPanel(QWidget):
             self._set_badge(key, NOT_RECOGNIZED_BADGE)
             box = boxes.get(key)
             if box is not None and not box.isEnabled():
-                box.setToolTip(NOT_RECOGNIZED_TIP)
+                box.setToolTip(KEEP_REDSKINS_FOREIGN_TIP if key == "keep_washington_redskins" else NOT_RECOGNIZED_TIP)
 
     def apply_preset_if_fresh(self, name: str) -> bool:
         """Tick a preset only when nothing is ticked yet; customised choices stay (BS-15)."""
@@ -3233,8 +3266,25 @@ class BuildPanel(QWidget):
         return tuple(box for box in self._boxes().values()
                      if box not in (self.realistic_check, self.arc_by_distance_check))
 
+    def _locked_on(self, key: str, box) -> bool:
+        """A box that is ticked and cannot be changed: the disc already carries that change (or the option is locked on
+        for it). Presets and saved projects do not own such a box, so they leave it as it is; unticking it would turn the
+        change into one the plan no longer says the disc has. Memory-locked boxes are greyed off, never ticked."""
+        return (key in self._locked_on_keys and box.isChecked() and not box.isEnabled()
+                and key not in self._memory_locks)
+
+    def _derive_locked_on(self) -> None:
+        """Record which boxes the open disc's state locks on. Called once the state has been applied and refreshed, before
+        any preset or saved project; a different disc re-derives it from its own state, and a fresh panel has none."""
+        self._locked_on_keys = frozenset(
+            key for key, box in self._boxes().items()
+            if box.isChecked() and not box.isEnabled() and key not in self._memory_locks
+            and key not in ("realistic_flight", "arc_by_distance"))
+
     def apply_preset(self, name: str) -> dict[str, list[str]]:
         """Tick the preset's toggles (only those the source can still take); returns what was skipped."""
+        keep_before = self.keep_washington_redskins_check.isChecked()
+        self._project_wishes = {}       # a preset replaces the selection, saved project choices included
 
         self._sim_qb_authored = True
         self._set_helper_note("depth_chart_rows", "")
@@ -3318,6 +3368,8 @@ class BuildPanel(QWidget):
                     if key in self._memory_locks:
                         self._memory_ticks.add(key)  # b780-m64b: off at 64 MB, back with the preset at 128 MB
                     continue
+                if not want and key not in ("realistic_flight", "arc_by_distance") and self._locked_on(key, box):
+                    continue        # installed on this disc and locked: a preset cannot take it back (b81 W4 class fix)
                 box.setChecked(want)
                 if want and key not in ("realistic_flight", "arc_by_distance"):
                     applied.append(key)
@@ -3336,6 +3388,7 @@ class BuildPanel(QWidget):
             self.cpu_money_downs_level.setCurrentIndex(self.cpu_money_downs_level.findData(preset_money))
             self.cpu_money_downs_level.blockSignals(False)
         self._refresh()
+        self._announce_keep_change(keep_before)
         title = PRESET_LABELS.get(name, name)
         tested = ("" if name == "softdrink_basic"
                   else " Includes experimental changes not yet tested in-game.")
@@ -3388,6 +3441,7 @@ class BuildPanel(QWidget):
             **{key: getattr(self, key + "_check") for key in (
                 "scorebug_runtime", "music_policy", "music_unlock", "music_userlist", "music_project", "music_library",
                 "momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026", "coverage_slider", "scramble_tuning",
+                "keep_washington_redskins",
                 "music_shuffle", "practice_squad_screen", "abilities", "qb_spy", *BUILD_KEYS)},
             "edge_rename": self.edge_check, "scorebug": self.scorebug_check, "guardian_cap": self.guardian_cap_check, "screen_timing": self.screen_timing_check, "scheme_labels": self.scheme_labels_check,
             "camera": self.camera_check, "kick_rules": self.kick_rules_check, "kick_power": self.kick_power_check,
@@ -3537,6 +3591,7 @@ class BuildPanel(QWidget):
             chop_block_toggle=self.chop_block_toggle_check.isChecked(),
 
             team_names_2026=self.team_names_2026_check.isChecked(),
+            keep_washington_redskins=self.keep_washington_redskins_check.isChecked(),
             catch_slider=self.catch_check.isChecked(), accel_ramp=self.accel_check.isChecked(),
             draft_ai=self.draft_check.isChecked(), edge_rename=self.edge_check.isChecked(),
             returner_fix=self.returner_check.isChecked(), progression=self.progression_check.isChecked(),
@@ -4284,11 +4339,20 @@ class BuildPanel(QWidget):
         return bool(combo is not None and combo.isEnabled() and state in ("retail", "applied")
                     and combo.currentData() != ("matte" if state == "applied" else "glossy"))
 
+    def _refresh_team_names_details(self, *_args) -> None:
+        """Show the names the option will write for the current Keep Washington Redskins choice (b81 W4)."""
+        label = self._detail_labels.get("team_names_2026")
+        if label is None:
+            return
+        text = self._team_names_details(self.keep_washington_redskins_check.isChecked())
+        label.setText(self._lab_scoped("team_names_2026", text) if "team_names_2026" in LAB_SCOPES else text)
+
     @staticmethod
-    def _team_names_details() -> str:
+    def _team_names_details(keep_washington: bool = False) -> str:
+        """The 2026 names the option writes; ``keep_washington`` shows the plan with Washington left as the retail Redskins."""
         from mod_editor.core import nfl2k5_team_names_2026 as names
         try:
-            data = names.manifest()
+            data = names.manifest(keep_washington=keep_washington)
         except (OSError, ValueError) as exc:
             return "Team-name preview unavailable: " + str(exc)
 
@@ -4296,6 +4360,8 @@ class BuildPanel(QWidget):
             return f"{row['city']} {row['nickname']} ({row['abbreviation']})"
         changed = [team for team in data["teams"] if team["retail"] != team["written"]]
         lines = ["2004 disc name / 2026 name written (code):"]
+        if keep_washington:
+            lines.insert(0, "Keep Washington Redskins is ticked: Washington keeps its retail name, code and menu colours.")
         lines.extend(f"{label(team['retail'])} / {label(team['written'])}" for team in changed)
         books = [team["written"]["label_abbreviation"] for team in changed
                  if team["written"]["label_abbreviation"] != team["written"]["abbreviation"]]
@@ -4679,7 +4745,8 @@ class BuildPanel(QWidget):
             combo.setEnabled(False)
         else:
             combo.setEnabled(clock.isEnabled() and clock.isChecked())
-        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes"):
+        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes",
+                    "keep_washington_redskins"):
             # b780 n6: a beta-79 install ("previous") is installed too: kept on, and the build upgrades it in place
             if (self._state or {}).get(key) == "applied" or (key in PREVIOUS_UPGRADE_KEYS
                                                              and (self._state or {}).get(key) == "previous"):
@@ -5506,7 +5573,15 @@ class BuildPanel(QWidget):
             if dialog is not None:
                 dialog.deleteLater()
 
+    def _announce_keep_change(self, before: bool) -> None:
+        """Panels restore under blocked signals; tell the listeners of the Keep Washington Redskins box (the team-name
+        Details, the Text tab's preview) when the box ended up different from what they last saw."""
+        now = self.keep_washington_redskins_check.isChecked()
+        if now != before:
+            self.keep_washington_redskins_check.toggled.emit(now)
+
     def restore_project_build_settings(self, state):
+        keep_before = self.keep_washington_redskins_check.isChecked()
         self._project_settings_restored = bool(state)
         from .gameplay_project_ui import restore
         from mod_editor.core import nfl2k5_build_settings as saved
@@ -5521,7 +5596,11 @@ class BuildPanel(QWidget):
                                 ("modern_venues_2026", self.modern_venues_field, self.modern_venues_check)):
             path = choices.get(key) or ""
             field.setText(path)
-            box.setChecked(bool(path))
+            if box.isEnabled() or self._state is None:     # a disabled box takes its value from the disc state alone (b81 W4)
+                box.setChecked(bool(path))
+            elif path:
+                self._project_wishes[key] = path
+        self._announce_keep_change(keep_before)
 
     def music_build_settings(self):
         document = tt.music_playlist_patch.copy_options(self._music_shuffle_selection)
@@ -5975,7 +6054,8 @@ class BuildPanel(QWidget):
             if platform_compat.paths_alias(plan.source, self._facade.source_path):
                 from mod_editor.core import nfl2k5_team_names_2026 as names
                 names.catalog_overrides(self._facade.text_catalog_snapshot(progress), enabled=True,
-                                        value_lookup=self._facade.text_value)
+                                        value_lookup=self._facade.text_value,
+                                        keep_washington=plan.keep_washington_redskins)
         if softdrink_project:
             if include_session:
                 raise ValueError("Save the open project's edits, then start a clean session to build the SOFTDRINK source project, or turn off Include SOFTDRINK league artwork.")

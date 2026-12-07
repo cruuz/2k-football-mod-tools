@@ -506,17 +506,27 @@ def now_plays(body: bytes, key: int, context: int) -> dict[str, Any]:
     return out
 
 
-def decide(facts: dict[str, Any], *, keep_washington_redskins: bool = False) -> dict[int, dict[int, str]]:
+# integrator round 3: the stadium-line keys (rules built on the per-stadium row contexts, most of them still rows); a kept Washington keeps
+# its own line on these (stream-redskins W4), while its season rule on team lines (e.g. 9455) still applies (stream-ui-text I29)
+_STADIUM_KEYS = frozenset(key for key, rule in RULES.items()
+                           if 2 * sum(rule.get(c) == R for c in _STADIUM_LINE) >= len(_STADIUM_LINE))
+
+
+def decide(facts: dict[str, Any], *, keep_washington: bool = False,
+           keep_washington_redskins: bool = False) -> dict[int, dict[int, str]]:
     """key -> {context: reason} for every rule whose condition holds on this disc.
 
-    ``keep_washington_redskins`` (b81 stream-redskins, I29 audio side): the build keeps the old name, so the booth
-    lines that name it stay too. The stadium rules still apply; only Washington's own nickname rules (``N``) and the
-    neutral-fallback rules that exist because Washington was renamed (``W``) are skipped."""
+    Keeping the old Washington name (``keep_washington``, stream-redskins W4; ``keep_washington_redskins``, the same
+    choice under stream-ui-text's I29 name; integrator round 3 merged both): Washington's own nickname rules (``N``),
+    its stadium lines (the season rule on a stadium-line key) and the neutral-fallback rules that exist because
+    Washington was renamed (``W``) are skipped. Every other rule, Washington's season rules on its team lines and the
+    coach line included, still applies."""
+    keep = bool(keep_washington or keep_washington_redskins)
     rows, teams, season = facts["rows"], facts["teams"], bool(facts.get("season_2026"))
     out: dict[int, dict[int, str]] = {}
     for key, rule in RULES.items():
         for ctx, cond in rule.items():
-            if keep_washington_redskins and (cond == W or (cond == N and ctx == WASHINGTON)):
+            if keep and (cond == W or (ctx == WASHINGTON and (cond == N or (cond == S and key in _STADIUM_KEYS)))):
                 continue
             team = teams.get(ctx, {})
             if cond == R:
@@ -719,7 +729,8 @@ def _read_body(archive: Any) -> tuple[Any, int, bytes]:
 
 def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = (),
                    keep_washington_redskins: bool = False,
-                   progress: Callable[[str], None] | None = None) -> dict[str, Any]:
+                   progress: Callable[[str], None] | None = None,
+                   keep_washington: bool = False) -> dict[str, Any]:
     """Apply the rules that hold on this built COPY (in place, read back). Idempotent; a context already skipped
     stays skipped; a disc whose roster cannot be read is left alone. ``keep_streams``: lines streams the user's own
     commentary replaced (left reachable). ``keep_washington_redskins``: leave Washington's old-name booth lines alone
@@ -731,7 +742,7 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
         facts = disc_facts(path)
     except (OSError, ValueError, KeyError, IndexError, AttributeError, struct.error) as exc:
         return {**head, "state": "skipped", "reason": f"no readable roster: {exc}", "changed_bytes": 0}
-    decisions = decide({**facts, "season_2026": season_2026},
+    decisions = decide({**facts, "season_2026": season_2026}, keep_washington=keep_washington,
                        keep_washington_redskins=keep_washington_redskins)
     takes = decide_takes({**facts, "season_2026": season_2026})
     if not decisions and not takes:
@@ -757,12 +768,12 @@ def apply_to_image(path: Path | str, *, season_2026: bool = False, keep_streams:
 
 
 def pending_bytes(path: Path | str, *, season_2026: bool = False, keep_streams: Iterable[int] = (),
-                  keep_washington_redskins: bool = False) -> int:
+                  keep_washington_redskins: bool = False, keep_washington: bool = False) -> int:
     """Bytes a fresh apply would still change on this disc (0 = every rule that holds is in place): the late-step
     survival check after the final archive pass."""
     from . import nfl2k5_roster_records as rr
     facts = {**disc_facts(path), "season_2026": season_2026}
-    decisions = decide(facts, keep_washington_redskins=keep_washington_redskins)
+    decisions = decide(facts, keep_washington=keep_washington, keep_washington_redskins=keep_washington_redskins)
     takes = decide_takes(facts)
     if not decisions and not takes:
         return 0

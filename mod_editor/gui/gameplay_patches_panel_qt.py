@@ -33,7 +33,7 @@ from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_depth_chart_rows as _special_rows
 from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY, NOT_RECOGNIZED_TIP  # b81 owner pass W1
-from mod_editor.gui.ux_text import NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
+from mod_editor.gui.ux_text import KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
 
 SOURCE_FILTER = "NFL 2K5 default.xbe or disc image (default.xbe *.xbe *.xiso *.iso *.img);;All files (*)"
 
@@ -59,6 +59,11 @@ PATCHES = (
      "Washington Commanders) and every team's 2026 menu colours; the game's team lookups are patched to keep "
      "finding every team, and playbook files and team art keep their names. Existing saves keep their names. "
      "EXPERIMENTAL / UNWITNESSED."),
+    ("keep_washington_redskins", "Keep Washington Redskins",
+     "Retail: a SOFTDRINK build renames Washington to the Commanders on the team-select and history screens, the "
+     "menu colours, the field and stadium boards, the crowd, the menu helmet card, the scorebug and the booth and PA "
+     "lines. Patch: this box leaves all of that at retail, so the disc keeps Washington's Redskins name, colours, "
+     "logos, stadium art and commentary while every other change still applies. Needs a full disc image."),
     ("coverage_slider", "Coverage slider response (experimental)", tt.coverage_slider_patch.HELP_TEXT),
     ("scramble_tuning", "Slow-QB acceleration (experimental)", tt.scramble_tuning_patch.HELP_TEXT),
     ("chop_block_toggle", "Repair Chop Block toggle (experimental)", tt.penalties_patch.CHOP_BLOCK_HELP),
@@ -368,6 +373,7 @@ NEEDS_IMAGE = {"camera", "seven_on_seven", "music_shuffle", "practice_squad_scre
 PATCHES = (*PATCHES, *r62_ui.OPTIONS)
 NEEDS_IMAGE.update(r62_ui.KEYS)
 NEEDS_IMAGE.add("position_pools")
+NEEDS_IMAGE.add("keep_washington_redskins")  # b81 W4: the keep-Redskins box reads team names and XBE pointers from the image
 NEEDS_IMAGE.update(("espn25_plan", "weather_plan", "cpu_scrambles"))
 NEEDS_IMAGE.add("espn25_rosters")
 
@@ -690,6 +696,19 @@ class GameplayPatchesPanel(QWidget):
                 self.badges[key].setVisible(bool(badge))
                 continue
             check = self.checks[key]
+            if key == "keep_washington_redskins":
+                # b81 W4: like the Build tab's box, a disc that already keeps the Redskins shows it ticked and locked.
+                enabled = value == "retail"
+                check.setEnabled(enabled)
+                check.setChecked(value == "applied")
+                check.setToolTip("This disc already keeps Washington as the Redskins; a rebuild from it keeps them."
+                                 if value == "applied" else
+                                 (check.accessibleDescription() if enabled else
+                                  NOT_RECOGNIZED_TIP if value != "foreign" else KEEP_REDSKINS_FOREIGN_TIP))
+                self.badges[key].setText("Already installed" if value == "applied"
+                                         else NOT_RECOGNIZED_BADGE if not enabled else "")
+                self.badges[key].setVisible(value != "retail")
+                continue
             if key == "weather_haze":
                 enabled = value in ("retail", "applied")
                 check.setEnabled(enabled)
@@ -1011,7 +1030,8 @@ class GameplayPatchesPanel(QWidget):
             self.guardian_everyone_practice_check.setEnabled(on and self.checks["guardian_overlay"].isEnabled())
             if on and "guardian_cap" in self.checks:
                 self.checks["guardian_cap"].setChecked(False)
-        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page"):
+        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page",
+                    "keep_washington_redskins"):
             if key in self.checks and (self._state or {}).get(key) == "applied":
                 box = self.checks[key]
                 box.blockSignals(True)

@@ -114,9 +114,10 @@ def digits_b81():
     return spec(DATA_B81U)
 
 
-def apply_digits_b81(path, *, strict=False):
-    """Studio uniform finish pass for the b81-uniforms digits (authored PNGs only, so no retail disc is read)."""
-    return apply_to_image(path, None, strict=strict, document=digits_b81())
+def apply_digits_b81(path, *, strict=False, keep_washington=False):
+    """Studio uniform finish pass for the b81-uniforms digits (authored PNGs only, so no retail disc is read).
+    ``keep_washington`` (b81 W4) leaves the Redskins' 29H0/29A0 nameplate font widths at retail."""
+    return apply_to_image(path, None, strict=strict, document=digits_b81(), keep_washington=keep_washington)
 
 
 def _one_txtr(span):
@@ -1023,8 +1024,10 @@ def compile_resource(selector, raw, *, strict=True, document=None, retail_kits=N
                               changed_bytes=sum(p["changed_bytes"] for p in parts), parts=parts)
 
 
-def selectors(document=None):
-    return sorted({r["selector"] for r in (document or spec())["textures"]})
+def selectors(document=None, *, keep_washington=False):
+    from .nfl2k5_keep_redskins import is_washington_selector
+    return sorted({r["selector"] for r in (document or spec())["textures"]
+                   if not (keep_washington and is_washington_selector(r["selector"]))})
 
 
 def _read_kits(path, wanted):
@@ -1042,7 +1045,7 @@ def _read_kits(path, wanted):
         return out
 
 
-def apply_to_image(path, retail=None, *, strict=False, document=None):
+def apply_to_image(path, retail=None, *, strict=False, document=None, keep_washington=False):
     """Studio uniform finish pass: only the pinned kit chunk spans are written. ``retail`` is the retail disc (a path,
     or a callable returning one) the nameplate structure is read from; without it those rows are skipped."""
     document = document or spec()
@@ -1054,7 +1057,7 @@ def apply_to_image(path, retail=None, *, strict=False, document=None):
         if strict:
             raise
         return dict(state="other_image", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
-    wanted = selectors(document)
+    wanted = selectors(document, keep_washington=keep_washington)
     if not strict and not all(s + ".IFF" in names for s in wanted):
         return dict(state="other_uniform", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
     donors = sorted({r["retail_selector"] for r in document["textures"] if r["kind"] in ("names_retint", "digit_retint")})

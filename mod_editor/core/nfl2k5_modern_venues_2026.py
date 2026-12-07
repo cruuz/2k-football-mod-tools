@@ -50,6 +50,8 @@ import os
 import struct
 from pathlib import Path
 
+from .nfl2k5_keep_redskins import WASHINGTON_VENUE
+
 OWNER = "nfl2k5_modern_venues_2026"
 LABEL = "EXPERIMENTAL / UNWITNESSED"
 REQUESTS = CAVES = RUNTIME_GLOBALS = ()
@@ -194,15 +196,17 @@ def names():
     return _NAMES
 
 
-def renames():
-    return {code: row for code, row in names()["venues"].items() if row.get("rename")}
+def renames(*, keep_washington: bool = False):
+    """Every same-building venue rename; ``keep_washington`` leaves Washington's (s29) at retail."""
+    return {code: row for code, row in names()["venues"].items()
+            if row.get("rename") and not (keep_washington and code == WASHINGTON_VENUE)}
 
 
 def _renamed_texts(row):
     return dict(row["retail"], name=row["rename"]["name"], display_name=row["rename"]["display_name"])
 
 
-def rost_rename(resource):
+def rost_rename(resource, *, keep_washington: bool = False):
     """(ROST resource, receipt): the same-building venues take their 2026 name and display name.
 
     Modern MetLife's method for each record: its five strings form one contiguous block of the string pool, which
@@ -220,7 +224,7 @@ def rost_rename(resource):
     by_code = {fields["asset_code"][1]: (offset, fields) for offset, fields in records}
     text_spans = [(t, t + 2 * len(txt) + 2) for _o, fs in records for t, txt in fs.values()]
     receipt = dict(records=[])
-    for code, row in sorted(renames().items()):
+    for code, row in sorted(renames(keep_washington=keep_washington).items()):
         require(code in by_code, f"the ROST has no {code} stadium record")
         offset, fields = by_code[code]
         texts = {name: text for name, (_t, text) in fields.items()}
@@ -257,7 +261,7 @@ def rost_rename(resource):
     return bytes(resource[:header]) + bytes(body), receipt
 
 
-def rost_state(resource):
+def rost_state(resource, *, keep_washington: bool = False):
     """retail / applied / foreign for the renamed stadium records of one ROST resource."""
     mm = _mm()
     try:
@@ -266,7 +270,7 @@ def rost_state(resource):
     except Exception:  # noqa: BLE001 - a ROST this module cannot read is foreign to it
         return "foreign"
     states = set()
-    for code, row in renames().items():
+    for code, row in renames(keep_washington=keep_washington).items():
         fields = records.get(code)
         if fields is None:
             return "foreign"
@@ -277,6 +281,14 @@ def rost_state(resource):
             states.add("applied")
         else:
             return "foreign"
+    if keep_washington:
+        # Washington's stadium is the one record the kept form leaves out of the loop above. It must still be retail:
+        # a ROST that already took the Commanders venue rename is not the kept form (b81 W4).
+        row = names()["venues"].get(WASHINGTON_VENUE)
+        fields = records.get(WASHINGTON_VENUE)
+        if row and row.get("rename") and fields is not None and \
+                {name: text for name, (_t, text) in fields.items()} != row["retail"]:
+            return "foreign"
     return states.pop() if len(states) == 1 else "foreign"
 
 
@@ -285,14 +297,14 @@ def _read_rost(archive):
     return entry, archive.read(entry.virtual_offset, entry.size)
 
 
-def apply_rost(archive):
+def apply_rost(archive, *, keep_washington: bool = False):
     """Rename the same-building venues in the image's main ROST; returns the receipt."""
     entry, data = _read_rost(archive)
-    state = rost_state(data)
+    state = rost_state(data, keep_washington=keep_washington)
     require(state in ("retail", "applied"), f"the venue names in the ROST are {state}; rebuild from a supported base")
     if state == "applied":
         return dict(state="already_applied")
-    after, receipt = rost_rename(data)
+    after, receipt = rost_rename(data, keep_washington=keep_washington)
     require(len(after) == len(data), "the venue rename changed the ROST size")
     archive.write(entry.virtual_offset, after)
     require(archive.read(entry.virtual_offset, entry.size) == after, "the venue rename read-back differs")
@@ -955,17 +967,19 @@ def _split_shared_endzones(span, name, plan, base):
     return endzone_art.split_span(span, name, painter=painter)
 
 
-def field_prefix_loan_prefixes(art_root):
-    """Explicit source-manifest selections needing full normals in the final pass."""
+def field_prefix_loan_prefixes(art_root, *, keep_washington=False):
+    """Explicit source-manifest selections needing full normals in the final pass (Washington's, when kept, is not
+    written by the venue art, so it has no loan)."""
     return tuple(sorted(prefix for prefix, art in load_art(art_root)["venues"].items()
-                        if art.get("field_prefix_loan")))
+                        if art.get("field_prefix_loan") and not (keep_washington and prefix == WASHINGTON_VENUE)))
 
 
-def field_normal_loan_prefixes(art_root):
-    """WAS's explicit clean donor keeps full surface detail within its bundle."""
+def field_normal_loan_prefixes(art_root, *, keep_washington=False):
+    """WAS's explicit clean donor keeps full surface detail within its bundle; kept, Washington has no 2026 donor."""
     art = load_art(art_root)
     return tuple(prefix for prefix in ("s29",)
-                 if art["venues"].get(prefix, {}).get("endzone_turf_from_field"))
+                 if art["venues"].get(prefix, {}).get("endzone_turf_from_field")
+                 and not (keep_washington and prefix == WASHINGTON_VENUE))
 
 
 def midfield_normal_loan_prefixes(art_root):
@@ -1705,11 +1719,12 @@ def bundle_state(archive, pin, receipt, colour_receipt):
     return "retail"
 
 
-def image_report(source):
+def image_report(source, *, keep_washington: bool = False):
     """State and individual bundle results, grouped by venue, plus the ROST names.
 
     Later model owners validate their pinned spans, including recorded fan art.
     Full-bundle venue receipts remain authoritative for the bundles they own.
+    ``keep_washington`` leaves Washington's bundles and ROST name out of the report.
     """
     receipt = read_receipt(source)
     colour_receipt = _colour_receipt(source)
@@ -1717,10 +1732,12 @@ def image_report(source):
     results = {}
     with _outer_image()(source) as archive:
         for prefix, row in venues().items():
+            if keep_washington and prefix == WASHINGTON_VENUE:
+                continue
             bundles = {pin["name"]: bundle_state(archive, pin, receipt, colour_receipt) for pin in row["bundles"]}
             results[prefix] = dict(team=row["team"], bundles=bundles)
             states.update(bundles.values())
-        names_state = rost_state(_read_rost(archive)[1])
+        names_state = rost_state(_read_rost(archive)[1], keep_washington=keep_washington)
     if "foreign" in states or names_state == "foreign":
         state = "foreign"
     else:
@@ -1739,16 +1756,16 @@ def readback_details(report):
     return "; ".join(problems)
 
 
-def image_status(source):
+def image_status(source, *, keep_washington: bool = False):
     """retail / applied / foreign across the venue table, later owners and names."""
-    return image_report(source)["state"]
+    return image_report(source, keep_washington=keep_washington)["state"]
 
 
 status = image_status
 
 
-def verify(source, *, enabled=True):
-    report = image_report(source)
+def verify(source, *, enabled=True, keep_washington=False):
+    report = image_report(source, keep_washington=keep_washington)
     state = report["state"]
     require(state == ("applied" if enabled else "retail"),
             f"the venue bundles do not match the requested option ({state}): {readback_details(report)}")
@@ -1777,7 +1794,7 @@ def coverage(art):
 
 def venues_to_write(art, *, modern_arrowhead=False, sofi=False, highmark=False, att=False, levis=False,
                     allegiant=False, mercedes_benz=False, usbank=False, lucas_oil=False, state_farm=False,
-                    hard_rock=False, gillette=False, lambeau=False, everbank=False):
+                    hard_rock=False, gillette=False, lambeau=False, everbank=False, keep_washington=False):
     """[(prefix, team art or None)]: every venue with team art, plus every other venue when the art root carries
     league marks (their 2004 shields and conference marks); Kansas City stays Modern Arrowhead's when that
     option is on and the art has no Kansas City venue; the Rams and Chargers venues (s23, s24) are SoFi Stadium's
@@ -1789,6 +1806,8 @@ def venues_to_write(art, *, modern_arrowhead=False, sofi=False, highmark=False, 
     Lambeau Field's and the Jaguars' (s12) EverBank Stadium's when their options are on (the same way)."""
     out = []
     for prefix in sorted(venues()):
+        if keep_washington and prefix == WASHINGTON_VENUE:
+            continue
         if sofi and prefix in SOFI_VENUES:
             continue
         if highmark and prefix in HIGHMARK_VENUES:
@@ -1828,7 +1847,7 @@ def venues_to_write(art, *, modern_arrowhead=False, sofi=False, highmark=False, 
 
 def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highmark=False, att=False, levis=False,
                   allegiant=False, mercedes_benz=False, usbank=False, lucas_oil=False, state_farm=False,
-                  hard_rock=False, gillette=False, lambeau=False, everbank=False):
+                  hard_rock=False, gillette=False, lambeau=False, everbank=False, keep_washington=False):
     """The build's quick check, before any copy: the art folder reads (every file matches its manifest), the
     Kansas City rule holds, the source carries no venue art yet and every venue this build writes is retail in
     its field and stadium scenes (colour-graded fields count as retail). Keys are resolved at write time;
@@ -1839,7 +1858,7 @@ def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highm
                            levis=levis, allegiant=allegiant, mercedes_benz=mercedes_benz,
                            usbank=usbank, lucas_oil=lucas_oil, state_farm=state_farm,
                            hard_rock=hard_rock, gillette=gillette, lambeau=lambeau,
-                           everbank=everbank)
+                           everbank=everbank, keep_washington=keep_washington)
     require(read_receipt(source) is None, "this source already carries the 2026 venue art; build from the original retail disc")
     colour_receipt = _colour_receipt(source)
     with _outer_image()(source) as archive:
@@ -1847,7 +1866,7 @@ def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highm
             for pin in venues()[prefix]["bundles"]:
                 state = bundle_state(archive, pin, None, colour_receipt)
                 require(state == "retail", f"{pin['name']} is {state}; build from a supported retail source")
-        names_state = rost_state(_read_rost(archive)[1])
+        names_state = rost_state(_read_rost(archive)[1], keep_washington=keep_washington)
         require(names_state == "retail", f"the venue names in the main ROST are {names_state}; build from a supported retail source")
     return dict(venues=[prefix for prefix, _team in todo], team_art=sorted(art["venues"]), league=sorted(art["league"]),
                 skipped=art["skipped"])
@@ -1855,7 +1874,8 @@ def check_request(source, art_root, *, modern_arrowhead=False, sofi=False, highm
 
 def preflight(source, art_root, *, modern_arrowhead=False, sofi=False, highmark=False, att=False, levis=False,
               allegiant=False, mercedes_benz=False, usbank=False, lucas_oil=False, state_farm=False,
-              hard_rock=False, gillette=False, lambeau=False, everbank=False, progress=None):
+              hard_rock=False, gillette=False, lambeau=False, everbank=False, progress=None,
+              keep_washington=False):
     """Check the art folder against the source's retail venue bundles without writing anything.
 
     Returns {"venues": {prefix: {"items", "notes", "uncovered"}}, "skipped": [...]}.
@@ -1867,7 +1887,7 @@ def preflight(source, art_root, *, modern_arrowhead=False, sofi=False, highmark=
                            levis=levis, allegiant=allegiant, mercedes_benz=mercedes_benz,
                            usbank=usbank, lucas_oil=lucas_oil, state_farm=state_farm,
                            hard_rock=hard_rock, gillette=gillette, lambeau=lambeau,
-                           everbank=everbank)
+                           everbank=everbank, keep_washington=keep_washington)
     receipt = read_receipt(source)
     require(receipt is None, "this source already carries the 2026 venue art; build from the original retail disc")
     colour_receipt = _colour_receipt(source)
@@ -2008,7 +2028,8 @@ def _stream(jobs, workers):
 
 def apply_to_image(target, art_root, *, progress=None, retail_source=None, modern_arrowhead=False, workers=None,
                    sofi=False, highmark=False, att=False, levis=False, allegiant=False, mercedes_benz=False,
-                   usbank=False, lucas_oil=False, state_farm=False, hard_rock=False, gillette=False, lambeau=False, everbank=False):
+                   usbank=False, lucas_oil=False, state_farm=False, hard_rock=False, gillette=False, lambeau=False,
+                   everbank=False, keep_washington=False):
     """Build-only: write the venue art into ``target`` (the caller's disposable output image or loose folder).
 
     Without Modern colour the bundles are read from ``target`` itself (their field and stadium scenes must be
@@ -2026,7 +2047,7 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
                            levis=levis, allegiant=allegiant, mercedes_benz=mercedes_benz,
                            usbank=usbank, lucas_oil=lucas_oil, state_farm=state_farm,
                            hard_rock=hard_rock, gillette=gillette, lambeau=lambeau,
-                           everbank=everbank)
+                           everbank=everbank, keep_washington=keep_washington)
     require(read_receipt(target) is None, "the output already carries the 2026 venue art")
     colour_receipt = _colour_receipt(target)
     combined = colour_receipt is not None
@@ -2036,6 +2057,8 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
                 "colour bytes differ from their receipt; rebuild from the original retail disc")
     receipt = dict(schema=RECEIPT_SCHEMA, label=LABEL, runtime_witnessed=False, table_sha256=sha(TABLE_PATH.read_bytes()),
                    combined_colour=combined, art_root=art["root"], skipped=art["skipped"], venues={}, bundles={})
+    if keep_washington:
+        receipt["keep_washington"] = True   # later owners (Modern surfaces) read the image the same way
     from . import nfl2k5_stadium_shared_art as shared
     receipt["shared_art_table_sha256"] = sha(shared.TABLE_PATH.read_bytes())
     receipt["event_fields_sha256"] = sha(shared.EVENT_PATH.read_bytes())
@@ -2103,7 +2126,7 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
             new_colour["bundle_pins"][name] = dict(crow, applied_sha256=sha(after), sites=[dict(
                 site, applied=sha(after[site["offset"]:site["offset"] + site["size"]])) for site in crow["sites"]])
     with _outer_image()(target, writable=True) as output:
-        receipt["venue_names"] = apply_rost(output)
+        receipt["venue_names"] = apply_rost(output, keep_washington=keep_washington)
     for prefix in order:
         venue, plan = art["venues"].get(prefix), plans[prefix]
         receipt["venues"][prefix] = dict(team=venues()[prefix]["team"], manifest=venue["manifest"] if venue else None,
@@ -2120,7 +2143,7 @@ def apply_to_image(target, art_root, *, progress=None, retail_source=None, moder
         colour._save_image_receipt(target, new_colour)
     _save_receipt(target, receipt)
     say("2026 venue art: done", 1, 1)
-    result = verify(target, enabled=True)
+    result = verify(target, enabled=True, keep_washington=keep_washington)
     return dict(result, venues=len(receipt["venues"]), bundles_written=written, combined_colour=combined,
                 skipped=art["skipped"], coverage={p: v["uncovered"] for p, v in receipt["venues"].items()},
                 venue_names=receipt["venue_names"])

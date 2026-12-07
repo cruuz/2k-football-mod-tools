@@ -190,8 +190,8 @@ class Wiring(unittest.TestCase):
         for earlier in ("styles_receipt = styles.apply_to_image(target, retail)",
                         "era_receipt = era_kits.apply_to_image(target",
                         "uniforms_receipt = uniforms.apply_to_image(target)",
-                        "overlap_receipt = kit_fixes.apply_overlaps(target)",
-                        "hem_receipt = pants_hem.apply_to_image(target)"):
+                        "overlap_receipt = kit_fixes.apply_overlaps(target",
+                        "hem_receipt = pants_hem.apply_to_image(target, keep_washington="):
             self.assertGreater(at, source.index(earlier), earlier)
         self.assertLess(at, source.index("_apply_roster_refresh(plan, target, receipt, progress)\n    _apply_draft"))
         # b779-ce1: the read-back knows the retail disc (a kit left out or built with retail chunks reads back too)

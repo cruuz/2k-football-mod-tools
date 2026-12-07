@@ -351,6 +351,11 @@ class Recorder:
             for reservation in team_names.xbe_reservations(final):
                 self.reserve(int(reservation["start"], 0), reservation["size"],
                              reservation["owner"], reservation["basis"])
+        elif team_names.xbe_status(final, keep_washington=True) == "applied":
+            # b81 stream-redskins: a kept-Washington build writes a subset of the same in-place sites.
+            for reservation in team_names.xbe_reservations(final, keep_washington=True):
+                self.reserve(int(reservation["start"], 0), reservation["size"],
+                             reservation["owner"], reservation["basis"])
         from . import nfl2k5_kick_meter_2026 as kick_meter  # b76-km: the wind digits' font lookup
         if kick_meter.xbe_status(final) == "applied":
             for reservation in kick_meter.xbe_reservations(final):

@@ -1043,13 +1043,14 @@ def venue_label(venue):
         return venue
 
 
-def plan_venues(states, owned=None):
+def plan_venues(states, owned=None, *, keep_washington=False):
     """What the boards do with each stadium, from {bundle name: bundle state}.
 
     {"write": [venues whose scenes the boards go on], "keep": [venues that already carry them],
-    "skip": {venue: {"kind": "owned" | "foreign", "by": option or None, "bundles": [names]}}}. A stadium is judged
-    whole: one changed bundle keeps all nine as they are, so the day, afternoon and night boards never disagree.
-    ``owned`` names the stadiums another selected option writes in this very build ({"s13": "Modern Arrowhead"})."""
+    "skip": {venue: {"kind": "owned" | "foreign" | "kept", "by": option or None, "bundles": [names]}}}. A stadium is
+    judged whole: one changed bundle keeps all nine as they are, so the day, afternoon and night boards never
+    disagree. ``owned`` names the stadiums another selected option writes in this very build ({"s13": "Modern
+    Arrowhead"}). ``keep_washington`` leaves Washington's stadium out of the plan entirely."""
     owned = dict(owned or {})
     grouped = {}
     for name, state in states.items():
@@ -1061,7 +1062,9 @@ def plan_venues(states, owned=None):
             continue
         by = owned.get(venue) or (ARROWHEAD if "arrowhead" in rows.values() else None)
         other = sorted(n for n, st in rows.items() if st not in BUILDABLE + ("applied", "arrowhead"))
-        if by is not None:
+        if keep_washington and venue == "s29":
+            plan["skip"][venue] = dict(kind="kept", by=None, bundles=sorted(rows))
+        elif by is not None:
             plan["skip"][venue] = dict(kind="owned", by=by, bundles=sorted(rows))
         elif other:
             plan["skip"][venue] = dict(kind="foreign", by=None, bundles=other)
@@ -1077,6 +1080,9 @@ def _skipped(plan):
 
 
 def _why(row):
+    if row["kind"] == "kept":
+        return ("Washington is being kept as the retail Redskins, so this stadium's boards stay exactly as the "
+                "retail disc made them.")
     if row["kind"] == "owned":
         return (f"this stadium belongs to {row['by']} and the boards cannot be built on its scenes, so it stays "
                 f"exactly as {row['by']} made it.")
@@ -1122,26 +1128,26 @@ def _nothing_to_build_on(rows, plan):
     return text
 
 
-def image_report(source, *, owned=None, brief=False):
+def image_report(source, *, owned=None, brief=False, keep_washington=False):
     """One reading of an image for the Build page: its state, what the boards would write or keep, what stays."""
     rows = bundle_states(source, brief=brief)
-    plan = plan_venues(rows, owned)
+    plan = plan_venues(rows, owned, keep_washington=keep_washington)
     return dict(state=_state_of(rows, plan), write=list(plan["write"]), keep=list(plan["keep"]),
                 skipped=_skipped(plan), notes=skip_notes(plan))
 
 
-def image_status(source):
+def image_status(source, *, keep_washington=False):
     """retail / partial / applied / foreign across every pinned venue's nine bundles (a stadium scene carrying the
     2026 venue art's wall art, as that option's receipt records it, counts as retail: the kit builds on it)."""
-    return image_report(source)["state"]
+    return image_report(source, keep_washington=keep_washington)["state"]
 
 
 status = image_status
 
 
-def verify(source, *, enabled=True, states=None, owned=None):
+def verify(source, *, enabled=True, states=None, owned=None, keep_washington=False):
     rows = bundle_states(source) if states is None else states
-    plan = plan_venues(rows, owned)
+    plan = plan_venues(rows, owned, keep_washington=keep_washington)
     state = "applied" if (plan["keep"] and not plan["write"]) else _state_of(rows, plan)
     sb.require(state == ("applied" if enabled else "retail"), f"the stadium boards' state is {state}")
     covered = plan["keep"] if enabled else plan["write"]
@@ -1149,12 +1155,12 @@ def verify(source, *, enabled=True, states=None, owned=None):
                 skipped_venues=sorted(plan["skip"]))
 
 
-def check_request(source, *, owned=None):
+def check_request(source, *, owned=None, keep_washington=False):
     """The build's quick check before any copy: some stadium's scenes are retail (the 2026 venue art may repaint them
     later in the build; the kit writes after it) or already carry the boards. A stadium that is neither stays as it is
     (the result's ``skipped`` names it); only an image with no usable stadium at all is refused."""
     rows = bundle_states(source, brief=True)
-    plan = plan_venues(rows, owned)
+    plan = plan_venues(rows, owned, keep_washington=keep_washington)
     if rows:
         sb.require(plan["write"] or plan["keep"], _nothing_to_build_on(rows, plan))
     out = dict(state=_state_of(rows, plan))
@@ -1169,7 +1175,7 @@ def _compose(job):
     return name, out, info
 
 
-def apply_to_image(target, *, progress=None, workers=None, owned=None):
+def apply_to_image(target, *, progress=None, workers=None, owned=None, keep_washington=False):
     """Build step (after Modern colour and the 2026 venue art, which may have repainted these stadium scenes' textures;
     the kit keeps every texture and changes geometry only): each stadium whose scenes the boards can be built on has its
     nine bundles renovated in place. The 2026 venue art's and Modern colour's receipts take the new bundle hashes, so
@@ -1186,13 +1192,14 @@ def apply_to_image(target, *, progress=None, workers=None, owned=None):
     say = progress or (lambda message, done, total: None)
     sb.require(read_receipt(target) is None, "the output already carries the modern stadium boards")
     states = bundle_states(target)
-    plan = plan_venues(states, owned)
+    plan = plan_venues(states, owned, keep_washington=keep_washington)
     skipped = _skipped(plan)
     sb.require(plan["write"] or plan["keep"], _nothing_to_build_on(states, plan))
     if skipped:
         say("Modern stadium boards: leaving " + ", ".join(row["stadium"] for row in skipped) + " as it is", 0, 0)
     if not plan["write"]:
-        return dict(verify(target, states=states, owned=owned), state="already_applied", skipped=skipped,
+        return dict(verify(target, states=states, owned=owned, keep_washington=keep_washington),
+                    state="already_applied", skipped=skipped,
                     venues_written=[], venues_kept=list(plan["keep"]), user_notes=skip_notes(plan))
     try:
         colour_receipt = colour.read_image_receipt(target)
@@ -1263,7 +1270,8 @@ def apply_to_image(target, *, progress=None, workers=None, owned=None):
     sb.require(not changed, f"the stadium boards changed stadiums they were to leave alone: {', '.join(changed[:6])}")
     receipt_path(target).write_text(json.dumps(receipt, indent=1, default=str) + "\n", encoding="utf-8", newline="\n")
     say("Modern stadium boards: done", 1, 1)
-    return dict(verify(target, owned=owned), bundles_written=len(results), colour=new_colour is not None,
+    return dict(verify(target, owned=owned, keep_washington=keep_washington), bundles_written=len(results),
+                colour=new_colour is not None,
                 venue_art=new_venues is not None, venues_written=list(plan["write"]), venues_kept=list(plan["keep"]),
                 skipped=skipped, user_notes=skip_notes(plan))
 

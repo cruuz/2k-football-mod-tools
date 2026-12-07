@@ -76,6 +76,7 @@ import numpy as np
 
 from . import nfl2k5_bump_texture_writer as bump
 from . import build_steps  # b791-h3: a failed compile names its kit
+from .nfl2k5_keep_redskins import is_washington_selector
 from nfl_txtr import decode_chunk, parse_chunks, parse_texture, swizzle_2d, texture_to_rgba, unswizzle_2d
 from nfl_vc_lz_fill import rebuild_fixed_span_filled
 
@@ -1679,12 +1680,13 @@ def read_kits(path, selectors_):
     return out
 
 
-def selectors(document=None):
+def selectors(document=None, *, keep_washington=False):
     document = document or spec()
-    return sorted({r["selector"] for r in document["textures"]})
+    return sorted({r["selector"] for r in document["textures"]
+                   if not (keep_washington and is_washington_selector(r["selector"]))})
 
 
-def apply_to_image(path, *, strict=False, document=None, retail=None):
+def apply_to_image(path, *, strict=False, document=None, retail=None, keep_washington=False):
     """Studio uniform finish pass: only the pinned kit chunk spans are written. ``retail`` (the user's retail disc, a
     path or a callable giving it) is read only when a row names a ``retail:`` donor; without it those rows are kept
     as they are (strict refuses)."""
@@ -1697,7 +1699,7 @@ def apply_to_image(path, *, strict=False, document=None, retail=None):
         if strict:
             raise
         return dict(state="other_image", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
-    wanted = selectors(document)
+    wanted = selectors(document, keep_washington=keep_washington)
     logos = {}
     if logo_donor_names(document):
         try:
@@ -1760,9 +1762,9 @@ def alternates():
     return spec(DATA_ALTS)
 
 
-def apply_alternates(path, *, strict=False):
+def apply_alternates(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for the alternates (after ``apply_to_image``): pinned spans only."""
-    return apply_to_image(path, strict=strict, document=alternates())
+    return apply_to_image(path, strict=strict, document=alternates(), keep_washington=keep_washington)
 
 
 def finish():
@@ -1770,9 +1772,9 @@ def finish():
     return spec(DATA_UF3)
 
 
-def apply_finish(path, *, strict=False):
+def apply_finish(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for uf3 (after ``apply_alternates``): pinned spans only."""
-    return apply_to_image(path, strict=strict, document=finish())
+    return apply_to_image(path, strict=strict, document=finish(), keep_washington=keep_washington)
 
 
 def seattle():
@@ -1780,9 +1782,9 @@ def seattle():
     return spec(DATA_SEA1)
 
 
-def apply_seattle(path, *, strict=False):
+def apply_seattle(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for sea1 (after ``apply_finish``): pinned spans only."""
-    return apply_to_image(path, strict=strict, document=seattle())
+    return apply_to_image(path, strict=strict, document=seattle(), keep_washington=keep_washington)
 
 
 def helmets_b81():
@@ -1790,11 +1792,12 @@ def helmets_b81():
     return spec(DATA_B81)
 
 
-def apply_helmets_b81(path, retail=None, *, strict=False):
+def apply_helmets_b81(path, retail=None, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for b81-art, the last uniform writer (after the Anniversary and classic kits):
     pinned spans only. ``retail`` (the user's retail disc, or a callable giving it): the blank retail shell the
     helmet fill rules read their vent outlines from (b81 retail-free)."""
-    return apply_to_image(path, strict=strict, document=helmets_b81(), retail=retail)
+    return apply_to_image(path, strict=strict, document=helmets_b81(), retail=retail,
+                          keep_washington=keep_washington)
 
 
 def uniforms_b81():
@@ -1802,10 +1805,10 @@ def uniforms_b81():
     return spec(DATA_B81U)
 
 
-def apply_uniforms_b81(path, *, strict=False):
+def apply_uniforms_b81(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for b81-uniforms, after the helmet cleanup (the last uniform writer of a build):
     pinned spans only."""
-    return apply_to_image(path, strict=strict, document=uniforms_b81())
+    return apply_to_image(path, strict=strict, document=uniforms_b81(), keep_washington=keep_washington)
 
 
 def overlaps():
@@ -1813,8 +1816,8 @@ def overlaps():
     return spec(DATA_OV1)
 
 
-def apply_overlaps(path, *, strict=False):
-    return apply_to_image(path, strict=strict, document=overlaps())
+def apply_overlaps(path, *, strict=False, keep_washington=False):
+    return apply_to_image(path, strict=strict, document=overlaps(), keep_washington=keep_washington)
 
 
 def chiefs():
@@ -1822,9 +1825,9 @@ def chiefs():
     return spec(DATA_KU1)
 
 
-def apply_chiefs(path, *, strict=False):
+def apply_chiefs(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for ku1, after the pants hem (the last writer of these kits): pinned spans only."""
-    return apply_to_image(path, strict=strict, document=chiefs())
+    return apply_to_image(path, strict=strict, document=chiefs(), keep_washington=keep_washington)
 
 
 def swooshes():
@@ -1832,9 +1835,9 @@ def swooshes():
     return spec(DATA_SW1)
 
 
-def apply_swooshes(path, *, strict=False):
+def apply_swooshes(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for sw1, after ku1 (the last writer of the kit textures): pinned spans only."""
-    return apply_to_image(path, strict=strict, document=swooshes())
+    return apply_to_image(path, strict=strict, document=swooshes(), keep_washington=keep_washington)
 
 
 def nameplates():
@@ -1842,9 +1845,9 @@ def nameplates():
     return spec(DATA_NAMES)
 
 
-def apply_nameplates(path, *, strict=False):
+def apply_nameplates(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for uf1 (b778), after sw1 (every atlas writer has run): pinned NAME spans only."""
-    return apply_to_image(path, strict=strict, document=nameplates())
+    return apply_to_image(path, strict=strict, document=nameplates(), keep_washington=keep_washington)
 
 
 # -------------------------------------------------------------------------------------------------- sideline atlas
@@ -2467,9 +2470,11 @@ def _sideline_compile(span, rgba):
     return fixed, fit
 
 
-def _sideline_rows(document=None):
+def _sideline_rows(document=None, *, keep_washington=False):
     document = document or sideline()
     rows = document.get("kits") or []
+    if keep_washington:
+        rows = [row for row in rows if not is_washington_selector(row.get("selector"))]
     seen = set()
     for row in rows:
         selector = row.get("selector")
@@ -2669,9 +2674,9 @@ def _sideline_fold_atlases(row, package):
     return atlases, notes
 
 
-def apply_sideline(path, *, strict=False, document=None):
+def apply_sideline(path, *, strict=False, document=None, keep_washington=False):
     """Studio uniform finish pass: repair the pinned 2026 alternate sideline atlases (after every kit writer)."""
-    rows = _sideline_rows(document)
+    rows = _sideline_rows(document, keep_washington=keep_washington)
     if not rows:
         return dict(state="applied", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
     try:
@@ -2792,9 +2797,9 @@ def apply_sideline(path, *, strict=False, document=None):
                 changed_bytes=changed, kits=kits or [])
 
 
-def apply_sideline_pack(path, *, strict=False):
+def apply_sideline_pack(path, *, strict=False, keep_washington=False):
     """Alias used by the build receipt: the pinned 2026 alternate sideline-atlas pass."""
-    return apply_sideline(path, strict=strict)
+    return apply_sideline(path, strict=strict, keep_washington=keep_washington)
 
 
 # b81-uniforms R54 (beta 81): the far-player atlas pants and sleeves follow the 2026 uniform pass. The pass corrects the
@@ -2816,6 +2821,6 @@ def sideline_b81u():
     return document
 
 
-def apply_sideline_b81u(path, *, strict=False):
+def apply_sideline_b81u(path, *, strict=False, keep_washington=False):
     """Studio uniform finish pass for R54, after the uniform pass and its numbers: the pinned compose rules."""
-    return apply_sideline(path, strict=strict, document=sideline_b81u())
+    return apply_sideline(path, strict=strict, document=sideline_b81u(), keep_washington=keep_washington)

@@ -118,8 +118,10 @@ def art_folder(document):
     return ROOT / "data" / name
 
 
-def selectors(document=None):
-    return sorted({r["selector"] for r in (document or relief_b81u())["slots"]})
+def selectors(document=None, *, keep_washington=False):
+    from .nfl2k5_keep_redskins import is_washington_selector
+    return sorted({r["selector"] for r in (document or relief_b81u())["slots"]
+                   if not (keep_washington and is_washington_selector(r["selector"]))})
 
 
 # -- the shipped layers -----------------------------------------------------------------------------------------------
@@ -940,7 +942,8 @@ def state_of(row, raw):
     return state, chunk, span
 
 
-def apply_to_image(path, retail=None, *, strict=False, document=None, count=None, progress=None):
+def apply_to_image(path, retail=None, *, strict=False, document=None, count=None, progress=None,
+                   keep_washington=False):
     """Studio build step: the pinned bump spans only. ``retail`` is the user's retail disc (a path, or a callable
     returning one), read only when a slot is written. Not strict, a slot holding anything but its pinned input (or
     its finished output) is left alone, and so is the whole step when the retail disc does not hold the pinned maps;
@@ -954,7 +957,7 @@ def apply_to_image(path, retail=None, *, strict=False, document=None, count=None
         if strict:
             raise
         return dict(state="other_image", written_spans=0, written_bytes=0, skipped_slots=[], kits=[])
-    wanted = selectors(document)
+    wanted = selectors(document, keep_washington=keep_washington)
     if not strict and not all(s + ".IFF" in names for s in wanted):
         return dict(state="other_uniform", written_spans=0, written_bytes=0, skipped_slots=[], kits=[])
     by_selector = {}
@@ -1049,7 +1052,8 @@ def apply_relief_classic(path, retail=None, *, strict=False, progress=None):
     return apply_to_image(path, retail, strict=strict, document=relief_classic(), progress=progress)
 
 
-def apply_relief_b81u(path, retail=None, *, strict=False, progress=None):
+def apply_relief_b81u(path, retail=None, *, strict=False, progress=None, keep_washington=False):
     """Studio uniform finish pass for the b81-uniforms relief, after the uniform pass numbers: pinned spans only.
     ``retail``: the user's retail disc (path or callable), where the jersey and sleeve bases come from."""
-    return apply_to_image(path, retail, strict=strict, document=relief_b81u(), progress=progress)
+    return apply_to_image(path, retail, strict=strict, document=relief_b81u(), progress=progress,
+                          keep_washington=keep_washington)

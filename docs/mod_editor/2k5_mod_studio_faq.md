@@ -152,6 +152,14 @@ disc or names the damaged file (a cut-short or damaged copy stops the game at th
 matches, turn on freeze capture and post the capture file from the next freeze. Both steps, for Linux, Steam Deck,
 macOS and Windows, are in [When the game freezes](freeze_capture_and_disc_check.md).
 
+## I only see 25 NFL history games, or the field art is missing
+
+The 50 history games and 51 Anniversary field files belong to the **128 MB SOFTDRINK 2K28** install. The **64 MB
+(experimental)** edition and **Build & Share** presets leave them out unless you turn on **ESPN 25 more moments** and
+**ESPN 25 named previews**. Missing field art or a black screen with unnamed players is usually the emulator's
+renderer or a bad copy, not a partial patch. **Help → Check my SOFTDRINK disc…** now reports the history count and
+whether the field files are present. See [Only 25 NFL history games, or missing field art](troubleshooting_history_field_art.md).
+
 ## Which slider helps dropped interceptions?
 
 CER asked what to increase for dropped picks. Use the game's **Interceptions** slider.

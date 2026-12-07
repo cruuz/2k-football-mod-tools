@@ -73,21 +73,21 @@ class BuildIntegrationTests(unittest.TestCase):
                            'nfl2k5_menu_icon_uf3':SimpleNamespace(apply_to_image=lambda target: {'state': 'not_applicable', 'written': 0}),
                            # b772 ny1/uf1/uf2: the uniform block's pinned kit repairs; a synthetic image matches none
                            'nfl2k5_nyg_numbers':SimpleNamespace(apply_to_image=lambda target: {'state': 'retail'}),
-                           'nfl2k5_kit_fixes_2026':SimpleNamespace(apply_to_image=lambda target: {'state': 'retail'},
-                                                                   apply_alternates=lambda target: {'state': 'retail'},
-                                                                   apply_finish=lambda target: {'state': 'retail'},
-                                                                   apply_seattle=lambda target: {'state': 'retail'},
-                                                            apply_overlaps=lambda target: {'state': 'retail'},
-                                                            apply_chiefs=lambda target: {'state': 'retail'},
-                                                            apply_swooshes=lambda target: {'state': 'retail'},
-                                                            apply_nameplates=lambda target: {'state': 'retail'},
-                                                            apply_sideline=lambda target: {'state': 'retail'},
+                           'nfl2k5_kit_fixes_2026':SimpleNamespace(apply_to_image=lambda target, **_keep: {'state': 'retail'},
+                                                                   apply_alternates=lambda target, **_keep: {'state': 'retail'},
+                                                                   apply_finish=lambda target, **_keep: {'state': 'retail'},
+                                                                   apply_seattle=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_overlaps=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_chiefs=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_swooshes=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_nameplates=lambda target, **_keep: {'state': 'retail'},
+                                                            apply_sideline=lambda target, **_keep: {'state': 'retail'},
                                                             # b81-art/b81-uniforms: the helmet cleanup and the kit
                                                             # textures, pinned spans a synthetic image does not hold
-                                                            apply_helmets_b81=lambda target, retail=None: {'state': 'retail'},
-                                                            apply_uniforms_b81=lambda target: {'state': 'retail'},
+                                                            apply_helmets_b81=lambda target, retail=None, **_keep: {'state': 'retail'},
+                                                            apply_uniforms_b81=lambda target, **_keep: {'state': 'retail'},
                                                             # b81-uniforms R54: the far-player atlas compose
-                                                            apply_sideline_b81u=lambda target: {'state': 'retail'}),
+                                                            apply_sideline_b81u=lambda target, **_keep: {'state': 'retail'}),
                            'nfl2k5_nameplate_fixes_2026':SimpleNamespace(apply_to_image=lambda target, retail=None: {'state': 'retail'})}
                 selected = build.BuildPlan(str(source), str(target), overwrite=True,
                                             scorebug_runtime=True, music_library='recipe.json')

@@ -288,7 +288,7 @@ class PittsburghMiniature(unittest.TestCase):
 
     def test_build_runs_it_after_the_uf3_kit_pass(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        self.assertLess(source.index("kit_fixes.apply_finish(target)"), source.index('_core_module("nfl2k5_menu_icon_uf3")'))
+        self.assertLess(source.index("kit_fixes.apply_finish(target"), source.index('_core_module("nfl2k5_menu_icon_uf3")'))
 
 
 class Refusals(unittest.TestCase):
@@ -314,7 +314,7 @@ class Refusals(unittest.TestCase):
 
     def test_build_runs_uf3_after_the_alternates(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        self.assertLess(source.index("kit_fixes.apply_alternates(target)"), source.index("kit_fixes.apply_finish(target)"))
+        self.assertLess(source.index("kit_fixes.apply_alternates(target"), source.index("kit_fixes.apply_finish(target"))
 
     def test_name_rows_need_their_donor(self):
         row = [r for r in fixes.finish()["textures"] if r["kind"] == "name"][0]

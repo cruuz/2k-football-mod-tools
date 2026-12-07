@@ -4689,3 +4689,6 @@ data/nfl2k5_player_faces_b81/h0214.png
 data/nfl2k5_player_faces_b81/n0214.png
 tests/mod_editor/test_b81_stream_faces_hair.py
 tests/mod_editor/test_b81_stream_faces_player_faces.py
+# b81 W4: Keep Washington Redskins (imported by the venue, kit and league-art layers) and the I47 troubleshooting page the FAQ links to
+mod_editor/core/nfl2k5_keep_redskins.py
+docs/mod_editor/troubleshooting_history_field_art.md
