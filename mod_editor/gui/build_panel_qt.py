@@ -349,7 +349,10 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("protection_calls", _protection_calls.BUILD_CAPTION, _protection_calls.HELP_TEXT),  # b780 p1-slide
                  ("intro_autoskip", _intro_autoskip.BUILD_CAPTION, _intro_autoskip.HELP_TEXT),  # b780-mem1
                  ("modern_force_out", _force_out.BUILD_CAPTION, _force_out.HELP_TEXT),  # b778-fo1
-                 ("front_office_delegation", _fo_delegation.BUILD_CAPTION, _fo_delegation.HELP_TEXT),  # b81 I18 (on in every preset)
+                 # b81 I18 (on in every preset). The tab caption stays short (the UX rule is 60 characters); the full wording is
+                 # the module help, as for the other franchise owners.
+                 ("front_office_delegation", "Front Office: keep Auto Sign flags and trades (experimental)",
+                  _fo_delegation.HELP_TEXT),
                  ("module_loader", _module_loader.BUILD_CAPTION, _module_loader.HELP_TEXT),  # b778-xs1
                  ("crib_trophy_room", _crib_trophy_room.BUILD_CAPTION, _crib_trophy_room.HELP_TEXT),  # b778-xs1
                  ("rookie_faces", _rookie_faces.BUILD_CAPTION, _rookie_faces.HELP_TEXT),  # b778-rh1

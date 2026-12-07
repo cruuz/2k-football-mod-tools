@@ -1518,8 +1518,10 @@ class EveryOwnerHasAControlTests(unittest.TestCase):
         panel = self.panel()
         box = panel._boxes()["front_office_delegation"]
         self.assertIs(box, panel.front_office_delegation_check)
-        self.assertEqual(box.text().replace("&&", "&"), delegation.BUILD_CAPTION)
-        self.assertIn("Auto Sign", box.toolTip() + panel._helpers["front_office_delegation"].text())
+        self.assertEqual(box.text().replace("&&", "&"), "Front Office: keep Auto Sign flags and trades (experimental)")
+        self.assertLessEqual(len(box.text()), 60)                       # the page's caption rule (test_ux_build_plan_coverage_qt)
+        self.assertEqual(panel._helpers["front_office_delegation"].text(), delegation.HELP_TEXT)   # the full wording is the help
+        self.assertIn("Auto Sign", box.toolTip())
         self.assertFalse(panel.plan().front_office_delegation)
         level = {"level": panel.screen_timing_combo.currentText()}
         retail = {"container": "xiso", "path": "/tmp/retail.iso", "screen_timing_details": level,
