@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [666, 10, 8, 9, 8, 9]
+            [667, 10, 8, 9, 8, 9]
+            # b81 sim-int-tail (12/06): +1: nfl2k5_sim_int_tail (the simulated interception roll's page; mod_build imports
+            # it for the sim_int_tail step and the disc report).
             # b81 stream-franchise FIX-FIRST (12/03): +3: the Front Office owner (I18 delegation, I12 ledger,
             # I07 locked-starter pass; mod_build loads it by name, throw_tuning imports it) and the frozen runtimes
             # nfl2k5_injured_reserve_code_b81_pre_sf and nfl2k5_franchise_autosave_code_b81_pre_sf ("previous").
