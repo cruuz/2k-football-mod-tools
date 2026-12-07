@@ -92,6 +92,18 @@ class IrPlayersTests(unittest.TestCase):
         for row in self.new_rows():
             self.assertNotIn(row["gsis_id"], {u["gsis_id"] for u in self.doc["roster_refresh"]["unrepresented"]})
 
+    def test_every_added_player_has_a_real_birth_date_height_and_age(self):
+        # review (fizz) LOW: seven source rows have no birth date or height; none is added and the generator skips them
+        for row in self.new_rows():
+            record = self.players[int(row["index"])].record
+            self.assertTrue(row["birth_date"], row["last"])
+            self.assertTrue(60 <= record.values["height"] <= 84, (row["last"], record.values["height"]))
+            self.assertTrue(1985 <= record.birth_date.year <= 2006, (row["last"], record.birth_date))
+            self.assertTrue(1 <= record.values["years_pro"] <= 20, (row["last"], record.values["years_pro"]))
+        missing = {"Jacob Roberts", "Dominic Richardson", "Chase Roberts", "Malik Spencer", "Sincere Brown",
+                   "Connor Hulstein", "Xavier Williams"}
+        self.assertFalse(missing & {r["first"] + " " + r["last"] for r in self.doc["roster_refresh"]["players"]})
+
     def test_the_unrepresented_list_keeps_the_rest(self):
         left = [u for u in self.doc["roster_refresh"]["unrepresented"] if u["status"] == "RES"]
         self.assertEqual(len(left), 177 - ADDED)

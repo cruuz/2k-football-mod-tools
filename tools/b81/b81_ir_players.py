@@ -78,6 +78,12 @@ def candidates(doc: dict) -> list[dict]:
         item = {"gsis": gsis, "name": node["full_name"], "team": upd.club(node["team"]), "node": node,
                 "entries": chart.get(gsis, []), "rows": total[gsis],
                 "share": round(first[gsis] / total[gsis], 4) if total[gsis] else 0.0, "skip": None}
+        if not node.get("birth_date") or not node.get("height"):
+            # seven 11/25 RES rows (Jacob Roberts, Dominic Richardson, Chase Roberts, Malik Spencer, Sincere Brown,
+            # Connor Hulstein, Xavier Williams) have neither: age, retirement and body type cannot be built from nothing
+            item["position"], item["skip"] = None, "no birth date or height in the source"
+            out.append(item)
+            continue
         try:
             item["position"] = slots.position(node, item["entries"], int(float(node["weight"] or 0)))
         except (ValueError, KeyError) as exc:
