@@ -406,6 +406,12 @@ REQUIRES_128 = {
                      "CPU drafts and signings.",
     "franchise_history": "Live franchise history stores its 96 KB record body in the upper 64 MB memory heap and keeps "
                          "its capture code in the extra executable sections. A 64 MB build has no room for either.",
+    # integrator round 3 (12/7): stream-franchise I18's 832-byte owner no longer fits the 64 MB legacy layout's two code
+    # pages, so it would force the scale-out layout: +200,704 resident bytes, and the v0.9/v0.10 64 MB recipes went from
+    # 31,680 B spare to 169,024 B over at NRG Stadium (s37). 64 MB stays the v0.9 feature set (Noah 11/18).
+    "front_office_delegation": "Letting the Front Office handle signings adds a small owner that no longer fits the 64 MB "
+                               "build's own code pages, and the larger layout it would need does not fit in 64 MB. A 64 MB "
+                               "build keeps the game's own Front Office handling.",
 }
 
 # A field and the sub-options that only matter with it; a suggestion turns the whole group off.
