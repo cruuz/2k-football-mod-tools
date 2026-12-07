@@ -607,7 +607,10 @@ class StudioBuildTests(unittest.TestCase):
             finally:
                 os.close(fd)
         self.assertEqual(lg.status(built), "applied")
-        self.assertEqual(built, lg.apply(retail)[0])
+        # every build also carries stream-ui-text's always-on executable text fit (nfl2k5_b81_text_fit, applied by the
+        # first pass); the letter grades owner is still exactly what the module installs (integrator round 3)
+        from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+        self.assertEqual(built, text_fit.apply(lg.apply(retail)[0])[0])
         # off leaves the executable retail
         with tempfile.TemporaryDirectory() as temp:
             source, target = Path(temp) / "tiny.iso", Path(temp) / "out.iso"
