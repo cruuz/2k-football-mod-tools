@@ -23,7 +23,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from mod_editor.core import mod_build as build, nfl2k5_throw_tuning as tt  # noqa: E402
 from tests.mod_editor.test_mod_build_beta62_integration import GROWN, REQUESTS  # noqa: E402,F401
-from tests.mod_editor.test_nfl2k5_xbe_space import RETAIL, image_with_xbe  # noqa: E402
+from tests.mod_editor.test_nfl2k5_xbe_space import RETAIL, image_with_xbe_and_pack0 as image_with_xbe  # noqa: E402  (every real disc has pack 0; integrator round 3)
 
 
 @unittest.skipUnless(RETAIL.is_file(), "needs the retail default.xbe (NFL2K5_RETAIL_EXTRACTION / extracted/ at the repo root)")

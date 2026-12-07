@@ -254,26 +254,27 @@ class DefenseBuildOrderingTests(unittest.TestCase):
                    "nfl2k5_stale_speech": SimpleNamespace(apply_to_image=lambda target, **kw: {"state": "not_needed"}),
                    "nfl2k5_unc_bowl_uniforms": uniforms,
                    "nfl2k5_nyg_numbers": SimpleNamespace(apply_to_image=lambda target: {"state": "other_uniform"}),
-                   "nfl2k5_kit_fixes_2026": SimpleNamespace(apply_to_image=lambda target: {"state": "other_uniform"},
-                                                            apply_alternates=lambda target: {"state": "other_uniform"},
-                                                            apply_finish=lambda target: {"state": "other_uniform"},
-                                                            apply_seattle=lambda target: {"state": "other_uniform"},
-                                                            apply_overlaps=lambda target: {"state": "other_uniform"},
-                                                            apply_chiefs=lambda target: {"state": "other_uniform"},
-                                                            apply_swooshes=lambda target: {"state": "other_uniform"},
-                                                            apply_nameplates=lambda target: {"state": "other_uniform"},
+                   # integrator round 3: the kit passes take keep_washington (stream-redskins W4); the stand-ins accept it
+                   "nfl2k5_kit_fixes_2026": SimpleNamespace(apply_to_image=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_alternates=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_finish=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_seattle=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_overlaps=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_chiefs=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_swooshes=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_nameplates=lambda target, **kw: {"state": "other_uniform"},
                                                             # beta 81: the helmet cleanup and the uniform pass, the last
                                                             # two uniform writers (a stand-in disc holds none of their kits)
-                                                            apply_helmets_b81=lambda target, retail=None: {"state": "other_uniform"},
-                                                            apply_uniforms_b81=lambda target: {"state": "other_uniform"},
-                                                            apply_sideline=lambda target: {"state": "other_uniform"},
+                                                            apply_helmets_b81=lambda target, retail=None, **kw: {"state": "other_uniform"},
+                                                            apply_uniforms_b81=lambda target, **kw: {"state": "other_uniform"},
+                                                            apply_sideline=lambda target, **kw: {"state": "other_uniform"},
                                                             # beta 81 R54: the far-player atlas compose rules
-                                                            apply_sideline_b81u=lambda target: {"state": "other_uniform"}),
+                                                            apply_sideline_b81u=lambda target, **kw: {"state": "other_uniform"}),
                    "nfl2k5_nameplate_fixes_2026": SimpleNamespace(
                        apply_to_image=lambda target, retail=None: {"state": "other_uniform"}),
                    # beta 81: the 2026 jersey relief (a stand-in disc holds none of its kits)
                    "nfl2k5_relief_2026": SimpleNamespace(
-                       apply_relief_b81u=lambda target, retail=None, progress=None: {"state": "other_uniform"})}
+                       apply_relief_b81u=lambda target, retail=None, progress=None, **kw: {"state": "other_uniform"})}
         tool_modules = {"nfl2k5_playbook_position_recode": recode, "nfl2k5_roster_reclassify": roster}
         with tempfile.TemporaryDirectory() as folder:
             source, target = Path(folder) / "source.iso", Path(folder) / "copy.iso"
