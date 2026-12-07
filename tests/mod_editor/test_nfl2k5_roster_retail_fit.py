@@ -289,7 +289,9 @@ class SoftdrinkV09RetailFitTests(unittest.TestCase):
         body, _floor, _heal, _history = fit._writers(self.base, self.variant["roster_refresh"], None)
         self.assertEqual(created.apply_body(body, original)[1]["players_not_in_roster"], 514)
         self.assertEqual(len(spec["players"]), 763 + spec["backfill"]["players_added"])
-        self.assertEqual(s["created_history"]["players_not_in_roster"], 845)
+        # integrator round 3: the backfill tier grew 333 -> 355 with the ir-players veterans (2024-2026 IR starters),
+        # none of whom this v0.9-based fit roster carries: 845 + 22
+        self.assertEqual(s["created_history"]["players_not_in_roster"], 867)
 
     def test_against_the_shipped_rc_disc_the_trim_adds_no_club_difference(self):
         if not self.has_disc:
