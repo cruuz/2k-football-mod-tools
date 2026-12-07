@@ -279,7 +279,17 @@ class SoftdrinkV09RetailFitTests(unittest.TestCase):
         s = self.report["summary"]
         self.assertEqual(s["body_bytes"], capacity.BODY_SIZE)
         self.assertEqual((s["club_players"], s["import_vacancies"], s["primary_records"]), (32 * 53, 116, 2689))
-        self.assertEqual(s["created_history"]["players_not_in_roster"], 514)
+        # The 514 was counted against the spec of the 763 players created on Oct 28. b81 stream-career (57589d50b) added a
+        # backfill tier to the same data file (333 veterans of the 11/25 roster: 1,096 names); the stand-in roster this
+        # test fits is the older v0.9 plan, so the backfill veterans it does not hold are counted too. Both numbers are
+        # derived from the same body so the pin cannot drift unnoticed: the original 763 still give 514.
+        from mod_editor.core import nfl2k5_created_history as created
+        spec = created.load_data()
+        original = dict(spec, players=spec["players"][:763])
+        body, _floor, _heal, _history = fit._writers(self.base, self.variant["roster_refresh"], None)
+        self.assertEqual(created.apply_body(body, original)[1]["players_not_in_roster"], 514)
+        self.assertEqual(len(spec["players"]), 763 + spec["backfill"]["players_added"])
+        self.assertEqual(s["created_history"]["players_not_in_roster"], 845)
 
     def test_against_the_shipped_rc_disc_the_trim_adds_no_club_difference(self):
         if not self.has_disc:

@@ -172,7 +172,7 @@ def check_sources(c: Check) -> None:
         cap = d.get("free_agent_capacity")
         c.require(cap is None or cap.get("schema") == "nfl2k5.free_agent_capacity.v1",
                   f"{edition} capacity block")
-    c.eq(len(doc(128)["roster_refresh"]["players"]), 2916, "128 refresh rows")
+    c.eq(len(doc(128)["roster_refresh"]["players"]), 2941, "128 refresh rows")
     # retail capacity: the fit places 18 of the refresh's signed depth rows, so the newest (MIN's Jordan Mason, the
     # 128's index 3164) is left out and the 64 has one row fewer than the 11/25 fit (fix round F5)
     c.eq(len(doc(64)["roster_refresh"]["players"]), 2053, "64 refresh rows")

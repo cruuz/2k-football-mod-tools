@@ -26,8 +26,8 @@ BASE_128 = Path(os.environ.get("B81_STREAM_BASE_128")
                 or _ROOT / "B81" / "stream-roster-logic" / "base" / "roster-edits-b81-refresh-20261125.json")
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-SHA_128 = "19aa593f4406af48f5f7a2c6b6d5e530e8759e495c934e024fca724e4ca4ed7a"
-SHA_64 = "1b55f6900acab7e54348dc36221fbc6e93cc545503b8590f7f6dadfbfa92f4df"
+SHA_128 = "3e3048e0ebe6562844986ef0d285c0ec128feecc32267d997dba31b6b2fdaf94"
+SHA_64 = "a9eaf22d639ea997e5b61c82d8556a62d9afd04ad998d2be0d1dc7b86fca40f7"
 HAVE = SRC_128.is_file() and SRC_64.is_file()
 
 
@@ -62,7 +62,7 @@ class StreamRosterLogicTests(unittest.TestCase):
     def test_sources_are_pinned(self):
         self.assertEqual(hashlib.sha256(SRC_128.read_bytes()).hexdigest(), SHA_128)
         self.assertEqual(hashlib.sha256(SRC_64.read_bytes()).hexdigest(), SHA_64)
-        self.assertEqual(len(self.d128["roster_refresh"]["players"]), 2916)
+        self.assertEqual(len(self.d128["roster_refresh"]["players"]), 2941)
         # retail capacity: the fit places 18 of the refresh's signed depth rows, so the newest (MIN's Jordan Mason,
         # the 128's index 3164) is left out and the 64 carries one player fewer than the 11/25 fit did (fix round F5)
         self.assertEqual(len(self.d64["roster_refresh"]["players"]), 2053)
