@@ -629,6 +629,9 @@ class BuildPanel(QWidget):
         # b81 W4: the boxes the OPEN DISC's state locks on (ticked and disabled by apply_state + _refresh); nothing else is
         # ever treated as installed, whatever the widgets happen to read
         self._locked_on_keys: frozenset[str] = frozenset()
+        # the choices of the last saved project that the open disc could not take (a box it disables); carried to the next
+        # disc together with the league project, where they are made if that disc allows them
+        self._project_wishes: dict[str, object] = {}
         self._memory_ticks: set[str] = set()
         self._memory_cost_labels: dict[str, QLabel] = {}
         self._memory_applying = False
@@ -3199,6 +3202,10 @@ class BuildPanel(QWidget):
         if not self._sim_qb_other_choice and self._sim_qb_source_choices is None:
             self._sim_qb_source_choices = self._sim_qb_companion_choices(self.plan())
         self._derive_locked_on()
+        if softdrink_choices is None:
+            self._project_wishes = {}
+        else:
+            softdrink_choices = {**softdrink_choices, **self._project_wishes}
         pending, self.pending_preset = self.pending_preset, None
         if pending:
             self.apply_preset_if_fresh(pending)
@@ -3277,6 +3284,7 @@ class BuildPanel(QWidget):
     def apply_preset(self, name: str) -> dict[str, list[str]]:
         """Tick the preset's toggles (only those the source can still take); returns what was skipped."""
         keep_before = self.keep_washington_redskins_check.isChecked()
+        self._project_wishes = {}       # a preset replaces the selection, saved project choices included
 
         self._sim_qb_authored = True
         self._set_helper_note("depth_chart_rows", "")
@@ -5588,8 +5596,10 @@ class BuildPanel(QWidget):
                                 ("modern_venues_2026", self.modern_venues_field, self.modern_venues_check)):
             path = choices.get(key) or ""
             field.setText(path)
-            if box.isEnabled():     # a disabled box takes its value from the disc state alone (b81 W4)
+            if box.isEnabled() or self._state is None:     # a disabled box takes its value from the disc state alone (b81 W4)
                 box.setChecked(bool(path))
+            elif path:
+                self._project_wishes[key] = path
         self._announce_keep_change(keep_before)
 
     def music_build_settings(self):

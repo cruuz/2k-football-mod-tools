@@ -7,6 +7,7 @@ the text of the source files. Tests that need the retail disc, extraction or exe
 from __future__ import annotations
 
 from contextlib import ExitStack
+import json
 import os
 import sys
 import tempfile
@@ -1116,7 +1117,7 @@ class DisabledBoxesFollowTheDiscTests(unittest.TestCase):
             elif step == "preset":
                 panel.restore_project_build_settings({})
 
-    def test_r3_a_fresh_panel_with_no_disc_latches_nothing(self):
+    def test_r3_a_fresh_panel_with_no_disc_holds_the_projects_choices_until_a_disc_decides(self):
         from mod_editor.gui.build_panel_qt import BuildPanel
         panel = BuildPanel()
         self.addCleanup(panel.deleteLater)
@@ -1124,7 +1125,8 @@ class DisabledBoxesFollowTheDiscTests(unittest.TestCase):
                     and (key.startswith("modern_") or key in ("team_names_2026", "keep_washington_redskins", "scorebug_runtime"))]
         self.assertGreater(len(disabled), 5)
         panel.restore_project_build_settings({key: True for key in disabled})
-        panel.restore_project_build_settings({})
+        self.assertEqual([key for key in disabled if not panel._boxes()[key].isChecked()], [])   # gated, yet kept (Share -> Customize)
+        panel.restore_project_build_settings({})                                                    # an empty project clears them
         self.assertEqual([key for key in disabled if panel._boxes()[key].isChecked()], [])
 
     def test_r4_an_unavailable_option_stays_off_whatever_a_project_says(self):
@@ -1166,3 +1168,289 @@ class DisabledBoxesFollowTheDiscTests(unittest.TestCase):
         self.assertFalse([key for key in first if boxes[key].isChecked() and not boxes[key].isEnabled()])
         panel.apply_state(state("applied"))
         self.assertEqual(panel._locked_on_keys, first)
+
+
+class RestoreMatrixTests(unittest.TestCase):
+    """Gemini round 6: three rounds in a row a fix in the restore/preset code broke a neighbouring flow, so this one
+    table covers the whole matrix and asserts from first principles, one cell per (disc context, action):
+
+    * with NO disc open a saved project's choices survive, gated ones included (a disabled box just holds the value until a disc
+      decides), and restore({}) clears them;
+    * with a disc open, the boxes that are disabled and ticked are exactly the ones THAT DISC locks on (a fresh open of the
+      same disc shows them); a box disabled for any other reason (not recognized, bare executable, unavailable, 64 MB lock) is
+      never ticked by a preset or a project; the enabled boxes take the project's choices;
+    * a project's choice for a box the disc does not allow comes back on a disc that does (the league project carried across);
+    * plan() agrees with what the boxes show.
+
+    A failing cell is named in the report; the whole table runs before it fails (NFL2K5_MATRIX_OUT writes the list to a file)."""
+
+    FREE = frozenset({"realistic_flight", "arc_by_distance"})      # the throw presets set these two themselves, as always
+    CONTEXTS = [("none", 128), ("none", 64), ("xbe", 128), ("xbe", 64), ("retail", 128), ("retail", 64),
+                ("kept", 128), ("commanders", 128), ("foreign", 128), ("foreign", 64)]
+    SECOND = [("retail", 128), ("commanders", 128), ("kept", 128), ("xbe", 128), ("foreign", 128)]
+    RECIPE = Path(os.environ.get("NFL2K5_B81_RECIPE_DEFAULT", "/media/noah/b81work2/b81-stream-redskins-build/recipe-default.json"))
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        from mod_editor.core import nfl2k5_console_memory as memory, nfl2k5_build_settings as saved
+        cls.app = QApplication.instance() or QApplication([])
+        defaults = saved.defaults()
+        # (hires_pack needs a folder and is reset by every disc read: not a plain project choice)
+        cls.req128 = [key for key in memory.requires_128() if isinstance(defaults.get(key), bool) and key != "hires_pack"]
+        # (momentum_contact and music_userlist need their parent switch, so a bare project cannot hold them: the real v10
+        # recipe in the Share cells carries both with their parents)
+        gated = {"modern_metlife": True, "modern_sofi": True, "coach_ai": True, "qb_spy": True,
+                 "espn_marks_2026": True, "espn_wipes_boards_2026": True, "scorebug_runtime": True,
+                 "team_names_2026": True}
+        cls.projects = {name: {"console_memory": 128, **gated, "keep_washington_redskins": keep,
+                               **{key: True for key in cls.req128}}
+                        for name, keep in (("redskins", True), ("commanders", False))}
+        cls.cache = {}
+
+    # -- contexts ---------------------------------------------------------------------------------------------------------
+    def state(self, panel, name):
+        keys = list(panel._boxes())
+        level = {"screen_timing_details": {"level": panel.screen_timing_combo.currentText()}}
+        if name == "xbe":
+            return {"container": "xbe", "path": "/tmp/default.xbe", "catch_slider": "retail"}
+        base = {"container": "xiso", "path": f"/tmp/{name}.iso", **level}
+        if name == "retail":
+            return {**base, **{key: "retail" for key in keys}}
+        if name == "foreign":
+            return {**base, **{key: "foreign" for key in keys}}
+        applied = "applied" if name == "kept" else "foreign"
+        return {**base, **{key: "retail" for key in keys}, "keep_washington_redskins": applied, "team_names_2026": "applied"}
+
+    def new_panel(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        return panel
+
+    def open(self, panel, context):
+        name, memory = context
+        if name != "none":
+            panel.apply_state(self.state(panel, name))
+        if memory == 64:
+            panel.set_console_memory(64)
+
+    def locked(self, panel):
+        return frozenset(key for key, box in panel._boxes().items() if box.isChecked() and not box.isEnabled()) - self.FREE
+
+    def enabled(self, panel):
+        return frozenset(key for key, box in panel._boxes().items() if box.isEnabled())
+
+    def mismatches(self, panel):
+        plan = panel.plan()
+        return frozenset(key for key, box in panel._boxes().items()
+                         if isinstance(getattr(plan, key, None), bool) and getattr(plan, key) != box.isChecked())
+
+    def baseline(self, context):
+        if context not in self.cache:
+            panel = self.new_panel()
+            self.open(panel, context)
+            self.cache[context] = (self.locked(panel), self.enabled(panel), self.mismatches(panel))
+        return self.cache[context]
+
+    # -- the checks -------------------------------------------------------------------------------------------------------
+    def check_disc(self, panel, context, problems, cell):
+        locked, enabled, mismatched = self.baseline(context)
+        now = self.locked(panel)
+        if now != locked:
+            problems.append(f"{cell}: disabled+ticked boxes differ from what the disc locks on: "
+                            f"latched {sorted(now - locked)}, lost {sorted(locked - now)}")
+        extra = self.mismatches(panel) - mismatched
+        if extra and context[0] != "none":      # (with no disc plan() leaves the source-gated boxes out by design)
+            problems.append(f"{cell}: plan() disagrees with the boxes for {sorted(extra)}")
+
+    def check_project_applied(self, panel, project, context, problems, cell):
+        locked, enabled, _ = self.baseline(context)
+        wanted = {key for key, value in project.items() if value is True and key in panel._boxes()}
+        if context[0] == "none":
+            missing = {key for key in wanted if not panel._boxes()[key].isChecked()}
+        else:
+            lock_lifts = set(getattr(panel, "_memory_locks", {}))
+            missing = {key for key in wanted if key in enabled and not panel._boxes()[key].isChecked()}
+            missing -= lock_lifts
+        if missing:
+            problems.append(f"{cell}: the project's choices did not survive for {sorted(missing)}")
+
+    def run_table(self, cells):
+        problems = []
+        for cell, action in cells:
+            try:
+                action(problems, cell)
+            except Exception as exc:        # a cell that raises is a failing cell, not the end of the table
+                problems.append(f"{cell}: raised {type(exc).__name__}: {str(exc)[:160]}")
+        out = os.environ.get("NFL2K5_MATRIX_OUT")
+        if out:
+            Path(out).write_text("\n".join(problems) + "\n", encoding="utf-8")
+        self.assertEqual(problems, [], f"{len(problems)} failing cells")
+
+    # -- the table --------------------------------------------------------------------------------------------------------
+    def cells(self):
+        cells = []
+        from mod_editor.core import mod_build
+        for context in self.CONTEXTS:
+            label = f"{context[0]}@{context[1]}"
+
+            def opened(problems, cell, context=context):
+                panel = self.new_panel()
+                self.open(panel, context)
+                self.check_disc(panel, context, problems, cell)
+            cells.append((f"{label} open", opened))
+            for preset in mod_build.PRESETS:
+                def with_preset(problems, cell, context=context, preset=preset):
+                    panel = self.new_panel()
+                    self.open(panel, context)
+                    panel.apply_preset(preset)
+                    self.check_disc(panel, context, problems, cell)
+                cells.append((f"{label} preset {preset}", with_preset))
+            for name in ("redskins", "commanders"):
+                def restored(problems, cell, context=context, name=name):
+                    panel = self.new_panel()
+                    self.open(panel, context)
+                    panel.restore_project_build_settings(self.projects[name])
+                    if context[0] != "none":
+                        self.check_disc(panel, context, problems, cell)
+                    self.check_project_applied(panel, self.projects[name], context if context[0] == "none" else
+                                               (context[0], 128 if context[1] == 64 else context[1]), problems, cell)
+                cells.append((f"{label} restore {name}", restored))
+
+            def emptied(problems, cell, context=context):
+                panel = self.new_panel()
+                self.open(panel, context)
+                panel.restore_project_build_settings(self.projects["redskins"])
+                panel.restore_project_build_settings({})
+                if context[0] == "none":
+                    from mod_editor.core import nfl2k5_build_settings as saved
+                    defaults = saved.defaults()          # an empty project means the defaults, a few of which are on
+                    left = sorted(key for key, box in panel._boxes().items() if box.isChecked() and defaults.get(key) is not True
+                                  and key not in self.FREE)
+                    if left:
+                        problems.append(f"{cell}: restore({{}}) left {left} ticked")
+                else:
+                    self.check_disc(panel, (context[0], 128 if context[1] == 64 else context[1]), problems, cell)
+            cells.append((f"{label} restore then empty", emptied))
+            for second in self.SECOND:
+                for first_action in ("preset", "redskins", "commanders"):
+                    def then_second(problems, cell, context=context, second=second, first_action=first_action):
+                        panel = self.new_panel()
+                        self.open(panel, context)
+                        if first_action == "preset":
+                            panel.apply_preset("softdrink_basic")
+                        else:
+                            panel.restore_project_build_settings(self.projects[first_action])
+                        panel.softdrink_project_field.setText("/tmp/league.json")          # the league project is carried across
+                        panel.apply_state(self.state(panel, second[0]))
+                        if second[1] == 64:
+                            panel.set_console_memory(64)
+                        self.check_disc(panel, second, problems, cell)
+                        if first_action != "preset":      # the choice the first disc could not take is made where it can
+                            self.check_project_applied(panel, self.projects[first_action], second, problems, cell)
+                    cells.append((f"{label} {first_action} then open {second[0]}@{second[1]}", then_second))
+        for context in self.CONTEXTS:
+            def shared(problems, cell, context=context):
+                from mod_editor.core import modpack_sources, nfl2k5_build_settings
+                recipe = json.loads(self.RECIPE.read_text())
+                planned = modpack_sources.build_plan(recipe)
+                wanted = {key for key in build_boxes(self) if getattr(planned, key, None) is True}
+                panel = self.new_panel()
+                panel.load_softdrink_sources(recipe)
+                missing = sorted(key for key in wanted if not panel._boxes()[key].isChecked())
+                if missing:
+                    problems.append(f"{cell}: before a disc the recipe's {len(missing)} choices lost: {missing}")
+                self.open(panel, context)
+                after = self.new_panel()
+                self.open(after, (context[0], 128))
+                after.restore_project_build_settings(nfl2k5_build_settings.from_plan(planned))
+                if context[1] == 128:
+                    got = frozenset(key for key, box in panel._boxes().items() if box.isChecked() and box.isEnabled())
+                    want = frozenset(key for key, box in after._boxes().items() if box.isChecked() and box.isEnabled())
+                    if got != want and context[0] != "none":
+                        problems.append(f"{cell}: choosing the recipe before the disc differs from after: "
+                                        f"only-before {sorted(got - want)}, only-after {sorted(want - got)}")
+                if context[0] != "none":
+                    self.check_disc(panel, context, problems, cell)
+            if os.path.isfile(str(self.RECIPE)):
+                cells.append((f"share v10 recipe then open {context[0]}@{context[1]}", shared))
+        return cells
+
+    def test_the_table(self):
+        self.run_table(self.cells())
+
+
+def build_boxes(test):
+    from mod_editor.gui.build_panel_qt import BuildPanel
+    panel = BuildPanel()
+    test.addCleanup(panel.deleteLater)
+    return list(panel._boxes())
+
+
+class RestoreBlockersTests(unittest.TestCase):
+    """The two regressions Gemini found in round 6, named on their own (the table above covers them too)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    RECIPE = RestoreMatrixTests.RECIPE
+
+    @unittest.skipUnless(RECIPE.is_file(), "needs the lane's v10 recipe (NFL2K5_B81_RECIPE_DEFAULT)")
+    def test_share_customize_keeps_every_choice_of_the_v10_recipe_before_a_disc_is_picked(self):
+        from dataclasses import fields
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        from mod_editor.core import modpack_sources
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        recipe = json.loads(self.RECIPE.read_text())
+        planned = modpack_sources.build_plan(recipe)
+        panel.load_softdrink_sources(recipe)
+        panel.apply_state({"container": "xiso", "path": "/tmp/retail.iso", **{key: "retail" for key in panel._boxes()},
+                           "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}})
+        shown = panel.plan()
+        dropped = [f.name for f in fields(planned) if isinstance(getattr(planned, f.name), bool) and getattr(planned, f.name)
+                   and not getattr(shown, f.name)]
+        self.assertEqual(dropped, [])          # 14 features (the 8 modern stadiums, ESPN marks and wipes, ...) were dropped
+
+    def test_restoring_a_128_mb_project_at_64_mb_latches_nothing_on_a_bare_executable_or_a_foreign_disc(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        from mod_editor.core import nfl2k5_console_memory as memory, nfl2k5_build_settings as saved
+        defaults = saved.defaults()
+        required = [key for key in memory.requires_128() if isinstance(defaults.get(key), bool) and key != "hires_pack"]
+        for name, state in (("bare executable", {"container": "xbe", "path": "/tmp/default.xbe", "catch_slider": "retail"}),
+                            ("foreign disc", {"container": "xiso", "path": "/tmp/foreign.iso"})):
+            with self.subTest(name):
+                panel = BuildPanel()
+                self.addCleanup(panel.deleteLater)
+                if name == "foreign disc":
+                    state = {**state, **{key: "foreign" for key in panel._boxes()},
+                             "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}}
+                panel.apply_state(state)
+                panel.set_console_memory(64)
+                panel.restore_project_build_settings({"console_memory": 128, **{key: True for key in required if key in panel._boxes()}})
+                panel.restore_project_build_settings({})
+                self.assertEqual([key for key in required if key in panel._boxes() and panel._boxes()[key].isChecked()], [])
+
+    def test_a_project_choice_a_disabled_box_could_not_take_comes_back_on_the_next_disc(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        level = {"level": panel.screen_timing_combo.currentText()}
+        commanders = {"container": "xiso", "path": "/tmp/comm.iso", "screen_timing_details": level,
+                      **{key: "retail" for key in panel._boxes()}, "keep_washington_redskins": "foreign", "team_names_2026": "applied"}
+        retail = {"container": "xiso", "path": "/tmp/retail.iso", "screen_timing_details": level,
+                  **{key: "retail" for key in panel._boxes()}}
+        panel.apply_state(commanders)
+        panel.restore_project_build_settings({"keep_washington_redskins": True})
+        self.assertFalse(panel.keep_washington_redskins_check.isChecked())            # this disc cannot keep them
+        panel.softdrink_project_field.setText("/tmp/league.json")                      # the project is carried to the next disc
+        panel.apply_state(retail)
+        self.assertEqual((panel.keep_washington_redskins_check.isEnabled(), panel.keep_washington_redskins_check.isChecked()),
+                         (True, True))
+        panel.apply_preset("softdrink_basic")                                           # a preset replaces the selection
+        panel.apply_state(commanders)
+        panel.apply_state(retail)
+        self.assertFalse(panel.keep_washington_redskins_check.isChecked())
