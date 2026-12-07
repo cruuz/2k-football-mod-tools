@@ -135,7 +135,11 @@ class LayoutAndSafety(unittest.TestCase):
         # Union / allocator registration checks.
         self.assertEqual(lf.REQUESTS, (space.CPU_LONG_FG_REQUEST,))
         self.assertIn(lf.OWNER, space.LATE_OWNERS)
-        self.assertEqual(space.dormant_union()[-2:], (space.CPU_LONG_FG_REQUEST, space.SIM_OUTCOMES_R3_REQUEST))
+        # the helper and R3 were appended together; later lanes' fixed pages (W^X, art, comp picks, the interception
+        # page) are appended after them, so check the pair, not the union's tail (b81 sim-int-tail)
+        union = space.dormant_union()
+        at = union.index(space.CPU_LONG_FG_REQUEST)
+        self.assertEqual(union[at:at + 2], (space.CPU_LONG_FG_REQUEST, space.SIM_OUTCOMES_R3_REQUEST))
 
     def test_foreign_or_tampered_site_and_helper_refused(self):
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
