@@ -277,6 +277,7 @@ CPU_AI_OPTIONS += (("cpu_clock2", _cpu_clock2.BUILD_CAPTION, _cpu_clock2.HELP_TE
                    ("cpu_clock2_overtime", _cpu_clock2.OT_CAPTION, _cpu_clock2.OT_HELP_TEXT))
 # b778-fo1: modern sideline catches (no force-out from the 2008 season; on in the Advanced and Experimental presets).
 from mod_editor.core import nfl2k5_force_out as _force_out  # noqa: E402
+from mod_editor.core import nfl2k5_front_office_delegation as _fo_delegation  # noqa: E402  b81 I18
 from mod_editor.core import nfl2k5_module_loader as _module_loader  # noqa: E402  b778-xs1
 from mod_editor.core import nfl2k5_crib_trophy_room as _crib_trophy_room  # noqa: E402  b778-xs1
 from mod_editor.core import nfl2k5_rookie_faces as _rookie_faces  # noqa: E402
@@ -348,6 +349,7 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("protection_calls", _protection_calls.BUILD_CAPTION, _protection_calls.HELP_TEXT),  # b780 p1-slide
                  ("intro_autoskip", _intro_autoskip.BUILD_CAPTION, _intro_autoskip.HELP_TEXT),  # b780-mem1
                  ("modern_force_out", _force_out.BUILD_CAPTION, _force_out.HELP_TEXT),  # b778-fo1
+                 ("front_office_delegation", _fo_delegation.BUILD_CAPTION, _fo_delegation.HELP_TEXT),  # b81 I18 (on in every preset)
                  ("module_loader", _module_loader.BUILD_CAPTION, _module_loader.HELP_TEXT),  # b778-xs1
                  ("crib_trophy_room", _crib_trophy_room.BUILD_CAPTION, _crib_trophy_room.HELP_TEXT),  # b778-xs1
                  ("rookie_faces", _rookie_faces.BUILD_CAPTION, _rookie_faces.HELP_TEXT),  # b778-rh1
@@ -4746,7 +4748,7 @@ class BuildPanel(QWidget):
         else:
             combo.setEnabled(clock.isEnabled() and clock.isChecked())
         for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes",
-                    "keep_washington_redskins"):
+                    "keep_washington_redskins", "front_office_delegation"):
             # b780 n6: a beta-79 install ("previous") is installed too: kept on, and the build upgrades it in place
             if (self._state or {}).get(key) == "applied" or (key in PREVIOUS_UPGRADE_KEYS
                                                              and (self._state or {}).get(key) == "previous"):

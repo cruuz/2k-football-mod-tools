@@ -1186,7 +1186,7 @@ class RestoreMatrixTests(unittest.TestCase):
 
     FREE = frozenset({"realistic_flight", "arc_by_distance"})      # the throw presets set these two themselves, as always
     CONTEXTS = [("none", 128), ("none", 64), ("xbe", 128), ("xbe", 64), ("retail", 128), ("retail", 64),
-                ("kept", 128), ("commanders", 128), ("foreign", 128), ("foreign", 64)]
+                ("kept", 128), ("commanders", 128), ("foreign", 128), ("foreign", 64), ("delegated", 128)]
     SECOND = [("retail", 128), ("commanders", 128), ("kept", 128), ("xbe", 128), ("foreign", 128)]
     RECIPE = Path(os.environ.get("NFL2K5_B81_RECIPE_DEFAULT", "/media/noah/b81work2/b81-stream-redskins-build/recipe-default.json"))
 
@@ -1202,7 +1202,7 @@ class RestoreMatrixTests(unittest.TestCase):
         # recipe in the Share cells carries both with their parents)
         gated = {"modern_metlife": True, "modern_sofi": True, "coach_ai": True, "qb_spy": True,
                  "espn_marks_2026": True, "espn_wipes_boards_2026": True, "scorebug_runtime": True,
-                 "team_names_2026": True}
+                 "team_names_2026": True, "front_office_delegation": True}
         cls.projects = {name: {"console_memory": 128, **gated, "keep_washington_redskins": keep,
                                **{key: True for key in cls.req128}}
                         for name, keep in (("redskins", True), ("commanders", False))}
@@ -1219,6 +1219,8 @@ class RestoreMatrixTests(unittest.TestCase):
             return {**base, **{key: "retail" for key in keys}}
         if name == "foreign":
             return {**base, **{key: "foreign" for key in keys}}
+        if name == "delegated":       # the Front Office delegation owner is already installed on this disc
+            return {**base, **{key: "retail" for key in keys}, "front_office_delegation": "applied"}
         applied = "applied" if name == "kept" else "foreign"
         return {**base, **{key: "retail" for key in keys}, "keep_washington_redskins": applied, "team_names_2026": "applied"}
 
@@ -1266,6 +1268,10 @@ class RestoreMatrixTests(unittest.TestCase):
 
     def check_project_applied(self, panel, project, context, problems, cell):
         locked, enabled, _ = self.baseline(context)
+        uncontrolled = sorted(key for key, value in project.items() if value is True and key not in panel._boxes()
+                              and key != "console_memory")
+        if uncontrolled:        # an option the project turns on that the Build page has no control for is dropped silently
+            problems.append(f"{cell}: the Build page has no control for {uncontrolled}")
         wanted = {key for key, value in project.items() if value is True and key in panel._boxes()}
         if context[0] == "none":
             missing = {key for key in wanted if not panel._boxes()[key].isChecked()}
@@ -1454,3 +1460,102 @@ class RestoreBlockersTests(unittest.TestCase):
         panel.apply_state(commanders)
         panel.apply_state(retail)
         self.assertFalse(panel.keep_washington_redskins_check.isChecked())
+
+
+
+class EveryOwnerHasAControlTests(unittest.TestCase):
+    """The integrator found the Build page had no control for front_office_delegation although every preset turns it on, so a
+    project restored through Share -> Customize silently dropped it. Every boolean option a preset or the v10 recipe can turn on
+    must have a control the user sees (a Build box, or the named alternative control below), so this kind of gap cannot return."""
+
+    RECIPE = RestoreMatrixTests.RECIPE
+    #: options with no Build box of their own, and the control that carries them
+    ELSEWHERE = {
+        "abilities_lock_speedster": lambda p: p.abilities_lock_checks["abilities_lock_speedster"],
+        "abilities_right_stick_stars_only": lambda p: p.abilities_star_checks["abilities_right_stick_stars_only"],
+        "abilities_charge_stars_only": lambda p: p.abilities_star_checks["abilities_charge_stars_only"],
+        "calendar_engine": lambda p: p.season_cap_check,              # the 128-season franchise box writes calendar_engine
+        "my_career_home": lambda p: p.my_career_check,                # the Career Home choice rides the MyCareer box
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def panel(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        return panel
+
+    def bool_fields(self):
+        from dataclasses import fields
+        return {f.name for f in fields(build.BuildPlan) if f.type in (bool, "bool")}
+
+    def turned_on(self):
+        """(source, option) for every boolean option a preset or the v10 recipe turns on."""
+        from mod_editor.core import modpack_sources
+        names = self.bool_fields()
+        found = {(name, key) for name, values in build.PRESETS.items() for key, value in values.items()
+                 if value is True and key in names}
+        if self.RECIPE.is_file():
+            planned = modpack_sources.build_plan(json.loads(self.RECIPE.read_text()))
+            found |= {("v10 recipe", key) for key in names if getattr(planned, key) is True}
+        return sorted(found)
+
+    def test_every_option_a_preset_or_the_recipe_turns_on_has_a_control(self):
+        panel = self.panel()
+        boxes = set(panel._boxes())
+        missing = [(source, key) for source, key in self.turned_on() if key not in boxes and key not in self.ELSEWHERE]
+        self.assertEqual(missing, [], "options the presets or the recipe turn on, with no control on the Build page")
+        for key, control in self.ELSEWHERE.items():          # the named alternatives really exist
+            self.assertIsNotNone(control(panel), key)
+        self.assertTrue(self.turned_on())
+
+    def test_the_front_office_delegation_control(self):
+        from mod_editor.core import nfl2k5_front_office_delegation as delegation
+        panel = self.panel()
+        box = panel._boxes()["front_office_delegation"]
+        self.assertIs(box, panel.front_office_delegation_check)
+        self.assertEqual(box.text().replace("&&", "&"), delegation.BUILD_CAPTION)
+        self.assertIn("Auto Sign", box.toolTip() + panel._helpers["front_office_delegation"].text())
+        self.assertFalse(panel.plan().front_office_delegation)
+        level = {"level": panel.screen_timing_combo.currentText()}
+        retail = {"container": "xiso", "path": "/tmp/retail.iso", "screen_timing_details": level,
+                  **{key: "retail" for key in panel._boxes()}}
+        panel.apply_state(retail)
+        self.assertTrue(box.isEnabled())
+        for preset in build.PRESETS:                                  # preset membership: every preset turns it on
+            panel.apply_state(retail)
+            panel.apply_preset(preset)
+            self.assertTrue(box.isChecked(), preset)
+            self.assertTrue(panel.plan().front_office_delegation, preset)
+        panel.restore_project_build_settings({})                       # a saved project round-trips it both ways
+        self.assertFalse(panel.plan().front_office_delegation)
+        panel.restore_project_build_settings({"front_office_delegation": True})
+        self.assertTrue(panel.plan().front_office_delegation)
+        saved_settings = panel.project_build_settings()
+        self.assertTrue(saved_settings["front_office_delegation"])
+        panel.restore_project_build_settings({})
+        panel.restore_project_build_settings(saved_settings)
+        self.assertTrue(box.isChecked())
+        # the state badge: an installed disc shows it ticked, locked and "Already installed"
+        panel.apply_state({**retail, "front_office_delegation": "applied"})
+        self.assertEqual((box.isEnabled(), box.isChecked(), panel._badges["front_office_delegation"].text()),
+                         (False, True, "Already installed"))
+        panel.apply_state({**retail, "front_office_delegation": "foreign"})
+        self.assertEqual((box.isEnabled(), box.isChecked(), panel._badges["front_office_delegation"].text()),
+                         (False, False, "Not recognized by this Studio"))
+
+    @unittest.skipUnless(RECIPE.is_file(), "needs the lane's v10 recipe (NFL2K5_B81_RECIPE_DEFAULT)")
+    def test_share_customize_carries_the_delegation_owner(self):
+        from mod_editor.core import modpack_sources
+        panel = self.panel()
+        recipe = json.loads(self.RECIPE.read_text())
+        self.assertTrue(modpack_sources.build_plan(recipe).front_office_delegation)
+        panel.load_softdrink_sources(recipe)
+        self.assertTrue(panel.front_office_delegation_check.isChecked())
+        panel.apply_state({"container": "xiso", "path": "/tmp/retail.iso", **{key: "retail" for key in panel._boxes()},
+                           "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}})
+        self.assertTrue(panel.plan().front_office_delegation)
