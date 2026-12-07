@@ -14,6 +14,11 @@ compared at ``0x108D93``. The beta 81 ``0x102C83`` "interception" lever of ``nfl
 forced fumbles track the dial, 435 / 402 / 354 / 319 a season at 1.35 / 1.25 / 1.10 / 1.0, while the interception rate
 does not move), so it never shaped interceptions.
 
+Where it runs. ``0x108D83`` sits in the scheduled simulator's pass handler (``0x108240``, entry 5 of the simulator's
+play-handler table at ``0xA96930``, dispatched at ``0x105025`` on the simulator's play state ``[0xA971B8]``); played games
+do not use it. The page also checks the game mode word ``[0xE5FF80]`` and changes nothing unless it is 4 (a franchise
+game the CPU simulates), the same gate the simulated QB injury option's pass contest uses.
+
 What this owner changes. The 8 bytes at ``0x108D83`` (``fld [esp+0x34] ; fmul [esp+0x10]``, the product ``D * q``) call
 the page instead, which leaves ``D * q * SCALE`` (times ``DAMP`` when the thrower's season line is running hot) on the
 x87 stack exactly where the game expects it; the heave term, the game's draw and every later byte are untouched.
@@ -63,6 +68,7 @@ FEEDBACK_RATE_PER_1000 = 28  # the rate line: 28 interceptions per 1,000 attempt
 SITE = 0x00108D83
 SITE_RETAIL = bytes.fromhex("d9442434d84c2410")      # fld dword [esp+0x34] ; fmul dword [esp+0x10]
 SITE_LEN = len(SITE_RETAIL)
+SIM_MODE = 0x00E5FF80        # game mode word: 4 = the franchise scheduled-game simulator (nfl2k5_sim_realism.SIM_MODE)
 FN_SEASON_STAT = 0x0014EE40  # ECX = player, EDX = field -> EAX (signed 16-bit, sign-extended); the regular-season class
 STAT_CLASS = 0x00BD7F98      # 0 = regular season
 FIELD_ATTEMPTS, FIELD_INTERCEPTIONS = 6, 10
@@ -74,7 +80,7 @@ GUARDS = (
     ("stat_getter", FN_SEASON_STAT, 0x10, "5793a7ed0d1e410fc270486b106b06f6dacaf4fdd16beaac210bcf5a2fdb6b21"),
 )
 
-CONFIG_OFF = 0x80
+CONFIG_OFF = 0x100
 CONFIG = struct.Struct("<4sIffii")
 CONFIG_MAGIC = b"S47I"
 
@@ -99,14 +105,14 @@ def _rel(at_end: int, target: int) -> bytes:
 
 
 def config_bytes(scale=None, damp=None, allowance=None, rate_per_1000=None) -> bytes:
-    """The page's read-only constants block (page + 0x80)."""
+    """The page's read-only constants block (page + 0x100)."""
     return CONFIG.pack(CONFIG_MAGIC, REVISION, SCALE if scale is None else scale, DAMP if damp is None else damp,
                        1000 * (FEEDBACK_ALLOWANCE if allowance is None else allowance),
                        FEEDBACK_RATE_PER_1000 if rate_per_1000 is None else rate_per_1000)
 
 
 def code_for(code_va: int = CODE_VA, **constants) -> bytes:
-    """The page: the thunk the site calls, then the constants block at +0x80, 0xCC after."""
+    """The page: the thunk the site calls, then the constants block at +0x100, 0xCC after."""
     cfg = code_va + CONFIG_OFF
     scale, damp, allowance, rate = cfg + 8, cfg + 12, cfg + 16, cfg + 20
     out = bytearray()
@@ -117,7 +123,14 @@ def code_for(code_va: int = CODE_VA, **constants) -> bytes:
     def call(target):
         emit(b"\xe8" + _rel(code_va + len(out) + 5, target))
 
-    emit(b"\x60")                                           # pushad
+    # Franchise simulated games only (game mode 4, as the QB injury option's pass contest checks): any other mode gets
+    # the retail product D * q, so no played game and no other mode's simulation ever changes.
+    emit(b"\x83\x3d" + _u32(SIM_MODE) + b"\x04")            # cmp dword [mode],4
+    emit(b"\x74\x09")                                       # je sim
+    emit(b"\xd9\x44\x24\x38")                               # fld dword [esp+0x38]   D  (caller esp+0x34)
+    emit(b"\xd8\x4c\x24\x14")                               # fmul dword [esp+0x14]  q  (caller esp+0x10)
+    emit(b"\xc3")                                           # ret
+    emit(b"\x60")                                           # sim: pushad
     emit(b"\x31\xf6")                                       # xor esi,esi            no damp
     emit(b"\x85\xed")                                       # test ebp,ebp           the thrower
     jz_no_line = len(out)

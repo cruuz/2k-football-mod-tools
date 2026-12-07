@@ -1054,7 +1054,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r3.py": "d3fe16a392dd697237a0e19a2811296a2ecc70dfc45a9f0ed7aa4ed8624a078c",  # b81 scoring2: frozen revision 3 page (bd3e4c28d), read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_b81_r4.py": "580219b2ca239ce084ccf71072b14745a537969240b981919e3cef1e71593a9a",  # b81 W^X: frozen revision 4 page (9ae8a19c9), read "previous" and upgraded in place
         "mod_editor/core/nfl2k5_sim_outcomes_r3.py": "37c85c1f904036918d3ba9a3ecba8cfa8255513a71e0ca5cb64e21e81a8aef71",  # b81 sim kickoff R3-1..R3-3: late-pool helper riding with sim_outcomes
-        "mod_editor/core/nfl2k5_sim_int_tail.py": "8a500569d2cee087872a0f912b5acb8bb0e91423a395bc92efeae23f4123acd4",  # b81 sim-int-tail (I40): the simulated interception roll's scale and season-line feedback, fixed page 0x1550000, rides with Simulated season realism
+        "mod_editor/core/nfl2k5_sim_int_tail.py": "b28e56ed46cfa2ee1fd72178248573c1953cf825d3c18edf5cd1c80517de5c6c",  # b81 sim-int-tail (I40): the simulated interception roll's scale and season-line feedback, fixed page 0x1550000, rides with Simulated season realism
         "mod_editor/core/nfl2k5_comp_picks.py": "35a70f5c2a7b4aa936aca2239857e5cf4a980601e0cd22a7eb8ff390a3814a1f",  # b81 W1: compensatory draft picks (Rounds 3-7)
         "mod_editor/core/nfl2k5_comp_picks_code.py": "309ccd3ba639c174f158da1459a67d8694d2eb89414d66786882fcb0e41c8044",  # b81 W1: compensatory draft picks RX page template
         "mod_editor/core/nfl2k5_sim_scoring.py": "eaf993b13c049f09e79198ce4a836b2ae6d408564c6dbacc9169ca603098f64d",  # b81 scoring: in-place simulated kicking, installed by the QB option

@@ -55,6 +55,11 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual(retail.read(0x108D8B, 12), bytes.fromhex("d8442430897c2430ded9dfe0"))
         for name, va, size, digest in t.GUARDS:
             self.assertEqual(hashlib.sha256(retail.read(va, size)).hexdigest(), digest, name)
+        # the site belongs to the scheduled simulator: its play-handler table (0xA96930, dispatched at 0x105025 on the
+        # simulator's play state [0xA971B8]) names the pass handler 0x108240 as entry 5, the handler this site is in
+        self.assertEqual(struct.unpack("<I", retail.read(0xA96930 + 5 * 4, 4))[0], 0x108240)
+        self.assertEqual(retail.read(0x105025, 7), bytes.fromhex("8b0c853069a900"))
+        self.assertEqual(retail.read(0x108240, 3), bytes.fromhex("83ec30"))
         # I40's retired site 0x108D8B..0x108D92 lies outside every guard, so an I40 disc reads retail here
         for _name, va, size, _digest in t.GUARDS:
             self.assertFalse(va < 0x108D93 and 0x108D8B < va + size, _name)
@@ -70,7 +75,7 @@ class PageTests(unittest.TestCase):
     def test_page_layout(self):
         page = t.code_for()
         self.assertEqual(len(page), t.CODE_SIZE)
-        self.assertEqual(page[0], 0x60)                                    # pushad
+        self.assertEqual(page[:7], b"\x83\x3d" + struct.pack("<I", t.SIM_MODE) + b"\x04")   # cmp dword [mode],4 first
         self.assertEqual(page[t.CONFIG_OFF:t.CONFIG_OFF + 4], b"S47I")
         magic, rev, scale, damp, allowance, rate = t.CONFIG.unpack_from(page, t.CONFIG_OFF)
         self.assertEqual((rev, allowance, rate), (1, 2000, 28))
@@ -137,13 +142,14 @@ class NativeThunkTests(unittest.TestCase):
         uc.mem_write(t.FN_SEASON_STAT, stub)
         return uc
 
-    def run_roll(self, att, ints, *, d=1.0, q=0.04, rand=0.5, ebp=PLAYER, stat_class=0):
+    def run_roll(self, att, ints, *, d=1.0, q=0.04, rand=0.5, ebp=PLAYER, stat_class=0, mode=4):
         u, x = self.u, self.x
         uc = self.machine()
         f = lambda v: struct.pack("<f", v)
         uc.mem_write(self.ATT, struct.pack("<ii", att, ints))
         uc.mem_write(self.RAND, f(rand))
         uc.mem_write(t.STAT_CLASS, struct.pack("<I", stat_class))
+        uc.mem_write(t.SIM_MODE, struct.pack("<I", mode))
         # At the site the game's frame is the driver's esp - 4 (the driver's call), so the game's [esp+0x34] and
         # [esp+0x10] are the driver's [esp+0x30] and [esp+0x0C].
         drv = (b"\x83\xec\x40"                                            # sub esp,0x40
@@ -182,6 +188,18 @@ class NativeThunkTests(unittest.TestCase):
         for att, ints in ((0, 3), (300, 11), (500, 17), (600, 30)):
             product, *_ = self.run_roll(att, ints, d=1.25, q=0.03)
             self.assertAlmostEqual(product, 1.25 * 0.03 * 0.88 * 0.25, places=6, msg=(att, ints))
+
+    def test_only_franchise_simulated_games_change(self):
+        """Game mode 4 is the franchise scheduled-game simulator. In any other mode (a played game never reaches the
+        simulator's pass handler at all; any other simulated mode) the site leaves the retail product D * q, reads no
+        season line and never applies the damp. Fail-first: the first page had no gate and scaled every mode."""
+        for mode in (0, 1, 2, 3, 5, 7, 0x104):
+            product, draw, _seen, calls, after = self.run_roll(600, 40, d=1.25, q=0.03, stat_class=1, mode=mode)
+            self.assertAlmostEqual(product, 1.25 * 0.03, places=6, msg=mode)
+            self.assertAlmostEqual(draw, 0.5, places=6)
+            self.assertEqual((calls, after), (0, 1), mode)
+        product, *_ = self.run_roll(600, 40, d=1.25, q=0.03, mode=4)
+        self.assertAlmostEqual(product, 1.25 * 0.03 * t.SCALE * t.DAMP, places=6)
 
     def test_no_thrower_reads_nothing(self):
         product, _draw, _seen, calls, _ = self.run_roll(600, 40, ebp=0)
