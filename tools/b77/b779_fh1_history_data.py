@@ -390,10 +390,16 @@ def _gsis_index(directory: Path, data: "Nflverse") -> dict[tuple[str, str], dict
     def add(row: dict, gsis: str, birth: str):
         if not gsis or not birth:
             return
-        names = index[(birth, _surname(row.get("last_name") or ""))][gsis]
-        for key in ("first_name", "common_first_name", "football_name"):
-            if row.get(key):
-                names.add(row[key].casefold())
+        surname = _surname(row.get("last_name") or "")
+        # The roster convention cuts a hyphenated surname longer than 15 characters to its first part (split_name in
+        # rst2_create_players.py: "Roy Robertson-Harris" is "Robertson"), so a hyphenated surname is also indexed under
+        # that first part; the birth-date key and the first-name check still have to match (integrator round 3).
+        keys = [surname] + ([surname.split("-", 1)[0]] if "-" in surname else [])
+        for last in keys:
+            names = index[(birth, last)][gsis]
+            for key in ("first_name", "common_first_name", "football_name"):
+                if row.get(key):
+                    names.add(row[key].casefold())
     raw = (Path(directory) / "players.csv").read_bytes()
     data.used["players.csv"] = hashlib.sha256(raw).hexdigest()
     for row in csv.DictReader(raw.decode("utf-8").splitlines()):
