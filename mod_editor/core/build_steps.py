@@ -225,6 +225,7 @@ STEP_LABELS: dict[str, str] = {
     "sim_rb_injuries": "Simulated RB short injuries",
     "sim_realism": "Simulated season realism",
     "sim_outcomes_r3": "Simulated games: try-play, touchback net and onside fixes",
+    "sim_int_tail": "Simulated games: interceptions",
     "sim_qb_injuries": "Simulated injuries (all positions)",
     "cpu_kick_range": "CPU kicker range",
     "cpu_long_fg": "CPU long field goals",

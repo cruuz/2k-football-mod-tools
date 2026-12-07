@@ -172,7 +172,11 @@ MIX_QB_PIVOT = 87                    # b780 b5-sim: QB1 Pass Accuracy of the lea
 MIX_QB_SLOPE = 0.4                   # extra bias per accuracy point above the pivot (fewer passes below it)
 TARGET_RATE = 0.14                   # share of eligible targets redirected with an average WR1 (b81 fb-targets: was 0.08)
 TARGET_PIVOT = 90                    # b780 b5-sim: WR1 Catching of the league-average WR1 (SOFTDRINK roster)
-TARGET_SLOPE = 0.015                 # extra redirect share per Catching point above the pivot (less below it)
+TARGET_SLOPE = 0.005                 # extra redirect share per Catching point above the pivot (less below it). b81 sim-int-tail
+                                     # (I41c "Chase 169 receptions"): 0.015 gave a 99-Catching WR1 a 0.275 redirect rate and
+                                     # 183-219 targets, so catch leaders ran 139-141 a season (max 185, 150+ in 14-18 of 80
+                                     # seasons; NFL 2017-2025 mean 131, max 149). 0.005 (0.185 at 99, 0.14 at 90 unchanged)
+                                     # gave leaders 129 (max 142, none at 150+) with completion unchanged on 4-root probes.
 TARGET_WR1_SHARE = 0.50              # receiver share of redirects, with the rest going to TE1 (b81 fb-targets: was 0.75)
 WR2_MIN_CATCH = 80
 WR2_MAX_CATCH_GAP = 8

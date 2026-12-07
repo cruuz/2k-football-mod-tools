@@ -26,7 +26,9 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual(r.MIX_BIAS, 8.5)
         self.assertEqual((r.MIX_QB_PIVOT, r.MIX_QB_SLOPE), (87, 0.4))      # b780 b5-sim: QB1-scaled play mix
         self.assertEqual(r.TARGET_RATE, 0.14)                               # b81 fb-targets (b780 b5-sim: 0.08)
-        self.assertEqual((r.TARGET_PIVOT, r.TARGET_SLOPE), (90, 0.015))      # b780 b5-sim: WR1-scaled redirect
+        self.assertEqual((r.TARGET_PIVOT, r.TARGET_SLOPE), (90, 0.005))      # b81 sim-int-tail I41c (b780 b5-sim: 0.015)
+        for revision in ("b81int", "b81r2", "b81i40", "b81fb"):
+            self.assertEqual(r.FROZEN_CONSTANTS[revision]["TARGET_SLOPE"], 0.015)
         self.assertEqual(r.TARGET_WR1_SHARE, 0.50)                          # b81 fb-targets: half go to TE1 (was 0.75)
         for revision in ("b81", "beta80"):
             self.assertEqual((r.FROZEN_CONSTANTS[revision]["TARGET_RATE"], r.FROZEN_CONSTANTS[revision]["TARGET_WR1_SHARE"]),
@@ -37,7 +39,7 @@ class ConstantTests(unittest.TestCase):
         self.assertEqual(r.RUN_RZ_SCALE, 0.94)
         self.assertEqual(r.RZ_PASS_SCALE, 1.0)   # b81 scoring2: retired (b779-int1's 0.64 is frozen as "b81fb")
         self.assertEqual(r.RUSH_BONUS_PCT, 0)  # b780 db2: 0 with the fullback rule (b5-sim 8 lead backs; b779-int1 20)
-        self.assertEqual(r.INTERCEPT_SCALE, 1.25)      # the 0x102C83 lever; b81int/b81fb/b81 froze 1.35
+        self.assertEqual(r.INTERCEPT_SCALE, 1.35)      # b81 sim-int-tail: the 0x102C83 FUMBLE dial back at 1.35 (r2's 1.25 is "b81r2")
         self.assertEqual(r.TACKLE_BONUS_PCT, 10)
         self.assertEqual(r.SKIP_TACKLE_POSITION, 4)
 
@@ -132,8 +134,8 @@ class CodeTests(unittest.TestCase):
             self.assertAlmostEqual(_s.unpack_from("<f", old, r.TARGET_RATE_OFF)[0], 0.08, places=6)
             self.assertAlmostEqual(_s.unpack_from("<f", old, r.TARGET_WR1_OFF)[0], 0.75, places=6)
         self.assertAlmostEqual(_s.unpack_from("<f", code, r.MIX_QB_SLOPE_OFF)[0], 0.4, places=6)
-        self.assertAlmostEqual(_s.unpack_from("<f", code, r.TARGET_SLOPE_OFF)[0], 0.015, places=6)
-        self.assertAlmostEqual(_s.unpack_from("<f", code, r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)   # the live lever
+        self.assertAlmostEqual(_s.unpack_from("<f", code, r.TARGET_SLOPE_OFF)[0], 0.005, places=6)   # b81 sim-int-tail I41c
+        self.assertAlmostEqual(_s.unpack_from("<f", code, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)   # the fumble dial (b81 sim-int-tail)
         self.assertEqual(code[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)   # the cap went with I40's body
         for kw in ({"beta80": True}, {"fb": False}, {"frozen": "b81fb"}, {"frozen": "b81int"}):
             old = r._assemble(0x14DA000, 0x14DC000, **kw)[1]
@@ -216,7 +218,7 @@ class InstallTests(unittest.TestCase):
             "d9442404" "d80d" + struct.pack("<I", code["va"] + r.INTERCEPT_SCALE_OFF).hex()
             + "d95c2404" "b9" + struct.pack("<I", r.MATCH_RNG).hex() + "c3"))
         self.assertAlmostEqual(struct.unpack_from("<f", old_body, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
-        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)
+        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
         self.assertEqual(cur[r.INT_REAL_CAP_OFF:r.INT_REAL_CAP_OFF + 4], b"\xcc" * 4)
         self.assertAlmostEqual(struct.unpack_from("<f", old_body, r.RZ_PASS_SCALE_OFF)[0], 0.64, places=6)
         self.assertEqual(struct.unpack_from("<f", cur, r.RZ_PASS_SCALE_OFF)[0], 1.0)
@@ -465,14 +467,15 @@ class RealInterceptPathTests(unittest.TestCase):
 
         for p in (0.0, 0.001, 0.01, 0.05, 0.2):
             self.assertAlmostEqual(run(p), p * r.INTERCEPT_SCALE, places=6, msg=str(p))
-        self.assertAlmostEqual(run(0.02), 0.025, places=6)    # 1.25 x 0.02, the live lever
+        self.assertAlmostEqual(run(0.02), 0.027, places=6)    # 1.35 x 0.02, the fumble dial (b81 sim-int-tail)
 
 
 class FrozenRevisionTests(unittest.TestCase):
     """Review S1: the earlier revisions are rebuilt from frozen constants, so tuning a live constant (game-outcomes will
     refit the red-zone pass scale) cannot turn a v0.9 or pre-rule beta 81 disc foreign."""
 
-    PINS = {"b81int": "c762189bc6902627915a88cce7533f9146cf70b2e71ad0d47782cacb1665b390",    # 34458703f's code_for
+    PINS = {"b81r2": "a43b037888bf3a67498b5c75fc2675b080d27ac4975bd12654791a52765d4f92",     # 6f83e7baa's code_for (r2)
+            "b81int": "c762189bc6902627915a88cce7533f9146cf70b2e71ad0d47782cacb1665b390",    # 34458703f's code_for
             "b81fb": "5e46bda5eeca4e80909b3dd6c9286f3409c9cd3017eed5d52b64ebe452bd842d",    # cb688cea9's code_for
             "b81": "a2d6fdc0bbf3983a96cb5b5b6cca9ab21d92401df0e27221fd1efc82928078f6",      # c4406481b's code_for
             "beta80": "c89d42e3f4fa73abb05718e1ac7d246d1829b072785d34264d62b6252bbf15a7"}   # beta-80 / v0.9
@@ -480,7 +483,8 @@ class FrozenRevisionTests(unittest.TestCase):
              "INTERCEPT_SCALE": 1.2, "RUN_RZ_SCALE": 0.9, "WR2_SHARE": 0.3}
 
     def bodies(self):
-        return {"b81int": r._assemble(0x14DA000, 0x14DC000, frozen="b81int")[1],
+        return {"b81r2": r._assemble(0x14DA000, 0x14DC000, frozen="b81r2")[1],
+                "b81int": r._assemble(0x14DA000, 0x14DC000, frozen="b81int")[1],
                 "b81fb": r._assemble(0x14DA000, 0x14DC000, frozen="b81fb")[1],
                 "b81": r._assemble(0x14DA000, 0x14DC000, fb=False)[1],
                 "beta80": r._assemble(0x14DA000, 0x14DC000, beta80=True)[1]}
@@ -496,7 +500,7 @@ class FrozenRevisionTests(unittest.TestCase):
         allocated = space.apply(data, r.REQUESTS, scaleout=True)[0]
         code, state = r._allocations(allocated)
         installs = {}
-        for revision, kw in (("b81int", {"frozen": "b81int"}), ("b81fb", {"frozen": "b81fb"}),
+        for revision, kw in (("b81r2", {"frozen": "b81r2"}), ("b81int", {"frozen": "b81int"}), ("b81fb", {"frozen": "b81fb"}),
                              ("b81", {"fb": False}), ("beta80", {"beta80": True})):
             old = space.install_code(allocated, r.OWNER, r._assemble(code["va"], state["va"], **kw)[1])[0]
             installs[revision] = rdata.apply(old, r.sites(code["va"], **kw), r.OWNER)[0]
@@ -568,7 +572,7 @@ class FrozenRevisionTests(unittest.TestCase):
                                                          + "d95c2404b9a0fce500c3"))
         self.assertEqual(cur[lo:lo + 20], prev[lo:lo + 20])
         self.assertAlmostEqual(struct.unpack_from("<f", prev, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
-        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)
+        self.assertAlmostEqual(struct.unpack_from("<f", cur, r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
 
     def test_the_i40_real_contest_body_reads_b81i40_and_updates_in_place(self):
         """I40 (970a1deb5) moved the hook to the real-contest decision at 0x108D8B, scale 0.89 and cap 0.10. The
@@ -592,7 +596,7 @@ class FrozenRevisionTests(unittest.TestCase):
         self.assertEqual(XbeImage(new).read(r.I40_INTERCEPT_SITE, 8), r.I40_INTERCEPT_BEFORE)
         self.assertEqual(XbeImage(new).read(r.INTERCEPT_SITE, 1), b"\xe8")
         self.assertAlmostEqual(struct.unpack_from("<f", r.code_for(code["va"], state["va"]),
-                                                  r.INTERCEPT_SCALE_OFF)[0], 1.25, places=6)
+                                                  r.INTERCEPT_SCALE_OFF)[0], 1.35, places=6)
 
     def test_a_non_zero_rush_correction_is_refused(self):
         from unittest import mock

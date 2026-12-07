@@ -51,14 +51,14 @@ CODE_SIZE = space.SIM_INT_TAIL_SIZE
 REQUESTS = (space.SIM_INT_TAIL_REQUEST,)
 BUILD_CAPTION = "Simulated interceptions: league rate and the bad-season cap (with Simulated season realism)"
 HELP_TEXT = ("EXPERIMENTAL. In games the CPU simulates, interceptions move to the modern NFL rate, and a passer whose "
-             "season is already running at more than about one interception every 33 throws gets fewer of the next "
+             "season is already running at more than about one interception every 36 throws gets fewer of the next "
              "ones, so 25 to 35 interception seasons become rare. Played games, ratings and saves are unchanged.")
 
 REVISION = 1
-SCALE = 0.85                 # league rate: D * q * SCALE
+SCALE = 0.88                 # league rate: D * q * SCALE
 DAMP = 0.25                  # the hot passer's next interception chance is multiplied by this
-FEEDBACK_ALLOWANCE = 3       # interceptions allowed beyond the rate line before the damp applies
-FEEDBACK_RATE_PER_1000 = 30  # the rate line: 30 interceptions per 1,000 attempts (3.0 percent, a poor NFL starter)
+FEEDBACK_ALLOWANCE = 2       # interceptions allowed beyond the rate line before the damp applies
+FEEDBACK_RATE_PER_1000 = 28  # the rate line: 28 interceptions per 1,000 attempts (2.8 percent, a poor NFL starter)
 
 SITE = 0x00108D83
 SITE_RETAIL = bytes.fromhex("d9442434d84c2410")      # fld dword [esp+0x34] ; fmul dword [esp+0x10]

@@ -71,7 +71,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # already spanned) and the simulated outcomes' page, so the dormant union ends at 0x1534FFF
                 # b81 #45: + the pace page's seven pages; b81 W^X: + five fixed pages (0x153D000..0x1541FFF)
                 # integrator round 3: + stream-art 0x1544000/0x1545000 and comp picks 0x1546000/0x1547000
-                end = 0x1548000 if name == "dormant union" else 0x152C000
+                # b81 sim-int-tail: + the interception roll's page 0x1550000, so the union ends at 0x1551000
+                end = 0x1551000 if name == "dormant union" else 0x152C000
                 self.assertEqual(report["file_size"] - space.SCALE3_FILE_SIZE, end - space.POOL_VA)
 
     def test_adding_the_room_moves_no_row_and_does_not_advance_the_cursor(self):
@@ -106,7 +107,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # past all five
                 # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (ending at 0x1542000); integrator
                 # round 3: the 0x20000-byte owner would then straddle the art and comp-picks pages, so it ends past them
-                self.assertEqual(placed["va"], space.COMP_PICKS_STATE_VA + space.COMP_PICKS_STATE_SIZE)
+                # b81 sim-int-tail: from 0x1548000 it would straddle the interception page (0x1550000), so it ends past it
+                self.assertEqual(placed["va"], space.SIM_INT_TAIL_VA + space.SIM_INT_TAIL_SIZE)
                 self.assertEqual(space.FIXED_SPAN_END, 0x1530000)
                 for row in rows:
                     if row["owner"] != ROOM[0]:
@@ -121,7 +123,8 @@ class AllocatorPlacementTests(unittest.TestCase):
         # SportsCenter news and outcomes pages it would otherwise straddle
         # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (0x1542000); integrator round 3: and past
         # the art (0x1544000, 0x1545000) and comp-picks (0x1546000, 0x1547000) pages, so it lands at 0x1548000
-        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1548000)
+        # b81 sim-int-tail: a 0x20000-byte owner at 0x1548000 would straddle the interception page 0x1550000: 0x1551000
+        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1551000)
 
     def test_a_foreign_room_request_is_refused(self):
         for request in (("nfl2k5_qb_room", "code", 0x2000, 0x1000), ("nfl2k5_qb_room", "data", 0x3000, 0x1000)):
