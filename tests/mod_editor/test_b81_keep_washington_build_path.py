@@ -1356,6 +1356,28 @@ class RestoreMatrixTests(unittest.TestCase):
                         if first_action != "preset":      # the choice the first disc could not take is made where it can
                             self.check_project_applied(panel, self.projects[first_action], second, problems, cell)
                     cells.append((f"{label} {first_action} then open {second[0]}@{second[1]}", then_second))
+        for name in ("retail", "kept", "commanders", "xbe", "foreign", "delegated"):
+            def to_64_and_back(problems, cell, name=name):
+                # a project made at 64 MB that asks for the 128 MB-only options (the Front Office delegation among them): they are
+                # off while the 64 MB target holds them; at 128 MB the ones this disc could take come back (locks[key][0]), and
+                # the ones the disc cannot take never latch on
+                panel = self.new_panel()
+                self.open(panel, (name, 128))
+                locked, enabled, _ = self.baseline((name, 128))
+                asked = {key: True for key in self.req128 if key in panel._boxes()}
+                panel.restore_project_build_settings({"console_memory": 64, **asked})
+                held = sorted(key for key in asked if panel._boxes()[key].isChecked() and key not in locked)
+                if panel.console_memory() != 64 or held:
+                    problems.append(f"{cell}: at 64 MB the 128 MB-only options still read on: {held} (target {panel.console_memory()})")
+                if panel.plan().front_office_delegation and "front_office_delegation" not in locked:
+                    problems.append(f"{cell}: a 64 MB plan asks for the Front Office delegation")
+                panel.set_console_memory(128)
+                back = {key for key in asked if panel._boxes()[key].isChecked()}
+                want = {key for key in asked if key in enabled or key in locked}
+                if back != want:
+                    problems.append(f"{cell}: back at 128 MB the choices differ: only-back {sorted(back - want)}, "
+                                    f"missing {sorted(want - back)}")
+            cells.append((f"{name}@128 64 MB project then 128", to_64_and_back))
         for context in self.CONTEXTS:
             def shared(problems, cell, context=context):
                 from mod_editor.core import modpack_sources, nfl2k5_build_settings
@@ -1561,3 +1583,92 @@ class EveryOwnerHasAControlTests(unittest.TestCase):
         panel.apply_state({"container": "xiso", "path": "/tmp/retail.iso", **{key: "retail" for key in panel._boxes()},
                            "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}})
         self.assertTrue(panel.plan().front_office_delegation)
+
+
+
+class FrontOfficeDelegation64Tests(unittest.TestCase):
+    """Integrator b520387f4: the Front Office delegation owner is 128 MB only (it forces the scale-out layout, 166 KB over at 64
+    MB). The Build box behaves like the other requires_128 boxes."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def panel(self, **state):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        panel = BuildPanel()
+        self.addCleanup(panel.deleteLater)
+        base = {"container": "xiso", "path": "/tmp/d.iso", "screen_timing_details": {"level": panel.screen_timing_combo.currentText()},
+                **{key: "retail" for key in panel._boxes()}, **state}
+        panel.apply_state(base)
+        return panel
+
+    def test_the_memory_model_lists_it_and_a_64_mb_plan_asking_for_it_is_refused(self):
+        from mod_editor.core import nfl2k5_console_memory as memory
+        self.assertIn("front_office_delegation", memory.requires_128())
+        errors = build.validate_plan(build.BuildPlan("s", "t", console_memory=64, front_office_delegation=True))
+        self.assertTrue([e for e in errors if "Front office delegation" in e])
+        for preset in build.PRESETS:
+            plan = build.apply_preset(build.BuildPlan("s", "t", console_memory=64), preset)
+            self.assertFalse(plan.front_office_delegation, preset)
+
+    def test_the_box_is_locked_at_64_mb_like_the_other_128_mb_boxes(self):
+        panel = self.panel()
+        box = panel.front_office_delegation_check
+        self.assertTrue(box.isEnabled())
+        panel.apply_preset("softdrink_basic")
+        self.assertTrue(box.isChecked())
+        panel.set_console_memory(64)
+        self.assertEqual((box.isEnabled(), box.isChecked(), panel.plan().front_office_delegation), (False, False, False))
+        self.assertTrue(panel._badges["front_office_delegation"].text().startswith("Off at 64 MB"))
+        self.assertTrue(panel._memory_locks["front_office_delegation"][0])          # it was enabled before the lock
+        for preset in build.PRESETS:                                                 # a preset leaves it off at 64 MB
+            panel.apply_preset(preset)
+            self.assertEqual((box.isEnabled(), box.isChecked()), (False, False), preset)
+            self.assertFalse(panel.plan().front_office_delegation, preset)
+        panel.set_console_memory(128)             # a preset's tick set aside at 64 MB comes back with the preset at 128 MB
+        self.assertEqual((box.isEnabled(), box.isChecked(), panel.plan().front_office_delegation), (True, True, True))
+
+    def test_the_saved_choice_comes_back_at_128_mb_through_the_lock(self):
+        panel = self.panel()
+        box = panel.front_office_delegation_check
+        panel.restore_project_build_settings({"console_memory": 64, "front_office_delegation": True})
+        self.assertEqual((panel.console_memory(), box.isEnabled(), box.isChecked(), panel.plan().front_office_delegation),
+                         (64, False, False, False))
+        panel.set_console_memory(128)
+        self.assertEqual((box.isEnabled(), box.isChecked(), panel.plan().front_office_delegation), (True, True, True))
+        panel.restore_project_build_settings({"console_memory": 128, "front_office_delegation": True})
+        panel.set_console_memory(64)                                                  # choosing 64 MB by hand keeps the tick aside
+        self.assertEqual((box.isEnabled(), box.isChecked()), (False, False))
+        panel.set_console_memory(128)
+        self.assertEqual((box.isEnabled(), box.isChecked()), (True, True))
+
+    def test_nothing_latches_on_a_bare_executable_or_a_foreign_disc_at_64_mb(self):
+        from mod_editor.gui.build_panel_qt import BuildPanel
+        for name in ("bare executable", "foreign disc"):
+            with self.subTest(name):
+                if name == "bare executable":
+                    panel = BuildPanel()
+                    self.addCleanup(panel.deleteLater)
+                    panel.apply_state({"container": "xbe", "path": "/tmp/default.xbe", "catch_slider": "retail"})
+                else:
+                    panel = BuildPanel()
+                    self.addCleanup(panel.deleteLater)
+                    panel.apply_state({"container": "xiso", "path": "/tmp/f.iso", **{key: "foreign" for key in panel._boxes()},
+                                       "screen_timing_details": {"level": panel.screen_timing_combo.currentText()}})
+                box = panel.front_office_delegation_check
+                panel.set_console_memory(64)
+                panel.restore_project_build_settings({"console_memory": 128, "front_office_delegation": True})
+                panel.restore_project_build_settings({})
+                self.assertEqual((box.isEnabled(), box.isChecked()), (False, False))
+
+    def test_an_installed_owner_stays_ticked_and_locked_at_64_mb(self):
+        panel = self.panel(front_office_delegation="applied")
+        box = panel.front_office_delegation_check
+        panel.set_console_memory(64)
+        self.assertEqual((box.isEnabled(), box.isChecked()), (False, True))
+        self.assertNotIn("front_office_delegation", panel._memory_locks)              # the disc carries it: no lock to give back
+        panel.apply_preset("softdrink_basic")
+        panel.restore_project_build_settings({"console_memory": 64})
+        self.assertEqual((box.isEnabled(), box.isChecked()), (False, True))
