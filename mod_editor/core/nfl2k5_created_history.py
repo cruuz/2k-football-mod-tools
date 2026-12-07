@@ -34,7 +34,7 @@ from . import nfl2k5_save_rost as sr
 SCHEMA = "nfl2k5_created_history/v1"
 DATA_VERSION = "2026-10-28"
 DEFAULT_DATA = Path(__file__).resolve().parents[1] / "data" / "nfl2k5_created_history_2026.v1.json"
-DATA_SHA256 = "26257b7a26341d38ad67600758c9c49a562be95b7a5ed7a64c0de76e2f34da53"  # b81 stream-career: + backfill tier for veterans with no card history; same separators (release gate: no 4 KiB tokens)
+DATA_SHA256 = "77856ce7162793486a510abee71082d04368d138702acd8b0b8064a65d627c06"  # b81 stream-career: + backfill tier for veterans with no card history (integrator r3: + the 22 ir-players veterans, 355 in all); same separators (release gate: no 4 KiB tokens)
 CONVENTION = "game_years_in_league"
 HISTORY_RESERVE = 64
 # b779 fh1 (coordinator review: "year after year after year"): dwords this pass leaves FREE for the first franchise season.
