@@ -172,10 +172,16 @@ class BuildPlanTests(unittest.TestCase):
                                   lambda message, *_: messages.append(message))
         step = next(row for row in receipt["steps"] if row["step"] == "espn25_plan")
         # b778-uf2: the 2026 nameplate fixes run after the uniform writers (and the plan) and before c2.
-        self.assertEqual([row["step"] for row in receipt["steps"][-7:]],
-                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026", "commentary_final",
-                          "menu_icon_orientation", "stadium_welcome", "stale_speech"],  # b81 sb-booth: booth steps last
-                         "c2 finalizes commentary after the plan's roster edits")
+        # b81 stream-art 12/5: the Seahawks helmet touch-up (kit_fixes_2026_b81s) is the last helmet writer, so it
+        # sits between the nameplate fixes and c2. Read from the plan to the end rather than as a fixed-length tail:
+        # a later step must not push the plan out of view (the old [-7:] slice did exactly that and read as "the plan
+        # step is missing" when it was only the eighth step from the end).
+        names = [row["step"] for row in receipt["steps"]]
+        self.assertEqual(names.count("espn25_plan"), 1, "the ESPN Anniversary plan step is in the receipt once")
+        self.assertEqual(names[names.index("espn25_plan"):],
+                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026", "kit_fixes_2026_b81s",
+                          "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"],
+                         "c2 finalizes commentary after the plan's roster edits; the Seahawks touch-up follows the plan")
         self.assertFalse(step["already_applied"])
         self.assertEqual(receipt["result"]["espn25_plan"], "applied")
         self.assertEqual(receipt["plan"]["espn25_plan"], str(path))
