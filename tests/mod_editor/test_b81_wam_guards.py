@@ -21,8 +21,8 @@ _ROOT = Path(__file__).resolve().parents[2]
 RELEASE = Path(os.environ.get("B81_WAM_RELEASE") or _ROOT / "B81" / "wam-guards" / "release")
 SRC_128 = RELEASE / "roster-edits-b81-refresh-20261125.json"
 SRC_64 = RELEASE / "roster-edits-b81-refresh-20261125-retail-capacity-64mb.json"
-SHA_128 = "9a9366865e8e939b2cda4beaefe98965bcd983ecc440c2a184e4e44acaa3fb80"
-SHA_64 = "05389b777eb9fa26f90c75f177fe732d28abd05a1c29b46c6666b3bb90b8b65e"
+SHA_128 = "3e3048e0ebe6562844986ef0d285c0ec128feecc32267d997dba31b6b2fdaf94"
+SHA_64 = "a9eaf22d639ea997e5b61c82d8556a62d9afd04ad998d2be0d1dc7b86fca40f7"
 RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/nonexistent"))
 XBE = Path(os.environ.get("B81_STREAM_XBE", "")) if os.environ.get("B81_STREAM_XBE") else None
 
