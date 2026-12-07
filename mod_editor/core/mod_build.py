@@ -1842,6 +1842,7 @@ def apply_preset(plan: BuildPlan, name: str) -> BuildPlan:
         values["classic_crowd"] = False        # b81 #43 ruling 2: likewise (the two cost 356 KB at 64 MB, NRG s37)
         values["team_building"] = False        # b81 #45 F1: its seven resident pages top the 128 MB scale-out pool
         values["franchise_history"] = False    # b81 stream-history I08: live history footer needs the 128 MB heap
+        values["front_office_delegation"] = False   # integrator r3: I18's owner forces the scale-out at 64 MB (+196 KB)
         values["cpu_trades"] = None  # b81 trades-all: 128 MB standard only
         values["k128_memory"] = False
         values["k128_early"] = False         # b81 relrev M4: both need 128 MB memory

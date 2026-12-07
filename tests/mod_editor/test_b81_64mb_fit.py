@@ -126,6 +126,22 @@ class RefusalAdvice(unittest.TestCase):
         self.assertEqual(fitting["fitting_set"], [])
 
 
+class FrontOfficeDelegationIs128Only(unittest.TestCase):
+    """integrator round 3 (12/7): stream-franchise I18's owner forced the 64 MB build onto the scale-out layout
+    (+200,704 resident bytes; the v0.9/v0.10 64 MB recipes went 169,024 B over at NRG Stadium). Every preset clears it at
+    64 MB and the memory model refuses it there."""
+
+    def test_every_preset_clears_it_at_64_mb_and_the_model_refuses_it(self):
+        base = mod_build.BuildPlan("retail.iso", "built.iso", console_memory=64)
+        for name in mod_build.PRESETS:
+            with self.subTest(preset=name):
+                self.assertFalse(mod_build.apply_preset(base, name).front_office_delegation)
+        self.assertIn("front_office_delegation", mb.REQUIRES_128)
+        self.assertTrue(any("Front Office" in problem for problem in
+                            mod_build.validate_plan(replace(mod_build.apply_preset(base, "softdrink_basic"),
+                                                            front_office_delegation=True))))
+
+
 @unittest.skipUnless((SOURCES / "v09-sources-64" / "SOFTDRINK-build-recipe.json").is_file(),
                      "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")
 class SixtyFourMegabyteRecipes(unittest.TestCase):
