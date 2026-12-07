@@ -310,7 +310,7 @@ def _validate_simulation(payload):
     # its mix block, pass converter and float pool, which that update leaves in place). I40 adds its predecessor
     # ("b81int", the 34458703f arm: the same edits, the retired fumble-contest thunk) and I40's own real-contest body
     # ("b81i40", 970a1deb5), so both upgrade in place with the option installed.
-    _require(simulator._recognize_physical(payload) in ('applied', 'b81', 'b81fb', 'b81int', 'b81i40'),
+    _require(simulator._recognize_physical(payload) in ('applied', 'b81', 'b81fb', 'b81int', 'b81i40', 'b81r2'),
              'Enable the current simulated season realism before QB injuries')
     roles = lineup._read_physical_settings(payload)
     _require(roles['status'] in ('applied','retail'), 'Simulated QB injuries found an unknown lineup patch')

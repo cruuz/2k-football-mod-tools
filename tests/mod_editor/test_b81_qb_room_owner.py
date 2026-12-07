@@ -44,7 +44,8 @@ class AllocatorPlacementTests(unittest.TestCase):
         # b81 sim-kickoff (SC3 + SC3b + R3-1..R3-3): CPU kicker range, CPU long field goals, and sim_outcomes_r3
         # appended before classic crowd/awards
         # integrator round 3: + comp picks' two pages (W1) and stream-art's alternate-field and captain pages (W3, W2)
-        self.assertEqual(space.LATE_OWNERS[-20:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
+        # b81 sim-int-tail: + the interception roll's fixed page (s47int_tail) last
+        self.assertEqual(space.LATE_OWNERS[-21:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
                                                    space.CPU_TRADES_OWNER, space.SIM_OUTCOMES_OWNER,
                                                    space.TEAM_BUILDING_PACE_OWNER, space.CPU_KICK_RANGE_OWNER,
                                                    space.CPU_LONG_FG_OWNER, space.SIM_OUTCOMES_R3_OWNER,
@@ -53,7 +54,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                                                    space.QB_ROOM_TAIL_OWNER,
                                                    space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER,
                                                    space.COMP_PICKS_OWNER, space.COMP_PICKS_STATE_OWNER,
-                                                   space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER))
+                                                   space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER,
+                                                   space.SIM_INT_TAIL_OWNER))
         self.assertIn(ROOM, space.dormant_union())
 
     def test_the_room_alone_and_in_the_dormant_union_sits_at_its_fixed_pages(self):

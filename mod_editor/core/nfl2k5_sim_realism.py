@@ -183,7 +183,9 @@ QB_SCRAMBLE_CAP = 40                 # cap used by the game for scramble points 
 QB_MOBILE_SUM = 150                  # mobile family: scramble + agility > 150
 QB_BONUS_YARDS = 3.5
 QB_BONUS_RZ_LINE = 20.0              # inside the opponent 20 is the red zone for both yard scales
-INTERCEPT_SCALE = 1.25               # the 0x102C83 contested-ball multiplier; the live interception dial (b81int froze 1.35)
+INTERCEPT_SCALE = 1.35               # b81 sim-int-tail: the 0x102C83 contest is the FUMBLE contest (see the docstring); 1.35
+                                     # gives 435 forced fumbles a season against the NFL's 419-444 (2019-2024). r2's 1.25
+                                     # (frozen "b81r2") cut fumbles 7.6% and left interceptions where they were.
 INT_REAL_SCALE = INTERCEPT_SCALE      # kept for the frozen I40 body's public shape; the current pool uses INTERCEPT_SCALE
 INT_REAL_CAP = 0.100                 # I40-only: ceiling on the real interception probability (frozen "b81i40" slot 884)
 PASS_SCALE = 0.91                    # returned-yard scale across the three pass-yard calls
@@ -266,7 +268,11 @@ _B81_INT = dict(_B81_FB, RZ_PASS_SCALE=1.0)
 # I40's own body (the 970a1deb5 build): the real-contest hook at 0x108D8B, scale 0.89 and cap 0.10. It is kept only
 # so a disc built by that revision reads and upgrades in place; the current revision hooks 0x102C83 again.
 _B81_I40 = dict(_B81_INT, INT_REAL_SCALE=0.89, INT_REAL_CAP=0.100)
+# b81 sim-int-tail: stream-sim-realism r2 (6f83e7baa) set the 0x102C83 dial to 1.25 believing it was the interception
+# lever. It is the fumble contest, so this revision puts 1.35 back; a disc r2 built reads "b81r2" and is updated in place.
+_B81_R2 = dict(_B81_INT, INTERCEPT_SCALE=1.25, INT_REAL_SCALE=1.25)
 FROZEN_CONSTANTS = {
+    "b81r2": _B81_R2,                                          # stream-sim-realism r2 (6f83e7baa): fumble dial 1.25
     "b81i40": _B81_I40,                                        # I40's real-contest body (970a1deb5)
     "b81int": _B81_INT,                                        # beta 81 scoring2 before I40's real interception path
     "b81fb": _B81_FB,                                           # beta 81 with the fullback target rule (cb688cea9)
@@ -896,6 +902,10 @@ def _revision(payload):
         def old_code(va, state):
             return _assemble(va, state, beta80=True)[1]
         raw = XbeImage(payload).read(code["va"], CODE_SIZE)
+        # b81 sim-int-tail: the current revision first. Its 0x102C83 thunk and scale (1.35) are b81int's, so the frozen
+        # checks below would otherwise claim it.
+        if raw == code_for(code["va"], data["va"]):
+            return CODE_SIZE, code_for, sites, "applied"
         if raw == old_code(code["va"], data["va"]):
             return CODE_SIZE, old_code, lambda va: sites(va, beta80=True), "beta80"
         # b81 fb-targets: the revision before the fullback target rule. It differs from this one only from the tackle
@@ -928,6 +938,11 @@ def _revision(payload):
         thunk = slice(label_offsets()["int_cap"], label_offsets()["int_cap"] + 20)
         if raw[thunk] == b81int_code(code["va"], data["va"])[thunk] and raw[scale] == _flt(1.35):
             return CODE_SIZE, b81int_code, lambda va: sites(va, frozen="b81int"), "b81int"
+        # b81 sim-int-tail: stream-sim-realism r2 (6f83e7baa), the same thunk with the fumble dial at 1.25.
+        def b81r2_code(va, state):
+            return _assemble(va, state, frozen="b81r2")[1]
+        if raw == b81r2_code(code["va"], data["va"]):
+            return CODE_SIZE, b81r2_code, lambda va: sites(va, frozen="b81r2"), "b81r2"
     return CODE_SIZE, code_for, sites, "applied"
 
 
@@ -976,7 +991,7 @@ def _recognize_physical(payload):
         states.add("retail" if raw == b"\xcc" * size else "applied" if raw == expected else "foreign")
     require(states in ({"retail"}, {"applied"}), "Foreign or mixed sim realism site/code")
     state = next(iter(states))
-    if state == "applied" and installed in ("previous", "beta80", "b81", "b81fb", "b81int", "b81i40"):
+    if state == "applied" and installed in ("previous", "beta80", "b81", "b81fb", "b81int", "b81i40", "b81r2"):
         return installed
     require(state == "applied" or size == CODE_SIZE, "an empty beta-79 sim realism allocation; rebuild from retail")
     return state
@@ -993,7 +1008,7 @@ def apply(payload):
         code, data = _allocations(payload)
         return payload, {"owner": OWNER, "status": "already_applied", "code_va": hex(code["va"]),
                          "data_va": hex(data["va"]), "changed_bytes": 0}
-    if state in ("b81", "b81fb", "b81int", "b81i40"):
+    if state in ("b81", "b81fb", "b81int", "b81i40", "b81r2"):
         # b81 fb-targets (and b81 scoring2's "b81fb"): a beta 81 executable with the simulated QB injury option installed carries that option's
         # edits inside this owner's code (the mix block and the float pool). Update the physical executable beneath
         # it, then write the option again exactly as it was; none of its bytes is one this update changes.
@@ -1022,10 +1037,12 @@ def apply(payload):
     # In-place updates in the same allocation: the beta 80 / v0.9 revision and the beta 81 one before the fullback
     # target rule (b81 fb-targets).
     revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"},
-                "b81int": {"frozen": "b81int"}, "b81i40": {"frozen": "b81i40"}}.get(state)
+                "b81int": {"frozen": "b81int"}, "b81i40": {"frozen": "b81i40"},
+                "b81r2": {"frozen": "b81r2"}}.get(state)
     previous = _assemble(code["va"], data["va"], **revision)[1] if revision else None
     site_revision = {"beta80": {"beta80": True}, "b81": {"fb": False}, "b81fb": {"frozen": "b81fb"},
-                     "b81int": {"frozen": "b81int"}, "b81i40": {"frozen": "b81i40"}}.get(state, {})
+                     "b81int": {"frozen": "b81int"}, "b81i40": {"frozen": "b81i40"},
+                     "b81r2": {"frozen": "b81r2"}}.get(state, {})
     old_hooks = {va: after for _, va, _, after in sites(code["va"], **site_revision)} if revision else {}
     payload, _ = space.install_code(payload, OWNER, code_for(code["va"], data["va"]), previous=previous)
     image = XbeImage(payload)
@@ -1062,12 +1079,13 @@ def apply(payload):
 
 def status(payload):
     """retail | applied | legacy (the beta 80 / v0.9 revision, beta 81's before the fullback target rule, beta 81's
-    with the red-zone pass scale 0.64, "b81fb", I40's predecessor "b81int", or I40's real-contest body "b81i40";
+    with the red-zone pass scale 0.64, "b81fb", I40's predecessor "b81int", I40's real-contest body "b81i40", or
+    stream-sim-realism r2's fumble dial 1.25 "b81r2";
     apply() updates them in place) | previous (beta 79; rebuild from retail) | foreign. Beta 81 review: the beta 80
     revision used to read "applied", so a disc report could not tell v0.9 from v0.10."""
     try:
         state = _recognize(payload)
-        return "legacy" if state in ("beta80", "b81", "b81fb", "b81int", "b81i40") else state
+        return "legacy" if state in ("beta80", "b81", "b81fb", "b81int", "b81i40", "b81r2") else state
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
         return "foreign"
 
