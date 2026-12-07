@@ -50,7 +50,11 @@ def audit(root: Path, allowlist: Path) -> dict:
             if isinstance(parent, ast.Expr):  # docstrings are not data reads
                 continue
             candidates = []
-            if value.startswith(('data/', 'mod_editor/data/')):
+            if value in ('data/', 'mod_editor/data/'):
+                # a bare data root is a path prefix (nfl2k5_stage_cache.DATA_PREFIXES classifies edit paths with it),
+                # not a read of every file under it (integrator round 3; it attributed the APF2K8 data to the 2K5 build)
+                candidates = []
+            elif value.startswith(('data/', 'mod_editor/data/')):
                 candidates = [root/value]
             elif isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div) and len(by_name[value]) == 1:
                 candidates = by_name[value]
