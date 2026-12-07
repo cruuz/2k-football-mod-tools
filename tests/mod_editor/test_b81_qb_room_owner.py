@@ -44,7 +44,8 @@ class AllocatorPlacementTests(unittest.TestCase):
         # b81 sim-kickoff (SC3 + SC3b + R3-1..R3-3): CPU kicker range, CPU long field goals, and sim_outcomes_r3
         # appended before classic crowd/awards
         # integrator round 3: + comp picks' two pages (W1) and stream-art's alternate-field and captain pages (W3, W2)
-        self.assertEqual(space.LATE_OWNERS[-20:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
+        # b81 sim-int-tail: + the interception roll's fixed page (s47int_tail) last
+        self.assertEqual(space.LATE_OWNERS[-21:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
                                                    space.CPU_TRADES_OWNER, space.SIM_OUTCOMES_OWNER,
                                                    space.TEAM_BUILDING_PACE_OWNER, space.CPU_KICK_RANGE_OWNER,
                                                    space.CPU_LONG_FG_OWNER, space.SIM_OUTCOMES_R3_OWNER,
@@ -53,7 +54,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                                                    space.QB_ROOM_TAIL_OWNER,
                                                    space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER,
                                                    space.COMP_PICKS_OWNER, space.COMP_PICKS_STATE_OWNER,
-                                                   space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER))
+                                                   space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER,
+                                                   space.SIM_INT_TAIL_OWNER))
         self.assertIn(ROOM, space.dormant_union())
 
     def test_the_room_alone_and_in_the_dormant_union_sits_at_its_fixed_pages(self):
@@ -69,7 +71,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # already spanned) and the simulated outcomes' page, so the dormant union ends at 0x1534FFF
                 # b81 #45: + the pace page's seven pages; b81 W^X: + five fixed pages (0x153D000..0x1541FFF)
                 # integrator round 3: + stream-art 0x1544000/0x1545000 and comp picks 0x1546000/0x1547000
-                end = 0x1548000 if name == "dormant union" else 0x152C000
+                # b81 sim-int-tail: + the interception roll's page 0x1550000, so the union ends at 0x1551000
+                end = 0x1551000 if name == "dormant union" else 0x152C000
                 self.assertEqual(report["file_size"] - space.SCALE3_FILE_SIZE, end - space.POOL_VA)
 
     def test_adding_the_room_moves_no_row_and_does_not_advance_the_cursor(self):
@@ -104,7 +107,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                 # past all five
                 # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (ending at 0x1542000); integrator
                 # round 3: the 0x20000-byte owner would then straddle the art and comp-picks pages, so it ends past them
-                self.assertEqual(placed["va"], space.COMP_PICKS_STATE_VA + space.COMP_PICKS_STATE_SIZE)
+                # b81 sim-int-tail: from 0x1548000 it would straddle the interception page (0x1550000), so it ends past it
+                self.assertEqual(placed["va"], space.SIM_INT_TAIL_VA + space.SIM_INT_TAIL_SIZE)
                 self.assertEqual(space.FIXED_SPAN_END, 0x1530000)
                 for row in rows:
                     if row["owner"] != ROOM[0]:
@@ -119,7 +123,8 @@ class AllocatorPlacementTests(unittest.TestCase):
         # SportsCenter news and outcomes pages it would otherwise straddle
         # b81 #45 + b81 W^X: past the pace page and the five W^X fixed pages (0x1542000); integrator round 3: and past
         # the art (0x1544000, 0x1545000) and comp-picks (0x1546000, 0x1547000) pages, so it lands at 0x1548000
-        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1548000)
+        # b81 sim-int-tail: a 0x20000-byte owner at 0x1548000 would straddle the interception page 0x1550000: 0x1551000
+        self.assertEqual(next(r for r in rows if r["owner"] == bumped[0])["va"], 0x1551000)
 
     def test_a_foreign_room_request_is_refused(self):
         for request in (("nfl2k5_qb_room", "code", 0x2000, 0x1000), ("nfl2k5_qb_room", "data", 0x3000, 0x1000)):
@@ -156,7 +161,10 @@ class MemoryBudgetTests(unittest.TestCase):
         # Custom 0 keeps slice 1's bank but needs no floor, and without depth locks piece 3 is left out: no room.
         without = budget.xbe_resident(dict(base, sim_qb_injuries="custom", sim_qb_injury_rate=0.0, depth_locks=False), 128)
         # The quarterback bank ends at 0x1528000; the room's pages end at 0x152C000.
-        self.assertEqual(with_room - without, 0x152C000 - 0x1528000)
+        # integrator round 3 (sim-int-tail note b): the room installs its W^X tail page too (nfl2k5_qb_room.REQUESTS,
+        # stream-yards: 0x1541000), and the model now counts every fixed page an owner claims, so the resident
+        # executable reaches the end of the tail page.
+        self.assertEqual(with_room - without, space.QB_ROOM_TAIL_VA + space.QB_ROOM_TAIL_SIZE - 0x1528000)
 
 
 def _private(variable, sha):

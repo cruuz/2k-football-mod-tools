@@ -148,6 +148,13 @@ OWNER_BYTES = {
     "injured_reserve": (6144, 0, 0, 0, 5312),  # Modern IR, franchise ownership checks and the 32-club IR store.
     "sim_outcomes": (space.SIM_OUTCOMES_SIZE, 0, 0, 0, 0),  # b81 game outcomes: one fixed page, with Simulated realism
     "team_building_pace": (space.TEAM_BUILDING_PACE_SIZE, 0, 0, 0, 0),  # b81 #45: team building's pace pages (fixed)
+    # integrator round 3 (sim-int-tail note b): fixed pages above the quarterback span that the model did not count.
+    # Fixed-page owners never advance the pool cursor (nfl2k5_xbe_space.FIXED_PAGE_OWNERS), so no v3 or overflow
+    # bytes: they cost only the pool extent up to their page (FIXED_PAGES below).
+    "sim_int_tail": (0, 0, 0, 0, 0),        # b81 I40: the simulated interception roll, 0x1550000, with sim realism
+    "alt_fields": (0, 0, 0, 0, 0),          # b81 W3 stream-art: alternate field art, 0x1544000
+    "captain_patches": (0, 0, 0, 0, 0),     # b81 W2 stream-art: captain patches, 0x1545000
+    "comp_picks": (0, 0, 0, 0, 0),          # b81 W1: compensatory picks, 0x1546000 (RX) + 0x1547000 (RW)
 }
 
 # Keep the calibrated release layout for comparisons against the actual RC executable.
@@ -359,7 +366,14 @@ RC_VALUES["award_vote"] = False   # b81 awards: the v0.9 pack had no award vote 
 # its fixed page at 0x1531000 carries the v4 pool from 0x1520000 to 0x1532000: 73,728 bytes more file and boot-loaded
 # image, measured on the released default.xbe (d78088f9). RC_VALUES above stays the measured anchor; v09_update_plan() is
 # the pack as the update leaves it, which this model charges at least V09_UPDATE_GROWTH more.
-V09_UPDATE_VALUES = {"award_vote": True}
+# integrator round 3: the RC predates the stream-art pages, compensatory picks and the interception roll (pseudo fields,
+# as sim_outcomes_page: a plan without them, a Studio build of this release, gets each page where its step installs it)
+RC_VALUES.update({"alt_fields_page": False, "captain_patches_page": False, "comp_picks_page": False,
+                  "sim_int_tail_page": False})
+V09_UPDATE_VALUES = {"award_vote": True,
+                     # the update's expected chain adds compensatory picks (128 MB scale-out) and, with sim realism,
+                     # the interception roll (mod_build _comp_picks_upgrade, _sim_int_tail_with_realism)
+                     "comp_picks_page": True, "sim_int_tail_page": True}
 V09_UPDATE_GROWTH = 73_728
 
 # Options a 64 MB build cannot have. A plan field, except roster_capacity: roster edits whose document asks for the
@@ -601,6 +615,22 @@ def owners(opts: dict, target_mb: int = 64) -> list:
     # b81 #45 (sim speed): team building's pace page rides with CPU team building (the v0.9 RC and v0.8 had neither)
     if on(opts, "team_building"):
         out.append("team_building_pace")
+    # integrator round 3 (sim-int-tail note b): the pages mod_build installs without an owner field of their own.
+    # The interception roll rides with Simulated season realism (mod_build._sim_int_tail_with_realism, any memory size);
+    # alternate field art and captain patches with the 2026 season at 128 MB (_apply_alt_fields, _apply_captain_patches:
+    # not with the guardian overlay); compensatory picks at 128 MB with the 2026 season, the economy or the draft clock.
+    def page(field):
+        return opts.get(field, True) is not False
+    if on(opts, "sim_realism") and page("sim_int_tail_page"):
+        out.append("sim_int_tail")
+    if target_mb == 128 and on(opts, "season_2026") and page("alt_fields_page"):
+        out.append("alt_fields")
+    if (target_mb == 128 and on(opts, "season_2026") and not on(opts, "guardian_overlay")
+            and page("captain_patches_page")):
+        out.append("captain_patches")
+    if (target_mb == 128 and any(on(opts, f) for f in ("season_2026", "franchise_economy", "franchise_draft_clock"))
+            and page("comp_picks_page")):
+        out.append("comp_picks")
     return out + list(INFRASTRUCTURE) if out else out
 
 
@@ -629,37 +659,58 @@ def xbe_resident(plan=None, target_mb: int = 64) -> int:
         pool = max(pool, math.ceil(last / PAGE) * PAGE)
         if "sim_qb_injuries" in found:
             pool = max(pool, math.ceil(last / PAGE) * PAGE + BUILD_OWNER_BYTES["sim_qb_injuries"][0])
-    if "franchise_ownership" in found:
-        last = space.FRANCHISE_OWNERSHIP_VA + space.FRANCHISE_OWNERSHIP_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "qb_room" in found:
-        last = space.QB_ROOM_VA + space.QB_ROOM_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "modern_numbers" in found:  # b81 modern numbers: its fixed page at 0x1530000 (after the CPU trades pages)
-        last = space.MODERN_NUMBERS_VA + space.MODERN_NUMBERS_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "helmet_side_numbers" in found:  # b81 helmet sides: its fixed page after the quarterback trades page
-        last = space.HELMET_SIDES_VA + space.HELMET_SIDES_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "classic_crowd" in found:  # b81-seamen: its fixed page (0x1532000, right after the awards lane's page)
-        last = space.CLASSIC_CROWD_VA + space.CLASSIC_CROWD_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "cpu_trades" in found:  # b81 trades-all: its two fixed pages after the helmet-sides page (the end of the span)
-        last = space.CPU_TRADES_VA + space.CPU_TRADES_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "sportscenter_news" in found:  # b81 sportscenter: its fixed page at 0x1533000
-        last = space.SPORTSCENTER_NEWS_VA + space.SPORTSCENTER_NEWS_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "awards" in found:  # b81 awards: its fixed page at 0x1531000 (installed with the honors owner)
-        last = space.AWARDS_VA + space.AWARDS_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "sim_outcomes" in found:  # b81 game outcomes: its fixed page after the modern jersey numbers page
-        last = space.SIM_OUTCOMES_VA + space.SIM_OUTCOMES_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
-    if "team_building_pace" in found:  # b81 #45: team building's pace pages at 0x1535000, after the outcomes page
-        last = space.TEAM_BUILDING_PACE_VA + space.TEAM_BUILDING_PACE_SIZE - space.POOL_VA
-        pool = max(pool, math.ceil(last / PAGE) * PAGE)
+    # integrator round 3 (sim-int-tail note b): every fixed page an installed owner claims, the W^X state pages with
+    # their owners included (stream-yards moved each lane's state onto its own page at 0x153D000..0x1541FFF)
+    for owner in found:
+        for va, size in FIXED_PAGES.get(owner, ()):
+            pool = max(pool, math.ceil((va + size - space.POOL_VA) / PAGE) * PAGE)
+    # Late pool owners step over every fixed page whether or not it is installed (nfl2k5_xbe_space._post_span_pages_at,
+    # the quarterback span and, with its owner, the ownership page), so the pool's overflow ends past every reserved
+    # range it reaches: sim-int-tail's page at 0x1550000 moves the owner that sat at 0x1548000 to 0x1551000.
+    if overflow:
+        pool = max(pool, math.ceil(_late_cursor_end(overflow, "franchise_ownership" in found) / PAGE) * PAGE)
     return RETAIL_RESIDENT + LEGACY_SPACE + SCALEOUT_V3 + pool + extra
+
+
+# integrator round 3 (sim-int-tail note b): owner -> the fixed pages it claims ((va, size), nfl2k5_xbe_space)
+FIXED_PAGES = {
+    "franchise_ownership": ((space.FRANCHISE_OWNERSHIP_VA, space.FRANCHISE_OWNERSHIP_SIZE),),
+    "qb_room": ((space.QB_ROOM_VA, space.QB_ROOM_SIZE), (space.QB_ROOM_TAIL_VA, space.QB_ROOM_TAIL_SIZE)),
+    "modern_numbers": ((space.MODERN_NUMBERS_VA, space.MODERN_NUMBERS_SIZE),),
+    "helmet_side_numbers": ((space.HELMET_SIDES_VA, space.HELMET_SIDES_SIZE),
+                            (space.HELMET_SIDES_STATE_VA, space.HELMET_SIDES_STATE_SIZE)),
+    "classic_crowd": ((space.CLASSIC_CROWD_VA, space.CLASSIC_CROWD_SIZE),),
+    "cpu_trades": ((space.CPU_TRADES_VA, space.CPU_TRADES_SIZE), (space.CPU_TRADES_STATE_VA, space.CPU_TRADES_STATE_SIZE)),
+    "sportscenter_news": ((space.SPORTSCENTER_NEWS_VA, space.SPORTSCENTER_NEWS_SIZE),),
+    "awards": ((space.AWARDS_VA, space.AWARDS_SIZE),),
+    "sim_outcomes": ((space.SIM_OUTCOMES_VA, space.SIM_OUTCOMES_SIZE),
+                     (space.SIM_OUTCOMES_STATE_VA, space.SIM_OUTCOMES_STATE_SIZE)),
+    "team_building_pace": ((space.TEAM_BUILDING_PACE_VA, space.TEAM_BUILDING_PACE_SIZE),),
+    "gadget_reservation": ((space.GADGET_STATE_VA, space.GADGET_STATE_SIZE),),
+    "alt_fields": ((space.ALT_FIELD_VA, space.ALT_FIELD_SIZE),),
+    "captain_patches": ((space.CAPTAIN_PATCH_VA, space.CAPTAIN_PATCH_SIZE),),
+    "comp_picks": ((space.COMP_PICKS_VA, space.COMP_PICKS_SIZE), (space.COMP_PICKS_STATE_VA, space.COMP_PICKS_STATE_SIZE)),
+    "sim_int_tail": ((space.SIM_INT_TAIL_VA, space.SIM_INT_TAIL_SIZE),),
+}
+
+
+def _late_cursor_end(overflow: int, ownership: bool) -> int:
+    """Pool offset where ``overflow`` bytes of pool owners end when they fill the pool from its directory page and step
+    over every reserved range (the quarterback span, every POST_SPAN_PAGES page and, with its owner, the ownership page),
+    as to_pool places them. Per-owner alignment and splitting are not modelled (owners are packed)."""
+    reserved = [(space.QB_ROOM_VA, space.FIXED_SPAN_END)] + [(va, va + size) for _o, va, size in space.POST_SPAN_PAGES]
+    if ownership:
+        reserved.append((space.FRANCHISE_OWNERSHIP_VA, space.FRANCHISE_OWNERSHIP_VA + space.FRANCHISE_OWNERSHIP_SIZE))
+    at, left = POOL_DOC, overflow
+    for lo, hi in sorted((lo - space.POOL_VA, hi - space.POOL_VA) for lo, hi in reserved):
+        if hi <= at:
+            continue
+        room = max(0, lo - at)
+        if left <= room:
+            break
+        left -= room
+        at = max(at, hi)
+    return at + left
 
 
 LEGACY_OWNERS = frozenset(("nfl2k5_boot_logo", "nfl2k5_dynamic_kickoff_relocated", "nfl2k5_scorebug_runtime",
