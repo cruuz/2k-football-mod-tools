@@ -23,7 +23,7 @@ REQUESTS = tuple(row for module in (
     tt.coverage_slider_patch, tt.scramble_tuning_patch, tt.music_playlist_patch,
     tt.practice_squad_screen_patch, tt.abilities_patch, tt.qb_spy_patch, tt.calendar_engine_patch,
 ) for row in module.REQUESTS)
-from tests.mod_editor.test_nfl2k5_xbe_space import RETAIL, image_with_xbe
+from tests.mod_editor.test_nfl2k5_xbe_space import RETAIL, image_with_xbe_and_pack0 as image_with_xbe  # every real disc has pack 0
 
 FLAGS = ('all_stadiums', 'team_names_2026', 'coverage_slider', 'scramble_tuning',
          'flatter_deep_ball', 'chop_block_toggle', 'hires_pack')

@@ -49,6 +49,7 @@ byte is written.  Both halves are idempotent and refuse foreign bytes.
 from __future__ import annotations
 
 import hashlib
+import struct
 from typing import Mapping
 
 from . import platform_compat
@@ -402,9 +403,72 @@ def apply_scene(pack: bytes) -> tuple[bytes, dict[str, object]]:
                         "sites": [label for label, _r, _w in SCENE_WIDTH_SITES]}
 
 
-def disc_states(read) -> dict[str, list[tuple[str, int, str]]]:
+#: Pack 0's size on the retail disc (nfl2k5_disc_identity).
+RETAIL_PACK0_SIZE = 193_710_080
+
+# Integration round 3 (coordinator: a modded disc must get the five fixes too). The sites are not found by retail's offsets
+# but through pack 0's own archive table (the game's outer archive: 12-byte header, 36 pack block counts, then one
+# (name id, size, offset in 0x800 blocks) row per entry, the table the Studio's other disc readers use). Two entries hold
+# them: the text entry (the welcome mail and scouting lines) and FRANCHISE_SHOW.IFF (the box score's team headers).
+# A modded disc moves them (v0.8, v0.9, the previews put them 0x6000..0x6800 later) but never resizes them.
+OUTER_FIXED = 12 + 36 * 4
+OUTER_ROW = 12
+OUTER_MAX_ENTRIES = 1_000_000
+TEXT_ENTRY = (0xC59D46A8, 0x262630, 0xCD1000)            # (name id, size, offset in retail's pack 0)
+SCENE_ENTRY = (0xBC4C70A6, 0x6C660, SCENE_PACK_BASE)
+
+
+def _entry_bases(read, pack_size: int) -> dict[str, int | None]:
+    """Offset in pack 0 of each fitted entry on this disc; None when the archive has no such entry (a reduced archive that is
+    not a game disc). Refuses when the archive table cannot be read, or an entry is not the game's (size, extent)."""
+
+    header = read(PACK0, 0, OUTER_FIXED)
+    valid = len(header) == OUTER_FIXED
+    if valid:
+        count, reserved, populated = struct.unpack_from("<III", header)
+        valid = (1 <= count <= OUTER_MAX_ENTRIES and reserved == 0 and 1 <= populated <= 36
+                 and OUTER_FIXED + count * OUTER_ROW <= pack_size)
+    if not valid:
+        # a lone stand-in of retail's pack 0 (no archive table, retail's size): retail's own offsets; anything else is refused
+        _require(pack_size == RETAIL_PACK0_SIZE, f"{PACK0} does not start with the game's archive table")
+        return {"text": TEXT_ENTRY[2], "scene": SCENE_ENTRY[2]}
+    table = read(PACK0, OUTER_FIXED, count * OUTER_ROW)
+    _require(len(table) == count * OUTER_ROW, f"{PACK0}: the archive table is cut short")
+    rows = [struct.unpack_from("<III", table, i * OUTER_ROW) for i in range(count)]
+    bases: dict[str, int | None] = {}
+    for kind, (name_id, size, _retail_at) in (("text", TEXT_ENTRY), ("scene", SCENE_ENTRY)):
+        found = [(entry_size, blocks) for entry_id, entry_size, blocks in rows if entry_id == name_id]
+        if not found:
+            bases[kind] = None
+            continue
+        _require(len(found) == 1, f"{PACK0}: archive entry {name_id:#010x} appears {len(found)} times")
+        entry_size, blocks = found[0]
+        base = blocks * 0x800
+        _require(entry_size == size and base + size <= pack_size,
+                 f"{PACK0}: archive entry {name_id:#010x} is {entry_size} bytes at 0x{base:x}, not the game's {size} "
+                 "bytes inside pack 0")
+        bases[kind] = base
+    _require((bases["text"] is None) == (bases["scene"] is None),
+             f"{PACK0}: the archive has only one of the two entries the text fit works in")
+    return bases
+
+
+def _placed(read, pack_size: int):
+    """(string sites, scene sites) at their places on this disc; both empty for an archive without the entries."""
+
+    bases = _entry_bases(read, pack_size)
+    if bases["text"] is None:
+        return [], []
+    sites = [(label, bases["text"] + offset - TEXT_ENTRY[2], allocation, preimage, old, new)
+             for label, offset, allocation, preimage, old, new in PACK0_SITES]
+    scenes = [(label, bases["scene"] + record_at - SCENE_ENTRY[2], bases["scene"] + width_at - SCENE_ENTRY[2])
+              for label, record_at, width_at in SCENE_WIDTH_SITES]
+    return sites, scenes
+
+
+def _site_states(read, sites, scenes) -> dict[str, list[tuple[str, int, str]]]:
     rows: dict[str, list[tuple[str, int, str]]] = {}
-    for label, offset, allocation, preimage, old, new in PACK0_SITES:
+    for label, offset, allocation, preimage, old, new in sites:
         before = read(PACK0, offset, allocation)
         expected_old = old.encode("utf-16le") + b"\0\0" + b"\0" * (allocation - 2 * len(old) - 2)
         expected_new = _fixed(new, allocation, label)
@@ -417,48 +481,64 @@ def disc_states(read) -> dict[str, list[tuple[str, int, str]]]:
         else:
             state = "foreign"
         rows.setdefault(state, []).append((label, offset, _sha(before)))
-    for label, record_at, width_at in SCENE_WIDTH_SITES:
+    for label, record_at, width_at in scenes:
         record = read(PACK0, record_at, 0x70)
-        if len(record) < 0x70:
-            continue    # a pack too short to hold the scene (a synthetic test image): nothing to fit
         state = _scene_site_state(lambda offset, size, r=record_at, rec=record: rec[offset - r:offset - r + size],
                                   (label, record_at, width_at))
         rows.setdefault(state, []).append((label, width_at, _sha(record)))
     return rows
 
 
-def summarize_disc(states: Mapping[str, list[tuple[str, int, str]]]) -> str:
-    """One state for all pack sites; a mix (or any foreign site) reads foreign."""
+def disc_states(read, pack_size: int = RETAIL_PACK0_SIZE) -> dict[str, list[tuple[str, int, str]]]:
+    """Per-state rows of the five sites; empty for an archive without them. ``read(pack, offset, size)`` reads pack 0."""
 
+    return _site_states(read, *_placed(read, pack_size))
+
+
+def summarize_disc(states: Mapping[str, list[tuple[str, int, str]]]) -> str:
+    """One state for all pack sites; a mix (or any foreign site) reads foreign; no sites at all reads absent."""
+
+    if not states:
+        return "absent"
     return next(iter(states)) if len(states) == 1 else "foreign"
+
+
+def _pack_reader(descriptor: int, entry):
+    size = int(entry.size)
+
+    def read(pack: str, offset: int, length: int) -> bytes:
+        if offset < 0 or offset + length > size:
+            return b""
+        return platform_compat.pread(descriptor, length, int(entry.byte_offset) + offset)
+
+    return read, size
 
 
 def disc_status(descriptor: int, entries: Mapping[str, object]) -> str:
     entry = entries.get(PACK0)
     _require(entry is not None, f"disc image has no {PACK0}")
-
-    def read(pack: str, offset: int, size: int) -> bytes:
-        _require(offset + size <= int(entry.size), f"{pack} is too small for offset 0x{offset:x}")
-        return platform_compat.pread(descriptor, size, int(entry.byte_offset) + offset)
-
-    return summarize_disc(disc_states(read))
+    read, size = _pack_reader(descriptor, entry)
+    return summarize_disc(disc_states(read, size))
 
 
 def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[str, object]:
-    """Write the pack-0 STRG sites in the open copy; foreign sites are left alone."""
+    """Fit the five pack-0 sites in the open copy, wherever this disc's archive puts them. Refuses a site whose text is
+    neither retail's nor already fitted, or whose entry is not the game's; an archive that has neither entry (not a game
+    disc) is left alone and the receipt says so."""
 
     entry = entries.get(PACK0)
     _require(entry is not None, f"disc image has no {PACK0}")
-
-    def read(pack: str, offset: int, size: int) -> bytes:
-        _require(offset + size <= int(entry.size), f"{pack} is too small for offset 0x{offset:x}")
-        return platform_compat.pread(descriptor, size, int(entry.byte_offset) + offset)
-
-    before = summarize_disc(disc_states(read))
+    read, size = _pack_reader(descriptor, entry)
+    sites, scenes = _placed(read, size)
+    if not sites:
+        return {"schema": SCHEMA, "before": "absent", "after": "absent", "written": [], "changed_bytes": 0,
+                "skipped": (f"pack 0's archive has neither the text entry nor FRANCHISE_SHOW.IFF, so the welcome and "
+                            "scouting lines and the SportsCenter header widths were not fitted")}
+    before = summarize_disc(_site_states(read, sites, scenes))
     _require(before in ("retail", "applied"),
              "pack text matches neither retail nor the fitted patch; refusing")
     written = []
-    for label, offset, allocation, preimage, old, new in PACK0_SITES:
+    for label, offset, allocation, preimage, old, new in sites:
         current = read(PACK0, offset, allocation)
         if current == _fixed(new, allocation, label):
             continue
@@ -469,11 +549,9 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
         count = pwrite(descriptor, data, absolute)
         _require(count == len(data), f"short write at {label}")
         written.append({"label": label, "offset": f"0x{offset:x}", "allocation": allocation})
-    import struct
-    for label, record_at, width_at in SCENE_WIDTH_SITES:
+    for label, record_at, width_at in scenes:
         current = read(PACK0, width_at, 4)
-        if len(current) < 4:
-            continue
+        _require(len(current) == 4, f"{label}: the scene width lies outside pack 0")
         if struct.unpack("<f", current)[0] == SCENE_WIDTH_NEW:
             continue
         _require(struct.unpack("<f", current)[0] == SCENE_WIDTH_RETAIL,
@@ -482,7 +560,7 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
         count = pwrite(descriptor, data, int(entry.byte_offset) + width_at)
         _require(count == len(data), f"short write at {label}")
         written.append({"label": label, "offset": f"0x{width_at:x}", "allocation": 1})
-    after = summarize_disc(disc_states(read))
+    after = summarize_disc(_site_states(read, sites, scenes))
     _require(after == "applied", "pack text did not read back as applied")
     return {"schema": SCHEMA, "before": before, "after": after,
             "written": written, "changed_bytes": sum(row["allocation"] for row in written)}
@@ -490,6 +568,6 @@ def apply_disc(descriptor: int, entries: Mapping[str, object], pwrite) -> dict[s
 
 __all__ = [
     "OWNER", "PACK0", "PACK0_SITES", "SCHEMA", "TextFitError", "XBE_SITES", "apply", "apply_disc",
-    "disc_states", "disc_status", "status", "summarize_disc", "SCENE_WIDTH_SITES", "XBE_POINTER_SITES",
+    "disc_states", "disc_status", "status", "summarize_disc", "RETAIL_PACK0_SIZE", "SCENE_WIDTH_SITES", "XBE_POINTER_SITES",
     "INJURIES_TITLE_POINTER", "apply_scene", "scene_state",
 ]

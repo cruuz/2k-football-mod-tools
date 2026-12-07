@@ -143,7 +143,9 @@ class ExecutableIntegration(unittest.TestCase):
         self.assertEqual(fields['momentum_collisions'],'applied')
         self.assertEqual(tt.momentum_patch.read_settings(payload)['momentum_collision_level'],37)
         self.assertEqual(tt._apply_all(payload,None,False,**settings)[0],payload)
-        self.assertEqual(tt._apply_all(self.retail,None,False,momentum_collisions=True)[0],self.retail)
+        # a request that asks for nothing still gets the always-on text fit (stream-ui-text I24/I26: b81_text_fit.apply)
+        from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+        self.assertEqual(tt._apply_all(self.retail,None,False,momentum_collisions=True)[0],text_fit.apply(self.retail)[0])
 
     def test_new_dispatcher_components_compose_and_roundtrip_all_statuses(self):
         kwargs=dict(read_option_runtime=True,screen_hooks=True,my_career=True,guardian_overlay=True,
@@ -188,7 +190,7 @@ class PairedBuildIntegration(unittest.TestCase):
             payload=build._xbe_bytes(target)
             self.assertEqual(tt.screen_hooks_patch.status(payload),'applied')
             self.assertFalse(tt.guardian_overlay_patch.read_settings(payload)['guardian_everyone_practice'])
-            self.assertEqual([row['step'] for row in receipt['steps']],['copy','guardian_overlay','xbe_space','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation','stadium_welcome','stale_speech'])
+            self.assertEqual([row['step'] for row in receipt['steps']],['copy','guardian_overlay','xbe_space','unc_bowl_uniforms','nameplate_fixes_2026','kit_fixes_2026_b81s','menu_icon_orientation','stadium_welcome','stale_speech'])   # kit_fixes_2026_b81s: stream-art 12/5 Seahawks touch-up
             self.assertEqual(g.image_status(source),'retail')
 
     def test_modern_naming_build_writes_both_halves_and_off_refuses_named_source(self):
@@ -218,7 +220,7 @@ class PairedBuildIntegration(unittest.TestCase):
         self.assertEqual(tt.practice_squad_screen_patch.status(payload),'applied')
         settings=tt.roster_arena_patch.read_settings(payload)
         self.assertTrue(settings['reserves_16']);self.assertEqual(settings['created_teams_extra'],2)
-        self.assertEqual([row['step'] for row in receipt['steps'][-6:]], ['roster_arena_growth','unc_bowl_uniforms','nameplate_fixes_2026','menu_icon_orientation','stadium_welcome','stale_speech'])
+        self.assertEqual([row['step'] for row in receipt['steps'][-7:]], ['roster_arena_growth','unc_bowl_uniforms','nameplate_fixes_2026','kit_fixes_2026_b81s','menu_icon_orientation','stadium_welcome','stale_speech'])   # + stream-art's kit_fixes_2026_b81s
         self.assertEqual(writer.image_status(fixture.source),'retail')
 
 

@@ -544,7 +544,10 @@ class UpdateRoutes(unittest.TestCase):
                     # b81 integration (#40 merge): the class templates step writes roster data in the disc's archive,
                     # which this executable-only copy has not; it has its own tests (test_b81_league_aging). So does the
                     # squads' 16-reserve roster layout (test_b81_squads_layout).
+                    # integration round 3: so does the pack 0 text fit (the five clipped-text sites in the disc's archive;
+                    # tests/mod_editor/test_b81_integ_r3_open.py), which needs an image, not this executable
                     with mock.patch.object(build, "_copy_private_build_source", side_effect=copy), \
+                            mock.patch.object(build, "_apply_text_fit_pack_in_place"), \
                             mock.patch.object(build, "_apply_class_templates_in_place"), \
                             mock.patch.object(build, "_apply_squads_roster_in_place"), \
                             mock.patch.object(build, "_compact_build_disc"), \

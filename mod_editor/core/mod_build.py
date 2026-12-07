@@ -4790,6 +4790,121 @@ def _apply_edge_badge_in_place(target, receipt, progress):
     receipt["result"]["edge_badge"] = "applied"
 
 
+def _autosave_notices_upgrade(payload, *, released=False):
+    """b81 integration round 3 (coordinator: "franchise's design stands"): a released v0.9 disc keeps its earlier Franchise
+    Auto Save code (it reads "previous"; the new Auto Save comes only with a build from retail), but its three notices are
+    data in the owner's own read-only span, so the update rewrites that span to this release's "MyNFL" wording
+    (nfl2k5_franchise_autosave.upgrade_notices) and nothing else. Any other executable (no Auto Save, notices already
+    current) is returned unchanged. ``released``: the caller has proved by hash that ``payload`` is the released v0.9
+    executable (the update's first step), so the Auto Save's own bytes are checked instead of the whole companion check
+    (about 100 s each, twice an update). Returns (payload, receipt or None)."""
+    autosave = _core_module("nfl2k5_franchise_autosave")
+    if autosave is None or not autosave.notices_are_previous(payload):
+        return payload, None
+    return autosave.upgrade_notices(payload, released_previous=released)
+
+
+@_core_step("autosave_notices")
+def _apply_autosave_notices_in_place(target, receipt, progress, *, released=False):
+    """The v0.9 update's write of _autosave_notices_upgrade (``released``: the copy was just read back as the released executable)."""
+    patched, upgrade = _autosave_notices_upgrade(_xbe_bytes(target), released=released)
+    if upgrade is None:
+        return
+    progress("Franchise Auto Save: MyNFL wording", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_franchise_autosave").notices_are_previous(patched):
+        raise RuntimeError("The Auto Save wording update did not read back.")
+    receipt["steps"].append({"step": "autosave_notices", **upgrade})
+    receipt["result"]["franchise_autosave_notices"] = "applied"
+
+
+def _draft_clock_upgrade(payload):
+    """b81 integration round 3 (coordinator: "upgrade the draft clock in place to the I28 code"): the released v0.9's draft
+    clock (it reads "previous" since stream-ui-text's I28 changed the cave's draw handler: HUD camera, z, y and pill of
+    the help line) is rewritten in place to the current cave, as a full build has it. Same allocation, same hooks. Any
+    other executable (no draft clock, already current) comes back unchanged. Returns (payload, receipt or None)."""
+    clock = _core_module("nfl2k5_draft_clock")
+    if clock is None or clock.status(payload) != "previous":
+        return payload, None
+    return clock.apply(payload)
+
+
+@_core_step("draft_clock_upgrade")
+def _apply_draft_clock_upgrade_in_place(target, receipt, progress):
+    """The v0.9 update's write of _draft_clock_upgrade."""
+    patched, upgrade = _draft_clock_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise: draft help line", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_draft_clock").status(patched) != "applied":
+        raise RuntimeError("The draft clock update did not read back as applied.")
+    receipt["steps"].append({"step": "draft_clock_upgrade", **{k: v for k, v in upgrade.items() if k != "reservations"}})
+    receipt["result"]["franchise_draft_clock"] = "applied"
+
+
+def _text_fit_upgrade(payload):
+    """b81 integration round 3 (coordinator A, "a v0.9 user who updates in place must get the text fixes too"): the
+    executable half of the always-on text fit (nfl2k5_b81_text_fit: the fitted .string_ lines, the Injuries title, the
+    penalty banner's distance) that a full build gets in its first pass and the released v0.9 executable lacks. An executable
+    with nothing left to fit (applied, or a reduced image) comes back unchanged. Returns (payload, receipt or None)."""
+    fit = _core_module("nfl2k5_b81_text_fit")
+    if fit is None or fit.status(payload) not in ("retail", "partial"):
+        return payload, None
+    return fit.apply(payload)
+
+
+@_core_step("text_fit_xbe")
+def _apply_text_fit_xbe_in_place(target, receipt, progress):
+    """The v0.9 update's write of _text_fit_upgrade."""
+    patched, upgrade = _text_fit_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Fitting clipped text in the game file", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or _core_module("nfl2k5_b81_text_fit").status(patched) != "applied":
+        raise RuntimeError("The text fit update did not read back as applied.")
+    receipt["steps"].append({"step": "text_fit_xbe", **{k: v for k, v in upgrade.items() if k != "sites"},
+                             "sites": [site["label"] for site in upgrade.get("sites", [])]})
+    receipt["result"]["text_fit_xbe"] = "applied"
+
+
+@_core_step("text_fit_pack")
+def _apply_text_fit_pack_in_place(target, receipt, progress):
+    """b81 integration round 3 (coordinator A): the five pack 0 text fixes (the owner's welcome mail, the two scouting lines,
+    the two box-score header widths) on an in-place copy, as a full build writes them. The sites are found through the
+    disc's own archive table (a modded disc moves them), so the released v0.9 disc, the previews and every earlier update
+    take them where they are; text that is neither retail's nor already fitted refuses."""
+    fit = _core_module("nfl2k5_b81_text_fit")
+    if fit is None:
+        raise ValueError("The text fit is unavailable in this Studio installation.")
+    progress("Fitting clipped text on the disc", 0, 0)
+    descriptor = os.open(target, os.O_RDWR | getattr(os, "O_BINARY", 0))
+    try:
+        entries, _directory = tt._xdvdfs_module().parse_xdvdfs(descriptor, os.fstat(descriptor).st_size)
+        result = fit.apply_disc(descriptor, entries, platform_compat.pwrite)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+    receipt["steps"].append({"step": "text_fit_pack", **result})
+    receipt["result"]["text_fit_pack"] = result["after"]
+
+
+def _verify_text_fit_pack(target, receipt):
+    """The pack 0 text fixes survived every later disc writer (the compaction). Only when the step reported them applied."""
+    if receipt["result"].get("text_fit_pack") != "applied":
+        return
+    fit = _core_module("nfl2k5_b81_text_fit")
+    descriptor = os.open(target, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    try:
+        entries, _directory = tt._xdvdfs_module().parse_xdvdfs(descriptor, os.fstat(descriptor).st_size)
+        state = fit.disc_status(descriptor, entries)
+    finally:
+        os.close(descriptor)
+    if state != "applied":
+        raise ValueError(f"The clipped-text fixes on the disc did not survive the final passes (they read {state}).")
+
+
 def _apply_sportscenter_news(plan, target, receipt, progress):
     """b81 sportscenter: SportsCenter news (nfl2k5_sportscenter_news), after every other executable owner: its fixed
     page is at 0x1533000 (nfl2k5_xbe_space.SPORTSCENTER_NEWS_VA). Franchise builds with the 2026 season (the presets
@@ -4815,8 +4930,13 @@ def _apply_sportscenter_news(plan, target, receipt, progress):
 
 def _comp_picks_upgrade(payload):
     """b81 W1: install compensatory draft picks (Rounds 3-7) on a 128 MB scale-out executable
-    during update-v09, matching a full build. Returns (payload, receipt or None)."""
+    during update-v09, matching a full build. Returns (payload, receipt or None).
+
+    Integration round 3: the draft screen's other owner comes along. An earlier franchise draft clock (the released v0.9's
+    cave, "previous" since stream-ui-text's I28) is brought to the current cave first, in place (the update does it as its own
+    early step too; this makes the compensatory-picks upgrade alone leave both draft owners "applied", as its test reads)."""
     from . import nfl2k5_comp_picks as comp_picks  # static import: keeps provider closure complete
+    payload, _clock = _draft_clock_upgrade(payload)
     if (tt.k128_patch.read_settings(payload).get("require_128") is True
             and space_is_scaleout(payload) and comp_picks.status(payload) == "retail"):
         patched, comp_receipt = comp_picks.apply(payload)
@@ -5021,6 +5141,13 @@ def _update_v09_disc(plan, progress, *, preflight, project):
 
     # Apply the same title, injured-reserve and card writers in the order of a standard Build.
     expected = original
+    # integration r3: the earlier Auto Save's notices (data only) come first, while the executable is exactly the released
+    # one (proved above by hash): its Auto Save is then checked on its own bytes, not by the whole companion check
+    expected, notices_upgrade = _autosave_notices_upgrade(expected, released=True)
+    # integration r3 (coordinator A): the executable half of the text fit, as a full build's first pass has it (the disc
+    # half is written in place below)
+    expected, text_fit_upgrade = _text_fit_upgrade(expected)
+    expected, clock_upgrade = _draft_clock_upgrade(expected)   # integration r3: the I28 help line, in place
     if plan.save_list_type_guard:
         guard = _core_module("nfl2k5_save_list_type_guard")
         if guard is None or guard.status(original) != "previous":
@@ -5032,6 +5159,11 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         expected, _ = cards.apply(expected)
     receipt = {"plan": plan.to_recipe(), "source": str(source), "target": str(target), "steps": [],
                "result": {}, "v09_update": [key for key in V09_UPDATE_CHOICES if getattr(plan, key)]}
+    if notices_upgrade is not None:
+        receipt["v09_update"].append("autosave_notices")
+    receipt["v09_update"] += ["text_fit_xbe", "text_fit_pack"] if text_fit_upgrade is not None else ["text_fit_pack"]
+    if clock_upgrade is not None:
+        receipt["v09_update"].append("draft_clock")
     # beta 81 (R60, coordinator 11/20: "A player who upgrades a v0.9 disc in the Studio must get the same franchise as a
     # full build"): every v0.9 update also upgrades the released 2026 franchise economy (revision 7) in place to the
     # current revision (practice squads refilled each preseason and released at the season's end), as a full build has it.
@@ -5151,6 +5283,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _copy_private_build_source(source, target, receipt, progress, False)
     if receipt.get("source_sha256") != release["image_sha256"] or _xbe_bytes(target) != original:
         raise ValueError("The copied image differs from the released SOFTDRINK 2K28 v0.9 standard disc.")
+    _apply_autosave_notices_in_place(target, receipt, progress, released=True)   # integration r3 (the expected chain's first step)
+    _apply_text_fit_xbe_in_place(target, receipt, progress)                      # integration r3 (the expected chain's second)
+    _apply_draft_clock_upgrade_in_place(target, receipt, progress)               # integration r3 (the expected chain's third)
     _apply_save_list_type_guard(plan, target, receipt, progress)
     _apply_injured_reserve(plan, target, receipt, progress)
     if plan.backfield_cards:
@@ -5181,6 +5316,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the expected chain's order
     _apply_dynamic_kickoff_cpu_in_place(target, receipt, progress)  # b81 sim kickoff: the expected chain's order
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
+    _apply_text_fit_pack_in_place(target, receipt, progress)  # integration r3 (A): pack 0 text, found through the archive table
     _apply_squads_in_place(target, receipt, progress)  # b81 squads (the expected chain's order)
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: roster data, after the xbe
@@ -5190,6 +5326,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         raise ValueError("The v0.9 disc update did not read back with the selected changes.")
     _verify_gadget_play(plan, target, receipt)
     _verify_sportscenter_lines(target, receipt)  # b81 sportscenter: after the compaction
+    _verify_text_fit_pack(target, receipt)  # integration r3 (A): after the compaction
     receipt["result"] = {**inspect(target), **receipt["result"], "path": str(target)}
     _verify_finished_game_disc(target, receipt, progress)
     return receipt

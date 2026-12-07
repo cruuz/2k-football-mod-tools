@@ -186,6 +186,11 @@ GUARDS = (
     (0x21E0A0, 0x90, "3f4ead1a1b344783bf0f3d5a366871d19b4e0e1e05fc69bb8ef37ac5dbca0039"),   # featured list card
     (0x21ECF0, 0x29, "70ac29986edcf16e41f7dadeec28a6d951d7a4be0e8169f14725901f9b5208d5"),   # Wingo var 49 (weeks out)
 )
+#: integration round 3: the EDGE badge (nfl2k5_edge_badge, stream-edge-badge) rewrites 0x6C245..0x6C321 inside the prism
+#: badge renderer above with its own same-size block. The renderer's guard hash with exactly that block in place (the
+#: retail renderer with CHIP_BLOCK at CHIP_VA; generated from the pinned retail executable, never from user input) is
+#: accepted for that one guard when the chip reads applied; any other change to the renderer is still foreign.
+EDGE_BADGE_GUARDS = {0x06C0B0: "bff18530a1a6bea7e8aa128920da8c9139138656eb9e20a4e86f8ca784ef6128"}
 #: nfl2k5_season_length.repair_injury_season_end's bytes in the duration class: (va, 2026 value, retail value): the
 #: return boundary (22 -> 23 with 18 weeks) and the preseason offset (-5 -> -4 with 4 preseason weeks)
 RETURN_BOUNDARY_VA = 0x0021DA99
@@ -675,11 +680,23 @@ def _companion_sites(payload: bytes) -> list[tuple[int, bytes, bytes]]:
     return [site] if site is not None else []
 
 
+def _edge_badge_chip_applied(payload: bytes) -> bool:
+    """True when the EDGE badge's condensed chip block sits in the prism badge renderer (its own exact bytes)."""
+    try:
+        from . import nfl2k5_edge_badge as edge_badge
+        return edge_badge._chip_state(payload) == "applied"
+    except (ImportError, *_FAILURES):
+        return False
+
+
 def _guards(payload: bytes) -> None:
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
     companions = _companion_sites(payload)
+    chip_applied = _edge_badge_chip_applied(payload)
     for va, size, digest in GUARDS:
+        if chip_applied and va in EDGE_BADGE_GUARDS:
+            digest = EDGE_BADGE_GUARDS[va]
         blob = bytearray(image.read(va, size))
         for site, retail, installed in companions:
             if va <= site and site + len(retail) <= va + size and bytes(blob[site - va:site - va + len(retail)]) == installed:
