@@ -105,7 +105,16 @@ def _rebuild_tset_with_rgba(span: bytes, rgba: np.ndarray) -> bytes:
         im = cur if (cur.width == mw and cur.height == mh) else cur.resize((mw, mh), Image.LANCZOS)
         planes.append(_nearest_palette_indices(np.asarray(im, dtype=np.uint8), pal))
     edited = kf.write_texture(decoded, chunk, tex0, planes, palette=None)
-    fixed, _fit = fill.rebuild_fixed_span_filled(span, edited, encoder="auto")
+    try:
+        fixed, _fit = fill.rebuild_fixed_span_filled(span, edited, encoder="auto")
+    except tx.TxtrError:
+        # integrator round 3 (cave manifest regeneration): in the full experimental build an earlier art step leaves a
+        # Falcons kit whose refit stream needs one byte more in-place scratch than the retail word allows ("padding 16,
+        # needs 17, retail 16") and the build stopped. Only then, fall back to the reviewed rescue candidates of
+        # nfl2k5_modern_color.fit_fixed_span (b791: wrapper byte-identical, every candidate decoder-checked). A span the
+        # plain refit fits keeps exactly the same bytes.
+        from . import nfl2k5_modern_color as modern_color
+        fixed, _fit = modern_color.fit_fixed_span(span, edited, rescue=True)
     hs.require(len(fixed) == len(span), f"{tex0['name']}: TSET span length changed")
     return fixed
 
