@@ -30,6 +30,13 @@ def star_passes(star='under_edge'):
     return [row for row in rows if row[4] >> 24]
 
 
+
+def _with_text_fit(payload):
+    """integrator round 3: every _apply_all pass also carries stream-ui-text's always-on executable text fit
+    (nfl2k5_b81_text_fit), so the owner applied alone is compared with that fit added, as test_nfl2k5_letter_grades does."""
+    from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+    return text_fit.apply(payload)[0]
+
 class ShapeTests(unittest.TestCase):
     def test_runtime_is_original_and_fits_declared_spans(self):
         self.assertEqual(ps.ENTITY_LIMIT, 22)
@@ -100,7 +107,7 @@ class PatchTests(unittest.TestCase):
         self.assertFalse(receipt['controller_gate_restored'])
         self.assertEqual(ps.read_settings(upgraded)['renderer_revision'], 'outline_star_v5')
         dispatched, receipt = tt._apply_all(self.thin, None, catch_slider=False, player_star=True)
-        self.assertEqual(dispatched, self.patched)
+        self.assertEqual(dispatched, _with_text_fit(self.patched))
         self.assertEqual(receipt['player_star_patch']['upgraded_renderer'], 'thin_v1')
         for va, size, _ in ps.CAVES:
             # Combining individually valid spans from two revisions is foreign.
@@ -133,7 +140,7 @@ class PatchTests(unittest.TestCase):
             allowed.update(range(section.header_offset+36, section.header_offset+56))
         self.assertTrue(all(i in allowed for i, (a, b) in enumerate(zip(self.bold, upgraded)) if a != b))
         dispatched, receipt = tt._apply_all(self.bold, None, catch_slider=False, player_star=True)
-        self.assertEqual(dispatched, self.patched)
+        self.assertEqual(dispatched, _with_text_fit(self.patched))
         self.assertEqual(receipt['player_star_patch']['upgraded_renderer'], 'bold_contrast_v2')
         repeat, receipt = tt._apply_all(dispatched, None, catch_slider=False, player_star=True)
         self.assertEqual(repeat, dispatched)
@@ -153,7 +160,7 @@ class PatchTests(unittest.TestCase):
         self.assertEqual([edit['label'] for edit in receipt['edits']], ALL_SPANS)
         self.assertEqual(ps.read_settings(upgraded)['renderer_revision'], 'outline_star_v5')
         dispatched, receipt = tt._apply_all(self.filled, None, catch_slider=False, player_star=True)
-        self.assertEqual(dispatched, self.patched)
+        self.assertEqual(dispatched, _with_text_fit(self.patched))
         self.assertEqual(receipt['player_star_patch']['upgraded_renderer'], 'filled_contrast_v3')
 
     def test_badge_c_upgrades_to_the_outline_star_and_the_outline_variant_is_one_flag(self):
@@ -168,7 +175,7 @@ class PatchTests(unittest.TestCase):
         self.assertEqual(receipt['upgraded_renderer'], 'gold_badge_v4')
         self.assertEqual([edit['label'] for edit in receipt['edits']], ALL_SPANS)
         dispatched, receipt = tt._apply_all(self.badge, None, catch_slider=False, player_star=True)
-        self.assertEqual(dispatched, self.patched)
+        self.assertEqual(dispatched, _with_text_fit(self.patched))
         # the outline-only variant: the under-edge pass's alpha byte at zero, still 'applied'
         outline, receipt = ps.apply(self.patched, 'outline')
         self.assertEqual((ps.status(outline), ps.installed_star(outline)), ('applied', 'outline'))

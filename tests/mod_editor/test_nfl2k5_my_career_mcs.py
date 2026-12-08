@@ -113,8 +113,12 @@ class ScheduleStaticTests(unittest.TestCase):
                 alone = code['va'] + mode.TAG_OFFSET - labels['content_end']
                 receipt = home.check_static(payload)
                 with_home = receipt['mycareer_spare_bytes']
-                self.assertEqual((alone, with_home), (23, 14))
-                self.assertEqual(alone - with_home, 9)  # The three Career Home addresses in the compressed menu.
+                # integrator round 3: stream-ui-text's I27 MyCareer runtime (346522a08; its lane head 7d6e9075b gives the
+                # same) is 124 bytes smaller, so 147 / 136 are left on both schedule lengths (was 23 / 14)
+                self.assertEqual((alone, with_home), (147, 136))
+                # The three Career Home addresses in the compressed menu: 9 bytes before stream-ui-text's I27 menu rework,
+                # 11 after (its lane head gives the same); still the same for 17 and 18 weeks, which is what this test pins.
+                self.assertEqual(alone - with_home, 11)
                 self.assertLessEqual(home.HEADER + receipt['content_bytes'], home.SIZE)
 
     def test_runtime_reads_the_same_season_byte(self):
