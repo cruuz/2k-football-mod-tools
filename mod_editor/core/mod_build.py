@@ -10446,12 +10446,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         intro_autoskip=plan.intro_autoskip,  # b780-mem1
         injured_reserve=plan.modern_injured_reserve,
         ownership_guard=plan.console_memory == 128 and plan.injured_reserve_guard)  # b780 IR1
-    # b81 I18 / integrator round 3: the Front Office delegation owner is NOT part of this first-pass set. It is a late
-    # allocator owner that appends itself (_apply_front_office_delegation -> nfl2k5_front_office_delegation.apply ->
-    # nfl2k5_xbe_space.extend_scaleout). Adding it here made the scorebug runtime / guardian steps install a layout with
-    # its two requests, while the executable-space step (throw_tuning._xbe_space_adapter) asks for the set without
-    # them, and the build stopped with "allocation requests differ; rebuild from base" on every plan with the
-    # delegation and the scorebug runtime: the v10-sources-128 release recipe (found by the cave manifest regeneration).
+    # b81 I18: a late owner after force-out, in the first pass. integrator round 3: throw_tuning's executable-space step
+    # asks for the same set (_apply_all front_office_delegation=...), and appending it later would move every later owner
+    if plan.front_office_delegation:
+        all_requests += tuple(_core_module("nfl2k5_front_office_delegation").REQUESTS)  # one ast.Assign of all_requests (test_b780_int_first_pass)
     if plan.read_option_runtime or plan.qb_spy:
         _step("play_intents")
         resolver = _core_module("nfl2k5_play_intents")
@@ -10546,6 +10544,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             intro_autoskip=plan.intro_autoskip,  # b780-mem1
             injured_reserve=plan.modern_injured_reserve,  # b780 IR1
             ownership_guard=plan.console_memory == 128 and plan.injured_reserve_guard,
+            front_office_delegation=plan.front_office_delegation,  # b81 I18 (integrator round 3): the same first-pass set as all_requests
             **{**r62, "read_option_intent_table": read_table, "modern_naming": False, "crib_reclaim": False})
         _write_xbe_bytes(target, patched)
         receipt["steps"].append({"step": "xbe_space", **space_receipt,
