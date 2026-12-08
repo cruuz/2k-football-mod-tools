@@ -96,7 +96,7 @@
     "data/nfl2k5_highmark_model/footprint.json": "3f72e13954a89f212c391c42b02589d480df0177f46392bbd34f20cf70da0429",
     "data/nfl2k5_highmark_model/pins.json": null,
     "data/nfl2k5_historic_rosters/manifest.json": null,
-    "data/nfl2k5_history_2026.json": "94c10ebba65f96ff7318612bc7fce8d2a00c45eb7ef60e7edf6b8247f18ae687",
+    "data/nfl2k5_history_2026.json": "1400d465d5bbef669dd60edf3c35745d3c06df475fedf499a6ea46aae529ee31",
     "data/nfl2k5_hof_candidates_2026.json": null,
     "data/nfl2k5_honors_2026.json": null,
     "data/nfl2k5_indicator_names/metrics.json": null,
@@ -10051,7 +10051,7 @@
         "authored on a region cleared by rule: sleeve stripes drawn as rings round the arm by work/BC/tools/paint_bands.py on the posed model (band widths from the 2026 photographs), the swoosh from the exact pass's outline (surf.swoosh_outline), 5 coverage levels; the old stripes and swoosh cleared by rule",
         "authored on a region cleared by rule: league collar shield drawn from the repo's data/nfl2k5_espn25_fields/source/nfl_2008.png (catalogued) at 12 x 16, silver border by rule; navy swoosh pieces on the white torso cap cleared by rule (no texel stored)",
         "authored on a region cleared by rule: the old outlined star removed by a fill rule (no texel stored); white swoosh on the navy sleeve drawn from the project swoosh master (the v0.9 Packers home sleeve swoosh sw1 warps for every kit; retail sleeves carry none), resampled at 4x into its place in front of the arm number, 4 levels",
-        "authored on a region cleared by rule: band drawn by S/work/DAL/tools/dal_sleeve.py white / grey / white at the photographed proportions; read on the texture: its path and depth are the part 0.119..0.833 of the old band's footprint (distance fields at 4x); five-point star drawn by S/work/DAL/tools/dal_sleeve.py (pentagram, tip radius 3.98 cm, white border and navy keyline widths from the photographs) at 4x, 4 blend steps",
+        "authored families, but an erasure is still stored as texels",
         "authored on a region cleared by rule: BRONCOS drawn from nothing by code (7 letters 6 x 6, 2-texel stems, one colour)",
         "authored on a region cleared by rule: orange hip wedge drawn in the shape of the released road pants' wedge (08A0, same stripe columns) over the stripe top cleared to the navy by rule, 4 levels between navy, orange and white; the grey stripe edges cleared by rule",
         "authored on a region cleared by rule: Defend the Den base recolour retargeted to neutral grey by rule (ramp); only the authored art ships; base recolour by rule (ramp); only authored art ships; DETROIT drawn italic by code (Noah's decision 6)",
@@ -10673,10 +10673,8 @@
           "why": 1
         },
         "07H0:3:tset": {
-          "base_equal": 5,
-          "cls": "iii",
-          "edge_overlap": 0.369,
-          "passes": true,
+          "cls": "ii",
+          "passes": false,
           "sha256": "a27ccb9142daaae2f4fc226408d9bcaab8817cbd67c71a2061ac32a7d9e87341",
           "texels": 2588,
           "why": 16
@@ -11888,16 +11886,14 @@
           "why": 40
         },
         "26A0:3:tset": {
-          "base_equal": 1,
-          "cls": "iii",
-          "edge_overlap": 0.5632,
-          "passes": true,
+          "cls": "ii",
+          "passes": false,
           "sha256": "224a1006869deec1f8c75dabedd355c6395bd546c0e4abdc13bc08a974e73569",
-          "small_box_edge_base": 0.0526,
+          "small_box_edge_base": null,
           "small_box_edge_retail": 0.0303,
           "small_box_texels": 15,
           "texels": 3198,
-          "why": 41
+          "why": 16
         },
         "26A3:1:tset": {
           "base_equal": 0,
@@ -11957,16 +11953,14 @@
           "why": 40
         },
         "26H0:3:tset": {
-          "base_equal": 0,
-          "cls": "iii",
-          "edge_overlap": 0.5711,
-          "passes": true,
+          "cls": "ii",
+          "passes": false,
           "sha256": "f48d8d6a92e3090cb8026d4cc4c5399f74d30cf3b1e3c9d389dfd66f9713a022",
-          "small_box_edge_base": 0.0,
+          "small_box_edge_base": null,
           "small_box_edge_retail": 0.0,
           "small_box_texels": 2,
           "texels": 3851,
-          "why": 41
+          "why": 16
         },
         "26H3:1:tset": {
           "base_equal": 0,

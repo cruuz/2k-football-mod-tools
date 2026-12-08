@@ -9,7 +9,7 @@
   "data/nfl2k5_glyph_fixes_2026.json": "a709d39b5fb5ab4a6f6793e6626d36771197c6a196c410b8057e58f899148387",
   "data/nfl2k5_glyph_fixes_2026_b81u.json": "869fa354d40aa535b7f16291ad84e33b9faff41fe5cc9dc70487e928c3b1b080",
   "data/nfl2k5_highmark_model/footprint.json": "3f72e13954a89f212c391c42b02589d480df0177f46392bbd34f20cf70da0429",
-  "data/nfl2k5_history_2026.json": "94c10ebba65f96ff7318612bc7fce8d2a00c45eb7ef60e7edf6b8247f18ae687",
+  "data/nfl2k5_history_2026.json": "1400d465d5bbef669dd60edf3c35745d3c06df475fedf499a6ea46aae529ee31",
   "data/nfl2k5_kit_fixes_2026.json": "d33818434feb3f30e5d2515eaae1b186f97bfc6344bd477298550885bce96156",
   "data/nfl2k5_kit_fixes_2026_alts.json": "8a15681861c8abbe4c66c25e27fae776e3d37495f8e0ecf68fa4ffc6660ed7f5",
   "data/nfl2k5_kit_fixes_2026_b81.json": "d2a9e3239050947bc69a4ade58491b3578e3859d841831749dfd163ef24d2da7",
@@ -2132,14 +2132,10 @@
     "sha256": "d0b5ea6d762efa9ee7b916e1a3c2d1a712fe02c9cc1847f2d49357f279f0524c"
    },
    "07H0:3:tset": {
-    "base_equal": 5,
-    "cls": "iii",
-    "edge_overlap": 0.369,
-    "erasure": 0,
-    "follows_base": false,
-    "input": "a build of the branch base (B81_TEXEL_INPUTS)",
-    "measured": true,
-    "reason": "authored on a region cleared by rule: band drawn by S/work/DAL/tools/dal_sleeve.py white / grey / white at the photographed proportions; read on the texture: its path and depth are the part 0.119..0.833 of the old band's footprint (distance fields at 4x); five-point star drawn by S/work/DAL/tools/dal_sleeve.py (pentagram, tip radius 3.98 cm, white border and navy keyline widths from the photographs) at 4x, 4 blend steps",
+    "cls": "ii",
+    "measured": false,
+    "passes": false,
+    "reason": "authored families, but an erasure is still stored as texels",
     "sha256": "a27ccb9142daaae2f4fc226408d9bcaab8817cbd67c71a2061ac32a7d9e87341"
    },
    "07H7:1:tset": {
@@ -3490,16 +3486,12 @@
     "small_box_texels": 15
    },
    "26A0:3:tset": {
-    "base_equal": 1,
-    "cls": "iii",
-    "edge_overlap": 0.5632,
-    "erasure": 0,
-    "follows_base": false,
-    "input": "a build of the branch base (B81_TEXEL_INPUTS)",
-    "measured": true,
-    "reason": "authored on a region cleared by rule: sleeve cap and shoulder patch drawn by b81-uniform-exact work/tools/paint_sea.py from shapes defined on the body (measured on the 2026 photographs, laid out in the Design Lab); the old marks cleared by rule",
+    "cls": "ii",
+    "measured": false,
+    "passes": false,
+    "reason": "authored families, but an erasure is still stored as texels",
     "sha256": "224a1006869deec1f8c75dabedd355c6395bd546c0e4abdc13bc08a974e73569",
-    "small_box_edge_base": 0.0526,
+    "small_box_edge_base": null,
     "small_box_edge_retail": 0.0303,
     "small_box_texels": 15
    },
@@ -3566,16 +3558,12 @@
     "small_box_texels": 15
    },
    "26H0:3:tset": {
-    "base_equal": 0,
-    "cls": "iii",
-    "edge_overlap": 0.5711,
-    "erasure": 0,
-    "follows_base": false,
-    "input": "a build of the branch base (B81_TEXEL_INPUTS)",
-    "measured": true,
-    "reason": "authored on a region cleared by rule: sleeve cap and shoulder patch drawn by b81-uniform-exact work/tools/paint_sea.py from shapes defined on the body (measured on the 2026 photographs, laid out in the Design Lab); the old marks cleared by rule",
+    "cls": "ii",
+    "measured": false,
+    "passes": false,
+    "reason": "authored families, but an erasure is still stored as texels",
     "sha256": "f48d8d6a92e3090cb8026d4cc4c5399f74d30cf3b1e3c9d389dfd66f9713a022",
-    "small_box_edge_base": 0.0,
+    "small_box_edge_base": null,
     "small_box_edge_retail": 0.0,
     "small_box_texels": 2
    },

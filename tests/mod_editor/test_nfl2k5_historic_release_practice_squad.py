@@ -59,6 +59,10 @@ class BuildPassTests(unittest.TestCase):
 
     def test_only_the_twelve_pinned_bytes_and_the_text_digest_differ_from_squad_alone(self):
         squad_only, _ = ps.apply(self.retail)
+        # integrator round 3: every _apply_all pass also carries stream-ui-text's always-on executable text fit
+        # (nfl2k5_b81_text_fit), so the comparison base is the squad plus that fit, as test_nfl2k5_letter_grades does
+        from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+        squad_only = text_fit.apply(squad_only)[0]
         self.assertEqual(e.xbe_status(squad_only), 'retail')
         from mod_editor.core import nfl2k5_rdata_sites as sites
         from mod_editor.core.nfl2k5_bump_strength import _sections

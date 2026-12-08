@@ -460,7 +460,7 @@ class QuarterbackInstallationOrderTests(unittest.TestCase):
         self.assertEqual(plan.gadget_play, mod_build.GADGET_PLAY_IN_STANDARD_PRESET)
         # integrator round 3: stream-history I08 puts franchise history in the standard recipe; with the gadget/Backfield
         # slots reserved by the first pass the bank lands past the fixed pages (test_b81_sim_pos_injury_build STANDARD_BANK)
-        self.bank_va = 0x1557000
+        self.bank_va = 0x1560000   # sim-int-tail: past the 0x1550000 page (STANDARD_BANK, coordinator note a)
         self.fresh(replace(plan, gadget_play=True))     # on, by the preset or ticked on the Build tab
 
     def upgrade(self, variable, xbe_pin):

@@ -4,11 +4,15 @@ Fail-first: every test below failed on 0a4ed1c5d (the base of this pass).
 """
 from __future__ import annotations
 
+import os
 import struct
 import unittest
 from pathlib import Path
 
-RETAIL_ROOT = Path("/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)")
+ROOT = Path(__file__).resolve().parents[2]
+# integrator round 3: the release gate refuses a private host path in any shipped text file; the retail tree comes from
+# NFL2K5_RETAIL_EXTRACTION (env.sh) or the repo's extracted link, as the other retail-reading tests do
+RETAIL_ROOT = Path(os.environ.get("NFL2K5_RETAIL_EXTRACTION", ROOT / "extracted")) / "ESPN NFL 2K5 (USA)"
 RETAIL_XBE = RETAIL_ROOT / "default.xbe"
 RETAIL_PACK0 = RETAIL_ROOT / "vc_53450030/0"
 

@@ -45,7 +45,10 @@ BANK = (0x1524000, 16384, 4096)
 # so the history-screen tables (44 KiB) step over those slots, the ownership page and every fixed page to 0x1548000, and
 # the bank follows them at 0x1557000 (no overlap, nothing moves when gadget/cards install). Experimental and Custom
 # plans keep it at 0x1524000.
-STANDARD_BANK = (0x1557000, 16384, 4096)
+# integrator round 3 (sim-int-tail, coordinator note a): the interception roll's fixed page at 0x1550000 sits inside the
+# 44 KiB history-screen tables' old span (0x1548000..0x1552FFF), so they step past it to 0x1551000 and the bank now
+# follows at 0x1560000 (fresh layouts only; an installed image keeps its layout).
+STANDARD_BANK = (0x1560000, 16384, 4096)
 WEEKLY_SITE = 0x133CC9
 GAME_TAIL = bytes.fromhex("5f5e5bc390")
 V09_XBE = "d78088f9ba47c6197e99ea540d0bc3d2c9255f7cd49152a77946be70dacab866"
