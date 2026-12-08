@@ -720,6 +720,11 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
                 # late allocator owner the preset build above observed, so the allocator-free probe build skips its step
                 # (the final regen on 28c404c17 stopped there: "During Situational lineup roles: patch resized the XBE")
                 stack.enter_context(patch.object(build, "_apply_lineup_roles", lambda *_args, **_kwargs: None))
+                # integrator round 3: stream-art's alternate field (0x1544000) and captain patch (0x1545000) pages ride with
+                # the 2026 season at 128 MB (no plan flag); each would install the scale-out on this allocator-free probe
+                # image. The preset build above observed both, so the probe build skips their steps.
+                stack.enter_context(patch.object(build, "_apply_alt_fields", lambda *_args, **_kwargs: None))
+                stack.enter_context(patch.object(build, "_apply_captain_patches", lambda *_args, **_kwargs: None))
                 build.build(replace(plan, camera=False, scorebug_runtime=False, xbe_space=False, kickoff_relocated=False,
                                     # The first build observed the private FONT. This probe has no sprite scene;
                                     # its executable name owner is observed separately below with the full union.
@@ -785,7 +790,12 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
                                     # fixed page is not in the union, so installing it here grew the probe's XBE (the
                                     # a3e0a6fbc regeneration stopped there: "During the modern jersey numbers: patch resized
                                     # the XBE"); the preset build above observed the owner, so the probe leaves it clear.
-                                    modern_numbers=False),
+                                    modern_numbers=False,
+                                    # integrator round 3: stream-franchise I18's Front Office delegation owner is a late
+                                    # allocator owner (every preset selects it); the preset build above observed it, and
+                                    # the 99d48ca21 regeneration stopped here: "During Front Office delegation (Auto Sign
+                                    # and Cut): patch resized the XBE".
+                                    front_office_delegation=False),
                             progress=lambda message, *_: progress(message))
             owner_base = build._xbe_bytes(target)
             # All current owners, even the hidden opt-in patch, reserve their space.
