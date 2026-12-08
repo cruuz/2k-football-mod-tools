@@ -2132,10 +2132,14 @@
     "sha256": "d0b5ea6d762efa9ee7b916e1a3c2d1a712fe02c9cc1847f2d49357f279f0524c"
    },
    "07H0:3:tset": {
-    "cls": "ii",
-    "measured": false,
-    "passes": false,
-    "reason": "authored families, but an erasure is still stored as texels",
+    "base_equal": 5,
+    "cls": "iii",
+    "edge_overlap": 0.369,
+    "erasure": 0,
+    "follows_base": false,
+    "input": "a build of the branch base (B81_TEXEL_INPUTS)",
+    "measured": true,
+    "reason": "authored on a region cleared by rule: band drawn by S/work/DAL/tools/dal_sleeve.py white / grey / white at the photographed proportions; read on the texture: its path and depth are the part 0.119..0.833 of the old band's footprint (distance fields at 4x); five-point star drawn by S/work/DAL/tools/dal_sleeve.py (pentagram, tip radius 3.98 cm, white border and navy keyline widths from the photographs) at 4x, 4 blend steps",
     "sha256": "a27ccb9142daaae2f4fc226408d9bcaab8817cbd67c71a2061ac32a7d9e87341"
    },
    "07H7:1:tset": {
@@ -3486,12 +3490,16 @@
     "small_box_texels": 15
    },
    "26A0:3:tset": {
-    "cls": "ii",
-    "measured": false,
-    "passes": false,
-    "reason": "authored families, but an erasure is still stored as texels",
+    "base_equal": 1,
+    "cls": "iii",
+    "edge_overlap": 0.5632,
+    "erasure": 0,
+    "follows_base": false,
+    "input": "a build of the branch base (B81_TEXEL_INPUTS)",
+    "measured": true,
+    "reason": "authored on a region cleared by rule: sleeve cap and shoulder patch drawn by b81-uniform-exact work/tools/paint_sea.py from shapes defined on the body (measured on the 2026 photographs, laid out in the Design Lab); the old marks cleared by rule",
     "sha256": "224a1006869deec1f8c75dabedd355c6395bd546c0e4abdc13bc08a974e73569",
-    "small_box_edge_base": null,
+    "small_box_edge_base": 0.0526,
     "small_box_edge_retail": 0.0303,
     "small_box_texels": 15
    },
@@ -3558,12 +3566,16 @@
     "small_box_texels": 15
    },
    "26H0:3:tset": {
-    "cls": "ii",
-    "measured": false,
-    "passes": false,
-    "reason": "authored families, but an erasure is still stored as texels",
+    "base_equal": 0,
+    "cls": "iii",
+    "edge_overlap": 0.5711,
+    "erasure": 0,
+    "follows_base": false,
+    "input": "a build of the branch base (B81_TEXEL_INPUTS)",
+    "measured": true,
+    "reason": "authored on a region cleared by rule: sleeve cap and shoulder patch drawn by b81-uniform-exact work/tools/paint_sea.py from shapes defined on the body (measured on the 2026 photographs, laid out in the Design Lab); the old marks cleared by rule",
     "sha256": "f48d8d6a92e3090cb8026d4cc4c5399f74d30cf3b1e3c9d389dfd66f9713a022",
-    "small_box_edge_base": null,
+    "small_box_edge_base": 0.0,
     "small_box_edge_retail": 0.0,
     "small_box_texels": 2
    },
