@@ -11736,9 +11736,13 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # fresh composition nor stale pins can stand for "survived the intro pass".
         installed = {row["file"]: row["sha256"] for step in receipt["steps"] if step.get("step") == "moment_kits"
                      for row in step.get("kits", ())}
+        # integrator round 3: and the card members it wrote (stream-art I29 later repaints Washington's donor cards)
+        installed_members = {f'{row["aggregate"]}/{row["name"]}': row["sha256"] for step in receipt["steps"]
+                             if step.get("step") == "moment_kits" for row in step.get("member_rows", ())}
         kits_state = _core_module("nfl2k5_moment_kits").image_status(
             target, retail=lambda: require_step_source(source if _retail_source is None else _retail_source,
-                                                       "Anniversary moment kits"), installed=installed or None)
+                                                       "Anniversary moment kits"), installed=installed or None,
+            installed_members=installed_members or None)
         if (kits_state != "applied" and (kits_state, receipt["result"].get("moment_kits")) != ("retail", "retail")
                 and not build_steps.left_out(receipt, "moment_kits")):  # b791-h3: left out = nothing of its own to keep
             raise ValueError("the Anniversary moment kits did not survive the intro video pass on the copy")

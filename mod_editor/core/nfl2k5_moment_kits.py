@@ -903,7 +903,7 @@ def _installed_document(doc, inputs):
     return without_kits(doc, skipped)
 
 
-def state_of(doc, inputs, target, *, pinned_packages=None):
+def state_of(doc, inputs, target, *, pinned_packages=None, pinned_members=None):
     """'retail' (nothing installed, every selection as before), 'applied', else 'foreign'.
 
     ``pinned_packages`` ({name: sha256}, the shipped document's pins): a new package also reads as installed when it
@@ -935,12 +935,13 @@ def state_of(doc, inputs, target, *, pinned_packages=None):
     for aggregate, wanted in members.items():
         record, cdf = inputs["members"][aggregate]
         for name, slot in wanted.items():
-            if hs.member_slot(record, cdf, name) != slot:
+            have = hs.member_slot(record, cdf, name)
+            if have != slot and not (pinned_members and sha(have) == pinned_members.get(f"{aggregate}/{name}")):
                 return "foreign"
     return "applied"
 
 
-def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None):
+def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None, installed_members=None):
     """``installed`` ({package name: sha256}, b779-int1): the packages a build's own stage wrote and read back on this
     copy; a later read-back of that build accepts exactly those bytes in place of the shipped pins (later passes
     repaint donor kits, so composing again differs; see ``state_of``).
@@ -963,7 +964,8 @@ def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, w
             target = hs.Target(disc)
             if doc.get("selections") and len(_situ_fields(target.get(identity=hs.SITU_OUTER_ID))) != 2 * MOMENT_ROWS:
                 return "not_applicable"
-            return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned)
+            return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned,
+                            pinned_members=installed_members)
     except (ValueError, KeyError, IndexError, struct.error, OSError) as exc:
         if why is not None:
             why.append(f"{type(exc).__name__}: {exc}")
@@ -1025,7 +1027,12 @@ def compile_edits(target, doc, inputs):
                         f"{name}: the new kit {owners.get(name, name)} composed from the shipped SOFTDRINK donors "
                         "differs from its pin")
     rows = [dict(file=n, size=len(d), sha256=sha(d)) for n, d in sorted(packages.items())]
-    return edits, appended, dict(kits=rows, pinned_donors=pinned,
+    # integrator round 3: the new card members this stage writes, by bytes. A later pass may repaint a DONOR card
+    # (stream-art I29 copies the Commanders mark into Washington's styles 1..9, the donors of the historic style-10
+    # kit), so renaming the donor again no longer gives what this stage wrote; a later read-back accepts these bytes.
+    member_rows = [dict(aggregate=a, name=n, sha256=sha(slot)) for a, wanted in sorted(members.items())
+                   for n, slot in sorted(wanted.items())]
+    return edits, appended, dict(kits=rows, member_rows=member_rows, pinned_donors=pinned,
                                  donors={selector: sha(data) for selector, data in sorted(inputs["packages"].items())},
                                  members=sum(len(v) for v in members.values()),
                                  team_files=sorted(n for n in files if files[n] != inputs["files"][n]),
