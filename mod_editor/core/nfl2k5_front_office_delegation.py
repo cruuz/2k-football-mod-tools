@@ -95,7 +95,11 @@ INJURY_SEEN = 0x000E66F0          # mov eax,[ecx+0x20]; test eax,0x40000000: the
 HOOKS = (
     ("resigning_yes", 0x0024CEC4, "8bcd89353801e600e8dfb1ffff", "sign"),
     ("resigning_no", 0x0024CED6, "8bcdc7053801e60000000000e8c9b1ffff", "sign_no"),
-    ("free_agency_yes", 0x0024CF50, "89353c01e6008bcde853b1ffff", "fa"),
+    # integrator round 3 (witness 12/10, the Retirement Period stall): only the 6-byte flag store. Retail branches to
+    # 0x24CF56 (mov ecx,ebp; call 0x2480B0: the stage advance) from the Retirement Period case (0x24CE58, "Allow
+    # retirements of all exiting veterans") and from 0x24CFD2; the 13-byte hook NOPed that block, so those choices
+    # never advanced the stage. The cave still stores, advances and restores; 0x24CF56..0x24CF5C stay retail.
+    ("free_agency_yes", 0x0024CF50, "89353c01e600", "fa"),
     ("free_agency_no_set", 0x0024CF62, "c7053c01e60000000000", "fa_set0"),
     ("free_agency_no_restore", 0x0024CF91, "8bcde818b1ffff", "fa_restore"),
     ("ledger_writer", LEDGER_WRITER, LEDGER_RETAIL.hex(), "ledger"),

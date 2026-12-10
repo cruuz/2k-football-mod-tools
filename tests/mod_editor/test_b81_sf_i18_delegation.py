@@ -37,6 +37,35 @@ class StaticTests(unittest.TestCase):
         again, second = delegation.apply(patched)
         self.assertEqual((again, second["status"]), (patched, "already_applied"))
 
+    def test_no_retail_branch_lands_inside_a_hooked_range(self):
+        """integrator round 3 (witness 12/10): retail jumps to 0x24CF56, the stage advance inside the Free Agency block,
+        from the Retirement Period case (0x24CE58) and from 0x24CFD2; a 13-byte hook there NOPed it and "Allow
+        retirements of all exiting veterans" never advanced the stage. No rel8/rel32 jump or call in retail code, and no
+        entry of the stage jump table 0x24D190, may land strictly inside a range a hook overwrites."""
+        image = XbeImage(self.retail)
+        ranges = [(va, va + len(before), name) for name, va, before, _after in delegation.sites(0x1000000)]
+        lo, hi = 0x11000, 0x400000
+        data = image.read(lo, hi - lo)
+        hits = []
+        for i in range(len(data) - 6):
+            va, b = lo + i, data[i]
+            targets = []
+            if b in (0xE8, 0xE9):
+                targets.append(va + 5 + struct.unpack_from("<i", data, i + 1)[0])
+            if b == 0x0F and 0x80 <= data[i + 1] <= 0x8F:
+                targets.append(va + 6 + struct.unpack_from("<i", data, i + 2)[0])
+            if 0x70 <= b <= 0x7F or b == 0xEB:
+                targets.append(va + 2 + struct.unpack_from("<b", data, i + 1)[0])
+            hits += [(name, hex(t), hex(va)) for t in targets for a, e, name in ranges if a < t < e]
+        hits += [(name, hex(t), "jump table") for k in range(6)
+                 for t in [struct.unpack("<I", image.read(0x24D190 + 4 * k, 4))[0]] for a, e, name in ranges if a < t < e]
+        self.assertEqual(hits, [])
+
+    def test_the_retirement_stage_advance_stays_retail(self):
+        patched, _receipt = delegation.apply(self.retail)
+        self.assertEqual(XbeImage(patched).read(0x24CF56, 7), XbeImage(self.retail).read(0x24CF56, 7))
+        self.assertEqual(XbeImage(patched).read(0x24CF56, 7), bytes.fromhex("8bcde853b1ffff"))   # mov ecx,ebp; call 0x2480B0
+
     def test_the_cave_fits_and_has_all_four_paths(self):
         self.assertLessEqual(len(delegation._build(0)[0]), delegation.CODE_SIZE)
         labels = delegation._build(0)[1]
