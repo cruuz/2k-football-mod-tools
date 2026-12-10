@@ -205,7 +205,12 @@ class FinalBuild(unittest.TestCase):
     def test_every_beta_81_franchise_owner_the_recipe_turns_on_reads_applied(self):
         wanted = [key for key, on in READBACK_OWNERS.items() if on(self.plan)]
         self.assertIn("team_building", wanted)
-        self.assertEqual({key: self.readback.get(key) for key in wanted if self.readback.get(key) != "applied"}, {})
+        # integrator round 3: with franchise history on (stream-history I08 put it in the release recipe), Player
+        # Progress is installed hosted by the history footer host, and the build's own final check expects "hosted"
+        # (mod_build._player_progress_hosted); every other owner reads "applied".
+        expected = {key: ("hosted" if key == "player_progress" and mod_build._player_progress_hosted(self.plan)
+                          else "applied") for key in wanted}
+        self.assertEqual({key: self.readback.get(key) for key in wanted if self.readback.get(key) != expected[key]}, {})
         import importlib
         states = {name: importlib.import_module("mod_editor.core." + name).status(self.xbe)
                   for name, on in MODULE_OWNERS.items() if on(self.plan)}
