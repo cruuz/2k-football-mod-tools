@@ -53,6 +53,19 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(struct.pack("<f", dc.CPU_SECONDS), struct.pack("<f", 60.0))
         self.assertEqual(dc.REQUESTS, ((dc.OWNER, "code", dc.CODE_SIZE, 16),))   # code only: no state bytes
 
+    def test_the_help_line_is_clear_of_retail_glyphs(self):
+        """Integration round 3 (witness 12/10): retail's draft draw puts the L / R page arrows at about x 186-211 and
+        425-450, y 431-444 (stills witness-1210/s7), and the right-stick compass in 560..608 x 392..440 (0x326250's own
+        box); the clock reads "m:ss Round n" from x 34 to about 150 on y 413..431. The menu font runs about 9.8 px a
+        character and 18 px tall (the witnessed I28 line: 57 characters over 560 px at y 430 drew in 431..448)."""
+        for text in (dc.CPU_TEXT, dc.USER_TEXT):
+            width = 9.8 * len(text)
+            left, right, top, bottom = dc.TEXT_X - width / 2, dc.TEXT_X + width / 2, dc.TEXT_Y, dc.TEXT_Y + 18
+            self.assertLess(bottom, 431, text)                     # above the L / R arrows
+            self.assertGreater(left, 155, text)                    # right of the clock
+            self.assertLess(right, 560, text)                      # left of the compass
+            self.assertGreater(top, 404, text)                     # below the board's frame
+
     def test_presets_options_and_late_owner_order(self):
         self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-11:], (dc.OWNER, "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led", "nfl2k5_cpu_third_down", "nfl2k5_return_coverage", "nfl2k5_pass_protection", "nfl2k5_pass_rush_stats", "nfl2k5_module_loader"))  # b778-int2: the module loader stays last
         self.assertIs(mod_build.BuildPlan(Path("source.iso"), Path("target.iso")).franchise_draft_clock, False)
@@ -296,12 +309,15 @@ class FrameTests(unittest.TestCase):
         draw = dc.draw_entry(dc.allocation(self.final)["va"])
         m.call(draw, budget=10_000_000)
         self.assertEqual(lines[0], "retail draw")
-        self.assertEqual(lines[1], ("Y  Simulate My Pick", 0, (320.0, 456.0, 20.0, 240.0), [0, 0, m.get(0xA90ECC)],
+        # I28: z 1.0 and the menu pill (edx 1); integration round 3 (draft clock 7): on the clock's row, clear of retail's
+        # board glyphs
+        self.assertEqual(lines[1], ("Y  Simulate My Pick", 1, (dc.TEXT_X, dc.TEXT_Y, 1.0, 240.0), [0, 0, m.get(0xA90ECC)],
                                     "0xffffffff"))
+        self.assertEqual((dc.TEXT_X, dc.TEXT_Y), (358.0, 411.0))
         self.to_cpu(d)
         lines.clear()
         m.call(draw, budget=10_000_000)
-        self.assertEqual(lines[1][0], "Y  Advance to Next Pick      X  Advance to Next User Pick")
+        self.assertEqual(lines[1][0], "Y  Next Pick      X  Next User Pick")
         m.put(0xC94480, 1)                              # CPU Complete Draft: only the retail draw
         lines.clear()
         m.call(draw, budget=10_000_000)

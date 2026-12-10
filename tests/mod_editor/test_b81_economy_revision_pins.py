@@ -28,9 +28,11 @@ from mod_editor.core import nfl2k5_franchise_economy as economy
 from mod_editor.core.nfl2k5_bump_strength import _section_for_offset, _sections, section_digest
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 
-PIN_REVISION = 15
+PIN_REVISION = 16
 # roster_n as revision 14 left it (the 9ae8a19c9 preview): the one window revision 15 rewrote, and its one changed byte.
 ROSTER_N, STEP_BYTE, STEP_REV14, STEP_REV15 = 0x3C0920, 440, 0x00, 0xFF
+# integration round 3 (revision 16, the fullback on IR): the two windows revision 16 rewrote, as revisions 14 and 15 left them
+ROSTER_A, SQ_C = 0x396F50, 0x179070
 PIN = {
     0x05DE10: "6bb2e40f53ff7bdfa660",
     0x065380: "f6adddc7f0a1746f4ab1",
@@ -56,7 +58,7 @@ PIN = {
     0x156B30: "b924d444093c6b9eb436",
     0x15E9D0: "83f7df7affb86ee8cfe6",
     0x1646E0: "fa744cc693894b780fa4",
-    0x179070: "31251ce615623ca0eb3a",
+    0x179070: "9d22d1a5a2b77d752787",
     0x17A480: "6e80bcc8e64ea343982a",
     0x1B6CB0: "0b08ad4e3875daf6bc0a",
     0x1C62E0: "ae4987059b8d96062e2a",
@@ -139,7 +141,7 @@ PIN = {
     0x36F380: "859f75fdda125e37b493",
     0x382200: "ac37501338f55249f22f",
     0x38D3E0: "05f98b3b6e52a6814374",
-    0x396F50: "fa50fc96539054c09924",
+    0x396F50: "6af815bb69ad187a8a5c",
     0x3975F0: "74aff7af2a0b39f830f2",
     0x39C3F0: "6c6899110b0b37b8347a",
     0x3A5F20: "621da1ace0b48eb225ad",
@@ -190,8 +192,39 @@ def repin_digests(image: bytes, touched_offsets) -> bytes:
     return bytes(out)
 
 
+FILL_CALL = 22          # roster_a + 22: fill's call (e8 rel32) of the need
+
+
+def r15_windows() -> dict[int, bytes]:
+    """roster_a and sq_c as revisions 14 and 15 wrote them, rebuilt from the current windows: fill's call back on
+    economy_need, sq_c's bytes from economy_need16 on back to the 0xCC fill; checked against PREVIOUS_REVISION_15."""
+    import struct
+    roster_a = bytearray(economy.WINDOWS[ROSTER_A])
+    assert roster_a[FILL_CALL] == 0xE8
+    assert ROSTER_A + FILL_CALL + 5 + struct.unpack_from("<i", roster_a, FILL_CALL + 1)[0] == economy.SYMBOLS["economy_need16"]
+    struct.pack_into("<i", roster_a, FILL_CALL + 1, economy.SYMBOLS["economy_need"] - (ROSTER_A + FILL_CALL + 5))
+    need16 = economy.SYMBOLS["economy_need16"] - SQ_C
+    sq_c = economy.WINDOWS[SQ_C][:need16].ljust(len(economy.WINDOWS[SQ_C]), b"\xcc")
+    windows = {ROSTER_A: bytes(roster_a), SQ_C: sq_c}
+    for va, code in windows.items():
+        assert hashlib.sha256(code).hexdigest() == economy.PREVIOUS_REVISION_15[va], hex(va)
+    return windows
+
+
+def as_revision_15(applied: bytes) -> bytes:
+    """A current image with roster_a and sq_c as revision 15 wrote them, section digests repinned."""
+    image, out, touched = XbeImage(applied), bytearray(applied), []
+    for va, code in r15_windows().items():
+        at = image.offset(va, len(code))
+        out[at:at + len(code)] = code
+        touched.append(at)
+    return repin_digests(bytes(out), touched)
+
+
 def as_revision_14(applied: bytes) -> bytes:
-    """A current image with roster_n as revision 14 wrote it (depth_step[0][8] 0), section digest repinned."""
+    """A current image as revision 14 wrote it: revision 15's roster_a and sq_c, and roster_n with depth_step[0][8] 0,
+    section digests repinned."""
+    applied = as_revision_15(applied)
     at = XbeImage(applied).offset(ROSTER_N, 537) + STEP_BYTE
     assert applied[at] == STEP_REV15
     out = bytearray(applied)
@@ -223,6 +256,18 @@ class RevisionPin(unittest.TestCase):
         self.assertEqual(drift(fingerprint()), [])
 
     def test_every_window_that_changed_since_the_last_revision_has_a_previous_table(self):
+        """Revision 16 rewrote exactly roster_a and sq_c: the previous table names both with revision 15's digests (the
+        revision-15 template's windows), which differ from the current ones."""
+        self.assertEqual(set(economy.PREVIOUS_REVISION_15), {ROSTER_A, SQ_C})
+        old = r15_windows()
+        for va in (ROSTER_A, SQ_C):
+            self.assertNotEqual(old[va], economy.WINDOWS[va])
+        # r15_windows() asserts the digests: roster_a differs only in fill's call target, sq_c only from economy_need16 on
+        changed = {i for i, (a, b) in enumerate(zip(old[ROSTER_A], economy.WINDOWS[ROSTER_A])) if a != b}
+        self.assertTrue(changed)
+        self.assertLessEqual(changed, set(range(FILL_CALL + 1, FILL_CALL + 5)))
+
+    def test_revision_15_previous_table_is_unchanged(self):
         """Revision 15 rewrote exactly roster_n: the previous table names it with revision 14's digest, which is the current
         window with the one step byte back at 0."""
         self.assertEqual(set(economy.PREVIOUS_REVISION_14), {ROSTER_N})
@@ -234,7 +279,27 @@ class RevisionPin(unittest.TestCase):
 
 
 class InPlaceUpgrade(unittest.TestCase):
-    def test_a_revision_14_image_reads_legacy_and_upgrades_one_byte(self):
+    @staticmethod
+    def window_offsets(image: bytes) -> set[int]:
+        x = XbeImage(image)
+        return {x.offset(va, len(economy.WINDOWS[va])) + i for va in (ROSTER_A, SQ_C)
+                for i in range(len(economy.WINDOWS[va]))}
+
+    def test_a_revision_15_image_reads_legacy_and_upgrades_two_windows(self):
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        applied, _ = economy.apply(retail_bytes())
+        old = as_revision_15(applied)
+        self.assertEqual(economy.status(old), "legacy")
+        upgraded, receipt = economy.apply(old)
+        self.assertEqual(upgraded, applied)                         # byte for byte the fresh revision-16 image
+        self.assertEqual((receipt["revision"], receipt["upgraded_from"]), (16, "legacy"))
+        sections = _sections(applied)
+        digests = {h + i for h in (x.header_offset + 36 for x in sections) for i in range(20)}
+        changed = [i for i, (a, b) in enumerate(zip(old, upgraded)) if a != b]
+        self.assertTrue(changed)
+        self.assertEqual([i for i in changed if i not in digests and i not in self.window_offsets(applied)], [])
+
+    def test_a_revision_14_image_reads_legacy_and_upgrades_in_place(self):
         from tests.nfl2k5_supersim_draft_fixture import retail_bytes
         retail = retail_bytes()
         applied, _ = economy.apply(retail)
@@ -243,15 +308,15 @@ class InPlaceUpgrade(unittest.TestCase):
         self.assertEqual(economy.status(old), "legacy")
         upgraded, receipt = economy.apply(old)
         self.assertEqual(economy.status(upgraded), "applied")
-        self.assertEqual(upgraded, applied)                         # byte for byte the fresh revision-15 image
-        self.assertEqual(receipt["revision"], 15)
+        self.assertEqual(upgraded, applied)                         # byte for byte the fresh revision-16 image
+        self.assertEqual(receipt["revision"], 16)
         self.assertEqual(receipt["upgraded_from"], "legacy")
         at = XbeImage(applied).offset(ROSTER_N, 537) + STEP_BYTE
         sections = _sections(applied)
         digests = {h + i for h in (x.header_offset + 36 for x in sections) for i in range(20)}
         changed = [i for i, (a, b) in enumerate(zip(old, upgraded)) if a != b]
         self.assertIn(at, changed)
-        self.assertEqual([i for i in changed if i != at and i not in digests], [])
+        self.assertEqual([i for i in changed if i != at and i not in digests and i not in self.window_offsets(applied)], [])
 
     def test_a_revision_14_image_with_another_window_edited_stays_foreign(self):
         """Only the exact revision-14 roster_n upgrades: a second changed byte in it (or in another window) is refused."""
@@ -270,7 +335,7 @@ class InPlaceUpgrade(unittest.TestCase):
         self.assertEqual(economy.status(preview), "legacy")
         upgraded, receipt = economy.apply(preview)
         self.assertEqual(economy.status(upgraded), "applied")
-        self.assertEqual(receipt["revision"], 15)
+        self.assertEqual(receipt["revision"], 16)
         at = XbeImage(preview).offset(ROSTER_N, 537) + STEP_BYTE
         self.assertEqual((preview[at], upgraded[at]), (STEP_REV14, STEP_REV15))
         # the revision-14 window digest in the preview is the pinned one

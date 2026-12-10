@@ -930,8 +930,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_preseason.py": "5e18c2bba83005798237cc3c85b0e10ee9f7dd8f4e179f52a430f46ed02c951b",
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
-        "mod_editor/core/nfl2k5_franchise_economy.py": "b963d713a53589f85969134a6806fe4c27270acf66961d926c60ca09dd645990",
-        "mod_editor/core/nfl2k5_franchise_economy_code.py": "a989e1c37a0b0d01e7b80ca3d701ee9f0ace0f24d23a2ee21e8487a430bf6fb0",
+        "mod_editor/core/nfl2k5_franchise_economy.py": "b023b10e31c94e98560ae1f54d5888a4900bc8b0d69dec8694c9de1d03451eed",
+        "mod_editor/core/nfl2k5_franchise_economy_code.py": "10578c8991ef2f11065ee97331204bbbc72c03fa551928244ebd257966d49750",
         "mod_editor/core/nfl2k5_progression.py": "8cf0b10fa5fe1aefe7c3515685dd4f7bf047e194d6201edaea268b56696db174",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
@@ -950,7 +950,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_arena_image.py": "bc438e13c6aed320ee3cbc45682210f7db36ab657d921dd2c79d6bb603ed9814",
         "mod_editor/core/nfl2k5_draft_picks.py": "cfed6dedb6bf1e65167d8e5cdeffbd6a11a25dd39cd526342b20cf9cb7807675",
         "mod_editor/core/nfl2k5_hback.py": "7d82d304cfb2f39d4a435d522e9b536974a40ba7cb6b7a1ede57a2c1a7efb94d",
-        "mod_editor/core/nfl2k5_roster_refresh.py": "ca783d65459fc287bdcda31d0fc3d6fb5bbcba517b3b0e802979b10d8df797c6",
+        "mod_editor/core/nfl2k5_roster_refresh.py": "171378d8e792e75b24f9cec416283ae7215f93bbc6ff3c3a3f622c29dc41b8ae",
         "mod_editor/core/nfl2k5_third_down_back.py": "316d3681d1b9952fa6851c4c31b091cb36f026b8b4ed572ab9735cba3b9befbd",
         "mod_editor/core/nfl2k5_equipment_fit.py": "245cc3ff765426fdad097475b5f181b1a6fed023528f950b362ff4a4c037ee11",
         "mod_editor/core/nfl2k5_created_appearance.py": "39ba94915df17b5cf869b005f6a772328cd59c69154a538665770db9049a30aa",
@@ -986,7 +986,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_star_career_code.py": "47b34490a21113803ba97a985378dcec237c39d53fed8fd6e9f498b82ec39098",  # b778-st2
         "mod_editor/core/nfl2k5_star_career_code_b780.py": "57d5a6f2d463ed83494aefe1aea813fcb5a09232309a83942cb3b04c33cb97cf",  # b81 league-aging: frozen previous revision
         "mod_editor/core/nfl2k5_sportscenter_lineup.py": "d7901a39e3d80149441eb2b88ce71d49b5cdf6a47a27397ae3947d40f7c29023",  # b778-sc2
-        "mod_editor/core/nfl2k5_draft_clock.py": "d52449bb8a68ad9a5e94dc188da80abae3c2ab64aa74bfb261d908d2856500a1",  # b778-dr1
+        "mod_editor/core/nfl2k5_draft_clock.py": "c441542a317a328cae75bf7084f757040b520c1f2558fa8900cca0bbc237b131",  # b778-dr1
         "mod_editor/core/nfl2k5_weekly_progression.py": "ffa0dd1a265f21a345d3784020e4f3882c1aa3544dd474d839a23dd0d1d1178c",  # b778-pg1
         "mod_editor/core/nfl2k5_player_progress_screen.py": "72730dea7dc942cc301fe89b05717913885897a484ed05f9e5a67e63c40fbbad",  # b778-pg2
         "mod_editor/core/nfl2k5_player_progression.py": "83b48e765dbce3139edfe7c2cf7b16d84d81d9cea4b60956bf455e85ef1998c2",  # b778-pg2
@@ -1236,6 +1236,7 @@ class Nfl2k5UnifiedVisualProvider:
     }
     data_pins: Mapping[str, str] = {
         "data/nfl2k5_modern_numbers/numbers.json": "847e027758b39f0981403d8a2f0c643c5956dd6bada06fab8820acd6c7f27492",  # b81 modern numbers: retired and legacy numbers (the owner reads it at import)
+        "data/nfl2k5_ir_injuries_2026.json": "cb5c0fd274d9f201b29d14287df95c9d9ef2111ab67ff8117f8b8c56dda4f3ae",  # integrator r3 item 4: real 2026 opening-day IR injuries (the roster refresh reads it)
         "data/vip/coach_sources_2026.json": "54fac5e396a2d76c574d63b94217261c58ef2dbfa4f1906fbbade6e7951c9b63",
         "data/vip/coach_portraits_2026.json": "aa398aa7b0e695c73b4a809ba5886bb7df95d1c4173adb00f542d6fd0ccfebe1",
         "data/vip/defense_identity_2026.json": "12e2bcc1b7ede02dcac2d2f43351c7985e88ab4a62ad908d900168b4009a55e7",

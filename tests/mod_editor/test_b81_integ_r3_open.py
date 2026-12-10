@@ -218,6 +218,32 @@ class DraftClockEarlierRevisionTests(unittest.TestCase):
                 self.assertEqual(clock.apply(after), (after, clock.apply(after)[1]))
                 self.assertEqual(clock.apply(after)[1]["status"], "already_applied")
 
+    def test_the_i28_cave_reads_previous_and_upgrades_in_place(self):
+        """Integration round 3 (witness 12/10, draft clock 7): I28's line ran under retail's board glyphs; the 12/09
+        candidate and any build with the I28 cave read "previous" and upgrade in place (only the line's x, y and text)."""
+        from mod_editor.core import mod_build
+        from mod_editor.core import nfl2k5_xbe_space as space
+        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
+        clock = self.clock
+        name, path = _released_xbes()[0]
+        current, _ = clock.apply(path.read_bytes())
+        owned = clock.allocation(current)
+        i28 = clock.code_for(owned["va"], previous="i28")
+        self.assertEqual(clock._build(owned["va"], previous="i28")[1]["draw"], clock._build(owned["va"])[1]["draw"])
+        diff = [i for i, (a, b) in enumerate(zip(i28, clock.code_for(owned["va"]))) if a != b]
+        self.assertTrue(diff)
+        # the I28 cave as a build installed it (the allocator records its code), as on the 12/09 candidate
+        old, _ = space.install_code(current, clock.OWNER, i28, previous=clock.code_for(owned["va"]))
+        old = bytearray(old)
+        for sec in _sections(old):
+            old[sec.header_offset + 36:sec.header_offset + 56] = section_digest(old, sec)
+        old = bytes(old)
+        self.assertEqual(clock.status(old), "previous")
+        after, receipt = mod_build._draft_clock_upgrade(old)
+        self.assertEqual((receipt["upgraded_from"], clock.status(after)), ("i28", "applied"))
+        self.assertEqual(after, current)
+        self.assertEqual(space.status(after), "applied")
+
     def test_a_damaged_earlier_cave_or_hook_is_still_foreign(self):
         clock = self.clock
         name, path = _released_xbes()[0]

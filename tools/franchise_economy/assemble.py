@@ -143,7 +143,7 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'kp_deal': ['kp_keep'],
                 'r12_picker': ['r12_picker_code'],
                 'r12_best': ['r12_best_code', 'r14_last'],   # b81 economy2: economy_last in its spare bytes
-                'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_block'], 'sq_c': ['sq_slot', 'sq_crc'],
+                'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_block'], 'sq_c': ['sq_slot', 'sq_crc', 'r16_fb'],   # b81 integration round 3 (revision 16): economy_need16 in its spare bytes
                 'sq_d': ['sq_release'],
                 # b81 economy2 (revision 14)
                 'r14_a': ['r14_other'], 'r14_b': ['r14_room'], 'r14_c': ['r14_gate_code'], 'r14_d': ['r14_full'],
@@ -188,7 +188,9 @@ NATIVE = {"n_rating": 0x246D80, "n_recount": 0xC3F00, "n_human": 0x13EC30, "n_te
           # b81 #49 (revision 12, the re-check): the i-th free agent at a position, the call economy_best_at replaces
           "n_fa_pos": 0x242520,
           # b81 economy2 (MN2, revision 14): the jersey routine every join calls (ECX = player, EDX = club, [esp+4] = keep)
-          "n_jersey": 0x2BD260}
+          "n_jersey": 0x2BD260,
+          # b81 integration round 3 (revision 16): the i-th injured reserve entry (retail, or modern IR's retarget)
+          "n_ir_get": 0x246EC0}
 # b81 (revision 8): the practice squad's fixed ABI entries (its pinned caves; the roster arena bridges them).
 from mod_editor.core.nfl2k5_practice_squad_runtime import SYMBOLS as _SQUAD  # noqa: E402
 NATIVE.update({"ps_append": _SQUAD["ps_append"], "ps_demote": _SQUAD["ps_demote"],

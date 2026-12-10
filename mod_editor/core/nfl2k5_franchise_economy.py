@@ -447,7 +447,7 @@ PREVIOUS_REVISION_9 = {             # the sites revision 10 rewrites, as revisio
     0x3E9740: "569b2f5f0a7f1525246dd3aa3c8acb121fe1398affde306eac2bb68bfd370bb6",   # roster_k, the smart cut's pick as revisions 4-9 installed it (b81 #46c: healthy rating, no hurt starter)
     0x3E9A90: "0ccb3d08078a4b6f3959263383d321c3077c0ac1420e0d9b25c1e75d84722ff4",   # roster_s, squad expiry as revisions 8-9 installed it (b81 #46: its club walk now calls the economy's n_teams)
 }
-REVISION = 15
+REVISION = 16
 # b81 #49 (the quarterback floor's F1; coordinator 11/28 and the independent review), revision 12: no CPU signing takes, or
 # is stopped by, a man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
 # - The native CPU signing 0x322BB0 (every CPU caller: the weekly fill, upkeep and camp fills, the K/P cover, the
@@ -722,6 +722,41 @@ def with_current_r15_windows(payload: bytes) -> bytes | None:
     return bytes(out)
 
 
+# b81 integration round 3 (revision 16; witness row G, 12/10): revision 15's fullback step also stopped a club whose only
+# fullback went on injured reserve from signing one (the Dolphins put FB Omar Larson on IR and the Front Office signed a
+# guard, leaving the FB row empty; the PREVIEW, revision 14, signed FB Keith Smith). The fill's need is economy_need16 now
+# (economy_need, then FB -1 when the club has no active fullback and one on injured reserve; a club with no fullback at all
+# still signs none). Two windows change: roster_a (fill's call, 4 bytes) and sq_c (economy_need16 in its spare bytes). No
+# site is new. An image with both windows as revision 15 (and 14: neither changed between them) wrote them reads as the same
+# image with revision 16's, "legacy" where that reads "applied", so apply() upgrades it in place; a revision-14 image (the
+# PREVIEW) then also takes revision 15's roster_n through the rule below. Older images read through the revision-14 and
+# squad rules, which already write the current windows.
+PREVIOUS_REVISION_15 = {           # sha256 of each window revision 16 rewrites, as revisions 14 and 15 left it
+    0x396F50: "fa50fc96539054c099242a83b3ae6a70de3e2159ee61af35159909e87d4c96cb",   # roster_a (fill calls economy_need)
+    0x179070: "31251ce615623ca0eb3a8071f57a6a9ac84f27deb02d540780bae0af3967b9b5",   # sq_c (no economy_need16)
+}
+
+
+def with_current_r16_windows(payload: bytes) -> bytes | None:
+    """b81 integration round 3: the image with each window revision 16 rewrites, as revision 15 left it, replaced by
+    revision 16's, or None when no window carries revision 15's bytes (an older revision, retail, or already current)."""
+    image = XbeImage(payload)
+    out, touched = bytearray(payload), []
+    for va, digest in PREVIOUS_REVISION_15.items():
+        window = WINDOWS[va]
+        at = image.offset(va, len(window))
+        if hashlib.sha256(payload[at:at + len(window)]).hexdigest() == digest:
+            out[at:at + len(window)] = window
+            touched.append(at)
+    if not touched:
+        return None
+    sections = _sections(payload)
+    for index in {_section_for_offset(sections, at).index for at in touched}:
+        section = next(x for x in sections if x.index == index)
+        out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
 def with_current_class_window(payload: bytes) -> bytes | None:
     """The image with its 9/9 class window replaced by the current one, or None when it does not carry that window."""
     image = XbeImage(payload)
@@ -748,7 +783,7 @@ class Site:
 
 
 def sites(revision: int = REVISION) -> tuple[Site, ...]:
-    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
         raise EconomyError("unknown economy revision")
     windows = {va: code for va, code in WINDOWS.items()
                if (revision >= 3 or va not in REVISION_3_SITES) and (revision >= 4 or va not in REVISION_4_SITES)
@@ -828,6 +863,13 @@ def _standalone_status(payload: bytes) -> str:
     new sites retail and the rewritten ones as revision 8 or 9 left them reads "legacy" where those rules read "applied"
     or "legacy" (it upgrades in place); a mix is foreign. b81 revision 10 part 1: an image with the 9/9 class window reads
     as it would with the current window, "legacy" where that reads "applied" (a draft-class-only image reads "retail")."""
+    try:                                                    # b81 integration round 3: revision 15's roster_a and sq_c
+        swapped = with_current_r16_windows(payload)
+    except (ValueError, struct.error, IndexError, KeyError):
+        return "foreign"
+    if swapped is not None:
+        state = _standalone_status(swapped)
+        return "legacy" if state == "applied" else state
     try:                                                    # b81 integration round 3: revision 14's roster_n
         swapped = with_current_r15_windows(payload)
     except (ValueError, struct.error, IndexError, KeyError):

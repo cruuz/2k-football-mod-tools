@@ -7,6 +7,7 @@ diagnosis names while nflverse's ``ir_injury`` is a body part. These tests fail 
 """
 from __future__ import annotations
 
+import collections
 import unittest
 
 from mod_editor.core import nfl2k5_roster_refresh as refresh
@@ -204,3 +205,86 @@ class OpeningDayIrSpreadTests(unittest.TestCase):
         # an exact diagnosis still wins over the spread
         self.assertEqual(refresh.injury_type("Knee", 8, "torn ACL", key="00-0000001")[2], "torn ACL")
 
+
+
+class RealIrInjuryTests(unittest.TestCase):
+    """integrator round 3, item 4 (coordinator: "each player's real 2026 injury where our data has it ... map real
+    injuries to the closest in-game injury type and a realistic length. Use the spread you built only for players with
+    no real data"): data/nfl2k5_ir_injuries_2026.json (tools/b81/b81_ir_injuries_2026.py) is read by gsis id."""
+
+    def assert_out_type(self, choice, weeks):
+        InjuryTypeTests.assert_out_type(self, choice, weeks)
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.document = json.loads(refresh.IR_INJURIES_PATH.read_text(encoding="utf-8"))
+        cls.players = refresh.real_ir_injuries()
+
+    def test_the_data_file_names_its_sources_with_their_hashes(self):
+        self.assertEqual(self.document["schema"], "nfl2k5.ir_injuries.v1")
+        names = {s["name"] for s in self.document["sources"]}
+        self.assertTrue({"roster", "weekly_rosters", "injuries", "espn_athlete_injuries", "schedule"} <= names)
+        for source in self.document["sources"]:
+            digest = source.get("sha256") or source.get("sha256_of_file_list")
+            self.assertRegex(digest or "", r"^[0-9a-f]{64}$", source["name"])
+        self.assertGreaterEqual(len(self.players), 150)          # 181 of the 187 opening-day IR players on 11/25
+
+    def test_every_real_injury_is_out_and_not_career_ending_at_its_weeks(self):
+        for gsis, record in self.players.items():
+            with self.subTest(player=record["name"]):
+                self.assertTrue(4 <= record["weeks"] <= 17)
+                weeks, choice, real = refresh.opening_ir_injury({"gsis_id": gsis, "ir_weeks": 8}, gsis)
+                self.assertIs(real, record)
+                self.assertGreaterEqual(weeks, refresh.IR_LONG_WEEKS)
+                self.assert_out_type(choice, weeks)
+                if record["finding"] in refresh.REAL_INJURY_TYPES:
+                    pairs = {p for tier in refresh.REAL_INJURY_TYPES[record["finding"]] for p in tier}
+                    self.assertIn(choice[:2], pairs, "the real injury's own body part, never another's")
+
+    def test_every_finding_maps_to_an_out_type_at_every_ir_length(self):
+        for finding in refresh.REAL_INJURY_TYPES:
+            for weeks in range(refresh.IR_LONG_WEEKS, 18):
+                choice = refresh.real_injury_type(finding, weeks, key="00-0000001")
+                if choice is not None:
+                    self.assert_out_type(choice, weeks)
+            self.assertIsNotNone(refresh.real_injury_type(finding, 17, key="00-0000001"), finding)
+
+    def test_real_players_get_their_real_injury_and_length(self):
+        cases = {
+            "00-0037236": ("torn ACL", 17),           # Aidan Hutchinson, ESPN "Knee - ACL, Surgery", season-ending
+            "00-0039040": ("torn ACL", 17),           # De'Von Achane, same
+            "00-0033109": ("ruptured achilles", 17),  # Javon Hargrave: torn Achilles 17 weeks ends a career, ruptured does not
+            "00-0038559": ("broken vertebrae", 17),   # Michael Wilson, "Neck, Fracture"
+            "00-0035659": ("broken kneecap", 17),     # Terry McLaurin, "torn patellar tendon" (ESPN blurb)
+            "00-0038128": ("pulled hamstring", 5),    # Malik Willis, groin, expected back week 15 after missing 10-14
+            "00-0039358": ("broken ankle", 6),        # Mason McCormick, dislocated ankle, back week 17
+            "00-0036626": ("pulled calf muscle", 5),  # Dyami Brown, calf, back after 4: the pulled calf is Out from 5
+        }
+        for gsis, (name, weeks) in cases.items():
+            with self.subTest(gsis=gsis):
+                got_weeks, choice, _real = refresh.opening_ir_injury({"gsis_id": gsis, "ir_weeks": 8}, gsis)
+                self.assertEqual((choice[2], got_weeks), (name, weeks))
+
+    def test_a_player_without_real_data_keeps_the_spread(self):
+        for key in (f"00-99{n:05d}" for n in range(60)):
+            self.assertNotIn(key, self.players)
+            for part, weeks in (("Knee", 8), (None, 8), ("Ankle", 17)):
+                row = {"gsis_id": key, "ir_weeks": weeks, "ir_injury": part}
+                stay = max(refresh.IR_LONG_WEEKS, refresh.ir_stay(key, weeks))
+                self.assertEqual(refresh.opening_ir_injury(row, key),
+                                 (stay, refresh.injury_type(part, stay, None, key=key), None))
+
+    def test_no_generic_repeat_across_the_real_players(self):
+        names = collections.Counter(refresh.opening_ir_injury({"gsis_id": g}, g)[1][2] for g in self.players)
+        self.assertGreaterEqual(len(names), 20, names)
+        self.assertLess(max(names.values()) / len(self.players), 0.15, names)
+        # different real injuries of one body region get different game types (knee: ACL, MCL, patellar, sprain ...)
+        knee = {refresh.opening_ir_injury({"gsis_id": g}, g)[1][2] for g, r in self.players.items()
+                if r["finding"].startswith("knee")}
+        self.assertGreaterEqual(len(knee), 4, knee)
+
+    def test_a_row_diagnosis_still_wins_when_it_fits(self):
+        gsis = "00-0037236"
+        weeks, choice, _ = refresh.opening_ir_injury({"gsis_id": gsis, "ir_diagnosis": "torn MCL"}, gsis)
+        self.assertEqual((choice[2], weeks), ("torn MCL", 17))

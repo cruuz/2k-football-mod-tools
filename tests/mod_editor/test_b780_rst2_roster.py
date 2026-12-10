@@ -208,6 +208,32 @@ class InjuredReservePolicyTests(unittest.TestCase):
             changed = [i for i, (a, b) in enumerate(zip(out, plain)) if a != b]
             self.assertTrue(all(player.offset + 0x28 <= i < player.offset + 0x2A for i in changed), part)
 
+    def test_a_real_injury_sets_the_real_type_and_weeks(self):
+        # integrator round 3, item 4: a player in data/nfl2k5_ir_injuries_2026.json gets his real injury's game type and
+        # his real absence instead of the spread; the receipt names the real injury and says where it came from
+        import struct
+        from unittest import mock
+        plan, injured = self.full_club(weeks=8)
+        plan["room_policy"] = "ir"
+        real = {"name": "Fixture", "team": "T0", "finding": "knee_acl", "weeks": 17, "basis": "season-ending",
+                "espn": {"type": "Knee - ACL", "detail": "Surgery"}}
+        with mock.patch.object(refresh, "_REAL_INJURIES", {IR_KEY: real}):
+            out, receipt = refresh.apply_body(self.body, plan)
+            self.assertEqual(refresh.apply_body(out, plan)[0], out)                # stable on a second run
+        doc, player, (w20, w24) = self.words(out, injured)
+        self.assertEqual((w20 >> 22) & 0xFF, 17)
+        self.assertEqual((w24 >> 28) & 7, 4)
+        (half,) = struct.unpack_from("<H", doc.body, player.offset + 0x28)
+        self.assertEqual(half & 0x3FF, 18 | 19 << 5)                               # torn ACL
+        mark = receipt["injured_reserve"]["marked_to_start_on_ir"][0]
+        self.assertEqual((mark["type"], mark["weeks"], mark["injury"], mark["source"]),
+                         ("torn ACL", 17, "Knee - ACL, Surgery", "real"))
+        with mock.patch.object(refresh, "_REAL_INJURIES", {}):
+            _out, spread = refresh.apply_body(self.body, plan)
+        self.assertEqual(spread["injured_reserve"]["marked_to_start_on_ir"][0]["source"], "spread")
+        self.assertEqual(spread["injured_reserve"]["marked_to_start_on_ir"][0]["weeks"],
+                         max(refresh.IR_LONG_WEEKS, refresh.ir_stay(IR_KEY, 8)))
+
     def test_the_default_policy_still_releases_for_room(self):
         plan, injured = self.full_club()
         out, receipt = refresh.apply_body(self.body, plan)

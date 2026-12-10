@@ -58,6 +58,7 @@ unsigned FAST economy_full(u8 *team, unsigned pos);
 unsigned FAST economy_offer_room(u8 *offer);
 unsigned club_level(u8 *team, unsigned pos, float him, unsigned busy);
 void economy_need(int *need, u8 *team, unsigned want);
+void economy_need16(int *need, u8 *team, unsigned want);
 int FAST economy_vet_short(u8 *team);
 /* b81 economy revision 10 (defined at the end) */
 unsigned FAST economy_years(u8 *p);
@@ -389,7 +390,7 @@ SECTION(".reconcile") void FAST economy_reconcile(u8 *team) {
  * closes), so the best cheap player at a needed position signs at about the minimum. */
 SECTION(".roster_a") static void fill(u8 *team, void *menu, float chance, unsigned want, unsigned floor) {
     int need[17];
-    economy_need(need, team, want);   /* b780 econ3 (revision 7): the native need with the modern depth cells */
+    economy_need16(need, team, want);   /* b780 econ3 (revision 7): the native need with the modern depth cells; revision 16: FB on IR */
     for (unsigned pos = 0; pos < 17; ++pos)
         while (need[pos] < 0) {
             ++need[pos];
@@ -924,7 +925,7 @@ SECTION(".roster_n") u8 *FAST economy_vet_pick(u8 *team, u8 *proposed) {
 
 /* fill(): count minus the minimum (want 0) or the wanted depth (want 1), as 0x2BD880 / 0x2BD8C0 count (0xC3CB0, every
  * player at the position), with the modern cells. */
-SECTION(".roster_c_tail") void economy_need(int *need, u8 *team, unsigned want) {
+SECTION(".roster_c_tail") __attribute__((noinline)) void economy_need(int *need, u8 *team, unsigned want) {
     for (unsigned pos = 0; pos < 17; ++pos)
         need[pos] = (int)n_at_position(team, pos) - (int)(want ? n_wanted_at(pos) : n_minimum_at(pos)) - depth_step[want][pos];
 }
@@ -940,6 +941,21 @@ SECTION(".roster_o") unsigned FAST economy_offer_both(u8 *offer) {
  * position (row 3). */
 SECTION(".roster_o") unsigned FAST economy_full(u8 *team, unsigned pos) {
     return pos < 17 && !n_human(team) && n_at_position(team, pos) >= cut_rows[3][pos];
+}
+
+/* b81 integration round 3 (revision 16; witness row G, 12/10): revision 15's fullback step (minimum 1 - 1 = 0) also stopped
+ * a club whose only fullback went on injured reserve from signing one: the Dolphins placed FB Omar Larson on IR and the
+ * Front Office signed a guard, leaving the FB row empty (the beta 81 PREVIEW, revision 14, signed FB Keith Smith). The fill
+ * need keeps revision 15's step for a club with no fullback at all (no FB-less club signs one), and asks for one (-1)
+ * when the club has none active but one on injured reserve (0x246EC0, the i-th entry: the retail 5-slot table, or the
+ * modern IR store's entries when that owner retargets it). */
+extern u8 *FAST n_ir_get(u8 *team, unsigned i);                  /* 0x246EC0: 0 past the last entry (retail and modern IR) */
+SECTION(".r16_fb") __attribute__((optimize("omit-frame-pointer"))) void economy_need16(int *need, u8 *team, unsigned want) {
+    u8 *q;
+    economy_need(need, team, want);
+    if (!want && !need[8])
+        for (unsigned i = 0; (q = n_ir_get(team, i)); ++i)
+            if (q[0x35] == 8) need[8] = -1;
 }
 
 /* economy_best_room's level for one club: 2 if he would start (fewer players at least as good as him than the minimum),

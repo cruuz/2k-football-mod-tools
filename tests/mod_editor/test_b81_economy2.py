@@ -80,7 +80,7 @@ def rate(m, low_men, value=0.01):
 class Sites(unittest.TestCase):
     def test_revision_and_the_release_remove_call(self):
         """KP1: 0x2BD906's `call 0xC3EB0` (retail, pinned) calls economy_remove_guard; nothing else at 0x2BD900."""
-        self.assertEqual(economy.REVISION, 15)   # integration round 3: 14 -> 15 (roster_n fullback step; test_b81_economy_revision_pins)
+        self.assertEqual(economy.REVISION, 16)   # integration round 3: 14 -> 15 (roster_n fullback step), 16 (fullback on IR; test_b81_economy_revision_pins)
         retail = retail_bytes()
         self.assertEqual(XbeImage(retail).read(0x2BD906, 5), bytes.fromhex("e8a565e0ff"))
         applied = XbeImage(economy.apply(retail)[0])

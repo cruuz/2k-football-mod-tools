@@ -393,7 +393,7 @@ class WholeExecutableGate(unittest.TestCase):
         # integration round 3 (economy revision 15): the preview's economy is revision 14 with the roster_n bytes before
         # stream-roster-logic's one-byte fullback step (depth_step[0][8] 0 -> -1). It reads "legacy", and the in-place chain
         # (mod_build._team_building_edit_payload, _squads_upgrade) upgrades a legacy economy first, so the owners
-        # below find it applied. Exactly that one byte changes.
+        # below find it applied. That one byte changes, and revision 16's two windows.
         self.assertEqual(economy.status(preview), "legacy")
         cur, economy_receipt = economy.apply(preview)
         self.assertEqual(economy.status(cur), "applied")
@@ -404,7 +404,12 @@ class WholeExecutableGate(unittest.TestCase):
         step_byte = XbeImage(preview).offset(0x3C0920, 537) + 440      # depth_step[0][8]: 0 -> 0xFF
         self.assertIn(step_byte, changed)
         self.assertEqual((preview[step_byte], cur[step_byte]), (0, 0xFF))
-        self.assertEqual([i for i in changed if i != step_byte and i not in digest_bytes], [])
+        # integration round 3 (economy revision 16, the fullback on IR): roster_a (fill's call) and sq_c (economy_need16)
+        # take revision 16's windows too
+        r16 = {XbeImage(preview).offset(va, len(economy.WINDOWS[va])) + i for va in economy.PREVIOUS_REVISION_15
+               for i in range(len(economy.WINDOWS[va]))}
+        self.assertTrue(r16 & set(changed))
+        self.assertEqual([i for i in changed if i != step_byte and i not in digest_bytes and i not in r16], [])
         # integration round 3 (chain order): stream-franchise's injured reserve runtime (the I18/I19 revision) reads
         # "applied" only in the current revision, and the 9ae8a19c9 preview carries the one before it ("previous"). Computer
         # trades, like the quarterback room, need modern injured reserve APPLIED, so a Studio update brings it current

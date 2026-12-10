@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import datetime
+from pathlib import Path
 
 SCHEMA = "nfl2k5.roster_refresh.v1"
 EXISTING_FIELDS = frozenset(("jersey", "position", "depth_rank", "depth_side"))
@@ -209,6 +210,104 @@ DEFAULT_WEEKS_SPREAD = (4, 5, 6, 6, 7, 8, 8, 9, 10, 12)
 def _pick(key, salt, options):
     digest = hashlib.sha256(f"{salt}:{key}".encode()).digest()
     return options[int.from_bytes(digest[:4], "little") % len(options)]
+
+
+# integrator round 3, item 4 (coordinator: "each player's real 2026 injury where our data has it ... map real injuries to
+# the closest in-game injury type and a realistic length. Use the spread you built only for players with no real data"):
+# data/nfl2k5_ir_injuries_2026.json (tools/b81/b81_ir_injuries_2026.py: ESPN's structured injury and expected return,
+# nflverse weekly rosters and injury reports) holds, per gsis id, the real injury as a ``finding`` and the real absence
+# in ``weeks``. Each finding lists tiers of game types that describe it (nearer meaning first); in the first tier with
+# a type that is Out and not career-ending at the weeks, the writer takes the type whose normal duration (INJURY_TYPES
+# column 4) is nearest the real absence, a stable hash of the player's key breaking a tie. A finding with no game body
+# part (illness, undisclosed) keeps the real weeks and takes the spread's type.
+IR_INJURIES_PATH = Path(__file__).resolve().parents[2] / "data" / "nfl2k5_ir_injuries_2026.json"
+REAL_INJURY_TYPES = {
+    "knee_acl": (((18, 19),), ((18, 20),)), "knee_mcl": (((18, 20),), ((18, 18),)),
+    "knee_patellar": (((18, 23),), ((18, 19),)),
+    "knee_sprain": (((18, 20), (18, 18), (18, 14)),), "knee_meniscus": (((18, 18), (18, 20), (18, 15)),),
+    "knee_surgery": (((18, 19), (18, 20), (18, 23)),),
+    "knee": (((18, 19), (18, 20), (18, 18), (18, 15), (18, 14)),),
+    "achilles": (((20, 20), (20, 19)),),
+    "ankle_fracture": (((20, 23),),), "ankle_dislocation": (((20, 23),), ((19, 23),)),
+    "ankle_surgery": (((20, 23),), ((19, 23),)), "ankle_sprain": (((20, 23), (19, 22)),), "ankle": (((20, 23), (19, 22)),),
+    "leg_fracture": (((19, 23), (19, 24)),), "leg": (((19, 23), (19, 13), (19, 22)),),
+    "calf": (((19, 13), (19, 12)),),
+    "hamstring_tear": (((17, 13),),), "hamstring": (((17, 13), (17, 12)),),
+    # no groin or quadriceps type in the game: a strain is the thigh's pulled muscle, a tear its torn one
+    "groin": (((17, 12),), ((17, 13),)), "quad": (((17, 12),), ((17, 13),)), "quad_tear": (((17, 13),),),
+    "hip": (((16, 23),), ((17, 13),)),
+    "foot_fracture": (((21, 23), (21, 22)),), "foot": (((21, 23), (21, 22)),),
+    "toe": (((22, 19), (22, 14), (22, 23)),),
+    "neck_fracture": (((8, 22),),), "neck": (((8, 23), (8, 22)),), "back_disc": (((8, 23), (8, 12)),),
+    "back": (((8, 12), (8, 22)),), "concussion": (((8, 23),),), "stinger": (((8, 23),),),
+    "shoulder": (((9, 23),),),
+    # the arm's types stand in for the upper body's muscles: a tear is the torn bicep, a strain the pulled one
+    "biceps_tear": (((10, 13),),), "triceps_tear": (((10, 13),),), "pectoral_tear": (((10, 13),),),
+    "biceps": (((10, 12),), ((10, 13),)), "triceps": (((10, 12),), ((10, 13),)), "pectoral": (((10, 12),), ((10, 13),)),
+    "chest": (((8, 12),), ((10, 13),)), "ribs": (((8, 12),),), "abdomen": (((8, 12),),),
+    "elbow": (((13, 17), (13, 23), (13, 16)),), "wrist": (((12, 23), (11, 22)),), "hand": (((14, 23),),),
+}
+_REAL_INJURIES = None
+
+
+def real_ir_injuries():
+    """{gsis id: record} of data/nfl2k5_ir_injuries_2026.json (read once). The file ships with the repo; a build that
+    lost it must fail rather than quietly fall back to the spread for every player."""
+    global _REAL_INJURIES
+    if _REAL_INJURIES is None:
+        import json
+        _REAL_INJURIES = json.loads(IR_INJURIES_PATH.read_text(encoding="utf-8"))["players"]
+    return _REAL_INJURIES
+
+
+def real_injury_type(finding, weeks, key=None):
+    """(group, index, name) of the game type closest to a real injury ``finding`` that is Out and not career-ending
+    at ``weeks``, or None (no game body part for the finding, or none of its types fits those weeks)."""
+    for tier in REAL_INJURY_TYPES.get(finding, ()):
+        fits = [t for pair in tier for t in INJURY_TYPES
+                if t[:2] == pair and t[4] is not None and weeks >= t[4] and (t[5] is None or weeks <= t[5])]
+        if fits:
+            break
+    else:
+        return None
+    best = min(abs(t[3] - weeks) for t in fits)
+    ties = [t for t in fits if abs(t[3] - weeks) == best]
+    group, index, name = (_pick(key, "real", ties) if key is not None and len(ties) > 1 else ties[0])[:3]
+    return group, index, name
+
+
+def real_injury_label(record):
+    """The real injury as its source says it (for the receipt): ESPN's type and detail, else nflverse's body part."""
+    espn = record.get("espn") or {}
+    if espn.get("type"):
+        return ", ".join(x for x in (espn["type"], espn.get("detail")) if x)
+    return record.get("nflverse_part") or record.get("finding")
+
+
+def opening_ir_injury(row, key):
+    """(weeks, (group, index, name) or None, real record or None) for an opening-day IR player of the plan.
+
+    Real data (real_ir_injuries, by gsis id) gives the weeks and the type; a row's own full 2K5 diagnosis still wins
+    when it fits those weeks. A player with no real data keeps the f7ac2dd90 spread (ir_stay + injury_type)."""
+    real = real_ir_injuries().get(row.get("gsis_id") or "")
+    part, diagnosis = row.get("ir_injury"), row.get("ir_diagnosis")
+    if real is None:
+        weeks = max(IR_LONG_WEEKS, min(255, ir_stay(key, int(row.get("ir_weeks") or IR_DEFAULT_WEEKS))))
+        return weeks, injury_type(part, weeks, diagnosis, key=key), None
+    weeks = max(IR_LONG_WEEKS, min(255, int(real["weeks"])))
+    finding = real.get("finding")
+    if finding in REAL_INJURY_TYPES:
+        # a real absence shorter than every type of the injury is Out for (a 4-week calf strain: the pulled calf is
+        # Out from 5) is lengthened to the first week one of them is, rather than given another body part's type
+        weeks = next((w for w in range(weeks, 256) if real_injury_type(finding, w) is not None), weeks)
+    choice = None
+    if diagnosis:
+        choice = next(((g, i, n) for g, i, n, _w, out_from, career in INJURY_TYPES
+                       if n.casefold() == str(diagnosis).strip().casefold() and out_from is not None
+                       and weeks >= out_from and (career is None or weeks <= career)), None)
+    # no game body part for the finding (illness, undisclosed): the spread's common IR types, with the real weeks
+    choice = choice or real_injury_type(finding, weeks, key) or injury_type(None, weeks, None, key=key)
+    return weeks, choice, real
 
 
 def ir_stay(key, weeks):
@@ -750,13 +849,16 @@ def apply_body(body, plan):
         weeks_of = {r["index"]: r for r in rows}
         for index in sorted(rejoined & {i for ids in actives.values() for i in ids}):
             key = weeks_of[index].get("gsis_id") or by[index].display   # integrator round 3: a stable per-player pick
-            weeks = max(IR_LONG_WEEKS, min(255, ir_stay(key, int(weeks_of[index].get("ir_weeks") or IR_DEFAULT_WEEKS))))
+            # integrator round 3, item 4: the real injury and absence where data/nfl2k5_ir_injuries_2026.json has them
+            weeks, choice, real = opening_ir_injury(weeks_of[index], key)
             offset = by[index].offset + 0x20
             word20, word24 = struct.unpack_from("<II", buffer, offset)
             struct.pack_into("<II", buffer, offset, *long_injury_words(word20, word24, weeks))
-            mark = {"player": by[index].display, "club": weeks_of[index].get("team"), "weeks": weeks}
-            part = weeks_of[index].get("ir_injury")
-            choice = injury_type(part, weeks, weeks_of[index].get("ir_diagnosis"), key=key)
+            mark = {"player": by[index].display, "club": weeks_of[index].get("team"), "weeks": weeks,
+                    "source": "real" if real else "spread"}
+            part = real_injury_label(real) if real else weeks_of[index].get("ir_injury")
+            if real:
+                mark["basis"] = real.get("basis")
             if part:
                 mark["injury"] = part
             at = by[index].offset + 0x28

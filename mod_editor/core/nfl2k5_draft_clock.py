@@ -68,9 +68,16 @@ RETAIL_CLOCK = 210.5                               # 0x325A20: every pick resets
 SIMULATE_AFTER = 209.0                             # Y simulates the user's pick only once his clock is below this
 BUTTON_Y, BUTTON_X = 0x0800, 0x0400
 BUTTONS = BUTTON_Y | BUTTON_X
-CPU_TEXT = "Y  Advance to Next Pick      X  Advance to Next User Pick"
+# integration round 3 (witness 12/10, draft clock 7): at I28's place (x 320, y 430) the line ran under retail's own board
+# glyphs (the L and R page arrows at about x 186-211 and 425-450, y 431-444, and the right-stick compass 0x326250 draws in
+# 560..608 x 392..440): "N[L]xt Pick", an R over "Next User Pick". Retail draws those and no help line, so the overlap was
+# ours. The line now sits on the clock's own row (the clock "0:41 Round 1" ends near x 150; y 411..428 is clear of every
+# glyph) in the free span between the clock and the compass, short enough to fit it (the build caption's own words).
+CPU_TEXT = "Y  Next Pick      X  Next User Pick"
 USER_TEXT = "Y  Simulate My Pick"
-TEXT_X, TEXT_Y = 320.0, 430.0                      # centred above the ticker (456 sits under it)
+TEXT_X, TEXT_Y = 358.0, 411.0                      # centred in x 160..556 on the clock's row
+I28_CPU_TEXT = "Y  Advance to Next Pick      X  Advance to Next User Pick"   # I28's line (the beta 81 previews, 12/09 candidate)
+I28_TEXT_X, I28_TEXT_Y = 320.0, 430.0              # I28: centred above the ticker, on retail's glyph row
 PREVIOUS_TEXT_Y = 456.0                            # the released v0.9's line, under the ticker (before I28)
 
 CLOCK, ROUND, AUTO = 0xE3C0AC, 0xE3C0A8, 0xC94480  # on-the-clock seconds (float), round 0..6, CPU Complete Draft
@@ -123,9 +130,10 @@ def _d(value):
 
 
 def code_for(code_va, *, previous=False):
-    """The cave bytes (CODE_SIZE) for an allocation at ``code_va``. ``previous``: the cave of the released v0.9 and the beta
-    81 previews before stream-ui-text's I28 (no HUD camera call, z 20.0, y 456, no pill): same size, same hooks, same
-    ``draw`` entry, so the update rewrites the allocation in place."""
+    """The cave bytes (CODE_SIZE) for an allocation at ``code_va``. ``previous``: True for the cave of the released v0.9
+    and the beta 81 previews before stream-ui-text's I28 (no HUD camera call, z 20.0, y 456, no pill); "i28" for I28's
+    (the 12/02 PREVIEW and the 12/09 candidate: the long line at x 320, y 430, over retail's board glyphs). Same size,
+    same hooks, same ``draw`` entry, so the update rewrites the allocation in place."""
     return _build(code_va, previous=previous)[0]
 
 
@@ -214,7 +222,7 @@ def _build(code_va, pad=None, *, previous=False):
     # ---- draw (the screen's draw handler): the retail draw, then the help line for this moment
     a.label("draw")
     a.call(DRAW)
-    if not previous:
+    if previous is not True:
         # b81 I28: 0x326250 restores the 3D camera before it returns; the help line needs the 2D HUD camera, z=1.0 and
         # a pill (edx=1) or it draws behind the ticker, off the 480p bottom edge, with no background.
         a.call(HUD_CAMERA)
@@ -234,9 +242,11 @@ def _build(code_va, pad=None, *, previous=False):
     a.b("6aff")                                        # push colour 0xFFFFFFFF
     a.b("ff35" + _d(FONT))                             # push dword [menu font]
     a.b("6a00" "6a00")                                 # push 0; push 0
-    a.b("68" + _f(240.0) + "68" + _f(20.0 if previous else 1.0))   # push 240.0 (width); push z (I28: 1.0, was 20.0)
-    a.b("68" + _f(PREVIOUS_TEXT_Y if previous else TEXT_Y) + "68" + _f(TEXT_X))   # push y; push x
-    a.b("33d2" if previous else "ba01000000")          # xor edx, edx (before I28) / mov edx, 1: the standard menu pill
+    a.b("68" + _f(240.0) + "68" + _f(20.0 if previous is True else 1.0))   # push 240.0 (width); push z (I28: 1.0, was 20.0)
+    x, y = ((I28_TEXT_X, PREVIOUS_TEXT_Y) if previous is True else (I28_TEXT_X, I28_TEXT_Y) if previous == "i28"
+            else (TEXT_X, TEXT_Y))
+    a.b("68" + _f(y) + "68" + _f(x))                   # push y; push x
+    a.b("33d2" if previous is True else "ba01000000")          # xor edx, edx (before I28) / mov edx, 1: the standard menu pill
     a.call(TEXT)                                       # ret 0x20
     a.label("draw_out")
     a.b("c3")
@@ -281,7 +291,7 @@ def _build(code_va, pad=None, *, previous=False):
     a.label("strings")
     a.b("90" * (pad or 0))                             # keep the UTF-16 text 2-byte aligned
     a.label("cpu_text")
-    a.b((CPU_TEXT + "\0").encode("utf-16-le").hex())
+    a.b(((CPU_TEXT if previous is False else I28_CPU_TEXT) + "\0").encode("utf-16-le").hex())
     a.label("user_text")
     a.b((USER_TEXT + "\0").encode("utf-16-le").hex())
     if pad is None:
@@ -337,8 +347,10 @@ def _recognize(payload):
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
         # integration round 3: the released v0.9 (and the previews before I28) carry the earlier cave: "previous"
+        # integration round 3 (draft clock 7): and the I28 cave (the 12/02 PREVIEW, the 12/09 candidate)
         states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else
-                   "previous" if raw == code_for(owned["va"], previous=True) else "foreign")
+                   "previous" if raw in (code_for(owned["va"], previous=True), code_for(owned["va"], previous="i28"))
+                   else "foreign")
     require(states in ({"retail"}, {"applied"}, {"applied", "previous"}), "Foreign or mixed draft clock site/code")
     from . import nfl2k5_comp_picks as comp_picks
     guard_image = XbeImage(comp_picks.underlying_view(payload))
@@ -372,15 +384,16 @@ def apply(payload):
         # I28 (stream-ui-text) changed only the cave's draw handler: same allocation, same hooks, same ``draw`` entry, so the
         # released v0.9 cave is rewritten in place
         code_va = allocation(payload)["va"]
-        upgraded, _ = space.install_code(payload, OWNER, code_for(code_va),
-                                         previous=code_for(code_va, previous=True))
+        raw = XbeImage(payload).read(code_va, CODE_SIZE)
+        era = next(e for e in (True, "i28") if raw == code_for(code_va, previous=e))
+        upgraded, _ = space.install_code(payload, OWNER, code_for(code_va), previous=code_for(code_va, previous=era))
         buf = bytearray(upgraded)
         for section in _sections(buf):
             buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
         result = bytes(buf)
         require(_recognize(result) == "applied" and space.status(result) == "applied",
                 "draft clock upgrade postcondition failed")
-        return result, dict(common, status="applied", upgraded_from="previous", code_va=hex(code_va),
+        return result, dict(common, status="applied", upgraded_from="previous" if era is True else "i28", code_va=hex(code_va),
                             before_sha256=hashlib.sha256(payload).hexdigest(), after_sha256=hashlib.sha256(result).hexdigest(),
                             changed_bytes=space.count_differing_bytes(payload, result), file_growth=0, allocation={},
                             edits=[dict(label="draft_clock_cave", va=hex(code_va), size=CODE_SIZE)])
