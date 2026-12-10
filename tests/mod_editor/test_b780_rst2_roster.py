@@ -25,6 +25,9 @@ def entry(rank, abb="LCB", grp="Base 4-3 D"):
     return {"pos_grp": grp, "pos_abb": abb, "pos_rank": str(rank), "pos_slot": "1"}
 
 
+
+IR_KEY = "00-0000042"   # integrator round 3: the injured fixture row's gsis id (the per-player IR pick key)
+
 class ReleaseForRoomTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -115,7 +118,7 @@ class InjuredReservePolicyTests(unittest.TestCase):
         plan["teams"][0]["active"] += extra                       # 53
         injured = plan["free_agents"].pop(0)
         row = next(r for r in plan["players"] if r["index"] == injured)
-        row.update(status="RES", team="T0")
+        row.update(status="RES", team="T0", gsis_id=IR_KEY)
         if weeks is not None:
             row["ir_weeks"] = weeks
         return plan, injured
@@ -147,7 +150,8 @@ class InjuredReservePolicyTests(unittest.TestCase):
         release["room_policy"] = "release"
         out, _r = refresh.apply_body(self.body, plan)
         _doc, _p, (w20, _w24) = self.words(out, injured)
-        self.assertEqual((w20 >> 22) & 0xFF, 8)
+        # integrator round 3: the default stay is spread per player (refresh.ir_stay), at least four weeks
+        self.assertEqual((w20 >> 22) & 0xFF, max(refresh.IR_LONG_WEEKS, refresh.ir_stay(IR_KEY, refresh.IR_DEFAULT_WEEKS)))
         # b81 stream-franchise I06: +0x20 bit 30 ("evaluated") is set with the injured bit, or the Injuries screen
         # (0xE66F0) says "Being looked at by the training staff" for every opening-day IR player
         self.assertEqual(refresh.long_injury_words(0, 0, 8), (0x80000000 | 0x40000000 | (8 << 22), 0x40000000))
@@ -174,7 +178,7 @@ class InjuredReservePolicyTests(unittest.TestCase):
             self.assertEqual(half & 0x3FF, key[0] | (key[1] << 5))
             self.assertEqual(half & 0xFC00, plain_half & 0xFC00)
             mark = receipt["injured_reserve"]["marked_to_start_on_ir"][0]
-            self.assertEqual((mark["injury"], mark["type"], mark["weeks"]), (part, name, 8))
+            self.assertEqual((mark["injury"], mark["type"], mark["weeks"]), (part, name, refresh.ir_stay(IR_KEY, 8)))
             self.assertEqual(refresh.apply_body(out, typed)[0], out)               # stable on a second run
 
     def test_a_body_part_or_none_gets_an_out_type_and_only_the_type_bits_change(self):
@@ -195,7 +199,9 @@ class InjuredReservePolicyTests(unittest.TestCase):
             doc, player, words = self.words(out, injured)
             self.assertEqual(words, plain_words, part)
             (half,) = struct.unpack_from("<H", doc.body, player.offset + 0x28)
-            group, kind, name = refresh.injury_type(part, 8)
+            # integrator round 3: the type is picked per player from the body part's family (refresh.injury_type key=)
+            weeks = receipt["injured_reserve"]["marked_to_start_on_ir"][0]["weeks"]
+            group, kind, name = refresh.injury_type(part, weeks, key=IR_KEY)
             self.assertEqual(half & 0x3FF, group | kind << 5, part)
             self.assertEqual(half & 0xFC00, plain_half & 0xFC00, part)
             self.assertEqual(receipt["injured_reserve"]["marked_to_start_on_ir"][0]["type"], name, part)

@@ -165,3 +165,42 @@ class InjuriesScreenTests(unittest.TestCase):
                     # an IR man is evaluated: his diagnosis's name, as retail shows once bit 30 is set
                     want = (self.screen(self.without, word | _EVALUATED, injury_type, on_reserve=True)[0],) + want[1:]
                 self.assertEqual(got, want)
+
+
+class OpeningDayIrSpreadTests(unittest.TestCase):
+    """integrator round 3 (Noah's witness flag, 12/10: most opening-day IR rows read "torn hamstring, 8 weeks"): with a
+    player key the diagnosis comes from a believable family per body part (or the common IR injuries when the part is
+    unknown) and the default 8-week stay is spread over 4..12 weeks; the pick is stable per player. Without a key every
+    call is unchanged (InjuryTypeTests above)."""
+
+    KEYS = [f"00-00{n:05d}" for n in range(400)]
+
+    def test_unknown_parts_are_spread_and_always_out(self):
+        names = {}
+        for key in self.KEYS:
+            weeks = max(refresh.IR_LONG_WEEKS, refresh.ir_stay(key, refresh.IR_DEFAULT_WEEKS))
+            group, index, name = refresh.injury_type(None, weeks, key=key)
+            row = next(t for t in refresh.INJURY_TYPES if t[:2] == (group, index))
+            self.assertIsNotNone(row[4], name)
+            self.assertGreaterEqual(weeks, row[4], name)            # always Out at that stay
+            self.assertTrue(row[5] is None or weeks <= row[5], name)  # never career-ending
+            names[name] = names.get(name, 0) + 1
+        self.assertGreaterEqual(len(names), 8)
+        self.assertLess(max(names.values()) / len(self.KEYS), 0.25, names)   # no generic repeat
+
+    def test_default_stay_is_spread_and_at_least_four_weeks(self):
+        stays = {refresh.ir_stay(key, refresh.IR_DEFAULT_WEEKS) for key in self.KEYS}
+        self.assertEqual(stays, set(refresh.DEFAULT_WEEKS_SPREAD))
+        self.assertGreaterEqual(min(stays), refresh.IR_LONG_WEEKS)
+        self.assertEqual(refresh.ir_stay("00-0012345", 17), 17)          # a long-term stay is kept
+        self.assertEqual(refresh.ir_stay(None, refresh.IR_DEFAULT_WEEKS), refresh.IR_DEFAULT_WEEKS)
+
+    def test_pick_is_stable_and_follows_the_body_part(self):
+        for key in self.KEYS[:50]:
+            self.assertEqual(refresh.injury_type("Knee", 8, key=key), refresh.injury_type("Knee", 8, key=key))
+            self.assertIn(refresh.injury_type("Knee", 8, key=key)[2],
+                          {"torn MCL", "torn ACL", "broken kneecap", "twisted knee"})
+            self.assertIn(refresh.injury_type("Groin", 8, key=key)[2], {"torn hamstring", "pulled hamstring"})
+        # an exact diagnosis still wins over the spread
+        self.assertEqual(refresh.injury_type("Knee", 8, "torn ACL", key="00-0000001")[2], "torn ACL")
+

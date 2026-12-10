@@ -16,6 +16,7 @@ skin/face/dreads is authored and wins; hair style and photo id are never touched
 """
 from __future__ import annotations
 
+import hashlib
 import datetime
 
 SCHEMA = "nfl2k5.roster_refresh.v1"
@@ -188,8 +189,37 @@ BODY_PART_TYPES = {
 }
 GENERIC_INJURY = (17, 13)          # torn hamstring: always Out, no career cap
 
+# integrator round 3 (Noah's witness flag: most opening-day IR rows read "torn hamstring, 8 weeks"): with a player key,
+# a body part picks among a small family of believable Out types (the first is the type above, so a call without a key
+# is unchanged), a row with no body part picks from the common season-ending injuries instead of the one generic type,
+# and the default 8-week stay is spread over 4..12 weeks (at least IR_LONG_WEEKS, never under the type's Out threshold).
+# The pick is a stable hash of the player's key, so every build writes the same diagnosis for the same player.
+BODY_PART_FAMILIES = {
+    "knee": ((18, 20), (18, 19), (18, 23), (18, 18)),
+    "hamstring": ((17, 13), (17, 12)), "groin": ((17, 13), (17, 12)), "quadricep": ((17, 13), (17, 12)),
+    "quad": ((17, 13), (17, 12)), "calf": ((19, 13), (19, 12)), "back": ((8, 12), (8, 22)),
+    "ankle": ((20, 23), (19, 22)), "foot": ((21, 23), (21, 22)), "elbow": ((13, 23), (13, 17)),
+    "hand": ((14, 23), (14, 22)), "thumb": ((14, 23), (14, 22)), "finger": ((14, 23), (14, 22)),
+}
+UNKNOWN_IR_TYPES = ((18, 20), (18, 19), (20, 23), (17, 13), (17, 12), (19, 13), (21, 23), (10, 23), (14, 23),
+                    (9, 23), (11, 24), (8, 12), (20, 19), (19, 22))
+DEFAULT_WEEKS_SPREAD = (4, 5, 6, 6, 7, 8, 8, 9, 10, 12)
 
-def injury_type(body_part, weeks, diagnosis=None):
+
+def _pick(key, salt, options):
+    digest = hashlib.sha256(f"{salt}:{key}".encode()).digest()
+    return options[int.from_bytes(digest[:4], "little") % len(options)]
+
+
+def ir_stay(key, weeks):
+    """The weeks an opening-day IR player stays out: the row's weeks, except the default stay, which is spread over
+    DEFAULT_WEEKS_SPREAD by the player's key (the long-term 17 and any other given value are kept)."""
+    if key is None or weeks != IR_DEFAULT_WEEKS:
+        return weeks
+    return _pick(key, "weeks", DEFAULT_WEEKS_SPREAD)
+
+
+def injury_type(body_part, weeks, diagnosis=None, key=None):
     """Use only a documented game diagnosis which stays Out at the requested duration.
 
     A row with a full diagnosis keeps the exact match. A row whose ``ir_injury`` is only a body part (nflverse) gets
@@ -206,6 +236,18 @@ def injury_type(body_part, weeks, diagnosis=None):
             return group, index, name
     part = str(body_part or "").strip().casefold()
     pair = BODY_PART_TYPES.get(part) or BODY_PART_TYPES.get(text) or GENERIC_INJURY
+    if key is not None:
+        # integrator round 3: a believable family per body part, or the common IR injuries when the part is unknown;
+        # only types that are always Out at these weeks and not career-ending
+        family = BODY_PART_FAMILIES.get(part) or BODY_PART_FAMILIES.get(text)
+        if family is None and not (BODY_PART_TYPES.get(part) or BODY_PART_TYPES.get(text)):
+            family = UNKNOWN_IR_TYPES
+        if family:
+            fits = [t for pair_ in family for t in INJURY_TYPES if t[:2] == pair_ and t[4] is not None and weeks >= t[4]
+                    and (t[5] is None or weeks <= t[5])]
+            if fits:
+                group, index, name = _pick(key, "type", fits)[:3]
+                return group, index, name
     for group, index, name, _normal_weeks, out_from, career_above in INJURY_TYPES:
         if (group, index) == pair:
             if out_from is None or weeks < out_from or (career_above is not None and weeks > career_above):
@@ -707,13 +749,14 @@ def apply_body(body, plan):
         buffer = bytearray(result)
         weeks_of = {r["index"]: r for r in rows}
         for index in sorted(rejoined & {i for ids in actives.values() for i in ids}):
-            weeks = max(IR_LONG_WEEKS, min(255, int(weeks_of[index].get("ir_weeks") or IR_DEFAULT_WEEKS)))
+            key = weeks_of[index].get("gsis_id") or by[index].display   # integrator round 3: a stable per-player pick
+            weeks = max(IR_LONG_WEEKS, min(255, ir_stay(key, int(weeks_of[index].get("ir_weeks") or IR_DEFAULT_WEEKS))))
             offset = by[index].offset + 0x20
             word20, word24 = struct.unpack_from("<II", buffer, offset)
             struct.pack_into("<II", buffer, offset, *long_injury_words(word20, word24, weeks))
             mark = {"player": by[index].display, "club": weeks_of[index].get("team"), "weeks": weeks}
             part = weeks_of[index].get("ir_injury")
-            choice = injury_type(part, weeks, weeks_of[index].get("ir_diagnosis"))
+            choice = injury_type(part, weeks, weeks_of[index].get("ir_diagnosis"), key=key)
             if part:
                 mark["injury"] = part
             at = by[index].offset + 0x28
