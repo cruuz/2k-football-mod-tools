@@ -238,9 +238,10 @@ class CompactBuildTests(unittest.TestCase):
         self.assertEqual(build._xbe_bytes(target),self.retail)
         # b778 uf2 added nameplate_fixes_2026 between the Carolina uniforms and the icon owner, so the closing window is
         # four rows: the haze restore still sits directly before the uniform, nameplate and icon owners that end the build.
-        self.assertEqual([row['step'] for row in receipt['steps']][-6:],   # b81 sb-booth: the two booth steps close it
-                         ['weather_haze', 'unc_bowl_uniforms', 'nameplate_fixes_2026', 'menu_icon_orientation',
-                          'stadium_welcome', 'stale_speech'])
+        # b81 stream-art (I29 uniform fixes): kit_fixes_2026_b81s runs between the nameplate fixes and the icon owner
+        self.assertEqual([row['step'] for row in receipt['steps']][-7:],   # b81 sb-booth: the two booth steps close it
+                         ['weather_haze', 'unc_bowl_uniforms', 'nameplate_fixes_2026', 'kit_fixes_2026_b81s',
+                          'menu_icon_orientation', 'stadium_welcome', 'stale_speech'])
         target.write_bytes(b'KEEP DESTINATION')
         with patch.object(weather,'apply_to_image',side_effect=OSError('simulated final write failure')):
             with self.assertRaises(OSError):build.build(build.BuildPlan(str(self.source),str(target),overwrite=True,weather_plan=str(self.plan_file)))
