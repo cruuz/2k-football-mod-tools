@@ -127,6 +127,10 @@ class V09UpdateCatchUp(unittest.TestCase):
     def test_modern_jersey_numbers_ride_every_update(self):
         self.owner_rides_every_update("nfl2k5_modern_numbers", "modern_numbers", "retail")
 
+    def test_re_signing_speech_rides_with_the_economy(self):
+        """A full build installs it with the franchise economy (throw tuning, b81 I13); every update brings the economy."""
+        self.owner_rides_every_update("nfl2k5_resign_speech", "resign_speech", "retail", in_place_sites=True)
+
 
     def test_the_truth_table_names_exactly_the_steps_of_each_choice(self):
         """V09_UPDATE_TRUTH (what the release notes and the Build page say) against the receipt of the real chain."""

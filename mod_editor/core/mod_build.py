@@ -4662,6 +4662,7 @@ _V09_CATCH_UP = (
     ("load_user_team_guard", "nfl2k5_load_user_team_guard", "previous", "apply"),
     ("modern_clock_led", "nfl2k5_clock_led", "legacy", "apply"),
     ("modern_numbers", "nfl2k5_modern_numbers", "retail", "modern"),
+    ("resign_speech", "nfl2k5_resign_speech", "retail", "apply"),
 )
 
 
@@ -4722,6 +4723,7 @@ V09_UPDATE_TRUTH = (
     ("load_user_team_guard", "every", ("load_user_team_guard",), "Franchise load guard for saved coaching gameplans"),
     ("modern_clock_led", "every", ("modern_clock_led",), "modern stadium LED clock digits"),
     ("modern_numbers", "every", ("modern_numbers",), "modern jersey numbers for players who join a club"),
+    ("resign_speech", "every", (), "the SportsCenter re-signing speech reads the economy's real dollars"),
 )
 # The owners a full build installs that the v0.9 update leaves as they are on the released disc, and why (task 1
 # classes: "rebuild" = this release refuses the v0.9 form in place (layout grew, or it is linked to the earlier MyCareer),
@@ -4752,6 +4754,8 @@ V09_UPDATE_REQUIRES = (
     ("sim_outcomes_r3", "sim_qb_injuries", "always: a pool owner over the simulated-season realism"),
     ("sim_int_tail", "sim_qb_injuries", "always: over the simulated-season realism"),
     ("practice_squads", "franchise_economy", "always: the 16-man fill is the economy's"),
+    ("franchise_economy", "resign_speech", "always: the speech getters must read the economy's units (a full build "
+                                           "installs them together)"),
 )
 
 
