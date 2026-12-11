@@ -312,6 +312,7 @@ from mod_editor.core import nfl2k5_scramble_blocking as _scramble_blocking  # no
 from mod_editor.core import nfl2k5_star_retention as _star_retention  # noqa: E402
 from mod_editor.core import nfl2k5_team_building as _team_building  # noqa: E402  b81 team building
 from mod_editor.core import nfl2k5_alien_prospect as _alien_prospect  # noqa: E402
+from mod_editor.core import nfl2k5_majestic13_venue as _majestic13  # noqa: E402  b82: the Majestic 13 venue
 from mod_editor.core import nfl2k5_star_career as _star_career  # noqa: E402  b778-st2
 from mod_editor.core import nfl2k5_backfield_cards as _backfield_cards  # noqa: E402
 from mod_editor.core import nfl2k5_gadget_play as _gadget_play  # noqa: E402  beta 81 Q62
@@ -373,6 +374,8 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("crib_trophy_room", _crib_trophy_room.BUILD_CAPTION, _crib_trophy_room.HELP_TEXT),  # b778-xs1
                  ("rookie_faces", _rookie_faces.BUILD_CAPTION, _rookie_faces.HELP_TEXT),  # b778-rh1
                  ("alien_prospect", _alien_prospect.BUILD_CAPTION, _alien_prospect.HELP_TEXT),  # b778-ee1
+                 ("majestic13", _majestic13.BUILD_CAPTION, _majestic13.HELP_TEXT),  # b82
+                 ("majestic13_super_bowl", _majestic13.SUPER_BOWL_CAPTION, _majestic13.SUPER_BOWL_HELP_TEXT),  # b82
                  ("star_retention", _star_retention.BUILD_CAPTION, _star_retention.HELP_TEXT),  # b778-fa1
                  ("team_building", _team_building.BUILD_CAPTION, _team_building.HELP_TEXT),  # b81 team building
                  ("practice_injuries", _practice_injuries.BUILD_CAPTION, _practice_injuries.HELP_TEXT),  # b778-pi1

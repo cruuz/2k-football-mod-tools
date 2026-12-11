@@ -23,3 +23,6 @@ data/nfl2k5_espn25_fields/source/sb25.svg binary
 # Frozen synthetic compatibility bytes must keep their exact archive hashes.
 tests/fixtures/modpack_legacy/*.2k5patch binary
 tests/fixtures/modpack_legacy/*.zlib binary
+
+# b82: the Majestic 13 delta packs are xz streams pinned by SHA-256 (data/nfl2k5_majestic13/blobs/index.json).
+data/nfl2k5_majestic13/blobs/*.xz binary

@@ -628,8 +628,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
-        "mod_editor/core/build_steps.py": "f43099d9d9dfd9eadf9b9de046236177e077e84c607650e543767f3d21334fa6",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "9f8e90e437d05d14f6de619d1f254cae9e7401be7bc100c47c096b60eb6d85ca",
+        "mod_editor/core/build_steps.py": "29b343d77791dc0b6651163277843a4a7892c316703ec61f13be9f758898773f",  # b791-h3: step context and optional steps
+        "mod_editor/core/mod_build.py": "defae17669aa75ebe24e01519994d07dd54707112207b44dde09c2c9ff66a02e",
         "mod_editor/core/nfl2k5_console_memory.py": "562c848563f6a80c510ecd2f55b17c8e2e5bb3de644394248cebd3d3d7a0cd41",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "e9c0c3ee7e396ee3039ce337f0d8ee65654ed830713de79f9a6c89f6e44985a8",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -664,7 +664,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_ausb_fixed_slots.py": "56a39ad842d3552dd26e2089d3c859cba8b59fd61701e63f2f9265db20422d4a",
         "mod_editor/core/nfl2k5_boot_logo.py": "9ee25b1fb49859951ba4780ec2b4a3d71773f7199d5a308338acf51f84bdb257",
         "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
-        "mod_editor/core/nfl2k5_build_settings.py": "7099fcbc5fe622f263a213a50700986a815b3a56238c8b7bf4180e8c98390320",
+        "mod_editor/core/nfl2k5_build_settings.py": "7f89ea7a188ad3a466f2bb8e58942e4419c02209f57b416f420aad90d27c0de1",
         "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
         "mod_editor/core/nfl2k5_midfield_art.py": "da5ff3541f2d7a7674cd3fc715c831379ecbe17c307951ce547ecaf8d3b4ab89",
         "mod_editor/core/nfl2k5_split_endzone_art.py": "c135625db5663efa13f3f446f98e7cfe8d071148f7b892ea378d18a05d845957",
@@ -939,7 +939,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_bump_texture_writer.py": "a6044fe22a734e44f9e4e997e7f8032806efdf0aea28bae12ca525768755efb9",
         "mod_editor/core/nfl2k5_era_kits.py": "a4110a2f05a6f02b6bbc6e443b67ccc7e5cdfcd11c6634ea8c5cad79dcce832a",
         "mod_editor/core/nfl2k5_moment_kits.py": "978839a68cc71f40dfadc93f39b8ef89cf13e5c1d93f96aeb181cbf88226c74e",
-        "mod_editor/core/nfl2k5_project_check.py": "c1ed769e2ef9cfd639fc0329d50bb7ea53483d82e49c3acaf4262cac997c69c1",
+        "mod_editor/core/nfl2k5_project_check.py": "ff3839432e1873c6b4904a54e0d2ab4f06847f7c75f1c1ad6756e66f0442f95c",
         "mod_editor/core/nfl2k5_stadium_dry_run.py": "2e5ceddd5a0b7236ba6185a3e4f0a91352ff3598677cc63430de02623f913087",
         "mod_editor/core/nfl2k5_edit_survival.py": "3fe60b03fa633bd967c529a6e25141cc1dfaadbf15203ddc2755055a43eed3ad",
         "mod_editor/core/nfl2k5_practice_field_model.py": "3b4ebdf0e9cfda0ea832e5544c50bd249faeb01a4ed9cf00860f0b773491772e",
@@ -1174,7 +1174,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_special_roles.py": "ebaec1af405b5ede1f931a0f825b5702d4e44b0e79cd7067ed51d631969aa943",
         "mod_editor/core/nfl2k5_stadium_cache.py": "af3f8983f4312f755f27456684e6e27505d41eda07539ebcd813b90c81a88762",
         "mod_editor/core/nfl2k5_stadium_studio.py": "6b4456f70acaa620f36a2496b2e2af75948cd83f93dae49e3c189b0e3edb8988",
-        "mod_editor/core/nfl2k5_stadium_texture_writer.py": "bf456928ad0565095805f9c39e270d50f49ee24f2aec1a8206937659f61cdc92",
+        "mod_editor/core/nfl2k5_stadium_texture_writer.py": "42cc73d988b0c48071d0ff2da9e36a4d01e69157f58020a11a723a9183770b69",
         "mod_editor/core/nfl2k5_team_column.py": "beb4ef328d010fb4f22238ffe80a7e52afeb247cc55df37f5bafdfbd44931883",
         "mod_editor/core/nfl2k5_team_history.py": "1cb61895afa12bedd10879f2394dc83d7b12d261d5e9fcf6c96a6017d054eb25",
         "mod_editor/core/nfl2k5_team_logo_swap.py": "d4e46ff301b3449fc78a145548be2bcbc6104caad80563e1d940ef564fd73c12",

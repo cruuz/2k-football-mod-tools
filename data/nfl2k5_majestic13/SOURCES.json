@@ -1,0 +1,230 @@
+{
+ "schema": "nfl2k5_majestic13_sources/v1",
+ "sources": [
+  {
+   "credit": "NASA Visible Earth / Blue Marble",
+   "file": "Land_ocean_ice_2048.jpg",
+   "licence": "NASA imagery (Commons lists CC BY-SA 3.0)",
+   "majestic13_use": "in the bundles: the Earth (cityscape texture LIGHT_space_earth: day side)",
+   "origin": "generator art.py SKY_SOURCES",
+   "url": "https://commons.wikimedia.org/wiki/File:Land_ocean_ice_2048.jpg",
+   "what": "Earth by day (NASA Blue Marble: land, ocean, ice)"
+  },
+  {
+   "credit": "NASA Earth Observatory / NOAA NGDC",
+   "file": "The_earth_at_night.jpg",
+   "licence": "Public domain",
+   "majestic13_use": "in the bundles: the Earth (cityscape texture LIGHT_space_earth: city lights on the night side)",
+   "origin": "generator art.py SKY_SOURCES",
+   "url": "https://commons.wikimedia.org/wiki/File:The_earth_at_night.jpg",
+   "what": "Earth's city lights (NASA Black Marble 2012)"
+  },
+  {
+   "credit": "Solar System Scope",
+   "file": "Solarsystemscope_texture_2k_moon.jpg",
+   "licence": "CC BY 4.0",
+   "majestic13_use": "in the bundles: the Moon (cityscape)",
+   "origin": "generator art.py SKY_SOURCES",
+   "url": "https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_2k_moon.jpg",
+   "what": "Moon surface map (from NASA LRO data)"
+  },
+  {
+   "credit": "NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope Orion Treasury Project Team",
+   "file": "Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg",
+   "licence": "Public domain",
+   "majestic13_use": "in the bundles: the nebula overhead (cityscape texture space_neb2)",
+   "origin": "generator art.py SKY_SOURCES",
+   "url": "https://commons.wikimedia.org/wiki/File:Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg",
+   "what": "Orion Nebula M42 (Hubble 2006 mosaic): the nebula overhead"
+  },
+  {
+   "credit": "NASA and European Space Agency",
+   "file": "Messier51_sRGB.jpg",
+   "licence": "Public domain",
+   "majestic13_use": "in the bundles: a galaxy (cityscape texture space_gal2)",
+   "origin": "generator art.py SKY_SOURCES",
+   "url": "https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg",
+   "what": "Whirlpool Galaxy M51 (Hubble)"
+  },
+  {
+   "credit": "NASA/ESA and The Hubble Heritage Team (STScI/AURA)",
+   "file": "M104_ngc4594_sombrero_galaxy_hi-res.jpg",
+   "licence": "Public domain",
+   "majestic13_use": "in the bundles: a galaxy (cityscape texture space_gal1)",
+   "origin": "generator art.py SKY_SOURCES",
+   "url": "https://commons.wikimedia.org/wiki/File:M104_ngc4594_sombrero_galaxy_hi-res.jpg",
+   "what": "Sombrero Galaxy M104 (Hubble)"
+  },
+  {
+   "file": "assets/nfl.com/nvfr7ogywskqrfaiu38m.svg",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "in the bundles through textures/center_logo.png",
+   "notes": "SVG form of the asset NFL.com uses as its 'NFL Logo' header image (the .png of the same ID is referenced on https://www.nfl.com/super-bowl and https://www.nfl.com/playoffs/bracket/2025 on the retrieval date). HTTP last-modified: Sun, 19 Oct 2025 12:59:11 GMT.",
+   "official_or_composed": "official",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "e835a04c98f07a7a3ada5f930a4c78285ac23f6413038add6f84da0cfbc16636",
+   "source_url": "https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg",
+   "what": "Current NFL shield (2008-onward: 8 stars, football up-right), vector, 500x500 viewBox, white outer rim included"
+  },
+  {
+   "file": "assets/nfl.com/nvfr7ogywskqrfaiu38m.png",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "Referenced by https://www.nfl.com/super-bowl and https://www.nfl.com/playoffs/bracket/2025 on 2026-12-07; same mark as the 'nfl-shield' image (league/kj8ogg7lzgfzis9i98xy) on https://www.nfl.com/ that day. HTTP last-modified: Mon, 18 May 2020 15:07:29 GMT.",
+   "official_or_composed": "official",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "6b8162747a0a58998b342a3a351ba5efbe70cb6ce1350889db9656e74514b119",
+   "source_url": "https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.png",
+   "what": "Current NFL shield, raster 500x500 (palette PNG), the exact file in the NFL.com page header (img alt 'NFL Logo')"
+  },
+  {
+   "file": "assets/nfl.com/playoffbracket/2025/playoffbracket-sb-logo.svg",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "Used by the NFL.com 2025-season playoff bracket page https://www.nfl.com/playoffs/bracket/2025. HTTP last-modified: Thu, 20 Nov 2025 21:27:49 GMT. Matches the fair-use copy on Wikipedia (File:Super Bowl LX Logo.svg, credited to the same NFL.com bracket page).",
+   "official_or_composed": "official",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "c0f1bdf97278f26f2e8899d41ee244fae491d67c75eee7dfdd5d54e960d2bada",
+   "source_url": "https://static.www.nfl.com/league/apps/web/experiences/playoffbracket/2025/playoffbracket-sb-logo.svg",
+   "what": "Official Super Bowl LX logo (most recent game, 8 Feb 2026), vector"
+  },
+  {
+   "file": "assets/nfl.com/playoffbracket/fallback/playoffbracket-sb-logo.svg",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "in the bundles through textures/logo.png",
+   "notes": "NFL.com's fallback bracket logo (referenced in the bracket page code). HTTP last-modified: Tue, 25 Nov 2025 18:25:52 GMT. Its trophy and nameplate were used unaltered (only scaled) in textures/logo.png.",
+   "official_or_composed": "official",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "c17b3a4e038520a765e91b7e58030cae3de4f2c53e6414c2fcbf3ea08b60e16b",
+   "source_url": "https://static.www.nfl.com/league/apps/web/experiences/playoffbracket/fallback/playoffbracket-sb-logo.svg",
+   "what": "Official generic Super Bowl mark with no numerals: Lombardi trophy (with NFL shield) and silver 'SUPER BOWL' nameplate, vector"
+  },
+  {
+   "file": "assets/nfl.com/eg9resvphh2nvtm1od4x.png",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "Original upload, served without transformation; found on https://www.nfl.com/super-bowl (img alt 'SBLXI_Primary_RGB 16x9'). HTTP last-modified: Wed, 19 Aug 2026 13:56:17 GMT. Cloudinary ID has no extension; saved with .png (content is PNG).",
+   "official_or_composed": "official",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "9defd473029dfe5b05bc3e0d9cbeb04f0faff038eccad7ec9aac619da89e3c65",
+   "source_url": "https://static.www.nfl.com/image/upload/league/eg9resvphh2nvtm1od4x",
+   "what": "Official Super Bowl LXI logo (next game, 14 Feb 2027, SoFi Stadium), 3840x2160 RGBA PNG on transparent 16:9 canvas; NFL.com asset title 'SBLXI_Primary_RGB 16x9'"
+  },
+  {
+   "file": "evidence/qxccsuximpsovll4umji.jpg",
+   "licence_or_trademark": "NFL.com editorial photo, (c) NFL; no licence stated on the page. Reference only, not for use as game art.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "From gallery https://www.nfl.com/photos/best-of-super-bowl-lx . Photographer credit was not in the page data I captured. 2560x1440.",
+   "official_or_composed": "official (league photo, used here only as layout evidence)",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "047382acb11b401ed394c5f55d69ade4c9f7133bf53f970e09fafe5899902c15",
+   "source_url": "https://static.www.nfl.com/image/upload/t_new_photo_album_2x/f_jpg/league/qxccsuximpsovll4umji.jpg",
+   "what": "NFL.com photo of Levi's Stadium during Super Bowl LX (caption 'Levi's Stadium'): Seahawks end zone, CHOOSE LOVE stencil, yard numbers with arrows, midfield shield, LX logo on far 25"
+  },
+  {
+   "file": "evidence/jtrjj8a9a3bmypvuaydk.jpg",
+   "licence_or_trademark": "NFL.com editorial photo, (c) NFL; no licence stated on the page. Reference only, not for use as game art.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "From gallery https://www.nfl.com/photos/best-of-super-bowl-lx . 2560x1440.",
+   "official_or_composed": "official (league photo, used here only as layout evidence)",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "b34ef90e935a13efb828d411c309a603ea2eccdd6a4c420cd55b6ddba729ec7f",
+   "source_url": "https://static.www.nfl.com/image/upload/t_new_photo_album_2x/f_jpg/league/jtrjj8a9a3bmypvuaydk.jpg",
+   "what": "NFL.com photo, Super Bowl LX (caption 'DeMarcus Lawrence'): Super Bowl LX logo painted at the 25-yard line with its grey outline panel"
+  },
+  {
+   "file": "textures/center_logo.png",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "in the bundles: the field scene's center_logo texture (on the glass field)",
+   "notes": "SVG rendered with Inkscape at 2000 px, cropped to its bounding box, resized (premultiplied Lanczos) to 251 px high, placed upright with the old texture's 3 px top/bottom margin and horizontal centre (bbox 37,3-219,253). Script: tools/build_textures.py.",
+   "official_or_composed": "official (resized only)",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "a7f67f9ce06ab55bf7a40e508a88f9063e08774147e5ead28d29a902dc4b1273",
+   "source_url": "https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg",
+   "what": "Game texture 256x256 RGBA: midfield mark, current NFL shield"
+  },
+  {
+   "file": "textures/logo_shield.png",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "Byte-identical to textures/center_logo.png.",
+   "official_or_composed": "official (resized only)",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "a7f67f9ce06ab55bf7a40e508a88f9063e08774147e5ead28d29a902dc4b1273",
+   "source_url": "https://static.www.nfl.com/image/upload/v1554321393/league/nvfr7ogywskqrfaiu38m.svg",
+   "what": "Game texture 256x256 RGBA: alternative 25-yard-line mark, the same official NFL shield (identical to center_logo.png)"
+  },
+  {
+   "file": "textures/logo.png",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod. Composed fan artwork in the official style, not an NFL-issued logo.",
+   "majestic13_use": "in the bundles: the field scene's logo texture (on the glass field)",
+   "notes": "Lombardi trophy and SUPER BOWL nameplate are the official NFL.com generic mark, scaled only (trophy and nameplate scaled separately to the LXI logo's proportions). The L X V block numerals were drawn by me as polygons following the LX/LXI letter construction (full-height block letters filling the band, trophy standing in front of the X crossing as in LXI); colours are NFL blue #013369 gradient fill, NFL red #D50A0A inner line, silver outer edge. Not an official Super Bowl LXV logo (none exists). Fitted with the old texture's 15 px side margins, centred, upright. High-res master: textures/sb_lxv_master_2000.png.",
+   "official_or_composed": "composed",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "59b30d914dcb10d568659f7846d52d012f5723704ea25220d056f6765ce3f80e",
+   "source_url": "https://static.www.nfl.com/league/apps/web/experiences/playoffbracket/fallback/playoffbracket-sb-logo.svg",
+   "what": "Game texture 256x256 RGBA: 25-yard-line mark, 'Super Bowl LXV' in the official Super Bowl logo house style"
+  },
+  {
+   "file": "textures/sb_lxv_master_2000.png",
+   "licence_or_trademark": "NFL.com footer (fetched 2026-12-07): \"(c) 2026 NFL Enterprises LLC. NFL and the NFL shield design are registered trademarks of the National Football League. The team names, logos and uniform designs are registered trademarks of the teams indicated. All other NFL-related trademarks are trademarks of the National Football League.\" No licence is granted; the owner has authorised use in this private, free, unofficial fan mod. Composed fan artwork.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "See textures/logo.png.",
+   "official_or_composed": "composed",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "dc652161c3e85de4f8f2ebaf4ceda2cde4fa387a35de6adaa4d95bb93249e769",
+   "source_url": "https://static.www.nfl.com/league/apps/web/experiences/playoffbracket/fallback/playoffbracket-sb-logo.svg",
+   "what": "2000 px master of the composed Super Bowl LXV mark used for textures/logo.png"
+  },
+  {
+   "file": "textures/preview.png",
+   "licence_or_trademark": "Contains the marks above.",
+   "majestic13_use": "not in the bundles (a reference, a master or a preview)",
+   "notes": "Not a game texture.",
+   "official_or_composed": "composed (preview only)",
+   "origin": "fieldart/SOURCES.json (generated 2026-12-07)",
+   "retrieved": "2026-12-07",
+   "sha256": "056d61d3fe9bdb6c540851bd86f84a6cf782aeadbd9efa2e621b94fa91391559",
+   "source_url": null,
+   "what": "Preview: center_logo, logo, and the unchanged current numbers atlas, side by side at 2x on a dark background"
+  },
+  {
+   "credit": "2K5 Mod Studio (SOFTDRINK 2K28): a 4x capture of the venue in xemu, 2026-12-10 (work/day_zenith/majestic13_day_zenith_4x_exterior.png), fitted to 2.25:1 and reduced to 256 colours by the author-time tool sc/preview_disc.py",
+   "file": "preview.png",
+   "licence": "the mod's own work, under the repository's licence; the Earth in view is the NASA Blue Marble texture credited above",
+   "majestic13_use": "the menu picture: the video bytes of the stadium_s51 slot of stadium_shots.cdf (Team Options and Team Select)",
+   "origin": "the mod's own capture of the venue in the game",
+   "png_sha256": "c20149e4dc046f2a2f88f1f16a7a55893787b511fedcf49a14b9bdc21b2aebf5",
+   "video_sha256": "4e745e2862aee0e2bf5a4c1a13e40f90624b7709c2dde2226f0d6fc6dbcc9c20",
+   "what": "Majestic 13 from outside by day, with the Earth below (an indexed 256 x 128 PNG that holds exactly the palette and indices of the picture that was checked in the game)"
+  },
+  {
+   "credit": "2K5 Mod Studio (SOFTDRINK 2K28), author-time generator",
+   "generator_files": {
+    "sc/anim.py": "24fd6be85847e0583ab14884aefdf9932cfb8471013172e1ab1b91da9c44b211",
+    "sc/apogee.py": "cde8ea71b045e23c3220662501fbd45dfeb76effc70fbd89561a558f8d9f9d8b",
+    "sc/art.py": "e89bbe00e3b441fd86943bb95a70baacb217fdf678d8ab0c709bc49103a13779",
+    "sc/bake.py": "1fd3d811f19e899cff2400d55cd3a42fd18375c1df57c8321ab286d543451144",
+    "sc/build_all.py": "b0ca8d1c7f2d3c44000ca2e96bdaa2f9f7c2b6541245b552e969f318ccea59d1",
+    "sc/bundle.py": "43c7730f3d2dd4bac16a2154b6dc5162f58e41b75ec8a14a3aab0fd665f80f39"
+   },
+   "generator_note": "generator revision r18 day, r17 dusk and night; file hashes as of the delta tool's run, outside the repo (/media/noah/Storage/2K5-project/stadiums-test/sc, helpers in ../tools)",
+   "licence": "the mod's own work, under the repository's licence",
+   "majestic13_use": "in the bundles: everything not credited above and not copied from the user's retail disc",
+   "origin": "the mod's own work",
+   "what": "the Majestic 13 building (bowl, rings, lattice, boards, lamps), its baked light, the cityscape layout, the glass field, the intro flyover and every remaining texture (painted nebulae, dome, truss, panels, the saucer silhouette, deck and bench mats, the dark sky): generated by the author-time generator"
+  }
+ ],
+ "venue": "Majestic 13"
+}

@@ -63,6 +63,9 @@ OPTIONAL_STEPS = frozenset({
     "espn_marks_2026", "espn_wipes_boards_2026", "kick_meter_2026", "modern_goalposts", "modern_coaches",
     "modern_fans", "modern_officials", "modern_helmets", "menu_icon_orientation", "espn25_fields", "era_ball",
     "broadcast_greens", "super_bowl_hosts", "super_bowl_booth", "stadium_welcome", "stale_speech",
+    # b82: the Majestic 13 venue (stadium row 48, nine new bundles, its menu picture, the clubs' end zones, six
+    # same-length executable sites)
+    "majestic13",
     # b81 sportscenter: SportsCenter news (executable) and its playoff-picture lines (director)
     "sportscenter_news", "sportscenter_lines",
     # b81 W1: compensatory draft picks (128 MB scale-out)
@@ -736,6 +739,18 @@ class BuildPlan:
     # Needs rookie_faces. Images only. EXPERIMENTAL: on in the Experimental preset (the SOFTDRINK 2K28 recipe builds
     # from it).
     alien_prospect: bool = False
+    # b82 (Noah 12/10: "go with b"): Majestic 13, a stadium station in space, as a venue of its own. Stadium row 48
+    # (retail's Alien Arena, a fantasy dome no club calls home) becomes Majestic 13 under the new asset code s49: nine
+    # new bundles composed from the retail disc's s44 bundles and the authored deltas in data/nfl2k5_majestic13, its
+    # menu picture over the row's own picture slot, the 32 clubs' neutral-site end zones made see-through around their
+    # art, and six same-length executable sites (the stadium scenes' slow animation clock and the open-roof light
+    # rule's name; nfl2k5_majestic13_venue, nfl2k5_majestic13_xbe). Listed in every stadium list (no Crib unlock).
+    # The second created-team slot (USER2), whose home is row 48, plays there. Dragon Dome and Firecracker Dome keep
+    # s51. Images only. EXPERIMENTAL: on in the Advanced and Experimental presets, off in Basic.
+    majestic13: bool = False
+    # b82: also play the fifth franchise Super Bowl (season index 4, retail's s44 "Super Bowl Future") at Majestic 13:
+    # one more executable site, the season's venue code. Needs majestic13. UNWITNESSED; off in every preset.
+    majestic13_super_bowl: bool = False
     # b778-sc2: in-place SportsCenter featured-player lookup; no cave request.
     sportscenter_lineup: bool = False
     # b778-dr1: franchise draft on a broadcast clock. Retail makes every CPU pick before the user's in one frame ("it
@@ -1587,6 +1602,14 @@ del _preset
 for _preset in PRESETS.values():
     _preset["alien_prospect"] = False
 PRESETS["softdrink_experimental"]["alien_prospect"] = True
+# b82: Majestic 13 is on in the Advanced and Experimental presets (the SOFTDRINK 2K28 recipe builds from Experimental)
+# and off in Basic, which stays the 2004 game with gameplay fixes only (Noah, 9/16); it can still be ticked by hand on a
+# Basic build. The franchise Super Bowl switch is off everywhere.
+for _preset in PRESETS.values():
+    _preset["majestic13"] = False
+    _preset["majestic13_super_bowl"] = False
+PRESETS["softdrink_advanced"]["majestic13"] = True
+PRESETS["softdrink_experimental"]["majestic13"] = True
 # b778-sc2: repair featured-player identity lookup in every SOFTDRINK preset.
 for _preset in PRESETS.values():
     _preset["sportscenter_lineup"] = True
@@ -6033,6 +6056,10 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
         "modern_coaches": _modern_coaches_available(),  # b77-co1
         "rookie_faces": _rookie_faces_available(),  # b778-rh1
         "alien_prospect": _alien_prospect_available(),  # b778-ee1
+        "majestic13": (_core_module("nfl2k5_majestic13_venue") is not None
+                       and _core_module("nfl2k5_majestic13_xbe") is not None),  # b82
+        "majestic13_super_bowl": (_core_module("nfl2k5_majestic13_venue") is not None
+                                  and _core_module("nfl2k5_majestic13_xbe") is not None),  # b82
         "hair_styles": _hair_styles_available(),  # b775-hs1
         "helmet_side_numbers": _hair_styles_available() and _core_module("nfl2k5_helmet_side_numbers") is not None,  # b81
         "modern_numbers": _core_module("nfl2k5_modern_numbers") is not None and _core_module("nfl2k5_xbe_space") is not None,
@@ -6450,6 +6477,9 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["cpu_long_fg"] = long_fg.status(_xbe_bytes(source))
     alien = _core_module("nfl2k5_alien_prospect")  # b778-ee1
     out["alien_prospect"] = alien.xbe_status(_xbe_bytes(source)) if alien is not None else "unavailable"
+    majestic_xbe = _core_module("nfl2k5_majestic13_xbe")  # b82: the fifth franchise Super Bowl's venue code
+    out["majestic13_super_bowl"] = (majestic_xbe.franchise_status(_xbe_bytes(source)) if majestic_xbe is not None
+                                    else "unavailable")
     team_sleeves = _core_module("nfl2k5_team_sleeves")  # b778-sl1
     out["team_sleeves"] = team_sleeves.status(_xbe_bytes(source)) if team_sleeves is not None else "unavailable"
     star_retention = _core_module("nfl2k5_star_retention")  # b778-fa1
@@ -6980,6 +7010,16 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
             out["modern_everbank"] = everbank.image_status(source)
         except (OSError, ValueError):
             out["modern_everbank"] = "unknown"
+    majestic = _core_module("nfl2k5_majestic13_venue")  # b82: the row, the nine bundles and the menu picture
+    if majestic is None:
+        out["majestic13"] = "unavailable"
+    elif not (source.is_dir() or tt.is_disc_image(source)):
+        out["majestic13"] = "needs_image"
+    else:
+        try:
+            out["majestic13"] = majestic.status(source)
+        except (OSError, ValueError):
+            out["majestic13"] = "unknown"
     if everbank is None:  # b76-st4: the construction sub-option: retail (still to choose), on, off, mixed or foreign
         out["modern_everbank_construction"] = "unavailable"
     elif not (source.is_dir() or tt.is_disc_image(source)):
@@ -9427,6 +9467,12 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("Hard Rock Stadium must be Off or On.")
     if type(plan.modern_gillette) is not bool:
         raise ValueError("Gillette Stadium must be Off or On.")
+    if type(plan.majestic13) is not bool:  # b82
+        raise ValueError("Majestic 13 must be Off or On.")
+    if type(plan.majestic13_super_bowl) is not bool:
+        raise ValueError("The franchise Super Bowl at Majestic 13 must be Off or On.")
+    if plan.majestic13_super_bowl and not plan.majestic13:
+        raise ValueError("The franchise Super Bowl at Majestic 13 needs Majestic 13.")
     if type(plan.modern_lambeau) is not bool:
         raise ValueError("Lambeau Field must be Off or On.")
     if type(plan.modern_everbank) is not bool:
@@ -12463,6 +12509,29 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                                  progress=lambda line: progress(line, 0, 0))
             receipt["steps"].append({"step": "super_bowl_booth", **booth_receipt})
             receipt["result"]["super_bowl_booth"] = booth_receipt["state"]
+    if plan.majestic13 and tt.is_disc_image(target):
+        # b82 (Noah 12/10: "go with b"): Majestic 13 as a venue of its own, after every field, colour and team-package
+        # pass and after the Super Bowl hosts' append: the 32 clubs' neutral-site end zones cut see-through round their
+        # art, nine new s49 bundles composed from the retail disc the user chose, the menu picture over the stadium_s51
+        # slot, stadium row 48 (Alien Arena) renamed and re-coded in place, and the venue's six same-length executable
+        # sites. Before the pregame welcome and the stale booth lines, which skip the two Alien Arena recordings once
+        # the row shows another name.
+        majestic = _core_module("nfl2k5_majestic13_venue")
+        if majestic is None or _core_module("nfl2k5_majestic13_xbe") is None:
+            raise ValueError("the Majestic 13 step is unavailable")
+        with _optional(receipt, target, progress, "majestic13"):
+            progress("Majestic 13", 0, 0)
+            retail = require_step_source(source if _retail_source is None else _retail_source, "Majestic 13")
+            majestic_receipt = majestic.apply_to_image(target, retail_source=retail, progress=progress,
+                                                       xbe=_xbe_bytes(target),
+                                                       franchise_super_bowl=plan.majestic13_super_bowl)
+            executable = majestic_receipt.pop("executable", None)
+            if executable is not None:
+                _write_xbe_bytes(target, executable)
+            for line in majestic_receipt.pop("log", ()):
+                progress(line, 0, 0)
+            receipt["steps"].append({"step": "majestic13", **majestic_receipt})
+            receipt["result"]["majestic13"] = majestic_receipt["state"]
     if tt.is_disc_image(target):
         # sb-booth (b81, audit finding 1): the pregame welcome (key 14039) names each stadium's 2004 building; for every
         # stadium row this build renamed away from a recorded name, the welcome is skipped instead of naming it wrong.
@@ -12688,6 +12757,12 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             receipt["intro_video_disc_bytes_freed"] = cut["plan"]["source_bytes"] - compacted["output_bytes"]
     _step("final_checks")
     _verify_history_pool_final(target, receipt)
+    if receipt["result"].get("majestic13") == "applied":  # b82: the row, the nine bundles, the picture and the sites
+        _core_module("nfl2k5_majestic13_venue").verify(target)
+        try:
+            _core_module("nfl2k5_majestic13_xbe").verify(_xbe_bytes(target), franchise_super_bowl=plan.majestic13_super_bowl)
+        except ValueError as exc:
+            raise ValueError("Majestic 13's executable sites did not survive the final archive pass") from exc
     if plan.backfield_cards and cards.status(_xbe_bytes(target)) != "applied":
         raise ValueError("Starting backfield cards did not survive the final archive pass")
     _verify_gadget_play(plan, target, receipt)

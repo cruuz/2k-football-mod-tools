@@ -314,6 +314,9 @@ VENUES = {
     "s41": ("venue s41", 2_481_152, 2_481_152, None), "s42": ("venue s42", 2_487_040, 2_487_040, None),
     "s43": ("venue s43", 2_532_480, 2_532_480, None), "s44": ("venue s44", 2_514_944, 2_514_944, None),
     "s45": ("venue s45", 2_534_528, 2_534_528, None),
+    # b82: Majestic 13's own nine bundles (nfl2k5_majestic13_venue; the afternoon dry bundle is the largest: day
+    # 2,801,920, night 2,758,656). Without the option the disc has no s49 venue, so it charges nothing.
+    "s49": ("Majestic 13", 2_828_672, 0, "majestic13"),
 }
 PRACTICE_VENUE = ("s32", 1_855_488, 2_091_520, "modern_practice_field")   # practice only; no pregame intro
 KIT = 2_729_728                  # every retail kit package, and the RC's primaries

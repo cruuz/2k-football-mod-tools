@@ -379,8 +379,9 @@ class Retail(unittest.TestCase):
         once, receipt = s.patch_body(self.body, decisions)
         # b81 SB1: 364 + 2 lists x 3 contexts; b81 I36: + 369 (list 5268: 154 contexts, 308 bytes; list 5192: 31
         # contexts, 61 bytes, because context 0x23FF already has an 0xFF low byte)
-        self.assertEqual(receipt["changed_bytes"], 745)
-        self.assertEqual(s.patch_body(self.body, s.decide(modern_facts(season_2026=False)))[1]["changed_bytes"], 284)
+        # b82: + 2 (stadium number 51, 0x0033 -> 0xFFFF in list 5121; the Alien Arena row is renamed in modern_facts)
+        self.assertEqual(receipt["changed_bytes"], 747)
+        self.assertEqual(s.patch_body(self.body, s.decide(modern_facts(season_2026=False)))[1]["changed_bytes"], 286)
         self.assertEqual(s.patch_body(self.body, s.decide(retail_facts()))[1]["changed_bytes"], 16)
         by_key, _users, lists = s.context_lists(once)
         for index in s.plan_lists(once):
@@ -438,11 +439,11 @@ class Retail(unittest.TestCase):
         decisions = s.decide(modern_facts())
         # 2004 season: no take decision, the list edits apply and the odd count is not even looked at
         out, receipt = s._patch_all(foreign, decisions, {}, ())
-        self.assertEqual(receipt["changed_bytes"], 745)
+        self.assertEqual(receipt["changed_bytes"], 747)
         self.assertEqual((receipt["take_edits"], receipt["takes_skipped"]), ([], []))
-        # 2026 season: 38671 lowered, 51655 left alone and named, the 745 list bytes applied
+        # 2026 season: 38671 lowered, 51655 left alone and named, the 747 list bytes applied
         out, receipt = s._patch_all(foreign, decisions, s.decide_takes(modern_facts()), ())
-        self.assertEqual(receipt["changed_bytes"], 746)
+        self.assertEqual(receipt["changed_bytes"], 748)
         self.assertEqual([e["key"] for e in receipt["take_edits"]], [38671])
         self.assertEqual([i["key"] for i in receipt["takes_skipped"]], [51655])
         self.assertEqual(out[sites[51655]["offset"]], 3)
@@ -474,12 +475,12 @@ class Retail(unittest.TestCase):
             before = image.path.read_bytes()
             with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
                 # b81 SN1/SN4: list bytes + the two take counts (b81 I36: 376 + 369 list bytes)
-                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 747)      # failing first
+                self.assertEqual(s.pending_bytes(image.path, season_2026=True), 749)      # failing first
                 receipt = s.apply_to_image(image.path, season_2026=True)
-                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 747))
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 749))
                 self.assertEqual(sorted(receipt["take_decisions"]), ["38671", "51655"])
                 after = image.path.read_bytes()
-                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 747)
+                self.assertEqual(sum(1 for x, y in zip(before, after) if x != y), 749)
                 self.assertEqual(s.apply_to_image(image.path, season_2026=True)["changed_bytes"], 0)
                 self.assertEqual(s.pending_bytes(image.path, season_2026=True), 0)
             with mock.patch.object(s, "disc_facts", side_effect=ValueError("no roster")):
@@ -502,7 +503,7 @@ class Retail(unittest.TestCase):
             said = []
             with mock.patch.object(s, "disc_facts", return_value=modern_facts(season_2026=False)):
                 receipt = s.apply_to_image(image.path, season_2026=True, progress=said.append)
-                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 746))
+                self.assertEqual((receipt["state"], receipt["changed_bytes"]), ("applied", 748))
                 self.assertEqual(len(receipt["user_notes"]), 1)
                 self.assertIn("SportsCenter line 51655 was left as it is", receipt["user_notes"][0])
                 self.assertIn(receipt["user_notes"][0], said)

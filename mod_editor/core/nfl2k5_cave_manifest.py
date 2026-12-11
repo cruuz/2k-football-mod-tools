@@ -397,6 +397,13 @@ class Recorder:
             for reservation in weather_haze.reservations(final):
                 self.reserve(int(reservation["start"], 0), reservation["size"],
                              reservation["owner"], reservation["basis"])
+        # b82: the Majestic 13 venue's six in-place sites (and the fifth franchise Super Bowl's venue code when that
+        # switch is on, as the probe below sets it); no cave, no runtime space
+        from . import nfl2k5_majestic13_xbe as majestic13_xbe
+        if majestic13_xbe.status(final) == "applied":
+            for reservation in majestic13_xbe.reservations(final):
+                self.reserve(int(reservation["start"], 0), reservation["size"],
+                             reservation["owner"], reservation["basis"])
         from . import nfl2k5_number_kerning as number_kerning  # b76-k2: in-place number binder, no cave
         if number_kerning.status(final) == "applied":
             for reservation in number_kerning.reservations(final):
@@ -757,6 +764,10 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     modules[sim_outcomes.__name__] = sim_outcomes  # b81 game outcomes: installed by the observed preset build
     modules[helmet_sides.__name__] = helmet_sides  # b81 helmet-sides: installed last by the observed Experimental build
     modules[classic_crowd.__name__] = classic_crowd  # b81-seamen: installed after the classic teams by the same build
+    # b82: the Majestic 13 venue's executable owner, installed by its image step (mod_build "majestic13") in the observed
+    # Experimental build and in the probe build
+    from . import nfl2k5_majestic13_xbe as majestic13_xbe
+    modules[majestic13_xbe.__name__] = majestic13_xbe
     modules[cpu_trades.__name__] = cpu_trades  # b81 trades-all: right after the room in the observed Experimental build
     from . import nfl2k5_cpu_kick_range as cpu_kick_range  # b81 sim kickoff (SC3): pool owner of the same build
     modules[cpu_kick_range.__name__] = cpu_kick_range
@@ -961,6 +972,9 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
             final, _ = camera.apply(final)
             final, _ = helmet_finish.apply(final, finish='matte')  # beta 66: three live branch bytes, no cave
             final, _ = weather_haze.apply(final)
+            # b82: the fifth franchise Super Bowl at Majestic 13 (off in the presets): the season-index-4 venue code at
+            # 0xE79548, on top of the venue's six sites the build above installed
+            final, _ = majestic13_xbe.apply(final, franchise_super_bowl=True)
             final, _ = number_kerning.apply(final)   # b76-k2: in-place number binder and selector
             final, _ = team_names.apply_xbe(final)   # u3: in-place key paths, Dallas rule, menu colours
             final, _ = modern_color.apply(final)
