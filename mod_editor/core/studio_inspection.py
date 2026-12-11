@@ -121,11 +121,18 @@ def inspect_source(source: Path, *, marks_pack: str = "") -> dict:
     if isinstance(state.get("throw"), dict):
         from .nfl2k5_throw_tuning import TuningSettings
         state["throw"] = TuningSettings(**state["throw"])
+    if "softdrink_release_pending" in state:
+        # reviewer 1 (12/10): the release label's whole-image hash (6.3 GB) runs here, after the timed child and
+        # without its limit, so slow media can never turn it into "took longer than 15 minutes". Only a disc whose size
+        # and default.xbe already match a published release is hashed; what is recognised is unchanged.
+        from . import mod_build
+        mod_build.finish_release_identity(state, platform_compat.io_path(source))
     return state
 
 
 def _main(source, marks_pack=""):
     from mod_editor.core import mod_build, nfl2k5_official_marks
+    mod_build.DEFER_RELEASE_HASH = True     # the whole-image release hash runs in the parent, outside the time limit
     with nfl2k5_official_marks.using_pack(marks_pack):
         state = mod_build.inspect(Path(source))
     # BuildPanel consumes this dataclass by attribute; preserve its type across

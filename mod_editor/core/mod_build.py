@@ -1046,18 +1046,11 @@ def released_disc_name(source, executable: bytes | None = None) -> str | None:
     before it writes). A same-size copy with one member changed, or a disc the v0.9 update produced, is not a release.
     Nothing is cached (review re-check: each inspection runs in its own process, and a size and timestamp cannot tell a
     rewrite in place from the original). Only the Build page's label line reads it; it changes no box or state."""
-    from .nfl2k5_disc_check import load_releases
     import hashlib
     try:
         path = Path(source)
-        stat = path.stat()
-        candidates = [entry for entry in load_releases()
-                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        candidates = released_disc_candidates(path, executable)
         name = None
-        if candidates:
-            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
-            candidates = [entry for entry in candidates
-                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
         if candidates:
             image = hashlib.sha256()
             with open(path, "rb") as handle:
@@ -1067,6 +1060,48 @@ def released_disc_name(source, executable: bytes | None = None) -> str | None:
     except (OSError, ValueError, KeyError, IndexError, struct.error):
         return None
     return name
+
+
+def released_disc_candidates(source, executable: bytes | None = None) -> list[dict]:
+    """The published releases whose image size and default.xbe match ``source`` (cheap: no whole-image hash). Only these
+    can be named by released_disc_name, which then hashes the whole image."""
+    from .nfl2k5_disc_check import load_releases
+    import hashlib
+    try:
+        path = Path(source)
+        stat = path.stat()
+        candidates = [entry for entry in load_releases()
+                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        if candidates:
+            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
+            candidates = [entry for entry in candidates
+                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
+        return candidates
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return []
+
+
+#: Set by the Studio's inspection child (studio_inspection._main): the whole-image release hash is left to the parent,
+#: outside the child's time limit (reviewer 1, 12/10: on a USB 2.0 drive the 6.3 GB hash alone could reach 15 minutes).
+DEFER_RELEASE_HASH = False
+
+
+def finish_release_identity(out: dict, source) -> dict:
+    """Name the release (whole-image hash) and decide the v0.9 update offer: the last part of the inspection. Runs inside
+    _inspect, or in the Studio's parent process after the timed child when DEFER_RELEASE_HASH was set there."""
+    pending = out.pop("softdrink_release_pending", None)
+    if out.get("container") == "xiso" and (pending is None or pending):
+        out["softdrink_release"] = released_disc_name(source)
+    else:
+        out["softdrink_release"] = None
+    # b81 owner pass (coordinator 11/28): the v0.9 update (and the Build page's "On this v0.9 standard disc ...") is
+    # offered only when the whole image is the released v0.9 disc, the rule the label uses; a same-size copy with one
+    # member changed keeps v0.9's executable, and the update would refuse it at its image check anyway
+    out["v09_standard_update"] = bool(
+        out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
+        and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")
+        and out.get("softdrink_release") == "SOFTDRINK 2K28 v0.9")
+    return out
 
 
 def _v09_reference(source, executable):
@@ -6874,15 +6909,12 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     custom_intro = _core_module("nfl2k5_custom_intro")
     out["custom_intro"] = (custom_intro.image_status(source)
                            if custom_intro is not None and report.get("container") == "xiso" else "requires image")
-    out["softdrink_release"] = released_disc_name(source) if out.get("container") == "xiso" else None  # b81 owner pass W1
-    # b81 owner pass (coordinator 11/28): the v0.9 update (and the Build page's "On this v0.9 standard disc ...") is
-    # offered only when the whole image is the released v0.9 disc, the rule the label uses; a same-size copy with one
-    # member changed keeps v0.9's executable, and the update would refuse it at its image check anyway
-    out["v09_standard_update"] = bool(
-        out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
-        and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")
-        and out.get("softdrink_release") == "SOFTDRINK 2K28 v0.9")
-    return out
+    if DEFER_RELEASE_HASH and out.get("container") == "xiso":   # b81 owner pass W1; the parent hashes (reviewer 1)
+        out["softdrink_release_pending"] = [entry["name"] for entry in released_disc_candidates(source)]
+        out["softdrink_release"] = None
+        out["v09_standard_update"] = False
+        return out
+    return finish_release_identity(out, source)
 
 
 def inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[str, Any]:
