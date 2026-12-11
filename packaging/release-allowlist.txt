@@ -143,6 +143,7 @@ data/nfl2k5_scorebug_mnf/espn_glyphs.png
 data/nfl2k5_scorebug_mnf/espn_glyphs.json
 data/nfl2k5_scorebug_mnf/espn_wordmark.png
 data/nfl2k5_released_discs.json
+data/nfl2k5_scorebug_assets/logos/jax.png
 data/nfl2k5_ir_injuries_2026.json
 data/nfl2k5_scorebug_mnf/logos/ari.png
 data/nfl2k5_scorebug_mnf/logos/atl.png
