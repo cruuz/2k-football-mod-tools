@@ -2747,6 +2747,14 @@ class BuildPanel(QWidget):
             self._set_badge("custom_intro", "Full disc required")
         else:
             self._set_badge("custom_intro", NOT_RECOGNIZED_BADGE + " (startup movies not retail)")
+        if custom_state == "custom" and str(state.get("trim_intro_videos")) == "foreign":
+            # coordinator 12/10: on a disc with a custom intro (the SOFTDRINK montage) the startup movies are not retail
+            # because of that intro, which this Studio does recognise; say so instead of "Not recognized"
+            self._set_badge("trim_intro_videos", "Custom intro video installed: the startup movies cannot be trimmed "
+                                                 "on this disc")
+            self.trim_intro_videos_check.setToolTip(
+                "This disc has a custom intro video, so its startup movies are no longer the retail ones and cannot be "
+                "trimmed. Build again from a dump of your own retail disc to trim them instead.")
         gate(self.flatter_deep_ball_check, "flatter_deep_ball")
         gate(self.chop_block_toggle_check, "chop_block_toggle")
         gate(self.draft_check, "draft_ai")
@@ -4000,10 +4008,54 @@ class BuildPanel(QWidget):
                     if key in self._memory_ticks and box is not None and box.isEnabled():
                         box.setChecked(True)
                 self._memory_ticks.clear()
+            if target == 128 and getattr(self, "_memory_last_target", 128) == 64:   # only on the way back
+                self._repair_128_dependencies(boxes)
+            self._memory_last_target = target
+            self._set_edition_notes_box(target, boxes)
             self._refresh_memory_display(target)
             self.memory_locks_changed.emit()
         finally:
             self._memory_applying = False
+
+    def _repair_128_dependencies(self, boxes: dict) -> None:
+        """Back at 128 MB, a choice the round trip kept gets back what it needs (reviewer 1, 12/10: Experimental, the
+        recommended 64 MB set, then 128 MB left Simulated injuries on Realistic without Simulated season realism, Helmet
+        side numbers without Hair styles, and the gadget player without the SPECIAL rows). The same ticks a click on those choices makes; nothing else moves."""
+        mode = getattr(self, "qb_injury_mode", None)
+        if mode is not None and mode.isEnabled() and mode.currentData() in ("realistic", "custom"):
+            for key in ("sim_realism", "k128_memory"):
+                parent = boxes.get(key)
+                if parent is not None and parent.isEnabled() and not parent.isChecked():
+                    parent.setChecked(True)
+                    r62_ui.tick_default_children(key, self._requirement_box)
+        # Helmet side numbers (128 MB only, given back from the memory ticks) need Hair styles, which the set turned off
+        sides, hair = boxes.get("helmet_side_numbers"), boxes.get("hair_styles")
+        if (sides is not None and hair is not None and sides.isChecked() and sides.isEnabled()
+                and not hair.isChecked() and hair.isEnabled()):
+            hair.setChecked(True)
+        gadget, rows = boxes.get("gadget_play"), getattr(self, "depth_chart_rows_check", None)
+        if (gadget is not None and rows is not None and gadget.isChecked() and gadget.isEnabled()
+                and not rows.isChecked() and rows.isEnabled() and not self._installed("depth_chart_rows")):
+            rows.setChecked(True)
+
+    _EDITION_NOTES_128_TIP = ("For the 64 MB edition only: it changes the compact game's Delete and load messages for a "
+                              "128 MB save. Choose Console memory 64 MB to use it.")
+
+    def _set_edition_notes_box(self, target: int, boxes: dict) -> None:
+        """reviewer 1 (12/10): the 64 MB save messages could be ticked at 128 MB and built into a 128 MB disc."""
+        box = boxes.get("edition_save_notes")
+        if box is None:
+            return
+        if target == 128:
+            if box.isEnabled() or box.toolTip() != self._EDITION_NOTES_128_TIP:
+                self._edition_notes_tip = box.toolTip() if box.toolTip() != self._EDITION_NOTES_128_TIP else \
+                    getattr(self, "_edition_notes_tip", "")
+            box.setChecked(False)
+            box.setEnabled(False)
+            box.setToolTip(self._EDITION_NOTES_128_TIP)
+        elif not box.isEnabled() and box.toolTip() == self._EDITION_NOTES_128_TIP:
+            box.setEnabled(True)
+            box.setToolTip(getattr(self, "_edition_notes_tip", ""))
 
     def _memory_unlock(self, key: str, boxes: dict) -> None:
         enabled, tip, badge_text = self._memory_locks.pop(key)
@@ -4584,10 +4636,34 @@ class BuildPanel(QWidget):
         problem = self._memory_blocker()  # b780-m64b: what a 64 MB build cannot carry, or will not fit
         if problem:
             return problem
+        problem = self._plan_rule_blocker()
+        if problem:
+            return problem
         problem = mod_build.local_output_problem(target)
         if problem:
             return problem
         return ""
+
+    def _plan_rule_blocker(self) -> str:
+        """Whatever mod_build.validate_plan refuses for the plan this page would build, said here before Make my disc
+        (reviewer 1, 12/10: Jersey choice over 2026 team names, the 64 MB save notes at 128 MB and the 64 MB round trip
+        were refused only after the confirmation). validate_plan also carries the option rules of the engine's first
+        checks (mod_build._option_rule_problems). Cached per plan: it can take a few tenths of a second."""
+        try:
+            plan = self._plan_for_build()
+        except (ValueError, TypeError, AttributeError) as exc:
+            return str(exc)
+        key = repr(plan)
+        cached = getattr(self, "_plan_rule_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        try:
+            problems = mod_build.validate_plan(plan)
+        except ValueError as exc:
+            problems = [str(exc)]
+        result = problems[0] if problems else ""
+        self._plan_rule_cache = (key, result)
+        return result
 
     def _flatter_flight_toggled(self, on):
         if on:
