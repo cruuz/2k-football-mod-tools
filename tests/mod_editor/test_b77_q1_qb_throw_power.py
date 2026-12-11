@@ -236,10 +236,48 @@ class BuildStepTests(unittest.TestCase):
             target = root / "built.iso"
             receipt = build.build(build.BuildPlan(str(fixture.path), str(target), roster_edits=str(edits)))
             steps = [s["step"] for s in receipt["steps"]]
-            self.assertEqual(steps, ["copy", "roster_edits", "unc_bowl_uniforms", "nameplate_fixes_2026", "qb_throw_power", "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"])  # i1: c2's final commentary pass runs after the last roster writer; b778-uf2: every image build fixes the nameplates after the uniform writers
+            self.assertEqual(steps, ["copy", "roster_edits", "unc_bowl_uniforms", "nameplate_fixes_2026", "qb_throw_power", "kit_fixes_2026_b81s", "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"])  # i1: c2's final commentary pass runs after the last roster writer; b81 stream-art: kit_fixes_2026_b81s (stale pin since its merge, 89ade2e68); b778-uf2: every image build fixes the nameplates after the uniform writers
             self.assertEqual(next(s for s in receipt["steps"] if s["step"] == "qb_throw_power")["bytes_changed"], 12)
             self.assertEqual(ImageTests().arms(target)[5], [99, 79, 99, 99, 57, 54])
             self.assertEqual(ImageTests().arms(fixture.path)[5], [97, 75, 95, 96, 53, 50])     # the source copy is untouched
+
+    def test_a_quarterback_the_dated_refresh_writes_gets_the_directive_too(self) -> None:
+        """b81 RC review 3 (M16): the refresh creates quarterbacks (24 on the release roster: Dillon Gabriel arm 37, Joe
+        Milton 80 ...); run before it, the curve never reached them while every other QB was lifted (Daniel Jones
+        78 -> 91). The step now runs after the refresh, and before the team ratings that read the arms."""
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            root = Path(directory)
+            fixture = ImageTests().image(root)
+            stack.enter_context(patch.object(build, "inspect", return_value={"path": "unused", "container": "xiso"}))
+            stack.enter_context(patch.object(build, "_xbe_bytes", side_effect=lambda path: b"XBE-retail"))
+            stack.enter_context(patch.object(build, "_write_xbe_bytes", side_effect=lambda path, data: None))
+            stack.enter_context(patch.object(build, "_check_playbook_scoring",
+                                             return_value={"status": "applied", "books": 0, "faults": 0}))
+            stack.enter_context(patch("mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image", return_value={"synthetic": True}))
+            stack.enter_context(patch.object(rr, "apply", new=lambda path, *args, **kwargs: {"log": []}))
+            order = []
+
+            def refresh(plan, target, receipt, progress):
+                # the refresh writes a quarterback (the last of the main roster's six, arm 50 -> 37), as it creates one
+                with rr._outer_image()(target, writable=True) as archive:
+                    entry = archive.entries[5]
+                    raw = bytearray(archive.read(entry.virtual_offset, entry.size))
+                    raw[qp.quarterbacks(bytes(raw))[-1]["offset"]] = 37
+                    archive.write(entry.virtual_offset, bytes(raw))
+                receipt["steps"].append({"step": "roster_refresh"})
+                order.append("roster_refresh")
+
+            stack.enter_context(patch.object(build, "_apply_roster_refresh", side_effect=refresh))
+            stack.enter_context(patch.object(build, "_apply_team_ratings",
+                                             side_effect=lambda *a, **k: order.append("team_ratings")))
+            edits = root / "edits.json"
+            edits.write_text(json.dumps({"schema": rr.EDITS_SCHEMA, "edits": [], "qb_throw_power": {"add": 4}}), encoding="utf-8")
+            target = root / "built.iso"
+            receipt = build.build(build.BuildPlan(str(fixture.path), str(target), roster_edits=str(edits)))
+            steps = [s["step"] for s in receipt["steps"]]
+            self.assertLess(steps.index("roster_refresh"), steps.index("qb_throw_power"))
+            self.assertEqual(order, ["roster_refresh", "team_ratings"])
+            self.assertEqual(ImageTests().arms(target)[5], [99, 79, 99, 99, 57, 41])   # 37 + 4: the refresh's QB too
 
     def test_no_directive_no_step(self) -> None:
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
@@ -255,7 +293,7 @@ class BuildStepTests(unittest.TestCase):
             edits = root / "edits.json"
             edits.write_text(json.dumps({"schema": rr.EDITS_SCHEMA, "edits": []}), encoding="utf-8")
             receipt = build.build(build.BuildPlan(str(fixture.path), str(root / "built.iso"), roster_edits=str(edits)))
-            self.assertEqual([s["step"] for s in receipt["steps"]], ["copy", "roster_edits", "unc_bowl_uniforms", "nameplate_fixes_2026", "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"])  # b81 sb-booth: booth steps last; i1: c2 final pass; ic1: Denver miniature check; b778-uf2 nameplates
+            self.assertEqual([s["step"] for s in receipt["steps"]], ["copy", "roster_edits", "unc_bowl_uniforms", "nameplate_fixes_2026", "kit_fixes_2026_b81s", "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"])  # b81 sb-booth: booth steps last; i1: c2 final pass; ic1: Denver miniature check; b778-uf2 nameplates
             self.assertEqual(ImageTests().arms(root / "built.iso")[5], [97, 75, 95, 96, 53, 50])
 
     def test_a_bad_directive_stops_the_build_before_any_copy(self) -> None:

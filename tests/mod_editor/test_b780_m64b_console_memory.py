@@ -486,7 +486,10 @@ REBUILT_BASE_SHA256 = "4385a8bcdb40a91c7747be3d4d2e0e830dc2a09d8db2e94fbe278fd6e
 # integrator round 3 (f7ac2dd90 spread, 5c111199f item 4): re-pinned (was f68e62ee). The opening-day IR men's weeks and
 # injury types are now their real 2026 injuries (data/nfl2k5_ir_injuries_2026.json; the spread only where there is no
 # data), so only those men's +0x20/+0x24 injury words and +0x28 type bits change in the fit's body.
-REBUILT_FIT_FINAL_SHA256 = "2c009348bd8870551b0e70cb61de69449487d7b963786910324c368a5fbd37db"
+# b81 RC review (Gemini 12/10, the opening-day IR spread): re-pinned (was 2c009348). Mack Hollins (calf, no real data,
+# spread stay 4) read "pulled lower back muscle"; his stay is now lengthened to 5 weeks and he reads "pulled calf
+# muscle": only his +0x20 weeks and +0x28 type bits change in the fit's body.
+REBUILT_FIT_FINAL_SHA256 = "f9b15dbbe714c7d1040e0f33dc2fd96ee4c9ee58c2ffb4f39377799f62137518"
 
 
 def _proof_inputs():
