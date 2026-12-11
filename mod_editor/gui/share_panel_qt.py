@@ -917,6 +917,10 @@ class SharePanel(QWidget):
                   else "every run verified; the rest of the file is your own base"
                   if target["matches_author_result"] is False else "every run verified")
         extra = ""
+        if target.get("matches_author_result") is False:
+            # coordinator 12/10: a plain warning, never an error (every game file was still checked)
+            extra += (" Note: the finished disc is not byte-identical to the pack author's disc (your disc image is "
+                      "laid out differently or carries other files); every file the pack writes was checked.")
         moved = receipt.get("source_metadata_changed")
         if moved:
             # Beta 77 E1: a synced folder (OneDrive), a virus scanner or the search indexer rewrites a

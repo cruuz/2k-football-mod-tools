@@ -191,6 +191,10 @@ def cmd_apply(args: argparse.Namespace) -> int:
         print(f"Installed '{receipt['name']}': {receipt['files_verified']} game files verified in {receipt['elapsed_seconds']} s. "
               f"Open {receipt['target']['path']} in xemu." +
               (" " + receipt["memory_tip"] if receipt["memory_tip"] else ""))
+        if receipt["target"].get("matches_author_result") is False:
+            # coordinator 12/10: the file-copy packs said nothing here; a plain warning, never an error
+            print("  warning: the finished disc is not byte-identical to the pack author's disc (your disc image is laid "
+                  "out differently or carries other files); every file the pack writes was checked")
     else:
         target = receipt["target"]
         print(f"Applied '{receipt['name']}': {receipt['runs']} run(s), {_human(receipt['bytes'])} written to {target['path']} "
