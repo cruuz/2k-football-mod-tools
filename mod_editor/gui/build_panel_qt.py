@@ -435,7 +435,7 @@ LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "
 
 
 # b81 owner pass W1: the words for a part this Studio does not recognize (mod_editor/gui/ux_text.py)
-from mod_editor.gui.ux_text import (NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
+from mod_editor.gui.ux_text import (RELEASED_DISC_FIXED_PARTS, NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
                                     NOT_RECOGNIZED_TIP)
 
 
@@ -2642,7 +2642,10 @@ class BuildPanel(QWidget):
         parts.append("Already on this disc: " + ", ".join(applied) + "." if applied
                      else "No recognized patches found; everything the options list is original.")
         if foreign:
-            parts.append(NOT_RECOGNIZED_SUMMARY + ", ".join(foreign) + ".")
+            # The whole image matched a released disc (the label above): its unreadable parts are that release's own work,
+            # not something foreign. Any other disc, a tampered copy included, keeps the list.
+            parts.append(RELEASED_DISC_FIXED_PARTS if state.get("softdrink_release")
+                         else NOT_RECOGNIZED_SUMMARY + ", ".join(foreign) + ".")
         self.source_status.setText(" ".join(parts))
         self.source_status.setToolTip("Full read-back: " + "; ".join(bits))
         # a patch already applied cannot be re-applied; a foreign site disables the toggle; the

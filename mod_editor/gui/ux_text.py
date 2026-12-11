@@ -59,6 +59,11 @@ KEEP_REDSKINS_FOREIGN_TIP = ("Washington is not the untouched retail Redskins on
                              "from here. Build from your retail disc with this ticked to keep the Redskins.")
 NOT_RECOGNIZED_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc "
                           "to change them): ")
+# Build page, a disc whose whole image is a released SOFTDRINK disc (mod_build.released_disc_name): every part the Studio
+# cannot re-read is that release's own work, so the long list of names is replaced by this one sentence.
+RELEASED_DISC_FIXED_PARTS = ("On a released disc, the art, stadiums, rosters and presentation are part of that build and "
+                             "cannot be changed on it. To change them, build again from your own retail disc. Options "
+                             "that are not greyed out can still be changed here.")
 NOT_RECOGNIZED_ROWS_TIP = ("Not recognized by this Studio: the position groups, scheme names or playbook roles these "
                            "rows depend on. Kept as they are on this disc; rebuild from your retail disc to change them.")
 
