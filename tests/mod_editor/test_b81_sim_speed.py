@@ -60,6 +60,46 @@ def _fixture(path):
     return Path(path).read_bytes()
 
 
+def _economy_at(commit):
+    """The franchise economy module (with its own code module) as it stood at ``commit``, loaded from git history, or
+    None without history. Only its own two files come from the commit; the helpers it imports are the current ones."""
+    import types
+    if not (ROOT / ".git").exists():
+        return None
+    tag = f"_economy_{commit}"
+    modules = []
+    for name, path, edit in (
+            (f"mod_editor.core.{tag}_code", "mod_editor/core/nfl2k5_franchise_economy_code.py", None),
+            (f"mod_editor.core.{tag}", "mod_editor/core/nfl2k5_franchise_economy.py",
+             ("from .nfl2k5_franchise_economy_code import", f"from .{tag}_code import"))):
+        source = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT, text=True)
+        if edit:
+            assert source.count(edit[0]) == 1, edit[0]
+            source = source.replace(*edit)
+        module = types.ModuleType(name)
+        module.__package__ = "mod_editor.core"
+        sys.modules[name] = module                  # dataclasses and the relative import above look it up
+        exec(compile(source, f"{commit}:{path}", "exec"), module.__dict__)
+        modules.append(module)
+    return modules[-1]
+
+
+def _written(payload, sites):
+    """``payload`` with every site's patched bytes written and the touched sections' digests repinned (what the economy's
+    apply() writes on an executable without the practice squad's shared chain)."""
+    from mod_editor.core.nfl2k5_bump_strength import _section_for_offset, _sections, section_digest
+    from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+    image, out, sections, touched = XbeImage(payload), bytearray(payload), _sections(payload), set()
+    for site in sites:
+        at = image.offset(site.va, len(site.patched))
+        out[at:at + len(site.patched)] = site.patched
+        touched.add(_section_for_offset(sections, at).index)
+    for section in sections:
+        if section.index in touched:
+            out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
 class Layout(unittest.TestCase):
     def test_templates_reproduce(self):
         why = _toolchain_skip()
@@ -164,32 +204,36 @@ class Install(unittest.TestCase):
         return x
 
     def test_economy_revision_10_upgrades_in_place(self):
+        # A FAITHFUL revision-10 image: every economy site as revision 10's own module wrote it (sites() at ed2c849e4,
+        # the last revision-10 economy: #46's K/P cover on 6e37263e1, merged into revision 11 at 064f26b1a; the real #46
+        # executable NFL2K5_B81_KP46_ONLY_XBE, 20ebabf3, carries the same bytes at every site but the shared fill entry
+        # 0x322BB0), written on the retail executable as apply() writes it. Until 99abf1ed3 this test put only revision
+        # 10's two rank windows over a current image; since that fix (Gemini's r17 review, defect 1) an image that carries
+        # revision 17's economy_fb17 must read "applied" as it stands, so that mix, which no build ever wrote, reads
+        # foreign. (Revision 10 as 6e37263e1 wrote it, before #46, reads foreign since 064f26b1a: #46 changed revision
+        # 10's windows without a bump. Only dev candidates carry those bytes; no disc does.)
+        import hashlib
         from mod_editor.core import nfl2k5_franchise_economy as economy
         from mod_editor.core.nfl2k5_cave_oracle import XbeImage
-        x = self._ready()
-        self.assertEqual(economy.status(x), "applied")
-        # put revision 10's two windows back: the image reads legacy and apply rewrites exactly those windows
-        old = economy.PREVIOUS_REVISION_10
-        image = XbeImage(x)
-        self.assertEqual(sorted(old), [0x15E9D0, 0x2BD440])
-        import subprocess as sp
-        prev = {}
-        exec(sp.check_output(["git", "show", "6e37263e1:mod_editor/core/nfl2k5_franchise_economy_code.py"], cwd=ROOT,
-                             text=True), prev) if (ROOT / ".git").exists() else None
-        if not prev:
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        revision_10 = _economy_at("ed2c849e4")
+        if revision_10 is None:
             self.skipTest("git history unavailable")
-        buf = bytearray(x)
-        for va in old:
-            at = image.offset(va, len(prev["WINDOWS"][va]))
-            buf[at:at + len(prev["WINDOWS"][va])] = prev["WINDOWS"][va]
-        from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
-        for s in _sections(bytes(buf)):
-            buf[s.header_offset + 36:s.header_offset + 56] = section_digest(bytes(buf), s)
-        legacy = bytes(buf)
+        self.assertEqual(revision_10.REVISION, 10)
+        retail = retail_bytes()
+        legacy = _written(retail, revision_10.sites())
+        self.assertEqual(revision_10._standalone_status(legacy), "applied")     # revision 10's own reading of it
+        # it carries the two rank windows as revision 10 wrote them (the #45 rule, PREVIOUS_REVISION_10, upgrades them)
+        image = XbeImage(legacy)
+        self.assertEqual(sorted(economy.PREVIOUS_REVISION_10), [0x15E9D0, 0x2BD440])
+        for va, digest in economy.PREVIOUS_REVISION_10.items():
+            self.assertEqual(hashlib.sha256(image.read(va, len(economy.WINDOWS[va]))).hexdigest(), digest, hex(va))
         self.assertEqual(economy.status(legacy), "legacy")
         upgraded, receipt = economy.apply(legacy)
         self.assertEqual((economy.status(upgraded), receipt.get("upgraded_from"), receipt["revision"]),
                          ("applied", "legacy", economy.REVISION))   # 11 at #45; 12 since #49
+        # the upgrade rewrites it to the current economy: byte for byte a fresh install on the same executable
+        self.assertEqual(upgraded, economy.apply(retail)[0])
 
     def test_install_restore_and_previous(self):
         from mod_editor.core import nfl2k5_team_building as tb, nfl2k5_xbe_space as space
