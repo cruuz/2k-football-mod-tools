@@ -651,12 +651,32 @@ class BuildPanel(QWidget):
         self._memory_budget_timer.setInterval(250)
         self._memory_budget_timer.timeout.connect(self._start_memory_budget)
         self._build_ui()
+        self._note_build_time_requirements()
         self._fit_narrow_windows()
         self._marks_task = None
         self._marks_modules = dict(self._available)
         self._official_marks_pack_changed()
         self.refresh_book_set()
         self._refresh()
+
+    #: coordinator 12/10 (reviewer 1's sweep 6 and 7): requirements the engine checks only when the build starts, said up
+    #: front on the box. Each sentence is what the build's own first check tests.
+    BUILD_TIME_REQUIREMENTS = {
+        "read_option_runtime": ("Checked when the build starts: needs at least one paired authored read recipe, from a "
+                                "selected playbook pack or already on the source disc."),
+        "coach_carousel": ("Checked when the build starts: the roster must have room for the hiring pool in the coach "
+                           "biographies, which a plain retail roster does not have; choose roster edits with that room."),
+    }
+    COACH_CAROUSEL_RETAIL_ROSTER = ("Coaching carousel: the selected roster cannot fit the hiring pool (a plain retail "
+                                    "roster has no free room in the coach biographies). Choose roster edits with space in "
+                                    "the coach biographies, or turn off Coaching carousel.")
+
+    def _note_build_time_requirements(self) -> None:
+        for key, note in self.BUILD_TIME_REQUIREMENTS.items():
+            helper = self._helpers.get(key)
+            if helper is not None and note not in helper.text():
+                helper.setText((helper.text() + " " if helper.text() else "") + note)
+                helper.setVisible(True)
 
     #: the widest a Build-page choice box sizes itself, in characters (b780 CI: see _compact_combos)
     COMBO_CHARS = 14
@@ -4639,6 +4659,10 @@ class BuildPanel(QWidget):
         problem = self._plan_rule_blocker()
         if problem:
             return problem
+        carousel = self._boxes().get("coach_carousel")
+        if (carousel is not None and carousel.isChecked() and carousel.isEnabled()
+                and (self._state or {}).get("roster_edits") == "retail" and not self.roster_edits_check.isChecked()):
+            return self.COACH_CAROUSEL_RETAIL_ROSTER   # the one case the page already knows (coordinator 12/10)
         problem = mod_build.local_output_problem(target)
         if problem:
             return problem
@@ -4903,6 +4927,7 @@ class BuildPanel(QWidget):
         self._playbook_blockers = refresh_playbook_controls(
             self._boxes(), self._helpers, self._state, self._available)
         self._apply_console_memory()  # b780-m64b: last, so no earlier rule re-enables an option 64 MB turned off
+        self._note_build_time_requirements()  # coordinator 12/10: after the gates, which rewrite some helper lines
         blocker = self.blocker()
         self.cancel_button.setEnabled(self._task is not None)
         self.music_preview_button.setEnabled(bool(

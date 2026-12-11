@@ -115,5 +115,19 @@ class PageBlocksPlanRules(unittest.TestCase):
         self.assertNotIn("Not recognized", badge)
         self.assertFalse(panel.trim_intro_videos_check.isEnabled())
 
+    def test_build_time_requirements_are_said_on_the_boxes(self):
+        panel = self.page()
+        for key, note in BuildPanel.BUILD_TIME_REQUIREMENTS.items():
+            self.assertIn(note, panel._helpers[key].text())
+
+    def test_the_coaching_carousel_on_a_retail_roster_is_blocked_on_the_page(self):
+        panel = self.page()            # every state "retail": the roster is the retail one
+        box = panel._boxes()["coach_carousel"]
+        if not box.isEnabled():
+            self.skipTest("the coaching carousel is not offered in this installation")
+        box.setChecked(True)
+        panel._refresh()
+        self.assertEqual(panel.blocker(), BuildPanel.COACH_CAROUSEL_RETAIL_ROSTER)
+
 if __name__ == "__main__":
     unittest.main()
