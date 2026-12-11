@@ -236,7 +236,9 @@ class BuildPathTests(unittest.TestCase):
         result, payload = self._write(draft_ai=True, franchise_economy=True)
         self.assertEqual((result["draft_ai"], result["draft_class"], result["franchise_economy"]),
                          ("applied", "applied", "applied"))
-        self.assertEqual(payload, economy.apply(self._write(draft_ai=True)[1])[0])
+        # b81 I13 (stream-ui-text): with the economy on, the writer also scales the re-signing speech's dollars
+        from mod_editor.core import nfl2k5_resign_speech as resign_speech
+        self.assertEqual(payload, resign_speech.apply(economy.apply(self._write(draft_ai=True)[1])[0])[0])
         result, _ = self._write(returner_fix=True)
         self.assertEqual((result["draft_ai"], result["draft_class"]), ("retail", "retail"))
 

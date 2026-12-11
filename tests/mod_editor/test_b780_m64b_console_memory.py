@@ -482,7 +482,10 @@ REBUILT_BASE_SHA256 = "4385a8bcdb40a91c7747be3d4d2e0e830dc2a09d8db2e94fbe278fd6e
 # man diagnosed (+0x20 bit 30) and gives him an always-Out injury type (+0x28 bits 0..9): the fit's body differs from
 # the 61f7f7008 one in exactly those bits of 119 injured players (357 bytes); the fit JSON, the receipt and every count
 # (533 / 0 / 19 / 100) are unchanged apart from this hash.
-REBUILT_FIT_FINAL_SHA256 = "f68e62ee1a7ee95ac6adb545c35546ddc9a6221e9c28ab7148c71a06b88913e6"
+# integrator round 3 (f7ac2dd90 spread, 5c111199f item 4): re-pinned (was f68e62ee). The opening-day IR men's weeks and
+# injury types are now their real 2026 injuries (data/nfl2k5_ir_injuries_2026.json; the spread only where there is no
+# data), so only those men's +0x20/+0x24 injury words and +0x28 type bits change in the fit's body.
+REBUILT_FIT_FINAL_SHA256 = "2c009348bd8870551b0e70cb61de69449487d7b963786910324c368a5fbd37db"
 
 
 def _proof_inputs():
