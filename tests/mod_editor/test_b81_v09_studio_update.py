@@ -17,6 +17,14 @@ from mod_editor.gui.build_panel_qt import BuildPanel
 from tools import nfl2k5_modpack as cli
 
 
+def _resign_speech_mock():
+    """b81 v09-update: every update brings the re-signing speech with the economy (V09_UPDATE_REQUIRES), as a full build."""
+    speech = Mock()
+    speech.status.side_effect = lambda payload: "applied" if payload.endswith(b"+speech") else "retail"
+    speech.apply.side_effect = lambda payload: (payload + b"+speech", {"changed_bytes": 1})
+    return speech
+
+
 class ReleasedUpdates(unittest.TestCase):
     def test_cli_preserves_exact_selections(self):
         for title, ir, cards in itertools.product((False, True), repeat=3):
@@ -142,7 +150,8 @@ class ReleasedUpdates(unittest.TestCase):
             economy.status.side_effect = lambda payload: "legacy" if payload == b"original" else "applied"
             economy.apply.side_effect = lambda payload: (payload + b"+economy", {})
             modules = {"nfl2k5_injured_reserve": ir, "nfl2k5_backfield_cards": cards,
-                       "nfl2k5_save_list_type_guard": guard, "nfl2k5_franchise_economy": economy}
+                       "nfl2k5_save_list_type_guard": guard, "nfl2k5_franchise_economy": economy,
+                       "nfl2k5_resign_speech": _resign_speech_mock()}
             plan = build.v09_disc_update("v09.iso", "copy.iso", **{choice: True})
             with (self.subTest(choice=choice),
                   patch.object(build.tt, "is_disc_image", return_value=True),
@@ -187,7 +196,7 @@ class ReleasedUpdates(unittest.TestCase):
             history.apply.side_effect = lambda payload: (payload + b"+history", {"upgraded_from": "previous"})
             modules = {"nfl2k5_injured_reserve": ir, "nfl2k5_backfield_cards": cards,
                        "nfl2k5_save_list_type_guard": guard, "nfl2k5_franchise_economy": economy,
-                       "nfl2k5_history_pool": history}
+                       "nfl2k5_history_pool": history, "nfl2k5_resign_speech": _resign_speech_mock()}
             plan = build.v09_disc_update("v09.iso", "copy.iso", **{choice: True})
             with (self.subTest(choice=choice),
                   patch.object(build.tt, "is_disc_image", return_value=True),
@@ -197,7 +206,9 @@ class ReleasedUpdates(unittest.TestCase):
                   patch.object(build, "_core_module", side_effect=modules.get),
                   patch("mod_editor.core.modpack.hash_file", return_value="released")):
                 receipt = build._update_v09_disc(plan, lambda *_: None, preflight=True, project=False)
-                self.assertEqual(receipt["v09_update"][-1], "history_pool")
+                steps = receipt["v09_update"]   # the v0.9 catch-up owners (resign_speech here) follow it
+                self.assertGreater(steps.index("history_pool"), steps.index("franchise_economy"))
+                self.assertEqual(steps[steps.index("history_pool") + 1:], ["resign_speech"])
                 history.apply.assert_called_once()
                 self.assertTrue(history.apply.call_args.args[0].endswith(b"+economy"))   # after every other writer
         history.status.side_effect = None
