@@ -23,10 +23,12 @@ CODE_SIZE, DATA_SIZE, RO_SIZE = 1536, 128, 512
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "data", DATA_SIZE, 16),
             (OWNER, "read_only", RO_SIZE, 16))
 HELP_TEXT = (
-    "EXPERIMENTAL / UNWITNESSED. Retail: save Franchise manually. Patch: replace "
-    "First Person Football in Franchise settings with Auto Save, Off or On. "
-    "Save once to choose a slot. With Auto Save on, returning to Coach's Desk "
-    "after a completed game saves to that slot using the game's save system."
+    "EXPERIMENTAL. The weekly save is checked offline, not in the emulator. Retail: save Franchise manually. "
+    "Patch: replace First Person Football in Franchise settings with Auto Save, Off or On. "
+    "Save once to choose a slot. With Auto Save on, a simulated week is saved to that slot as soon as it "
+    "is done, before SportsCenter, with no prompts. Returning to Coach's Desk after a completed game "
+    "saves too, with the game's own progress screens. Manual saves still ask. A disc with the earlier "
+    "Auto Save needs a build from your retail disc for the weekly save."
 )
 ROW_VAS = (0x500B24, 0x52BB68)
 DESK_VA, DESK_UPDATE_POINTER = 0x522190, 0x521DCC

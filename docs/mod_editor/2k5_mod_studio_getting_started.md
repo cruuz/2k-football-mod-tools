@@ -1924,11 +1924,14 @@ unwitnessed until played. See [the number sheet guide](number_sheets.md).
 **Franchise Auto Save (experimental)** (Build tab and Gameplay Patches; on in Advanced and Experimental,
 off in Basic) turns the First Person Football rows in Franchise setup and in Coach's Desk > Options >
 Franchise Options into an **Auto Save** switch, Off or On, starting Off. Save or load the franchise once
-by hand so the game knows the slot; then, with the switch On, every completed played or simulated game
-saves to that slot through the game's own save screen when you return to the Coach's Desk, one attempt
-per result, with the game's own progress and error dialogs and a notice if the slot is gone. The setting
-lives in the save's old First Person Football word, so saves keep their size and signing. Noah saw it save
-on the return to the Coach's Desk on one disc; long sessions and a lost destination are untested.
+by hand so the game knows the slot; then, with the switch On, a simulated week saves to that slot as soon
+as the week is done, before SportsCenter, with no prompts, and a completed played game saves when you
+return to the Coach's Desk, with the game's own progress and error dialogs. Manual saves still show the
+game's prompts, and a notice appears if the slot is gone. The setting lives in the save's old First Person
+Football word, so saves keep their size and signing. A disc that carries the earlier Auto Save (v0.9 and the beta 81
+previews) cannot get the new one in place; build from your retail disc to get the weekly save. The weekly
+save was proved by reloading the saved week offline, not in the emulator. Noah saw the played-game save on
+the return to the Coach's Desk on one disc; long sessions and a lost destination are untested.
 
 ## Merge positions and remove the empty OLB group
 
