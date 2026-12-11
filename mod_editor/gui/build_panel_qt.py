@@ -1175,8 +1175,10 @@ class BuildPanel(QWidget):
                                              "Kickoff: 35 · touchback: 35 · PAT snap: 15.",
                                              details="These describe the shipped patch, not a newly verified NFL ruleset. Two-point tries stay at the 2; "
                                                      "the kick meter and kicker curves are re-spaced so a 99 leg reaches 65-69 yards; onside and safety "
-                                                     "kicks are untouched; the CPU keeps its original field-goal range for fourth-down decisions. "
-                                                     "CPU kickers aim with two thirds of their original error (your own kicks are unchanged).")
+                                                     "kicks are untouched. In games you play, the CPU reads its kicker's real range for fourth-down decisions (up to about 60 yards) "
+                                                     "and tries long field goals instead of punting from 50 to 61 yards. "
+                                                     "CPU kickers aim with two thirds of their original error (your own kicks are unchanged). "
+                                                     "With Simulated season realism, simulated games use the same kickoff spot, touchback and extra point spot.")
         self.kick_power_check = self._option(g, "kick_power", "More kicking power; keep 2004 kick spots",
                                              "The Basic preset's kicking fix: ~70-yard legs for elite kickers, original kick spots. "
                                              "CPU kickers also aim with two thirds of their original error.")
@@ -1191,7 +1193,7 @@ class BuildPanel(QWidget):
                                                   badge=NOT_TESTED, needs_image=True,
                                                   details="First contact in the landing zone then downed in the end zone puts the ball on the 20, a kick "
                                                           "straight into the end zone is a touchback to the 35, short or out is the 40; the CPU kicker aims "
-                                                          "for the landing zone 90 % of the time and the CPU returner takes the touchback 90 % of the time. "
+                                                          "for the landing zone 72 % of the time and the CPU returner takes the touchback 65 % of the time (the 2025 NFL's rates). "
                                                           "Your own kicks and returns stay in your hands; onside and safety kicks are untouched.")
         self.xbe_space_check = self._option(
             g, "xbe_space", "Extra patch space (experimental)",
