@@ -22,14 +22,14 @@ from mod_editor.core import mod_build  # noqa: E402
 
 class PackagedAssetPreflight(unittest.TestCase):
     def test_every_declared_asset_exists_in_this_tree(self):
-        for _field, _what, paths in mod_build.PACKAGED_STEP_ASSETS:
+        for _fields, _what, paths in mod_build.PACKAGED_STEP_ASSETS:
             for relative in paths:
                 self.assertTrue((ROOT / relative).is_file(), relative)
 
     def test_a_missing_asset_is_refused_before_anything_is_written(self):
         with tempfile.TemporaryDirectory() as folder:
             app = Path(folder)
-            for _field, _what, paths in mod_build.PACKAGED_STEP_ASSETS:
+            for _fields, _what, paths in mod_build.PACKAGED_STEP_ASSETS:
                 for relative in paths:
                     (app / relative).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(ROOT / relative, app / relative)
@@ -77,6 +77,27 @@ class PackagedAssetPreflight(unittest.TestCase):
     def test_no_manifest_no_generic_check(self):
         with tempfile.TemporaryDirectory() as folder:
             with mock.patch.object(mod_build, "ROOT", Path(folder)):
+                self.assertEqual(mod_build._missing_installed_files(fresh=True), [])
+
+    def test_only_files_a_build_reads_are_checked_and_the_season_options_count(self):
+        # Gemini review 12/10: the allowlist ships tests and docs too; their absence must not refuse a build. season_cap
+        # and calendar_engine turn the 2026 season (and its Jaguars logo step) on inside _build.
+        with tempfile.TemporaryDirectory() as folder:
+            app = Path(folder)
+            (app / mod_build.INSTALL_MANIFEST).write_text(
+                "README.md\ndocs/guide.md\ntests/mod_editor/test_x.py\nreports/notes.md\n", encoding="utf-8")
+            plan = mod_build.BuildPlan(str(app / "in.iso"), str(app / "out.iso"))
+            with mock.patch.object(mod_build, "ROOT", app):
+                self.assertEqual(mod_build.missing_packaged_asset(plan, fresh=True), "")
+                for field in ("season_cap", "calendar_engine"):
+                    problem = mod_build.missing_packaged_asset(replace(plan, **{field: True}), fresh=True)
+                    self.assertIn("data/nfl2k5_scorebug_assets/logos/jax.png", problem, field)
+
+    def test_an_unreadable_manifest_is_skipped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = Path(folder)
+            (app / mod_build.INSTALL_MANIFEST).mkdir()          # exists, cannot be read as text
+            with mock.patch.object(mod_build, "ROOT", app):
                 self.assertEqual(mod_build._missing_installed_files(fresh=True), [])
 
 if __name__ == "__main__":

@@ -7197,9 +7197,13 @@ PLAYBOOK_OPTION_LABELS = {
 #: build died 20-30 minutes in). The release allowlist check reads this table as well. Add a row next to any step that
 #: reads a packaged file.
 PACKAGED_STEP_ASSETS = (
-    ("season_2026", "the 2026 season's Jaguars 2013+ logo step (nfl2k5_jaguars_logo_2026)",
+    # season_cap and calendar_engine turn season_2026 on inside _build, after validate_plan (Gemini review 12/10)
+    (("season_2026", "season_cap", "calendar_engine"), "the 2026 season's Jaguars 2013+ logo step (nfl2k5_jaguars_logo_2026)",
      ("data/nfl2k5_scorebug_assets/logos/jax.png",)),
 )
+#: The manifest lines a build can read: only these are checked (the release allowlist also ships tests, docs and reports,
+#: whose absence must never refuse a build).
+RUNTIME_PREFIXES = ("data/", "reports/assets/", "mod_editor/", "tools/")
 
 
 #: The installed app's list of shipped files (packaging writes it from release-allowlist.txt): one relative POSIX path
@@ -7221,9 +7225,13 @@ def _missing_installed_files(*, fresh: bool = False) -> list[str]:
     if not fresh and cached is not None and cached[0] == key and _time.monotonic() - cached[1] < 30:
         return list(cached[2])
     missing = []
-    for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
+    try:
+        text = manifest.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []          # an unreadable manifest is no evidence of a missing file; the declared rows still apply
+    for line in text.splitlines():
         relative = line.strip()
-        if not relative or relative.startswith("#"):
+        if not relative or relative.startswith("#") or not relative.startswith(RUNTIME_PREFIXES):
             continue
         path = ROOT / relative
         try:
@@ -7247,8 +7255,8 @@ def missing_packaged_asset(plan: BuildPlan, *, fresh: bool = False) -> str:
         more = f" ({len(missing) - 1} more files are missing too)" if len(missing) > 1 else ""
         return (f"This Studio installation is missing {relative}{reader}{more}. Reinstall the 2K5 Mod Studio (run its "
                 "Setup again), then make the disc again. Nothing was written.")
-    for field_name, what, paths in PACKAGED_STEP_ASSETS:
-        if not getattr(plan, field_name, False):
+    for fields, what, paths in PACKAGED_STEP_ASSETS:
+        if not any(getattr(plan, name, False) for name in fields):
             continue
         for relative in paths:
             path = ROOT / relative
