@@ -10,6 +10,11 @@ The staged roster documents now give the three the median of their position's ba
 62, tackle 60, run coverage 56, consistency 46, leadership 47; G: pass and run blocking 67, consistency 41, leadership
 40), and Earnest Brown (CHI practice squad) takes #3: the 11/25 clash pass gave him #2, which Coby Bryant (CHI, injured
 reserve) wears. The checks read the staged document named by NFL2K5_B81_ROSTER_EDITS (skipped without it).
+
+Resumed sweep (12/10, late): the 79/79 blocking, consistency 62, leadership 56 guard default sits on five created guards.
+Two more are backups with almost no NFL sample, rated as starters: Garrett Dellinger (TEN RG2, 81 overall, 47 offensive
+snaps 2024-26) and Torricelli Simpkins (CAR LG2, 78, 258). They take the same backup median as Levao. The two veterans
+with a real sample keep it (Laken Tomlinson GB LG1 1,826 snaps, Matt Pryor NE 1,412): their 78 and 81 are in range.
 """
 from __future__ import annotations
 
@@ -21,6 +26,7 @@ from pathlib import Path
 ROSTER_EDITS = os.environ.get("NFL2K5_B81_ROSTER_EDITS", "")
 NO_DATA_SS = {"tackle": 95, "run_coverage": 94, "consistency": 82, "leadership": 75}
 SS_BACKUP = {"coverage": 62, "tackle": 60, "run_coverage": 56, "consistency": 46, "leadership": 47}
+NO_DATA_G = {"pass_blocking": 79, "run_blocking": 79, "consistency": 62, "leadership": 56}
 G_BACKUP = {"pass_blocking": 67, "run_blocking": 67, "consistency": 41, "leadership": 40}
 
 
@@ -44,6 +50,16 @@ class CreatedRatingOutliers(unittest.TestCase):
 
     def test_the_practice_squad_guard_takes_the_backup_median(self):
         self.assertEqual(self.fields("Kohl Levao", G_BACKUP), G_BACKUP)
+
+    def test_the_backup_guards_without_a_sample_take_the_backup_median(self):
+        for name in ("Garrett Dellinger", "Torricelli Simpkins"):
+            with self.subTest(name=name):
+                self.assertEqual(self.fields(name, G_BACKUP), G_BACKUP)
+
+    def test_only_the_veteran_guards_keep_the_no_data_guard_default(self):
+        kept = sorted(n for n, r in self.rows.items() if r.get("new") and r["fields"].get("position") == 13
+                      and all(r["fields"].get(k) == v for k, v in NO_DATA_G.items()))
+        self.assertEqual(kept, ["Laken Tomlinson", "Matt Pryor"])
 
     def test_no_created_safety_keeps_the_no_data_default(self):
         left = [n for n, r in self.rows.items() if r.get("new") and r["fields"].get("position") in (5, 6)
