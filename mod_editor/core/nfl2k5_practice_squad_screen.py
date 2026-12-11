@@ -26,8 +26,8 @@ HELP_TEXT = (
     "Retail: Franchise has no practice-squad phase. Patch: Removes the incomplete "
     "Practice Squad destination and restores The Crib on Coach's Desk. Final cuts "
     "release players to free agency. Existing reserve ownership and save storage "
-    "are preserved; use the Studio save tools for those reserves. Modern practice "
-    "squad eligibility and CPU signings are unavailable. Offline checked; gameplay unwitnessed."
+    "are preserved; use the Studio save tools for those reserves. The computer's "
+    "squads are filled by the 2026 franchise economy, not by this option. Offline checked; gameplay unwitnessed."
 )
 TEMPLATES = {"descriptor": (0x555098, 48), "frame": (0x555070, 40),
              "sheet": (0x554C70, 320), "active_page": (0x554B58, 280),

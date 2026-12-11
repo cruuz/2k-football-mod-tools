@@ -124,17 +124,19 @@ PATCHES = (
      "field-goal tables top out near 60 yards for a 99 kicker on a perfect meter. Patch: kickoff spot 35, "
      "touchback 35 (2026 rule), PAT snapped from the 15 (two-point tries stay at the 2), and the meter and kicker "
      "curves re-spaced as a scale so a 99 leg reaches 65-69 yards while mid-power kickers gain 2-3. "
-     "Kickoff and return formations follow the ball; onside and safety kicks are untouched; the CPU keeps "
-     "its retail field-goal range for fourth-down decisions. CPU kickers aim with two thirds of their original "
+     "Kickoff and return formations follow the ball; onside and safety kicks are untouched. In games you play, "
+     "the CPU reads its kicker's real range for fourth-down decisions (up to about 60 yards) and tries long field "
+     "goals instead of punting from 50 to 61 yards. CPU kickers aim with two thirds of their original "
      "error, so they make modern extra points and mid-range field goals about as often as NFL kickers; your own "
-     "kicks are unchanged."),
+     "kicks are unchanged. With Simulated season realism, simulated games use the same kickoff spot, touchback "
+     "and extra point spot."),
     ("dynamic_kickoff", "Dynamic kickoff: nobody moves until the ball comes down, landing zone, CPU kicks and touchbacks (disc images only, experimental)",
      "Retail: on a kickoff everyone sprints at the kick, the ball is kicked wherever the CPU meter lands and a returner brings "
      "most kicks out. Patch: the 2024/2025 rule. The ten coverage men and nine setup blockers hold still until the ball touches the "
      "ground or a player (the kicker and the two returners are free); first contact in the landing zone (goal line to the 20) then "
      "downed in the end zone puts the ball on the 20, a kick straight into the end zone is a touchback to the 35 (30 for the 2024 "
-     "spot), short of the landing zone or out of bounds is the 40; the CPU kicker aims for the landing zone 90 % of the time and the "
-     "CPU returner takes the touchback 90 % of the time. Your own kicks and returns stay in your hands; onside and safety kicks are "
+     "spot), short of the landing zone or out of bounds is the 40; the CPU kicker aims for the landing zone 72 % of the time and the "
+     "CPU returner takes the touchback 65 % of the time (the 2025 NFL's rates). Your own kicks and returns stay in your hands; onside and safety kicks are "
      "untouched. Switches on the modern kick spots and the dynamic line-up with it. Held players keep an idle "
      "pose facing the kick and release on contact, a ball fielded inside the landing zone is never a touchback, and the "
      "return blockers take close assignments (drive blocks in the setup zone, a lead block from the deep non-carrier). "
@@ -231,7 +233,9 @@ PATCHES = (
     ("practice_squad", "Reserve save compatibility: 53 active + 12 existing reserves",
      "Retail: franchise rosters have no practice-squad phase. Patch: preserves existing reserves, contracts and save "
      "storage, with reserve moves available in Studio's save tools. Final cuts release players to free agency. "
-     "Modern eligibility and CPU practice-squad signings are unavailable. Gameplay awaits Noah."),
+     "This is the save layer under the practice squads: 12 reserves on the game's own roster size, 16 plus an "
+     "eligible international 17th on the SOFTDRINK roster capacity (128 MB). The computer's squads are filled by "
+     "the 2026 franchise economy; your club's squad is never filled for you. Gameplay awaits Noah."),
     ("xbe_space", "Extra patch space (experimental, unwitnessed)",
      "Retail: patches have no spare room for larger changes. Patch: adds room for "
      "experimental features. Needs a disc boot check before regular use."),
@@ -356,7 +360,7 @@ LABELS: dict[str, tuple[str, str, str]] = {
     "depth_roles": ("X / Z / SLWR receivers and nickel / dime corners", "Changes who lines up in every playbook, not how they play.", NOT_TESTED),
     "depth_chart_rows": ("SPECIAL: 13 rows and complete player names (experimental)",
                          "All 13 SPECIAL roles on one screen, with complete player names; offense and defense keep eleven rows.", NOT_TESTED),
-    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.", ""),
+    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.", ""),
     "scheme_labels": ("Use scheme-specific depth-chart names", "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.", ""),
     "weather_plan": (weather.BUILD_CAPTION, weather.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
     "weather_haze": (haze.BUILD_CAPTION, haze.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),

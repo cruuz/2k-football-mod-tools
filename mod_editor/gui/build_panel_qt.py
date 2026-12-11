@@ -435,7 +435,7 @@ LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "
 
 
 # b81 owner pass W1: the words for a part this Studio does not recognize (mod_editor/gui/ux_text.py)
-from mod_editor.gui.ux_text import (NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
+from mod_editor.gui.ux_text import (RELEASED_DISC_FIXED_PARTS, NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
                                     NOT_RECOGNIZED_TIP)
 
 
@@ -460,6 +460,8 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
 
     if state.get("v09_standard_update"):
         return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or simulated injuries. "
+                "Every update also rewrites the franchise economy, the awards vote, player aging, practice squads and compensatory picks. "
+                "Leaving Simulated injuries unset keeps v0.9's simulation, with no computer trades (unless you choose them) and no quarterback-room rules. "
                 "Choose the changes you want. Use your retail disc for other changes or a league project.")
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("modern_practice_field") not in ("applied", "retail"):
         # b81 relrev M1: this is also every SOFTDRINK standard disc this release builds (the facility is composed with the
@@ -1193,8 +1195,10 @@ class BuildPanel(QWidget):
                                              "Kickoff: 35 · touchback: 35 · PAT snap: 15.",
                                              details="These describe the shipped patch, not a newly verified NFL ruleset. Two-point tries stay at the 2; "
                                                      "the kick meter and kicker curves are re-spaced so a 99 leg reaches 65-69 yards; onside and safety "
-                                                     "kicks are untouched; the CPU keeps its original field-goal range for fourth-down decisions. "
-                                                     "CPU kickers aim with two thirds of their original error (your own kicks are unchanged).")
+                                                     "kicks are untouched. In games you play, the CPU reads its kicker's real range for fourth-down decisions (up to about 60 yards) "
+                                                     "and tries long field goals instead of punting from 50 to 61 yards. "
+                                                     "CPU kickers aim with two thirds of their original error (your own kicks are unchanged). "
+                                                     "With Simulated season realism, simulated games use the same kickoff spot, touchback and extra point spot.")
         self.kick_power_check = self._option(g, "kick_power", "More kicking power; keep 2004 kick spots",
                                              "The Basic preset's kicking fix: ~70-yard legs for elite kickers, original kick spots. "
                                              "CPU kickers also aim with two thirds of their original error.")
@@ -1209,7 +1213,7 @@ class BuildPanel(QWidget):
                                                   badge=NOT_TESTED, needs_image=True,
                                                   details="First contact in the landing zone then downed in the end zone puts the ball on the 20, a kick "
                                                           "straight into the end zone is a touchback to the 35, short or out is the 40; the CPU kicker aims "
-                                                          "for the landing zone 90 % of the time and the CPU returner takes the touchback 90 % of the time. "
+                                                          "for the landing zone 72 % of the time and the CPU returner takes the touchback 65 % of the time (the 2025 NFL's rates). "
                                                           "Your own kicks and returns stay in your hands; onside and safety kicks are untouched.")
         self.xbe_space_check = self._option(
             g, "xbe_space", "Extra patch space (experimental)",
@@ -1448,8 +1452,12 @@ class BuildPanel(QWidget):
                                                  badge=NOT_TESTED,
                                                  details="Existing reserves remain owned, keep their contract terms, and survive saves and imports. "
                                                          "Use Studio's save tools to promote or demote an existing reserve. Final cuts use native "
-                                                         "free agency instead of creating new reserves. Modern practice-squad eligibility and CPU "
-                                                         "signings are unavailable. Only use reserve saves with this compatibility patch.")
+                                                         "free agency instead of creating new reserves. This is the save layer under the practice "
+                                                         "squads: on the game's own roster size it holds 12 reserves. The SOFTDRINK roster capacity "
+                                                         "(128 MB) turns it on and makes it 16 reserves plus an eligible international 17th. "
+                                                         "The computer's squads are filled by the 2026 franchise economy, to 12, or to 16 on the "
+                                                         "roster capacity, and your club's squad is never filled for you. "
+                                                         "Only use reserve saves with this compatibility patch.")
         # b81 qb34 (coordinator's rule): unticking what the quarterback floor needs while injuries are above zero turns
         # the injuries to Retail and says why.
         self._qb_floor_message = ""
@@ -1474,7 +1482,7 @@ class BuildPanel(QWidget):
         rosters = QGroupBox(tab_title("Rosters & positions"))
         r = QVBoxLayout(rosters)
         self.edge_check = self._option(r, "edge_rename", "Call defensive ends EDGE",
-                                       "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.")
+                                       "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.")
         self.scheme_labels_check = self._option(r, "scheme_labels", "Use scheme-specific depth-chart names",
                                                 "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.")
         self.position_pools_check = self._option(r, "position_pools", "Use EDGE and LB throughout position pickers",
@@ -2166,10 +2174,10 @@ class BuildPanel(QWidget):
         self._refresh()
 
     def _add_sim_qb_injuries(self, layout):
-        # b81 slices 2 and 3 (pos2/DESIGN.md 3.5, pos3/DESIGN.md 3): one option for every position but the kickers.
-        help_text = ("Realistic adds the injuries simulated franchise games were missing, for every position except "
-                     "kickers and punters: quarterbacks, running backs, fullbacks, receivers, tight ends, the offensive "
-                     "line, the defensive line, linebackers, cornerbacks and safeties. Each simulated play has a small "
+        # b81 slices 2 and 3 (pos2/DESIGN.md 3.5, pos3/DESIGN.md 3): one option for every position (kickers and punters from revision 5).
+        help_text = ("Realistic adds the injuries simulated franchise games were missing, for every position: "
+                     "quarterbacks, running backs, fullbacks, receivers, tight ends, the offensive "
+                     "line, the defensive line, linebackers, cornerbacks and safeties, and kickers and punters. Each simulated play has a small "
                      "chance that depends on the player's "
                      "Durability and the Injury slider. Nothing is scripted: some seasons are healthy and some are not. "
                      "From a franchise's third season on, the chances follow the league's Durability ratings as they "
@@ -2228,7 +2236,7 @@ class BuildPanel(QWidget):
         # b81 trades-all (ruling R6): computer trades at every position have their own control beside the quarterback
         # option; "Same as the quarterback option" leaves the plan unnamed, so they follow it.
         trades_help = ("Computer clubs trade players for draft picks when one club has a hole and another has a spare "
-                       "man: about 16 trades up to the Week 9 deadline and about 13 to 15 in each preseason after the "
+                       "man: about 17 trades up to the Week 9 deadline and about 15 in each preseason after the "
                        "first (a new franchise's first preseason has none). Clubs you control are never part of a "
                        "computer trade. Retail keeps the original game's few player swaps.")
         trades_caption = QLabel("Computer trades")
@@ -2655,7 +2663,10 @@ class BuildPanel(QWidget):
         parts.append("Already on this disc: " + ", ".join(applied) + "." if applied
                      else "No recognized patches found; everything the options list is original.")
         if foreign:
-            parts.append(NOT_RECOGNIZED_SUMMARY + ", ".join(foreign) + ".")
+            # The whole image matched a released disc (the label above): its unreadable parts are that release's own work,
+            # not something foreign. Any other disc, a tampered copy included, keeps the list.
+            parts.append(RELEASED_DISC_FIXED_PARTS if state.get("softdrink_release")
+                         else NOT_RECOGNIZED_SUMMARY + ", ".join(foreign) + ".")
         self.source_status.setText(" ".join(parts))
         self.source_status.setToolTip("Full read-back: " + "; ".join(bits))
         # a patch already applied cannot be re-applied; a foreign site disables the toggle; the

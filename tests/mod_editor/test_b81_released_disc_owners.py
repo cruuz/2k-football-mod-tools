@@ -104,6 +104,7 @@ V08_FOREIGN = V09_FOREIGN + ("historic_stock_books", "history_screen", "playbook
                              "screen_timing")
 NEUTRAL_SUMMARY = ("Not recognized by this Studio (kept as they are on this disc; rebuild from your retail disc to "
                    "change them): ")
+from mod_editor.gui.ux_text import RELEASED_DISC_FIXED_PARTS  # noqa: E402
 NEUTRAL_TIP = "Not recognized by this Studio. Kept as it is on this disc; rebuild from your retail disc to change it."
 NEUTRAL_BADGE = "Not recognized by this Studio"
 V09_UPDATED_DISC = os.environ.get("NFL2K5_V09_UPDATED_DISC")            # a disc the Studio's v0.9 update produced
@@ -265,12 +266,38 @@ class NeutralWording(_PanelCase):
                 labelled = self.panel(self.state(disc, foreign, softdrink_release=label, **extra))
                 plain = self.panel(self.state(disc, foreign, softdrink_release=None, **extra))
                 self.assertIn(f"This is the released {label} disc.", labelled.source_status.text())
-                self.assert_neutral(labelled, foreign)
+                # coordinator 12/10: a whole-image released disc says one true sentence, not the list of names
+                self.assertIn(RELEASED_DISC_FIXED_PARTS, labelled.source_status.text())
+                self.assertNotIn(NEUTRAL_SUMMARY, labelled.source_status.text())
+                self.assertNotIn("depth roles", labelled.source_status.text())
+                self.assert_neutral(plain, foreign)
                 look = lambda p: {key: (box.isEnabled(), box.isChecked(), p._badges[key].text() if key in p._badges else None)
                                   for key, box in p._boxes().items()}
                 self.assertEqual(look(labelled), look(plain))
-                self.assertEqual(labelled.source_status.text().replace(f"This is the released {label} disc. ", ""),
+                self.assertEqual(labelled.source_status.text().replace(f"This is the released {label} disc. ", "")
+                                 .replace(RELEASED_DISC_FIXED_PARTS, NEUTRAL_SUMMARY + ", ".join(
+                                     key.replace("_", " ") for key in mod_build.BuildPlan.__dataclass_fields__
+                                     if key in foreign) + "."),
                                  plain.source_status.text())
+
+    def test_a_released_label_in_the_state_replaces_the_list_with_one_sentence(self):
+        """No disc file needed: the page reads the label the inspection puts in the state (softdrink_release, set only
+        when the whole image matches a release). Fails on the earlier page, which listed every unrecognized option."""
+        for label in ("SOFTDRINK 2K28 v0.9", "SOFTDRINK 2K28 v0.8"):
+            with self.subTest(label):
+                panel = self.panel(self.state("synthetic.xiso.iso", V09_FOREIGN, softdrink_release=label))
+                text = panel.source_status.text()
+                self.assertIn(f"This is the released {label} disc.", text)
+                self.assertIn(RELEASED_DISC_FIXED_PARTS, text)
+                self.assertNotIn("Not recognized", text)
+                self.assertNotIn("modern gillette", text)
+
+    def test_a_disc_without_the_release_label_keeps_the_list(self):
+        panel = self.panel(self.state("synthetic.xiso.iso", V09_FOREIGN, softdrink_release=None))
+        text = panel.source_status.text()
+        self.assertIn(NEUTRAL_SUMMARY, text)
+        self.assertNotIn(RELEASED_DISC_FIXED_PARTS, text)
+        self.assertIn("depth roles", text)
 
 
 class GameFixesHalfInstalled(unittest.TestCase):
