@@ -81,8 +81,10 @@ class IrPlayersTests(unittest.TestCase):
     def test_every_added_player_is_written_on_his_club_with_a_contract_and_nobody_is_freed(self):
         self.assertEqual(self.receipt["to_free_agents"], 0)
         self.assertEqual(self.receipt["rejoined"], 163 + ADDED)
-        self.assertEqual(self.receipt["released_for_room"], 14, "8 before this change, 6 healthy backups for the 6 starters "
-                         "a full club took (CAR 3, ARI 2, BAL 1)")
+        self.assertEqual(self.receipt["released_for_room"], 14, "8 before this change, 6 for the 6 starters a full club took "
+                         "(CAR 3, ARI 2, BAL 1)")
+        # b81 RC review 3 (M15): all 14 come off the practice squads (lowest rated first); no healthy 53-man is released
+        self.assertEqual(self.receipt["released_from_practice_squad"], self.receipt["released_players"])
         for row in self.new_rows():
             player = self.players[int(row["index"])]
             self.assertEqual(len(player.teams), 1, row["last"])

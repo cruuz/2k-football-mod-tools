@@ -74,7 +74,7 @@ def _check_free_agents(doc, plan):
     for team in plan["teams"]:
         assigned.update(team["active"])
         assigned.update(team["reserves"])
-    _, _, released, unsigned = refresh._rejoin_injured(
+    _, _, released, unsigned, _squads = refresh._rejoin_injured(
         primary, plan["players"], plan["teams"], assigned, plan.get("room_policy", refresh.ROOM_POLICY))
     require(doc.free_agents[:len(explicit)] == [primary[i].offset for i in explicit],
             "the planned free-agent list differs after the refresh")

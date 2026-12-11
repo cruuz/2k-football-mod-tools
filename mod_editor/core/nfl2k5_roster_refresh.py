@@ -414,23 +414,44 @@ def with_injury_type(halfword, group, index):
     return (halfword & 0xFC00) | (group & 0x1F) | ((index & 0x1F) << 5)
 
 
-def _make_room(club, active, keep, position, minimums, ranks, big_deal, overall, limit):
-    """Remove players from ``active`` (a list, changed in place) until it holds ``limit``; returns who left, in order.
+def _make_room(club, active, keep, position, minimums, ranks, big_deal, overall, limit, injured=frozenset(),
+               reserves=None):
+    """Remove players until the club fits ``limit``; returns who left, in order. ``active`` (and ``reserves``, the
+    practice squad) are lists, changed in place.
 
-    The release-for-room policy (Q43, Noah 11/03: "release the lowest-ranked non-starters first"). A charted starter
-    (rank 1 at his own slot) goes last, after every position floor has been tried without him; among the rest the
-    deepest chart rank goes first (a player the chart does not list is the deepest), then the pre-rst2 order: a player
-    on a small deal, then the lowest rated. A player in ``keep`` (the injured who rejoined and the specialists) stays."""
+    ``limit`` counts ``active`` alone, or ``active`` plus ``reserves`` when the practice squad shares the club's pointer
+    list (the "ir" policy: the 65 slots hold the 53, the opening-day injured and the practice squad).
+
+    b81 rc review 3 (M15/M16; the release-for-room rule, after Q43, Noah 11/03: "release the lowest-ranked non-starters
+    first", and Noah 10/28: "prioritize the lowest overall at a position where they have more than they need"):
+    * the practice squad makes the room first, its lowest-rated player first: a practice-squad player is on nobody's
+      53 and never plays in Quick Game (only the active list does), while a released 53-man leaves the opening 53 short
+      (the Panthers opened with 48 healthy while keeping 8 practice-squad players);
+    * then the 53: the position floors count HEALTHY players only (``injured``: the opening-day IR players, whom the
+      franchise start takes off the 53), so a club is not left under its own minimum (the Rams opened with 2 healthy
+      tight ends, the Titans with 4 healthy receivers);
+    * among the healthy players at positions above their floor, Noah's 11/03 order is unchanged (Q43; the coordinator's
+      12/10 ruling keeps it over "rating beats rank"): a charted starter (rank 1 at his own slot) goes last; among the
+      rest the deepest chart rank goes first (a player the chart does not list is the deepest), then a player on a
+      small deal, then the lowest rated.
+    A player in ``keep`` (the injured who rejoined and the specialists) stays."""
     from . import nfl2k5_roster_records as rr
 
     left = []
-    while len(active) > limit:
+    squad = reserves if reserves is not None else []
+    while len(active) + (len(squad) if reserves is not None else 0) > limit:
+        if squad:
+            victim = min(squad, key=lambda i: (overall(i), i))
+            squad.remove(victim)
+            left.append(victim)
+            continue
         counts = {}
         for index in active:
-            counts[position[index]] = counts.get(position[index], 0) + 1
+            if index not in injured:
+                counts[position[index]] = counts.get(position[index], 0) + 1
         victim = None
         for protect, floor in ((True, False), (True, True), (False, False), (False, True)):
-            pool = [i for i in active if i not in keep and position[i] < 17 and
+            pool = [i for i in active if i not in keep and i not in injured and position[i] < 17 and
                     counts[position[i]] > (1 if floor else minimums[position[i]]) and
                     not (protect and ranks.get(i, UNLISTED_CHART_RANK) == STARTER_CHART_RANK)]
             if pool:
@@ -484,18 +505,26 @@ def _rejoin_injured(by, rows, teams, assigned, policy=ROOM_POLICY):
     minimums = list(CUT_MINIMUMS)
     if not has_olb:
         minimums[10], minimums[11] = 0, 5
-    actives, released = {}, []
+    actives, squads, released = {}, {}, []
     for team in teams:
         active = list(team["active"]) + placed.get(team["index"], [])
+        squad = list(team["reserves"])
         keep = set(placed.get(team["index"], ())) | {v for v in team["specialists"].values() if v is not None}
-        # "ir": the injured stay and only a list past 65 with the reserves makes room; "release": the 53 plus nobody
-        limit = IR_LIST_LIMIT - len(team["reserves"]) if policy == "ir" else ps.ACTIVE_LIMIT
+        if policy == "ir":
+            # the injured stay on the list (the franchise start puts them on injured reserve, off the 53); a list past
+            # 65 with the practice squad makes room, the practice squad first (see _make_room)
+            gone = _make_room(team["team"], active, keep, position, minimums, ranks, big_deal, overall, IR_LIST_LIMIT,
+                              injured=frozenset(placed.get(team["index"], ())), reserves=squad)
+        else:
+            # "release": the 53 plus nobody; the injured rejoin healthy, so every player counts toward the floors
+            gone = _make_room(team["team"], active, keep, position, minimums, ranks, big_deal, overall, ps.ACTIVE_LIMIT)
         # sorted: the order players are released in may differ between the first application of a plan and its replay (a
         # released player's contract is zero by then); the free-agent list takes them in index order either way
-        released.extend(sorted(_make_room(team["team"], active, keep, position, minimums, ranks, big_deal, overall, limit)))
+        released.extend(sorted(gone))
         actives[team["index"]] = active
+        squads[team["index"]] = squad
     rejoined = {i for ids in placed.values() for i in ids}
-    return actives, rejoined, released, to_free
+    return actives, rejoined, released, to_free, squads
 
 
 # The dated refresh's native depth pairs (every club position on the v0.8 disc): the n-th player of a position's
@@ -796,7 +825,10 @@ def apply_body(body, plan):
                     "A contract correction needs a club-owned player, the five fields before and after, its rule and its source")
         rec = by[c["index"]].record
         now = {k: rec.get(k) for k in CONTRACT_FIELDS}
-        rr._require(now in (c["was"], c["fields"]), f"contract correction: record {c['index']} holds neither contract")
+        # b81 rc review 3: or an empty block, on a replay, for a practice-squad player an earlier application of this
+        # plan released for room (his contract was cleared like any free agent's; the replay releases him again)
+        rr._require(now in (c["was"], c["fields"], dict.fromkeys(CONTRACT_FIELDS, 0)),
+                    f"contract correction: record {c['index']} holds neither contract")
         for key, value in c["fields"].items():
             rec.set(key, value)
     initialized_contracts = 0
@@ -812,7 +844,8 @@ def apply_body(body, plan):
     # this refresh leaves them (new players created, positions and modeled contracts written), so a replay on the
     # output makes the same choices.
     room_policy = plan.get("room_policy", ROOM_POLICY)
-    actives, rejoined, released, injured_free = _rejoin_injured(by, rows, teams, assigned, room_policy)
+    actives, rejoined, released, injured_free, squads = _rejoin_injured(by, rows, teams, assigned, room_policy)
+    released_squad = [i for i in released if not any(i in t["active"] for t in teams)]
     free_agents = list(plan["free_agents"]) + released + injured_free
     rr._require(len(free_agents) == len(set(free_agents)), "Refresh has duplicate or absent membership")
     rr._require(len(free_agents) <= doc.free_agent_capacity, "Free-agent list is full")
@@ -824,7 +857,7 @@ def apply_body(body, plan):
         active = actives[row["index"]]
         team.slots = [by[i].offset for i in active]
         team.repaired = True
-        doc.reserves[team.index] = tuple(row["reserves"])
+        doc.reserves[team.index] = tuple(squads[row["index"]])
         for index in active:
             # These five low bits are depth preferences, separate from stars
             # and abilities. Pin current chains and replace stale return locks.
@@ -922,7 +955,7 @@ def apply_body(body, plan):
                     "appearance": created_appearance.receipt(appearance_created, appearance_written,
                                                              appearance_data),
                     "active": sum(len(a) for a in actives.values()),
-                    "reserves": sum(len(t["reserves"]) for t in teams),
+                    "reserves": sum(len(squad) for squad in squads.values()),
                     "changed_bytes": sum(a != b for a, b in zip(body, result)),
                     "unrepresented": len(plan.get("unrepresented", [])),
                     # b780 rst2 (Q44): free agents whose stale contract block was zeroed
@@ -938,6 +971,8 @@ def apply_body(body, plan):
                                         "to_free_agents": len(injured_free),
                                         "rejoined_players": sorted(by[i].display for i in rejoined),
                                         "released_players": [by[i].display for i in released],
+                                        # b81 rc review 3: the practice-squad players released for room (first)
+                                        "released_from_practice_squad": [by[i].display for i in released_squad],
                                         "free_agent_players": [by[i].display for i in injured_free],
                                         # b780 roster1: rows moved up to close the chains the releases opened,
                                         # and injured players seated as their club's only player at a position
