@@ -179,7 +179,7 @@ class BuildPlanTests(unittest.TestCase):
         names = [row["step"] for row in receipt["steps"]]
         self.assertEqual(names.count("espn25_plan"), 1, "the ESPN Anniversary plan step is in the receipt once")
         self.assertEqual(names[names.index("espn25_plan"):],
-                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026", "kit_fixes_2026_b81s",
+                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026",   # no kit on this fixture (351ef98a6)
                           "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"],
                          "c2 finalizes commentary after the plan's roster edits; the Seahawks touch-up follows the plan")
         self.assertFalse(step["already_applied"])
