@@ -537,11 +537,22 @@ def _pool(workers, tasks):
 
 
 def executable_edits(xbe, *, franchise_super_bowl=False):
-    """The venue's executable edits on ``xbe`` (the build's executable at this step): nfl2k5_majestic13_xbe's sites.
+    """The venue's executable edits on ``xbe`` (the build's executable at this step): nfl2k5_majestic13_xbe's sites,
+    then the venue's own light rig (nfl2k5_majestic13_rig, HANDOFF_B82 7c: the release recipe's day, afternoon and
+    night tables whether Modern colour is on or off). The rig is a late allocator owner: on an executable without the
+    scale-out allocator (a Basic build with the venue ticked by hand) it is left out and the receipt's ``log`` says so.
     Returns (executable, receipt). The one path the build and the tests share."""
-    from . import nfl2k5_majestic13_xbe as owner
+    from . import nfl2k5_majestic13_xbe as owner, nfl2k5_majestic13_rig as rig
     executable, receipt = (owner.apply(xbe, franchise_super_bowl=True) if franchise_super_bowl else owner.apply(xbe))
-    return executable, dict(receipt)
+    receipt = dict(receipt)
+    if rig.status(executable) == "applied" or rig.can_install(executable):
+        executable, rig_receipt = rig.apply(executable)
+        receipt["light_rig"] = {k: v for k, v in rig_receipt.items() if k != "reservations"}
+    else:
+        receipt["light_rig"] = dict(owner=rig.OWNER, state="not installed", reason="no scale-out allocator")
+        receipt["log"] = [f"{NAME}: its own light rig needs the extended executable space this build does not use; "
+                          "the venue is lit like the stadiums it shares the open-roof rule with"]
+    return executable, receipt
 
 
 def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None, franchise_super_bowl=False):
@@ -580,6 +591,8 @@ def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None
            f"picture and {end_zones['written']} club end-zone packages"]
     if end_zones["missing"]:
         log.append(f"{NAME}: {len(end_zones['missing'])} club packages are not on this disc and were skipped")
+    if xbe_receipt is not None:
+        log += xbe_receipt.pop("log", [])      # b82 7c: the light rig left out (no scale-out allocator)
     # the build receipt keeps one line per package; the per-picture rows stay with apply_end_zones' own callers
     end_zones = dict(end_zones, packages=[{k: v for k, v in row.items() if k != "textures"}
                                           for row in end_zones["packages"]])

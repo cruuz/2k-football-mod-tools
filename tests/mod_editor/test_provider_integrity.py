@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [673, 10, 8, 9, 8, 9]
+            [674, 10, 8, 9, 8, 9]
+            # b82 Majestic 13 light rig (7c): 674 = 673 + nfl2k5_majestic13_rig (nfl2k5_modern_color's selector companion and
+            # nfl2k5_memory_budget import it).
             # b82 Majestic 13 (rebased onto beta 81 5f1937ea1): 673 = 672 + nfl2k5_majestic13_xbe (the venue's executable owner; nfl2k5_my_career_mode
             # imports it to accept its call site inside the pinned per-frame update routine, 0x64CD0).
             # b81 CI fixer (12/10): 672 = 671 + nfl2k5_awards_code_b81v8 (the award page's frozen revision 8, which every

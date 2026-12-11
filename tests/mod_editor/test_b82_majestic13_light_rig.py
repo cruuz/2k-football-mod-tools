@@ -102,10 +102,15 @@ class Majestic13LightRig(unittest.TestCase):
         cls.recipe = {tod: colour.modern_table(table, None) for tod, table in cls.retail_tables.items()}
         cls.custom = colour.default_settings()
         cls.custom["values"]["master.strength"] = 1.0
-        cls.majestic_only = venue.executable_edits(cls.retail)[0]
+        # every preset that offers Majestic 13 builds the scale-out allocator before the venue step (one small owner
+        # stands in for the build's own); Modern colour runs before the venue step, as in mod_build._build
+        from mod_editor.core import nfl2k5_xbe_space as space, nfl2k5_contract_college_guard as small_owner
+        cls.base = space.apply(cls.retail, small_owner.REQUESTS, scaleout=True)[0]
+        cls.majestic_only = venue.executable_edits(cls.base)[0]
+        cls.coloured_base = colour.apply(cls.base, enabled=True)[0]
         cls.coloured = colour.apply(cls.retail, enabled=True)[0]
-        cls.both = venue.executable_edits(cls.coloured)[0]
-        cls.custom_coloured = colour.apply(cls.retail, enabled=True, settings=cls.custom)[0]
+        cls.both = venue.executable_edits(cls.coloured_base)[0]
+        cls.custom_coloured = colour.apply(cls.base, enabled=True, settings=cls.custom)[0]
         cls.custom_both = venue.executable_edits(cls.custom_coloured)[0]
 
     def assert_table(self, payload, name, tod, wanted, **weather):
@@ -173,7 +178,7 @@ class Majestic13LightRig(unittest.TestCase):
     def test_every_other_venue_gets_the_table_it_gets_without_majestic(self):
         cases = [("Texas Stadium", 1), ("Reliant Stadium", 1), ("AT&T Stadium", 1), ("AT&T Stadium", 0),
                  ("Alien Arena", 1), ("Lambeau Field", 0)]
-        for payload, base in ((self.majestic_only, self.retail), (self.both, self.coloured)):
+        for payload, base in ((self.majestic_only, self.base), (self.both, self.coloured_base)):
             for name, roof in cases:
                 for tod in ("day", "afternoon", "night"):
                     for weather in ({}, {"rain": True}):

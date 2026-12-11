@@ -12772,6 +12772,13 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             _core_module("nfl2k5_majestic13_xbe").verify(_xbe_bytes(target), franchise_super_bowl=plan.majestic13_super_bowl)
         except ValueError as exc:
             raise ValueError("Majestic 13's executable sites did not survive the final archive pass") from exc
+        # b82 7c: the venue's own light rig, where the step installed it (not without the scale-out allocator)
+        step = next((s for s in receipt["steps"] if s.get("step") == "majestic13"), {})
+        if ((step.get("xbe") or {}).get("light_rig") or {}).get("state") == "applied":
+            try:
+                _core_module("nfl2k5_majestic13_rig").verify(_xbe_bytes(target))
+            except ValueError as exc:
+                raise ValueError("Majestic 13's light rig did not survive the final archive pass") from exc
     if plan.backfield_cards and cards.status(_xbe_bytes(target)) != "applied":
         raise ValueError("Starting backfield cards did not survive the final archive pass")
     _verify_gadget_play(plan, target, receipt)

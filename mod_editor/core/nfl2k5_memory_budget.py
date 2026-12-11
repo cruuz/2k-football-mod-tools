@@ -49,6 +49,7 @@ from dataclasses import fields as _dc_fields, is_dataclass
 from . import nfl2k5_history_screen as history_screen
 from . import nfl2k5_pass_rush_stats as pass_rush_stats
 from . import nfl2k5_xbe_space as space
+from . import nfl2k5_majestic13_rig as majestic_rig  # b82 7c: the venue's own light rig (one late pool owner)
 
 EVIDENCE = "MODELLED"
 TARGETS = (64, 128)
@@ -187,6 +188,8 @@ LEGACY_REQUESTS["team_building_pace"] = (("code", space.TEAM_BUILDING_PACE_SIZE,
 # b81 modern numbers: one fixed page at space.MODERN_NUMBERS_VA (after the CPU trades lane's two pages)
 LEGACY_REQUESTS["modern_numbers"] = (("code", 4096, 4096),)
 BUILD_OWNER_BYTES["modern_numbers"] = (space.MODERN_NUMBERS_SIZE, 0, 0, 0, 0)
+# b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig, code and its three tables in one late pool owner
+BUILD_OWNER_BYTES["majestic13_rig"] = (0, majestic_rig.CODE_SIZE, 0, 0, 0)
 
 OWNER_FIELDS = {
     "sim_qb_injuries": ("sim_qb_injuries",),
@@ -639,6 +642,10 @@ def owners(opts: dict, target_mb: int = 64) -> list:
     if (target_mb == 128 and any(on(opts, f) for f in ("season_2026", "franchise_economy", "franchise_draft_clock"))
             and page("comp_picks_page")):
         out.append("comp_picks")
+    # b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig, appended by the venue step to a scale-out executable
+    # (nfl2k5_majestic13_venue.executable_edits); without the scale-out the venue goes without it and nothing is added
+    if on(opts, "majestic13") and any(on(opts, f) for f in SCALEOUT_FIELDS):
+        out.append("majestic13_rig")
     return out + list(INFRASTRUCTURE) if out else out
 
 

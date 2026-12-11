@@ -3739,6 +3739,7 @@ mod_editor/core/nfl2k5_loader_wakeup.py
 mod_editor/core/nfl2k5_lucas_oil_model.py
 mod_editor/core/nfl2k5_lucas_oil_venue.py
 mod_editor/core/nfl2k5_majestic13_model.py
+mod_editor/core/nfl2k5_majestic13_rig.py
 mod_editor/core/nfl2k5_majestic13_venue.py
 mod_editor/core/nfl2k5_majestic13_xbe.py
 mod_editor/core/nfl2k5_marks_store.py
@@ -4328,7 +4329,9 @@ tests/mod_editor/test_b81_team_need.py
 tests/mod_editor/test_b81_ui_text_badges.py
 tests/mod_editor/test_b81_ui_text_stream.py
 tests/mod_editor/test_b82_majestic13_build.py
+tests/mod_editor/test_b82_majestic13_light_rig.py
 tests/mod_editor/test_b82_majestic13_model.py
+tests/mod_editor/test_b82_majestic13_rig.py
 tests/mod_editor/test_b82_majestic13_site_pick.py
 tests/mod_editor/test_b82_majestic13_speech.py
 tests/mod_editor/test_b82_majestic13_user2.py

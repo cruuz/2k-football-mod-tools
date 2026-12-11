@@ -404,6 +404,14 @@ class Recorder:
             for reservation in majestic13_xbe.reservations(final):
                 self.reserve(int(reservation["start"], 0), reservation["size"],
                              reservation["owner"], reservation["basis"])
+        # b82 7c: the venue's own light rig, its three 5-byte selector hooks (its page is the allocator's row above)
+        from . import nfl2k5_majestic13_rig as majestic13_rig
+        if majestic13_rig.status(final) == "applied":
+            hooks = {va for _label, va, _retail, _offset in majestic13_rig.SITES}
+            for reservation in majestic13_rig.reservations(final):
+                if int(reservation["start"], 0) in hooks:
+                    self.reserve(int(reservation["start"], 0), reservation["size"],
+                                 reservation["owner"], reservation["basis"])
         from . import nfl2k5_number_kerning as number_kerning  # b76-k2: in-place number binder, no cave
         if number_kerning.status(final) == "applied":
             for reservation in number_kerning.reservations(final):
@@ -768,6 +776,8 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
     # Experimental build and in the probe build
     from . import nfl2k5_majestic13_xbe as majestic13_xbe
     modules[majestic13_xbe.__name__] = majestic13_xbe
+    from . import nfl2k5_majestic13_rig as majestic13_rig  # b82 7c: the venue's light rig, the same step's late owner
+    modules[majestic13_rig.__name__] = majestic13_rig
     modules[cpu_trades.__name__] = cpu_trades  # b81 trades-all: right after the room in the observed Experimental build
     from . import nfl2k5_cpu_kick_range as cpu_kick_range  # b81 sim kickoff (SC3): pool owner of the same build
     modules[cpu_kick_range.__name__] = cpu_kick_range
@@ -975,6 +985,7 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
             # b82: the fifth franchise Super Bowl at Majestic 13 (off in the presets): the season-index-4 venue code at
             # 0xE79548, on top of the venue's six sites the build above installed
             final, _ = majestic13_xbe.apply(final, franchise_super_bowl=True)
+            final, _ = majestic13_rig.apply(final)   # b82 7c: the venue's light rig (late owner, three selector hooks)
             final, _ = number_kerning.apply(final)   # b76-k2: in-place number binder and selector
             final, _ = team_names.apply_xbe(final)   # u3: in-place key paths, Dallas rule, menu colours
             final, _ = modern_color.apply(final)
