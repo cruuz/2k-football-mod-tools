@@ -31,7 +31,11 @@ MIXES = {"one_box": dict(backfield_cards=True),
                                      gadget_play=True, team_building=True, sim_qb_injuries="realistic"),
          "all_boxes_retail": dict(save_list_type_guard=True, modern_injured_reserve=True, backfield_cards=True,
                                   gadget_play=True, team_building=True, sim_qb_injuries="retail"),
-         "ir_trades_realistic": dict(modern_injured_reserve=True, cpu_trades="realistic")}
+         "ir_trades_realistic": dict(modern_injured_reserve=True, cpu_trades="realistic"),
+         # review (gemini 12/11): Custom 0% installs the room's piece 3 without the floor and leaves Realistic trades out
+         # without modern injured reserve; a quarterback room setting alone brings the room and the trades setting
+         "custom0_trades_realistic": dict(sim_qb_injuries="custom", custom_rate=0.0, cpu_trades="realistic"),
+         "room_realistic_alone": dict(qb_room="realistic")}
 # The executable steps of the update's expected chain, in chain order; the last one that runs gives the final executable.
 LAST_STEPS = ("_squads_upgrade", "_v09_catch_up_upgrade")
 
@@ -179,10 +183,12 @@ class V09UpdateDependencies(unittest.TestCase):
                 dict(sim_qb_injuries="custom", custom_rate=0.0), dict(sim_qb_injuries="custom", custom_rate=0.5))
         for boxes in itertools.product((False, True), repeat=len(mod_build.V09_UPDATE_CHOICES)):
             for sim in sims:
-                for trades in (None, "retail", "realistic"):
+                for trades, room in itertools.product((None, "retail", "realistic"), repeat=2):
                     choices = dict(zip(mod_build.V09_UPDATE_CHOICES, boxes), **sim)
                     if trades is not None:
                         choices["cpu_trades"] = trades
+                    if room is not None:
+                        choices["qb_room"] = room
                     try:
                         yield choices, mod_build.v09_disc_update("v09.iso", "new.iso", **choices)
                     except ValueError:
@@ -195,7 +201,7 @@ class V09UpdateDependencies(unittest.TestCase):
             with self.subTest(**{k: v for k, v in choices.items() if v}):
                 steps = mod_build.v09_update_steps(plan)
                 self.assertEqual(mod_build._v09_update_missing(plan, steps), [])
-        self.assertGreater(count, 400)
+        self.assertGreater(count, 1400)
 
     def test_the_tables_name_known_steps(self):
         steps = {step for step, *_ in mod_build.V09_UPDATE_TRUTH}

@@ -4689,7 +4689,9 @@ V09_UPDATE_TRUTH = (
      "and pass protection"),
     ("+cpu_kick_aim", "every", ("cpu_kick_aim",), "CPU kick aim with the kicking fixes"),
     ("qb_room", "qb_room", (), "the quarterback room setting (Retail with Simulated injuries on Retail)"),
-    ("+qb_room_realistic", "sim_simulator", ("qb_room", "qb_floor"), "Realistic or Custom: the quarterback room rules"),
+    ("+qb_room_realistic", "qb_room_realistic", ("qb_room",), "the quarterback room rules (Realistic or Custom, or the "
+                                                              "quarterback room setting on Realistic)"),
+    ("+qb_floor", "qb_floor", ("qb_floor",), "the quarterback floor (Simulated injuries above zero)"),
     ("cpu_trades", "cpu_trades", (), "the computer trades setting"),
     ("+cpu_trades_realistic", "cpu_trades_realistic", ("cpu_trades",), "computer trades at every position"),
     ("cpu_decisions", "every", (), "CPU fourth-down and fake-kick decisions"),
@@ -4714,6 +4716,8 @@ V09_UPDATE_TRUTH = (
     ("dynamic_kickoff_cpu", "every", (), "played kickoff CPU settings"),
     ("practice_squads", "every", ("roster_arena_growth", "reserves_16"), "practice squads of 16"),
     ("practice_squads_roster", "every", (), "the main roster in the 16-man practice squad layout"),
+    ("+sportscenter_lines", "every", (), "SportsCenter's playoff picture, sign-off and Primetime Players lines (17 bytes "
+                                         "of the wrapup director on the disc)"),
     ("sim_stats", "every", ("sim_stats",), "Games Played for substitutes in simulated games (the award vote's 12-game "
                                            "floor reads it)"),
     ("returner_fix", "every", ("returner_fix",), "SPECIAL returner display and the kick/punt returner choice"),
@@ -4779,15 +4783,38 @@ def _v09_update_when(plan, when):
         return plan.sim_qb_injuries is not None
     if when == "sim_simulator":
         return simulator
+    room_level, cpu_level = _v09_room_and_trades(plan)
     if when == "qb_room":
-        return plan.sim_qb_injuries is not None or plan.qb_room is not None
+        return room_level is not None
+    if when == "qb_room_realistic":
+        return room_level == "realistic"
+    if when == "qb_floor":
+        return _qb_injuries_above_zero(plan)
     if when == "cpu_trades":
-        return ((plan.cpu_trades == "realistic" and plan.modern_injured_reserve) or plan.cpu_trades == "retail"
-                or (plan.cpu_trades is None and plan.sim_qb_injuries is not None))
+        return cpu_level is not None
     if when == "cpu_trades_realistic":
-        return plan.modern_injured_reserve and (plan.cpu_trades == "realistic"
-                                                or (plan.cpu_trades is None and _qb_injuries_above_zero(plan)))
+        return cpu_level == "realistic"
     raise ValueError(f"unknown v0.9 update choice {when!r}")
+
+
+def _v09_room_and_trades(plan):
+    """(quarterback room level, computer trades level) the v0.9 update writes, by the rules of _qb_room_plan and
+    _cpu_trades_plan with the released disc's needs: the room's piece 3 needs are met there (the economy and the
+    practice squad); the room's quarterback trades and computer trades at every position also need modern injured
+    reserve, which the disc has only when this update adds it (test_b81_v09_update_catch_up pins this on the writer)."""
+    from .nfl2k5_build_settings import qb_room_level
+    piece3 = qb_room_level(plan.qb_room, plan.sim_qb_injuries)
+    injuries = _qb_injuries_above_zero(plan)
+    room = "realistic" if injuries or piece3 == "realistic" else ("retail" if piece3 is not None or
+                                                                 plan.sim_qb_injuries is not None else None)
+    level = plan.cpu_trades
+    if level is None:
+        if room is None:
+            return room, None
+        level = "realistic" if injuries and piece3 == "realistic" else "retail"
+    if level == "realistic" and not plan.modern_injured_reserve:
+        return room, None
+    return room, level
 
 
 def v09_update_steps(plan):
@@ -4805,7 +4832,7 @@ def _v09_update_missing(plan, steps):
             continue
         if step == "qb_room" and not injuries:
             continue
-        if step == "cpu_trades" and plan.cpu_trades != "realistic" and not injuries:
+        if step == "cpu_trades" and _v09_room_and_trades(plan)[1] != "realistic":
             continue
         missing.append((step, needs))
     return missing
