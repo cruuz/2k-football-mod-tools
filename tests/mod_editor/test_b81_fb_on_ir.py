@@ -196,8 +196,8 @@ class FullbackOnInjuredReserve(unittest.TestCase):
                           0x396F50 + i + 5 + struct.unpack_from("<i", window, i + 1)[0] == code.SYMBOLS["economy_need"]])
 
 
-ROSTER_EDITS = os.environ.get("NFL2K5_B81_ROSTER_EDITS", "/media/noah/Storage/2K5-project/beta81/v10-sources-128/assets/"
-                              "files/63ff847e040a84ad6aa9_roster-edits-b81-refresh-20261125.json")
+# the staged v10-sources-128 recipe's roster edits (assets/files/63ff847e040a84ad6aa9_roster-edits-b81-refresh-20261125.json)
+ROSTER_EDITS = os.environ.get("NFL2K5_B81_ROSTER_EDITS", "")
 ROSTER_EDITS_SHA = "3e3048e0ebe6562844986ef0d285c0ec128feecc32267d997dba31b6b2fdaf94"   # the staged v10-sources-128 recipe's
 
 
@@ -213,7 +213,7 @@ class OpeningDayFullbacks(unittest.TestCase):
         import hashlib
         import json
         path = Path(ROSTER_EDITS)
-        if not path.is_file():
+        if not ROSTER_EDITS or not path.is_file():
             raise unittest.SkipTest(f"private roster edits absent: {path}")
         raw = path.read_bytes()
         if hashlib.sha256(raw).hexdigest() != ROSTER_EDITS_SHA:
