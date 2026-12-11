@@ -34,6 +34,10 @@ class PuntDownTests(unittest.TestCase):
         import subprocess
         import sys
 
+        from tests.i386_toolchain import gnu_ld_elf_i386
+        reason = gnu_ld_elf_i386("-Oz")   # gcc -m32 freestanding + ld elf_i386 (absent on macOS clang, Windows MinGW)
+        if reason:
+            self.skipTest(reason)
         result = subprocess.run([sys.executable, "tools/scorebug_sprite/build_runtime.py", "--check"], cwd=ROOT,
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
