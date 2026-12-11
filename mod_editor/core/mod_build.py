@@ -9366,6 +9366,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     receipt["seven_on_seven_opt_in_ignored"] = seven_held
     receipt["legacy_accel_ramp_disabled_by_momentum_profile"] = bool(legacy_disabled)
     is_image = tt.is_disc_image(source)
+    # coordinator 12/10: the first checks ran 7-35 minutes with no progress line, and Cancel waited for the first line
+    # after them. One line per group of checks (n of m); the Studio's progress sink raises BuildCancelled on Cancel.
+    progress("Checks before the build (1 of 14): the playbook packs", 1, 14)  # coordinator 12/10: progress and Cancel
     if plan.playbook_packs and is_image:
         # First, while it costs seconds: the checks below run for minutes before the packs are installed.
         check_playbook_pack_fit(source, plan.playbook_packs, progress)
@@ -9412,6 +9415,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         return receipt
     retire_holder = installed_xbe is not None and tt.punter_holder_patch.build_status(installed_xbe) == "previous"
     holder_inherited = None
+    progress("Checks before the build (2 of 14): the game executable and its installed options", 2, 14)  # coordinator 12/10: progress and Cancel
     if plan.punter_holder and is_image:
         records = _core_module("nfl2k5_roster_records")
         holder_inherited = tt.punter_holder_patch.inherited_holder_ids(records.load_image(source))
@@ -9470,6 +9474,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("Modern mode names need a disc image")
     if is_image:
         naming_digest = tt._naming_source_preflight(source, plan.modern_naming)
+    progress("Checks before the build (3 of 14): intro movies and Hi-res art", 3, 14)  # coordinator 12/10: progress and Cancel
     if plan.trim_intro_videos:
         if not is_image:
             raise ValueError("Trim intro videos needs a disc image")
@@ -9513,6 +9518,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 scorebar.image_plan(stream.fileno(), os.fstat(stream.fileno()).st_size,
                                     scorebug_folder=plan.scorebug_folder or None)
 
+    progress("Checks before the build (4 of 14): historic rosters and Anniversary moments", 4, 14)  # coordinator 12/10: progress and Cancel
     if plan.espn25_rosters:
         if not is_image:
             raise ValueError("Historic moment rosters need a disc image")
@@ -9536,6 +9542,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         receipt["moment_scans_preflight"] = {"spans": len(planned), "pairs": len(scans_module.load())}
     if is_image and not plan.keep_washington_redskins:
         _refuse_to_convert_a_kept_disc(source)
+    progress("Checks before the build (5 of 14): team names, music and Guardian caps", 5, 14)  # coordinator 12/10: progress and Cancel
     if plan.team_names_2026:
         names = _core_module("nfl2k5_team_names_2026")
         if names is None:
@@ -9586,6 +9593,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         records = _core_module("nfl2k5_roster_records")
         if records is not None and "roster_refresh" in records.read_edits(Path(plan.roster_edits)):
             raise ValueError("Dated roster refresh requires modern position pools")
+    progress("Checks before the build (6 of 14): roster edits and coaching staff", 6, 14)  # coordinator 12/10: progress and Cancel
     staff_plan = _coach_staff_plan(plan, source) if plan.roster_edits and is_image else None
     loaded_espn25_plan = None
     if plan.espn25_plan:
@@ -9618,6 +9626,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                              "Anniversary against this source (its scenario text and historic rosters must "
                              "match the plan)") from exc
     loaded_weather_plan = None
+    progress("Checks before the build (7 of 14): weather and colour", 7, 14)  # coordinator 12/10: progress and Cancel
     if plan.weather_plan:
         weather = _core_module("nfl2k5_weather")
         if weather is None:
@@ -9663,6 +9672,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 source_colour_state = "unknown"
             if previous_colour is not None or source_colour_state == "applied":
                 raise ValueError("This disc already has a colour grade. Choose the original retail disc as the source to turn it off or reset it.")
+    progress("Checks before the build (8 of 14): stadium art", 8, 14)  # coordinator 12/10: progress and Cancel
     if plan.modern_arrowhead:
         arrowhead = _core_module("nfl2k5_modern_arrowhead")
         if arrowhead is None or not is_image:
@@ -9717,6 +9727,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise ValueError("Modern MetLife model needs Modern MetLife Stadium in the same build.")
         if model_state not in ("retail", "skin", "applied"):
             raise ValueError("The Giants and Jets packages are not a supported retail, MetLife or MetLife model set. Turn Modern MetLife model off or rebuild from a supported USA source.")
+    progress("Checks before the build (9 of 14): helmets", 9, 14)  # coordinator 12/10: progress and Cancel
     if plan.modern_helmets:
         # b76-hm: same-size writes in the common player group (outer 3) and the historic team files; the Guardian
         # overlay may be on the source already or come in the same build (the two edits commute).
@@ -9902,6 +9913,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             surfaces.check_request(source)
         except (OSError, ValueError) as exc:
             raise ValueError(f"Modern playing surfaces: {exc}") from exc
+    progress("Checks before the build (10 of 14): presentation art", 10, 14)  # coordinator 12/10: progress and Cancel
     if plan.espn_marks_2026:
         marks = _core_module("nfl2k5_espn_marks")
         if marks is None or not is_image:
@@ -9959,6 +9971,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if number_state != "retail":
             raise ValueError("The executable's jersey-number block is not the supported retail code (or already carries "
                              "a number-size table). Clear the jersey number sizes or rebuild from a supported USA source.")
+    progress("Checks before the build (11 of 14): player models", 11, 14)  # coordinator 12/10: progress and Cancel
     if plan.hair_styles:  # b775-hs1
         hair = _core_module("nfl2k5_hair_styles")
         if hair is None or not is_image:
@@ -9973,6 +9986,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                              "retail or already-styled set. Turn Hair styles off or rebuild from a supported USA source.")
     if plan.helmet_side_numbers and not plan.hair_styles:  # b81 helmet-sides: set E rides the hair styles growth
         raise ValueError("Helmet side numbers need Hair styles: number set E is part of its player-model growth.")
+    progress("Checks before the build (12 of 14): gameplay code", 12, 14)  # coordinator 12/10: progress and Cancel
     if plan.cpu_qb_zone_windows or plan.cpu_qb_recheck or plan.cpu_qb_tiers or plan.db_ball_play:  # b776-ai2
         _cpu_ai_preflight(plan, source, progress)
     if plan.qb_accuracy:  # b777-qb3: the pass accuracy routine must be retail or this owner, before any write
@@ -9991,6 +10005,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         _intro_autoskip_preflight(source, progress)
     if plan.modern_force_out:  # b778-fo1: like qb3, before any write
         _force_out_preflight(source, progress)
+    progress("Checks before the build (13 of 14): franchise code", 13, 14)  # coordinator 12/10: progress and Cancel
     if plan.front_office_delegation:  # b81 I18: before any write
         _front_office_delegation_preflight(source, progress)
     if plan.inbox_standings:
@@ -10160,6 +10175,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if plan.playbook_packs:
         packs = _core_module("nfl2k5_playbook_pack")
 
+    progress("Checks before the build (14 of 14): playbook intents", 14, 14)  # coordinator 12/10: progress and Cancel
     if plan.read_option_runtime or plan.qb_spy:
         progress("Checking every playbook pack together, team by team (several minutes)", 0, 0)
         preview_pairs = _preview_play_intents(source, [*complete_offense_packs, *option_packs, *defense_packs, *offense_packs],
