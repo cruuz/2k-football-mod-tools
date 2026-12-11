@@ -199,7 +199,11 @@ class DraftHintTests(unittest.TestCase):
                    for i in range(len(code) - 5) if code[i] == 0xE8}
         self.assertIn(clock.HUD_CAMERA, targets)
         self.assertIn(clock.CAMERA_SET, targets)
-        self.assertIn(b"\xba\x01\x00\x00\x00", code)                 # mov edx, 1: the menu pill
+        # rewitness 12/11 (B1, the coordinator's option b): no menu selector (edx 1 drew L / R arrows over the CPU line);
+        # the I28 cave the update recognises keeps it
+        self.assertNotIn(b"\xba\x01\x00\x00\x00", code)
+        self.assertIn(b"\x33\xd2", code)                             # xor edx, edx: plain text
+        self.assertIn(b"\xba\x01\x00\x00\x00", clock.code_for(0x14EC5D0, previous="i28"))
         self.assertLessEqual(clock.TEXT_Y, 440.0)                    # no longer on the 480p bottom edge
         self.assertIn(struct.pack("<f", 1.0), code)                  # z=1.0, in front of the ticker
 
