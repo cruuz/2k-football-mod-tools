@@ -27,6 +27,9 @@ import modern_art_png_catalog as catalog  # noqa: E402
 
 DISC = Path(os.environ.get("B81_UNIFORM_DISC", "/media/noah/Storage/2K5 Discs/SOFTDRINK 2K28 v0.9 (2026-11-05).xiso.iso"))
 RETAIL = Path(os.environ.get("B81_RETAIL_DISC", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"))
+V09_DISC = Path(os.environ.get("NFL2K5_V09_XISO", "") or str(DISC))
+CANDIDATE_DISC = Path(os.environ.get("NFL2K5_B81_CANDIDATE_DISC", "") or "missing-NFL2K5_B81_CANDIDATE_DISC")
+PREVIEW_DISC = Path(os.environ.get("NFL2K5_B81_PREVIEW_DISC", "") or "missing-NFL2K5_B81_PREVIEW_DISC")
 SIZES = {"bump_jersey": (512, 256), "bump_sleeve": (128, 128), "bump_pants": (512, 256)}
 #: three kits with different collar openings, shields and maker's marks (Cowboys throwback: the small shield, the pants
 #: shield at its own place, swooshes on the torso caps with wrap-over slivers)
@@ -927,31 +930,22 @@ class RealDiscKitStates(unittest.TestCase):
             prow = pants_rows[s]
             buf[prow["offset"]:prow["offset"] + prow["length"]] = self.v09_kits[s][prow["offset"]:prow["offset"] + prow["length"]]
             if s != "00A0":
-                # Put a foreign torso into chunk 1: 26H0 gets v09 (non-b81u) torso; 18H0 gets a different team's torso;
-                # 07H9 gets its retail torso with a modified compressed tail byte (Wait: keep valid TSET by using v09's 00A0
-                # or toggling a non-retail non-studio span). Use v09's pre-b81u chunk 1 for 18H0 and 26H0, and 00A0's v09
-                # chunk 1 or modified 07H9 TSET: simplest valid TSET is v09 chunk 1 of 18H0/26H0 (neither retail nor b81u),
-                # and for 07H9 rewrite one palette entry in its retail chunk 1 so it stays a valid TSET with the SAME collar!
+                # Put a genuinely foreign user torso into chunk 1 by modifying chest texels (leaving the collar opening
+                # intact) and repacking into the exact same TSET span length so it is neither retail nor any shipped
+                # Studio 2026 pass.
+                from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+                import nfl_vc_lz_fill as fill
                 c1 = rl._chunk_for(bytes(buf), rl.TORSO_CHUNK)
-                if s in ("18H0", "26H0"):
-                    v1 = rl._chunk_for(self.v09_kits[s], rl.TORSO_CHUNK)
-                    self.assertEqual(v1.end_offset - v1.offset, c1.end_offset - c1.offset)
-                    buf[c1.offset:c1.end_offset] = self.v09_kits[s][v1.offset:v1.end_offset]
-                else:
-                    # 07H9: modify one texel on the chest (leaving the collar opening intact) and repack into the exact
-                    # same TSET span length so it is a valid foreign torso with the SAME collar opening as 07H9.
-                    from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
-                    import nfl_vc_lz_fill as fill
-                    span0 = bytes(buf[c1.offset:c1.end_offset])
-                    tchunk, decoded, textures = kf.native_textures(span0, "tset")
-                    tex0 = textures[0]
-                    planes = list(kf.read_planes(decoded, tchunk, tex0))
-                    planes[0] = planes[0].copy()
-                    planes[0][180:196, 240:256] ^= 1
-                    edited = kf.write_texture(decoded, tchunk, tex0, planes, palette=None)
-                    repacked, _ = fill.rebuild_fixed_span_filled(span0, edited, encoder="auto")
-                    self.assertEqual(len(repacked), len(span0))
-                    buf[c1.offset:c1.end_offset] = repacked
+                span0 = bytes(buf[c1.offset:c1.end_offset])
+                tchunk, decoded, textures = kf.native_textures(span0, "tset")
+                tex0 = textures[0]
+                planes = list(kf.read_planes(decoded, tchunk, tex0))
+                planes[0] = planes[0].copy()
+                planes[0][180:196, 240:256] ^= 1
+                edited = kf.write_texture(decoded, tchunk, tex0, planes, palette=None)
+                repacked, _ = fill.rebuild_fixed_span_filled(span0, edited, encoder="auto")
+                self.assertEqual(len(repacked), len(span0))
+                buf[c1.offset:c1.end_offset] = repacked
             kits[s] = bytes(buf)
         before = dict(kits)
         sub_doc = dict(self.doc, slots=[r for r in self.doc["slots"] if r["selector"] in subset])
@@ -966,6 +960,219 @@ class RealDiscKitStates(unittest.TestCase):
         self.assertIn("1 of the game's own uniforms, left as it is: 00A0.", result["user_notes"][0])
         self.assertIn("3 kits whose art you changed, left as they are: 07H9, 18H0, 26H0.", result["user_notes"][1])
         self.assertEqual(notes, result["user_notes"])
+
+    def test_falcons_uniform_fixes_b81s_torsos_classify_as_studio_2026(self):
+        """Falcons 01A0, 01H0 and 01H9 torsos written by nfl2k5_uniform_fixes_b81s (which runs after relief_2026_b81u
+        in mod_build.py) must classify as Studio 2026 and compile cleanly in strict mode."""
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        from mod_editor.core import nfl2k5_uniform_fixes_b81s as ufb
+
+        b81u = kf.uniforms_b81()
+        raw10 = self.v09_kits["10H0"]
+        ch10 = rl._chunk_for(raw10, 3)
+        donor_10h0 = kf.texture_rgba(raw10[ch10.offset:ch10.end_offset])
+
+        kits = {}
+        for sel, sw_hex, fd_hex, mode in ufb.FALCONS_KITS:
+            sel_doc = dict(b81u, textures=[r for r in b81u["textures"] if r["selector"] == sel])
+            raw = self._apply_kit_fix(sel, self.v09_kits[sel], sel_doc)
+            j_ch = rl._chunk_for(raw, rl.TORSO_CHUNK)
+            s_ch = rl._chunk_for(raw, 3)
+            j_span = raw[j_ch.offset:j_ch.end_offset]
+            s_span = raw[s_ch.offset:s_ch.end_offset]
+            nj, ns = ufb.apply_falcons_swoosh_rgba(
+                kf.texture_rgba(j_span), kf.texture_rgba(s_span), donor_10h0,
+                swoosh_hex=sw_hex, field_hex=fd_hex, clear_mode=mode,
+            )
+            buf = bytearray(raw)
+            buf[j_ch.offset:j_ch.end_offset] = ufb._rebuild_tset_with_rgba(j_span, nj)
+            buf[s_ch.offset:s_ch.end_offset] = ufb._rebuild_tset_with_rgba(s_span, ns)
+            kits[sel] = bytes(buf)
+
+        sub_doc = dict(self.doc, slots=[r for r in self.doc["slots"] if r["selector"] in kits])
+        result, after_kits, notes = self._run_on_memory_kits(kits, sub_doc, RETAIL, strict=True)
+        self.assertEqual(result["state"], "applied")
+        self.assertEqual(result["written_spans"], 9)
+        self.assertEqual(result["skipped_slots"], [])
+        self.assertEqual(result["retail_kits_kept"], [])
+        self.assertEqual(result["changed_kits_kept"], [])
+        self.assertNotIn("user_notes", result)
+        for row in sub_doc["slots"]:
+            state, _chunk, span = rl.state_of(row, after_kits[row["selector"]])
+            self.assertEqual(state, "after", (row["selector"], row["slot"]))
+            self.assertEqual(sha(span), row["after_sha256"], (row["selector"], row["slot"]))
+
+
+class StudioTorsoDigestAndCallbackFixes(unittest.TestCase):
+    """Offline tests for review findings 2 and 3 on 66f548f9e."""
+
+    def test_studio_torso_digests_unions_all_shipped_passes_and_never_overwrites_earlier_pins(self):
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+
+        digests = rl.studio_torso_digests(rl.relief_b81u())
+        # Every shipped kit-fix pass's chunk-1 outputs (and inputs where a later pass builds on an earlier Studio pass)
+        # must be unioned, never overwritten by b81u.
+        for path in (kf.DATA, kf.DATA_ALTS, kf.DATA_UF3, kf.DATA_SEA1, kf.DATA_OV1, kf.DATA_KU1, kf.DATA_SW1,
+                     kf.DATA_NAMES, kf.DATA_B81, kf.DATA_B81U):
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            for row in doc.get("textures", []):
+                if row.get("chunk") != rl.TORSO_CHUNK:
+                    continue
+                sel = row["selector"]
+                self.assertIn(sel, digests, (path.name, sel))
+                if row.get("after_sha256"):
+                    self.assertIn(row["after_sha256"], digests[sel], (path.name, sel, "after"))
+                if row.get("before_sha256") and not (path == kf.DATA_ALTS and sel in ("07A9", "07H9")):
+                    self.assertIn(row["before_sha256"], digests[sel], (path.name, sel, "before"))
+        # Retail Cowboys throwback torso (DATA_ALTS before_sha256 for 07A9/07H9) must NOT be accepted as Studio 2026.
+        alts = json.loads(kf.DATA_ALTS.read_text(encoding="utf-8"))
+        for sel in ("07A9", "07H9"):
+            before_retail = next(r["before_sha256"] for r in alts["textures"]
+                                 if r["selector"] == sel and r["chunk"] == rl.TORSO_CHUNK)
+            self.assertNotIn(before_retail, digests[sel], sel)
+        # Falcons post-b81u outputs of nfl2k5_uniform_fixes_b81s must be included.
+        self.assertIn("074310779b260aa6977755d9814bf2bb5625d1e5fcb70ca6fb030abc3063f3a9", digests["01A0"])
+        self.assertIn("6ceffb2f9eacf0891aff7e0e928ce953000e16c4566d01239d976993b17c83b2", digests["01H0"])
+        self.assertIn("d3735d30c68615f7744e3e76b55c1b4f39c478f8309dc10ff30c202e977c583b", digests["01H9"])
+
+    def _run_lazy_retail_case(self, *, with_bases, pending_base, retail_exc):
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        from unittest import mock
+
+        new = b"AAH0:bump_pants".ljust(48, b"\x03")
+        row = dict(selector="AAH0", slot="bump_pants", chunk=47, base=pending_base, after_sha256=sha(new))
+        document = {"slots": [row]}
+        if with_bases:
+            document["bases"] = {"bump_jersey": {"selector": "18H0", "chunk": 45, "span_sha256": "0" * 64}}
+        disc = {}
+
+        class Image:
+            def read_segments(self, segments):
+                return disc[segments] if segments in disc else b"studio-torso"
+
+            def write_segments(self, segments, data):
+                disc[segments] = bytes(data)
+
+        @contextmanager
+        def open_image(path, writable=False):
+            yield Image()
+
+        index = SimpleNamespace(entries=[SimpleNamespace(name_id="AAH0", size=4096)],
+                                sub_extents=lambda entry, offset, size: (entry.name_id, offset, size))
+
+        def state_of(r, raw):
+            span = new[:rl.HEADER.size] + bytes(len(new) - rl.HEADER.size)
+            return "before", SimpleNamespace(offset=2048), span
+
+        def compile_slots(todo, spans, doc, *, retail=None, torsos=None, count=None, progress=None):
+            return {(r["selector"], r["slot"]): (new, {}) for r in todo}
+
+        calls = []
+
+        def missing_retail():
+            calls.append(1)
+            raise retail_exc
+
+        with mock.patch.object(rl.bump, "_Image", SimpleNamespace(open=open_image)), \
+                mock.patch.object(rl.bump, "_parsed_index", lambda image: index), \
+                mock.patch.object(rl.bump, "logical_name_for", lambda name_id: name_id + ".IFF"), \
+                mock.patch.object(rl, "state_of", state_of), \
+                mock.patch.object(rl, "torso_span", lambda raw: raw), \
+                mock.patch.object(rl, "studio_torso_digests", lambda d=None: {}), \
+                mock.patch.object(rl, "compile_slots", compile_slots):
+            result = rl.apply_to_image("disc.iso", missing_retail, strict=False, document=document)
+        return result, calls, disc
+
+    def test_pants_only_and_custom_doc_tolerate_raising_retail_callback(self):
+        # Case 1: custom document (no bases), pending slot has base="before": succeeds without calling retail().
+        result, calls, disc = self._run_lazy_retail_case(with_bases=False, pending_base="before",
+                                                         retail_exc=ValueError("missing"))
+        self.assertEqual(result["state"], "applied")
+        self.assertEqual(result["written_spans"], 1)
+        self.assertEqual(calls, [])
+        self.assertEqual(len(disc), 1)
+
+        # Case 2: real-style document with bases, pending slot has base="before": tolerates ValueError and OSError.
+        for exc in (ValueError("missing"), OSError("missing")):
+            with self.subTest(exc=type(exc).__name__):
+                result, _calls, disc = self._run_lazy_retail_case(with_bases=True, pending_base="before",
+                                                                  retail_exc=exc)
+                self.assertEqual(result["state"], "applied")
+                self.assertEqual(result["written_spans"], 1)
+                self.assertEqual(len(disc), 1)
+
+        # Case 3: when a pending slot actually needs retail ("base": "retail"), the error still propagates.
+        with self.assertRaisesRegex(ValueError, "missing"):
+            self._run_lazy_retail_case(with_bases=True, pending_base="retail", retail_exc=ValueError("missing"))
+
+
+class ShippedDiscTorsoClassification(unittest.TestCase):
+    """Read-only torso identity checks across shipped discs (candidate, released v0.9, beta 81 preview)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = rl.relief_b81u()
+        cls.sels = rl.selectors(cls.doc)
+        cls.jrows = {r["selector"]: r for r in cls.doc["slots"] if r["slot"] == "bump_jersey"}
+        cls.studio_torsos = rl.studio_torso_digests(cls.doc)
+        cls.retail_torsos = {}
+        cls.maps = None
+        if RETAIL.is_file():
+            cls.retail_torsos = rl.retail_torso_digests(RETAIL, cls.sels)
+            with bump._Image.open(RETAIL, writable=False) as rimg:
+                ridx = bump._parsed_index(rimg)
+                e18 = next(e for e in ridx.entries if bump.logical_name_for(e.name_id) == "18H0.IFF")
+                retail_opening = rl.collar_opening(rl.torso_rgba(rimg.read_segments(ridx.sub_extents(e18, 0, e18.size))))
+            cls.maps = {"opening": retail_opening}
+
+    def _classify_disc(self, disc_path):
+        classified = {}
+        digest_misses = []
+        with bump._Image.open(disc_path, writable=False) as img:
+            idx = bump._parsed_index(img)
+            entries = {bump.logical_name_for(e.name_id): e for e in idx.entries}
+            for s in self.sels:
+                e = entries[s + ".IFF"]
+                raw = img.read_segments(idx.sub_extents(e, 0, e.size))
+                sp_sha = rl.sha(rl.torso_span(raw))
+                if s in self.studio_torsos and sp_sha not in self.studio_torsos[s]:
+                    digest_misses.append((s, sp_sha))
+                ident, _torso = rl._kit_torso_identity(s, self.jrows[s], raw, self.retail_torsos,
+                                                       self.studio_torsos, self.maps, False)
+                classified[s] = ident
+        return classified, digest_misses
+
+    @unittest.skipUnless(CANDIDATE_DISC.is_file() and RETAIL.is_file(),
+                         "needs candidate disc (NFL2K5_B81_CANDIDATE_DISC) and retail disc")
+    def test_candidate_disc_falcons_and_all_178_kits_classify_as_studio_2026(self):
+        classified, digest_misses = self._classify_disc(CANDIDATE_DISC)
+        self.assertEqual(digest_misses, [])
+        for sel in ("01A0", "01H0", "01H9"):
+            self.assertEqual(classified[sel], "studio_2026", sel)
+        counts = {k: sum(1 for v in classified.values() if v == k) for k in ("retail", "studio_2026", "other")}
+        self.assertEqual(counts, {"retail": 0, "studio_2026": 178, "other": 0})
+
+    @unittest.skipUnless(V09_DISC.is_file() and RETAIL.is_file(),
+                         "needs released v0.9 disc (NFL2K5_V09_XISO) and retail disc")
+    def test_v09_disc_all_178_match_studio_digests_and_124_classify_as_studio_2026(self):
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        classified, digest_misses = self._classify_disc(V09_DISC)
+        self.assertEqual(digest_misses, [])
+        counts = {k: sum(1 for v in classified.values() if v == k) for k in ("retail", "studio_2026", "other")}
+        self.assertEqual(counts, {"retail": 0, "studio_2026": 124, "other": 54})
+        # Every 'other' kit on raw v0.9 is a kit whose collar opening was later changed by kit_fixes_2026_b81u.
+        b81u_ch1 = {r["selector"] for r in kf.uniforms_b81()["textures"] if r.get("chunk") == rl.TORSO_CHUNK}
+        others = [s for s, ident in classified.items() if ident == "other"]
+        self.assertTrue(set(others) <= b81u_ch1, sorted(set(others) - b81u_ch1))
+
+    @unittest.skipUnless(PREVIEW_DISC.is_file() and RETAIL.is_file(),
+                         "needs preview disc (NFL2K5_B81_PREVIEW_DISC) and retail disc")
+    def test_preview_disc_all_178_kits_classify_as_studio_2026(self):
+        classified, digest_misses = self._classify_disc(PREVIEW_DISC)
+        self.assertEqual(digest_misses, [])
+        counts = {k: sum(1 for v in classified.values() if v == k) for k in ("retail", "studio_2026", "other")}
+        self.assertEqual(counts, {"retail": 0, "studio_2026": 178, "other": 0})
 
 
 if __name__ == "__main__":
