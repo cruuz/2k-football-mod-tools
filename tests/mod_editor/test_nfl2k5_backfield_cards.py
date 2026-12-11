@@ -63,9 +63,12 @@ class SettingsTests(unittest.TestCase):
             for mb in (64, 128):
                 with self.subTest(preset=name, console_memory=mb):
                     plan = build.apply_preset(build.BuildPlan("in", "out", console_memory=mb), name)
-                    self.assertEqual(plan.backfield_cards, mb == 128)
+                    # integration round 3 (coordinator 12/10): Basic keeps the retail presentation; the cards are an
+                    # Advanced / Experimental (standard 128 MB) feature
+                    wanted = mb == 128 and name != "softdrink_basic"
+                    self.assertEqual(plan.backfield_cards, wanted)
                     old = modpack_sources.build_plan({"preset": name, "overrides": {"console_memory": mb}})
-                    self.assertEqual(old.backfield_cards, mb == 128)
+                    self.assertEqual(old.backfield_cards, wanted)
                     frozen = {"console_memory": mb, "backfield_cards": plan.backfield_cards}
                     self.assertEqual(modpack_sources.build_plan({"preset": name, "overrides": frozen}).backfield_cards,
                                      plan.backfield_cards)

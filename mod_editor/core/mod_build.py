@@ -1556,6 +1556,10 @@ PRESETS["softdrink_experimental"]["alien_prospect"] = True
 for _preset in PRESETS.values():
     _preset["sportscenter_lineup"] = True
     _preset["backfield_cards"] = True
+# integration round 3 (coordinator 12/10, preset byte-identity gate): Basic stays the 2004 game with retail presentation
+# and only gameplay / logic fixes (Noah 9/16); the starting backfield cards are a presentation feature, so they leave
+# Basic (no record of Noah asking for them there) and stay in Advanced and Experimental.
+PRESETS["softdrink_basic"]["backfield_cards"] = False
 # Beta 81 (Q62 redo, Noah 11/03 "Rest looks good"): the GAD player on gadget plays rides with the SPECIAL rows, which only
 # the Experimental (standard 128 MB) preset turns on. Coordinator 11/20: on in that preset only when the full proof is
 # clean, otherwise off there too (still selectable on the Build tab as an experimental option). This flag is that choice.
