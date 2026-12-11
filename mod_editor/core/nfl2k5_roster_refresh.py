@@ -634,7 +634,7 @@ def _fill_empty_rows(by, rows, teams):
         count = {}
         for index in active:
             count[code_of(index)] = count.get(code_of(index), 0) + 1
-        touched = set()
+        touched, filled = set(), set()
         for code in range(17):
             if code in ROW_EXEMPT or count.get(code):
                 continue
@@ -650,10 +650,17 @@ def _fill_empty_rows(by, rows, teams):
                 count[source] -= 1
                 count[code] = count.get(code, 0) + 1
                 touched |= {source, code}
+                filled.add(code)
                 recoded.append((team["team"], index, source, code))
         for code in sorted(touched):
-            chain = sorted((i for i in active if code_of(i) == code and by[i].record.get("depth_rank") < OVERFLOW_DEPTH_ROW),
-                           key=lambda i: (by[i].record.get("depth_rank"), by[i].record.get("depth_side"), rank(i), i))
+            if code in filled:
+                # Gemini review, defect 3: a filled row holds only recoded players, whose rows are their old position's;
+                # the dated chart orders them, and one from the overflow row is seated too
+                chain = sorted((i for i in active if code_of(i) == code),
+                               key=lambda i: (rank(i), by[i].record.get("depth_rank"), by[i].record.get("depth_side"), i))
+            else:
+                chain = sorted((i for i in active if code_of(i) == code and by[i].record.get("depth_rank") < OVERFLOW_DEPTH_ROW),
+                               key=lambda i: (by[i].record.get("depth_rank"), by[i].record.get("depth_side"), rank(i), i))
             for order, index in enumerate(chain):
                 pair = native_depth_pair(order)
                 by[index].record.set("depth_rank", pair[0])

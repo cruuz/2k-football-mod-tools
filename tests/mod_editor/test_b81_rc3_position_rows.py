@@ -71,6 +71,29 @@ class FillEmptyRows(unittest.TestCase):
         self.assertEqual(refresh._fill_empty_rows(by, rows, [{"team": "T", "active": [1, 2, 3, 4]}]), [])
 
 
+class FillOrder(unittest.TestCase):
+    """Gemini review of fix/b81-roster-1210, defect 3: a filled row is ordered by the dated chart, not by the rows the
+    players held at their old position, and a recoded player from the overflow row is seated too."""
+
+    def test_the_chart_order_wins_over_the_old_rows(self):
+        # chart SS1 held FS row 3, chart SS2 held FS row 1; two more FS keep FS at its minimum
+        by = {1: Player(FS, 3, 3), 2: Player(FS, 1, 0), 3: Player(FS, 0, 2), 4: Player(FS, 2, 1)}
+        rows = [row(1, "SS", 1), row(2, "SS", 2), row(3, "FS", 1), row(4, "FS", 2)]
+        refresh._fill_empty_rows(by, rows, [{"team": "T", "active": [1, 2, 3, 4]}])
+        seat = lambda i: (by[i].record.get("position"), by[i].record.get("depth_rank"), by[i].record.get("depth_side"))  # noqa: E731
+        self.assertEqual(seat(1), (SS,) + refresh.native_depth_pair(0))
+        self.assertEqual(seat(2), (SS,) + refresh.native_depth_pair(1))
+        self.assertEqual(seat(3), (FS,) + refresh.native_depth_pair(0))
+        self.assertEqual(seat(4), (FS,) + refresh.native_depth_pair(1))
+
+    def test_a_recoded_player_from_the_overflow_row_takes_the_first_row(self):
+        by = {i: Player(FS, *refresh.native_depth_pair(i - 1)) for i in range(1, 9)}    # the 8th sits at (7, 7)
+        rows = [row(8, "SS", 1)] + [row(i, "FS", i) for i in range(1, 8)]
+        self.assertEqual(refresh._fill_empty_rows(by, rows, [{"team": "T", "active": list(range(1, 9))}]),
+                         [("T", 8, FS, SS)])
+        self.assertEqual((by[8].record.get("depth_rank"), by[8].record.get("depth_side")), refresh.native_depth_pair(0))
+
+
 class FillThenCut(unittest.TestCase):
     """Gemini review of fix/b81-roster-1210, defect 2: the room rule (_rejoin_injured / _make_room) used to read a
     player's position from his refresh row, after _fill_empty_rows had recoded the record, so a recoded strong safety
