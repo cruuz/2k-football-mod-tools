@@ -92,9 +92,9 @@ STANDARD_SOURCES = Path(os.environ.get("NFL2K5_B81_STANDARD_SOURCES", "") or "mi
 # consistency map is now applied to the 40 best club halfbacks, and eight college labels wider than the 20-character
 # retail ceiling take their short form (University of British Columbia -> British Columbia, ...).
 RELEASE_ROSTERS = {128: ("roster-edits-b81-refresh-20261125.json",
-                         "3e3048e0ebe6562844986ef0d285c0ec128feecc32267d997dba31b6b2fdaf94"),
+                         "a67688301757581dc5e7ee32175a167ce1b7c7033082b65c806a772289f7da1f"),
                    64: ("roster-edits-b81-refresh-20261125-retail-capacity-64mb.json",
-                        "a9eaf22d639ea997e5b61c82d8556a62d9afd04ad998d2be0d1dc7b86fca40f7")}
+                        "68a614e805119822c64e8d29c42aefbc656dab595e24e5ceae8399ba3eb6ee0b")}
 
 
 @unittest.skipUnless((STANDARD_SOURCES / "recipe.json").is_file(), "private release sources absent: NFL2K5_B81_STANDARD_SOURCES")

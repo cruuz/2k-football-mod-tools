@@ -200,7 +200,7 @@ class FullbackOnInjuredReserve(unittest.TestCase):
 
 # the staged v10-sources-128 recipe's roster edits (assets/files/63ff847e040a84ad6aa9_roster-edits-b81-refresh-20261125.json)
 ROSTER_EDITS = os.environ.get("NFL2K5_B81_ROSTER_EDITS", "")
-ROSTER_EDITS_SHA = "3e3048e0ebe6562844986ef0d285c0ec128feecc32267d997dba31b6b2fdaf94"   # the staged v10-sources-128 recipe's
+ROSTER_EDITS_SHA = "a67688301757581dc5e7ee32175a167ce1b7c7033082b65c806a772289f7da1f"   # the staged v10-sources-128 recipe's
 
 
 class OpeningDayFullbacks(unittest.TestCase):
