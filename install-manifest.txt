@@ -3464,6 +3464,7 @@ mod_editor/core/nfl2k5_awards_code_b81v4.py
 mod_editor/core/nfl2k5_awards_code_b81v5.py
 mod_editor/core/nfl2k5_awards_code_b81v6.py
 mod_editor/core/nfl2k5_awards_code_b81v7.py
+mod_editor/core/nfl2k5_awards_code_b81v8.py
 mod_editor/core/nfl2k5_b81_text_fit.py
 mod_editor/core/nfl2k5_backfield_cards.py
 mod_editor/core/nfl2k5_ball_carrier_ai.py
