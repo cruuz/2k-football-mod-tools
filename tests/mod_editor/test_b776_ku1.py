@@ -137,7 +137,12 @@ class Contract(unittest.TestCase):
         text = (ROOT / "mod_editor/core/mod_build.py").read_text()
         hem = text.index('_core_module("nfl2k5_pants_hem_2026")')
         self.assertLess(hem, text.index("kit_fixes.apply_chiefs(target"))
-        self.assertLess(text.index("kit_fixes.apply_chiefs(target"), text.index('_core_module("nfl2k5_moment_kits")'))
+        chiefs = text.index("kit_fixes.apply_chiefs(target")
+        # mod_build also names the moment-kits module in a read-back helper that sits earlier in the file: the contract is
+        # about the build sequence, so look for the module load that follows the Chiefs fix.
+        build_kits = text.find('_core_module("nfl2k5_moment_kits")', chiefs)
+        self.assertGreater(build_kits, chiefs, "no moment-kits step follows the Chiefs kit fix")
+        self.assertLess(chiefs, build_kits)
         self.assertLess(text.index('_core_module("nfl2k5_menu_helmet_w2026")'),
                         text.index('_core_module("nfl2k5_menu_chiefs_2026")'))
         self.assertIn('"mod_editor.core.nfl2k5_menu_chiefs_2026"',
