@@ -409,7 +409,14 @@ class RehearsalDisc(unittest.TestCase):
         self.assertIsNotNone(reference)
         upgraded, receipt = qb.apply(self.disc, 'realistic', breakaway_stop=kick[1]['breakaway_stop_beyond'])
         self.assertEqual((receipt['revision'], receipt['upgraded_from'], receipt['file_growth']), (qb.REVISION, 'slice4', 0))
-        self.assertEqual((qb.installed_reference(upgraded), scoring.installed(upgraded)), (reference, kick))
+        # The rehearsal disc carries simulated scoring revision 1 (the beta 81 scoring slice) at its own stop, 72. Since
+        # scoring revision 2 (56bdd7631; RealDiscRevisionFour followed it at 6b6b9707a and f90044243, this class was
+        # skipped without its fixture and kept the slice-1 expectation) the in-place upgrade writes the scoring module's
+        # current revision at the stop it was given, so installed() no longer names a revision. The references are kept.
+        self.assertEqual(kick, ('applied', {'breakaway_stop_beyond': 72.0, 'revision': 1}))
+        self.assertEqual((qb.installed_reference(upgraded), scoring.installed(upgraded)),
+                         (reference, ('applied', {'breakaway_stop_beyond': kick[1]['breakaway_stop_beyond']})))
+        self.assertEqual(scoring.read_settings(upgraded)['revision'], scoring.REVISION)
         physical = qb.physical_view(self.disc)
         fresh, _ = qb.apply(physical, 'realistic', breakaway_stop=kick[1]['breakaway_stop_beyond'], reference=reference)
         self.assertEqual(upgraded, fresh)
