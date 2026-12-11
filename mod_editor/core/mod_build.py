@@ -4656,6 +4656,7 @@ def _apply_squads_in_place(target, receipt, progress):
 # the full build's late-owner order among them; none moves an allocation (each rewrites its own sites or its own space).
 _V09_CATCH_UP = (
     ("sim_stats", "nfl2k5_sim_stats", "previous", "apply"),
+    ("returner_fix", "nfl2k5_returner_fix", "legacy", "apply"),
 )
 
 

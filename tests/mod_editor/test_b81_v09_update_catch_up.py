@@ -107,6 +107,10 @@ class V09UpdateCatchUp(unittest.TestCase):
         does not credit substitutes with a game, so the vote and its Games Played credit arrive together."""
         self.owner_rides_every_update("nfl2k5_sim_stats", "sim_stats", "previous", in_place_sites=True)
 
+    def test_special_returner_sites_ride_every_update(self):
+        """Depth locks revision 6 rides every update (league aging); the returner fix shares the all-star call with it."""
+        self.owner_rides_every_update("nfl2k5_returner_fix", "returner_fix", "legacy", in_place_sites=True)
+
 
 if __name__ == "__main__":
     unittest.main()
