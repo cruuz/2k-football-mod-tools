@@ -459,10 +459,10 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
     offer Needs update boxes on such a disc and then let the engine refuse. Both Build and Game Fixes ask this one function."""
 
     if state.get("v09_standard_update"):
-        return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or simulated injuries. "
-                "Every update also rewrites the franchise economy, the awards vote, player aging, practice squads and compensatory picks. "
-                "Leaving Simulated injuries unset keeps v0.9's simulation, with no computer trades (unless you choose them) and no quarterback-room rules. "
-                "Choose the changes you want. Use your retail disc for other changes or a league project.")
+        return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or Simulated injuries (Realistic or Custom also bring the simulated-season realism, the quarterback room and, with injuries above zero, computer trades). "
+                "Every update also brings this release's franchise economy, award vote, player development, practice squads of 16, compensatory picks, modern jersey numbers and game fixes. "
+                "MyCareer, Auto Save, the Franchise History and Team History screens, the scorebug effects, pass rush stats, Front Office delegation and the new rosters, uniforms and art stay as they are on v0.9. "
+                "Use your retail disc for those, for other changes or for a league project.")
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("modern_practice_field") not in ("applied", "retail"):
         # b81 relrev M1: this is also every SOFTDRINK standard disc this release builds (the facility is composed with the
         # disc's colour grade and art, so it never matches the one stored reading), not only a disc an older build made.
