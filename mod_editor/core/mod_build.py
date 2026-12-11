@@ -4659,6 +4659,7 @@ _V09_CATCH_UP = (
     ("returner_fix", "nfl2k5_returner_fix", "legacy", "apply"),
     ("coin_defer", "nfl2k5_coin_defer", "previous", "apply"),
     ("coach_career_fix", "nfl2k5_coach_career_fix", "previous", "apply"),
+    ("load_user_team_guard", "nfl2k5_load_user_team_guard", "previous", "apply"),
 )
 
 

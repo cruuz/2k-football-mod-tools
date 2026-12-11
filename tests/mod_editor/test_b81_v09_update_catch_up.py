@@ -117,6 +117,9 @@ class V09UpdateCatchUp(unittest.TestCase):
     def test_led_clock_digits_ride_every_update(self):
         self.owner_rides_every_update("nfl2k5_clock_led", "modern_clock_led", "legacy")
 
+    def test_coach_records_fix_rides_every_update(self):
+        self.owner_rides_every_update("nfl2k5_coach_career_fix", "coach_career_fix", "previous", in_place_sites=True)
+
 
 if __name__ == "__main__":
     unittest.main()
