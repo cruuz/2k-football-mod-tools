@@ -170,9 +170,17 @@ class ProviderBundleTests(unittest.TestCase):
                                       "NFL unified visual backend") as entry:
             bundle = next(p for p in entry.parents if (p / relative).is_file())
             self.assertEqual((bundle / relative).read_bytes(), (root / relative).read_bytes())
-            probe = ("import sys; sys.path.insert(0, sys.argv[1]); from mod_editor.core import mod_build; "
-                     "m = mod_build._core_module('nfl2k5_front_office_delegation'); "
-                     "print(m is not None and m.__file__.startswith(sys.argv[1]))")
+            # CI fixer 12/10: compare resolved paths. Hosted Windows hands tempfile an 8.3 name (C:\Users\RUNNER~1\...)
+            # while a module path can come back long (runneradmin), so a plain prefix test said False with the owner
+            # loaded from the bundle (under Wine, with the installer's CPython, the owner imports from the bundle).
+            # On a real import failure the traceback is printed, so the assertion message names it.
+            probe = ("import importlib, os, sys, traceback; sys.path.insert(0, sys.argv[1]); from mod_editor.core import mod_build\n"
+                     "try:\n importlib.import_module('mod_editor.core.nfl2k5_front_office_delegation')\n"
+                     "except Exception:\n traceback.print_exc()\n"
+                     "m = mod_build._core_module('nfl2k5_front_office_delegation')\n"
+                     "norm = lambda p: os.path.normcase(os.path.realpath(p))\n"
+                     "print('owner file:', None if m is None else m.__file__, file=sys.stderr)\n"
+                     "print(m is not None and norm(m.__file__).startswith(norm(sys.argv[1]) + os.sep))")
             # integrator round 3: without the caller's PYTHONPATH, or the repository's mod_editor package (a regular
             # package on PYTHONPATH) shadows the bundle's and the probe reads the repository copy
             import os
