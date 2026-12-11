@@ -23,7 +23,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from mod_editor.core import nfl2k5_franchise_economy as economy
 from mod_editor.core import nfl2k5_franchise_economy_code as code
-from tests.nfl2k5_supersim_draft_fixture import HAVE_UC, retail_bytes
+from tests.nfl2k5_supersim_draft_fixture import HAVE_UC, XBE
 
 FB, TE, G = 8, 9, 13
 IR_TABLE, IR_PLACE, IR_GET = 0xE421E0, 0x246FF0, 0x246EC0
@@ -61,7 +61,9 @@ def _ir(m, team):
     return out
 
 
-@unittest.skipUnless(HAVE_UC and retail_bytes() is not None, "Unicorn and the private retail XBE are needed")
+# retail_bytes() raises SkipTest when the executable is absent; called here it aborted the module import on the hosted
+# runners (no test summary). The machine setup still checks the pin through retail_bytes().
+@unittest.skipUnless(HAVE_UC and XBE.is_file(), "Unicorn and the private retail XBE are needed")
 class FullbackOnInjuredReserve(unittest.TestCase):
     def setUp(self):
         self.m = m = _machine()
