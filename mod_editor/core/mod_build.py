@@ -4661,6 +4661,7 @@ _V09_CATCH_UP = (
     ("coach_career_fix", "nfl2k5_coach_career_fix", "previous", "apply"),
     ("load_user_team_guard", "nfl2k5_load_user_team_guard", "previous", "apply"),
     ("modern_clock_led", "nfl2k5_clock_led", "legacy", "apply"),
+    ("modern_numbers", "nfl2k5_modern_numbers", "retail", "modern"),
 )
 
 

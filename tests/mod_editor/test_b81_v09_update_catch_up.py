@@ -124,6 +124,9 @@ class V09UpdateCatchUp(unittest.TestCase):
         self.owner_rides_every_update("nfl2k5_load_user_team_guard", "load_user_team_guard", "previous",
                                       in_place_sites=True)
 
+    def test_modern_jersey_numbers_ride_every_update(self):
+        self.owner_rides_every_update("nfl2k5_modern_numbers", "modern_numbers", "retail")
+
 
 if __name__ == "__main__":
     unittest.main()
