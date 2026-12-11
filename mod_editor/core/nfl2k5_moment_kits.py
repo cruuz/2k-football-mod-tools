@@ -941,31 +941,49 @@ def state_of(doc, inputs, target, *, pinned_packages=None, pinned_members=None):
     return "applied"
 
 
+def pinned_members():
+    """{"aggregate/name": sha256} of the shipped document's new card members (the pins' "members"), or None when the
+    pins cannot be read (as for the pinned packages)."""
+    try:
+        return {f"{aggregate}/{name}": digest for aggregate, rows in pins()["members"].items()
+                for name, digest in rows.items()}
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
 def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None, installed_members=None):
     """``installed`` ({package name: sha256}, b779-int1): the packages a build's own stage wrote and read back on this
     copy; a later read-back of that build accepts exactly those bytes in place of the shipped pins (later passes
     repaint donor kits, so composing again differs; see ``state_of``).
 
     ``why`` (a list, b791-h2-kits): when the copy cannot be read at all, the reason is appended to it (the status is
-    still 'foreign'), so a caller that has to stop can say what was wrong instead of only "foreign"."""
+    still 'foreign'), so a caller that has to stop can say what was wrong instead of only "foreign".
+
+    ``installed_members`` ({"aggregate/name": sha256}, integrator round 3): the card members that build's stage wrote,
+    in the same way. b81 kits-1210: for the shipped document each of the two falls back to its own pins on its own
+    (the shipped members are pinned like the packages), so a read without a receipt (a finished disc as the source of
+    another build, this module's image-status, a receipt from before member rows) accepts a Washington style-10 card
+    after stream-art I29 repaints its style-2 donor, where it read 'foreign'."""
     from . import nfl2k5_historic_styles as hs
     from . import nfl2k5_music_archive as archive
     pinned = dict(installed) if installed else None
-    if doc is None and installed:
+    members = dict(installed_members) if installed_members else None
+    if doc is None:
         doc = document()
-    elif doc is None:
-        doc = document()
-        try:
-            pinned = pins()["packages"]
-        except (OSError, ValueError, KeyError):
-            pinned = None
+        if pinned is None:
+            try:
+                pinned = pins()["packages"]
+            except (OSError, ValueError, KeyError):
+                pinned = None
+        if members is None:
+            members = pinned_members()
     try:
         with archive.Disc(Path(path), descriptors=()) as disc:
             target = hs.Target(disc)
             if doc.get("selections") and len(_situ_fields(target.get(identity=hs.SITU_OUTER_ID))) != 2 * MOMENT_ROWS:
                 return "not_applicable"
             return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned,
-                            pinned_members=installed_members)
+                            pinned_members=members)
     except (ValueError, KeyError, IndexError, struct.error, OSError) as exc:
         if why is not None:
             why.append(f"{type(exc).__name__}: {exc}")
@@ -1193,15 +1211,42 @@ def apply_to_image(path, doc=None, retail=None, allow_skip=True, feature=FEATURE
         raise
 
 
+def installed_rows(target, doc, inputs):
+    """(kit rows, member rows) of the new kits and card members on a copy whose kits read 'applied': the same rows
+    ``compile_edits`` reports for an install, read from the copy (a kit an earlier install left out has none)."""
+    from . import nfl2k5_historic_styles as hs
+    doc = _installed_document(doc, inputs)
+    names = sorted(package_name(k["code"], l, k["style"]) for k in doc["kits"] for l in "HA")
+    kits = [dict(file=n, size=len(data), sha256=sha(data)) for n in names for data in (target.get(n),)]
+    wanted = {}
+    for kit in doc["kits"]:
+        for new, (aggregate, _old) in card_sources(kit).items():
+            wanted.setdefault(aggregate, set()).add(new)
+    member_rows = [dict(aggregate=a, name=n, sha256=sha(hs.member_slot(*inputs["members"][a], n)))
+                   for a in sorted(wanted) for n in sorted(wanted[a])]
+    return kits, member_rows
+
+
 def _apply_to_image(path, doc, retail, allow_skip, feature):
     from . import nfl2k5_historic_styles as hs
     from . import nfl2k5_music_archive as archive
+    shipped = doc is None
     doc = doc or document()
     path = Path(path).resolve()
     why = []
-    state = image_status(path, doc, retail, allow_skip, why=why)
-    if state in ("applied", "not_applicable"):
+    # b81 kits-1210: the shipped document is read against its pins (packages and card members), as every other read of
+    # it is; a finished SOFTDRINK disc's donors were repainted after this stage (sleeves, stream-art I29), so composing
+    # again from them differs from what the stage wrote and the disc read 'foreign' here
+    state = image_status(path, None if shipped else doc, retail, allow_skip, why=why)
+    if state == "not_applicable":
         return dict(state=state, written=0)
+    if state == "applied":
+        # the kits and card members already on the copy, by bytes, as an install reports them: the build's read-back
+        # after the intro passes accepts exactly these (later passes in this build repaint donor cards again)
+        with archive.Disc(path, descriptors=()) as disc:
+            target = hs.Target(disc)
+            kits, member_rows = installed_rows(target, doc, read_inputs(target, doc, retail, allow_skip))
+        return dict(state=state, written=0, kits=kits, member_rows=member_rows)
     require(state == "retail", f"the disc copy's kits are {state}, neither untouched nor completely installed"
                                + (f" ({why[0]})" if why else ""))
     with archive.Disc(path, descriptors=()) as disc:
