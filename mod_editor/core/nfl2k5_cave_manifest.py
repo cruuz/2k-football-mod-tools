@@ -7,6 +7,7 @@ The JSON contains addresses, sizes and hashes, never XBE/disc byte payloads.
 
 from __future__ import annotations
 
+import bisect
 from contextlib import ExitStack
 from dataclasses import replace
 import functools
@@ -52,6 +53,49 @@ def changed_runs(before: bytes, after: bytes, *, allow_append: bool = False):
         yield start, len(after)
 
 
+# The owners whose sites the anniversary era rules chain (their dispatch replays each owner's instruction): the kick
+# rules and the anniversary kickoff (kickoff sites, touchback, PAT), overtime, the coin toss, the decided clock and the
+# defensive try. Only the era rules yield declared bytes, and only to these (Gemini review 12/10 item 1).
+ERA_RULES_CHAINED_OWNERS = frozenset({"nfl2k5_kick_rules", "nfl2k5_anniversary_kickoff", "nfl2k5_overtime",
+                                      "nfl2k5_coin_defer", "nfl2k5_decided_clock", "nfl2k5_defensive_try"})
+
+
+def declared_owner_sites() -> list[tuple[str, int, int, str]]:
+    """(owner, VA, size, label) of every fixed retail-VA site of the owners this generator's builds never record.
+
+    RC reviewer 2 (12/10): the cfdd3c53 release executable changed 370 bytes at 71 sites outside every span of the
+    inventory regenerated for its source (4c55aa68c). Their owners write in the release build but in neither build
+    observed here, for three reasons:
+    * options the release recipe turns on and the softdrink_experimental preset leaves off: the anniversary era rules
+      (espn25_era_rules), the stock books (historic_stock_books), the venue names (espn25_named_previews) and the
+      classic crowd (historic_teams_quick_game); the dormant probe installs only their allocations;
+    * writers the observed preset build runs that no wrapper sees: the History screen (install), compensatory picks,
+      alternate fields and captain patches (whole-image steps; the probe build skips the last two since e91ec743f);
+    * writers that need the league's own data, which a retail-only build lacks: the Super Bowl hosts (the roster must
+      name the host stadium) and the forward pass ruling (complete offense packs).
+    Each row comes from the owner's own site table. finish() reserves them whole (Recorder.reserve_declared_sites);
+    a byte another owner already holds is an error, except where the era rules chain the sites of their known
+    neighbours (ERA_RULES_CHAINED_OWNERS): those bytes keep their first owner (the allocator-stack and projection
+    overlap tests refuse a second owner there)."""
+    from . import nfl2k5_moment_venues as venues, nfl2k5_era_rules as era, nfl2k5_stock_books as stock
+    from . import nfl2k5_classic_crowd as crowd, nfl2k5_history_screen as history, nfl2k5_comp_picks as comp
+    from . import nfl2k5_alt_fields as alt, nfl2k5_captain_patch as captain, nfl2k5_super_bowl_hosts as hosts
+    from . import nfl2k5_throw_tuning as tt
+    rows = [(venues.OWNER, va, len(retail), name) for name, va, retail in (venues.FILENAME_HOOK,) + venues.HOOKS]
+    rows += [(era.OWNER, va, size, name) for name, va, size, _dispatch in era.specs(2)]
+    rows += [(stock.OWNER, stock.SITE, len(stock.RETAIL), "hook")]
+    rows += [(stock.OWNER, va, len(retail), name) for name, va, retail, _ in stock.gun_sites(0)]  # retail VA either way
+    rows += [(crowd.OWNER, va, len(retail), name) for name, va, retail in crowd.SITES]
+    rows += [(crowd.OWNER, va, len(retail), name) for name, va, retail, _form in crowd._sm2_sites()]
+    rows += [(history.OWNER, va, len(retail), name) for name, va, retail, _ in history.SITE_TABLE + history.CPOY_SITE_TABLE]
+    rows += [(comp.OWNER, va, len(retail), name) for name, va, retail, _ in comp.sites()]
+    rows += [(alt.OWNER, va, len(retail), name) for name, va, retail, _ in alt.sites()]
+    rows += [(captain.OWNER, va, len(retail), name) for name, va, retail, _ in captain.sites()]
+    rows += [(hosts.OWNER, host["va"], 6, "season-index code " + host["slot"]) for host in hosts.HOSTS]
+    rows += [("nfl2k5_throw_tuning", tt.FORWARD_PASS_RULING_VA, len(tt.FORWARD_PASS_RULING_BEFORE), "forward pass ruling")]
+    return rows
+
+
 class Recorder:
     def __init__(self, retail: bytes):
         self.retail = retail
@@ -68,6 +112,30 @@ class Recorder:
             raise OracleError(f"invalid declared reservation from {owner}")
         self.spans.append({"start": hex(start), "end": hex(start + size), "size": size,
                            "owner": owner, "basis": basis})
+
+    def reserve_unowned(self, start: int, size: int, owner: str, basis: str, *, yield_to=frozenset()):
+        """Reserve [start, start + size) for ``owner``, leaving out bytes an owner in ``yield_to`` already holds.
+
+        Any other owner already holding a byte there is a conflict and refused: a declared site is never silently
+        dropped (Gemini review 12/10 item 1)."""
+        held = [s for s in self.spans
+                if s["owner"] != owner and int(s["start"], 0) < start + size and start < int(s["end"], 0)]
+        foreign = sorted({s["owner"] for s in held} - set(yield_to))
+        if foreign:
+            raise OracleError(f"declared site {start:#x}..{start + size:#x} of {owner} is already held by "
+                              + ", ".join(foreign))
+        taken = sorted((int(s["start"], 0), int(s["end"], 0)) for s in held)
+        at = start
+        for lo, hi in taken + [(start + size, start + size)]:
+            if at < min(lo, start + size):
+                self.reserve(at, min(lo, start + size) - at, owner, basis)
+            at = max(at, hi)
+
+    def reserve_declared_sites(self):
+        """declared_owner_sites(), whole; only the era rules yield, and only to ERA_RULES_CHAINED_OWNERS."""
+        for owner, va, size, label in declared_owner_sites():
+            self.reserve_unowned(va, size, owner, "declared owner site (not written by the observed builds): " + label,
+                                 yield_to=ERA_RULES_CHAINED_OWNERS if owner == "nfl2k5_era_rules" else frozenset())
 
     def observe(self, module: ModuleType, function: str, before: bytes, after: bytes, receipt: dict):
         owner = module.__name__.split(".")[-1]
@@ -402,8 +470,53 @@ class Recorder:
         self.reserve(0xB4A60, 16, "nfl2k5_penalties", "shared host allocation including stub padding")
         self.reserve(0xB4A70, 32, "nfl2k5_prospect_names", "shared host allocation")
         self.reserve(0x2BA840, 32, "nfl2k5_position_pools", "complete helper allocation including trailing padding")
-        unique = {(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
+        # RC reviewer 2 (12/10): the fixed sites of the owners neither build here records (declared_owner_sites).
+        self.reserve_declared_sites()
+        unique ={(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
         return sorted(unique.values(), key=lambda s: (int(s["start"], 0), int(s["end"], 0), s["owner"], s["basis"]))
+
+
+def unreserved_changes(retail: bytes, built: bytes, spans) -> list[tuple[int, int]]:
+    """[start, end) VA runs where ``built`` differs from retail and no span covers the byte.
+
+    Compared in VA space: the headers by offset, each section by its VA; bytes past retail's file data (or outside its
+    mapping) read as zero, as the loader fills them. Raw padding between sections is not mapped and never compared."""
+    def mapped(data):
+        image = XbeImage(data)
+        return [(image.base, data[:image.headers_size])] + [
+            (s.start, data[s.raw:s.raw + min(s.raw_size, s.size)]) for s in image.sections if s.raw_size]
+    old_rows = sorted(mapped(retail))
+    covered = []
+    for lo, hi in sorted((int(s["start"], 0), int(s["end"], 0)) for s in spans):
+        if covered and lo <= covered[-1][1]:
+            covered[-1][1] = max(covered[-1][1], hi)
+        else:
+            covered.append([lo, hi])
+    starts = [lo for lo, _hi in covered]
+    runs = []
+    for va, data in mapped(built):
+        old = bytearray(len(data))
+        for rva, rdata in old_rows:
+            lo, hi = max(va, rva), min(va + len(data), rva + len(rdata))
+            if lo < hi:
+                old[lo - va:hi - va] = rdata[lo - rva:hi - rva]
+        for a, b in changed_runs(bytes(old), data):
+            runs.append((va + a, va + b))
+    missing = []
+    for a, b in sorted(runs):
+        at = a
+        while at < b:
+            i = bisect.bisect_right(starts, at) - 1
+            if i >= 0 and covered[i][1] > at:
+                at = min(b, covered[i][1])
+                continue
+            stop = min(b, starts[i + 1]) if i + 1 < len(starts) else b
+            if missing and missing[-1][1] == at:
+                missing[-1] = (missing[-1][0], stop)
+            else:
+                missing.append((at, stop))
+            at = stop
+    return missing
 
 
 def source_fingerprints() -> dict[str, str]:
@@ -1056,6 +1169,14 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
         if any(section_digest(final, s) != s.stored_digest for s in _sections(final)):
             raise OracleError("final stack has stale XBE section digests")
         spans = recorder.finish(final)
+        # RC reviewer 2 (12/10): finish() proves the dormant probe image only, and the probe turns many owners off, so
+        # writers of the observed preset build that no wrapper saw (the History screen, compensatory picks, alternate
+        # fields, captain patches) went unreserved without a word. Every byte the preset build changed must be covered.
+        unreserved = unreserved_changes(retail, preset_xbe, spans)
+        if unreserved:
+            raise OracleError("the observed preset build changed bytes outside every reservation at "
+                              + ", ".join(f"{a:#x}..{b:#x}" for a, b in unreserved[:12])
+                              + f" ({len(unreserved)} runs, {sum(b - a for a, b in unreserved)} bytes)")
         synthetic_proof = None
         if synthetic_owner_bytes:
             progress(f"Building synthetic {synthetic_owner_bytes}-byte owner on the real disposable disc")
