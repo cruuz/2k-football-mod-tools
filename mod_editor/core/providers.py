@@ -629,7 +629,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "f43099d9d9dfd9eadf9b9de046236177e077e84c607650e543767f3d21334fa6",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "08a0b17bdb0e90ff45dd1d0913929c72e6bb6f870a51c8386c30d5bcab1fe161",
+        "mod_editor/core/mod_build.py": "050875ad51a09ba46d9063b7a958fbaf705bfe207f0cc07f3c909da5aaa5c8ce",
         "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "8b9ba2289e906cbc15a84ce31667b5131b8d494673bad16caa539489885cb1b4",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -664,7 +664,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_ausb_fixed_slots.py": "56a39ad842d3552dd26e2089d3c859cba8b59fd61701e63f2f9265db20422d4a",
         "mod_editor/core/nfl2k5_boot_logo.py": "9ee25b1fb49859951ba4780ec2b4a3d71773f7199d5a308338acf51f84bdb257",
         "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
-        "mod_editor/core/nfl2k5_build_settings.py": "39106abc301060995198a05b9917005f91d8c6a2b31c36da405f01b113756cfc",
+        "mod_editor/core/nfl2k5_build_settings.py": "7099fcbc5fe622f263a213a50700986a815b3a56238c8b7bf4180e8c98390320",
         "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
         "mod_editor/core/nfl2k5_midfield_art.py": "da5ff3541f2d7a7674cd3fc715c831379ecbe17c307951ce547ecaf8d3b4ab89",
         "mod_editor/core/nfl2k5_split_endzone_art.py": "c135625db5663efa13f3f446f98e7cfe8d071148f7b892ea378d18a05d845957",

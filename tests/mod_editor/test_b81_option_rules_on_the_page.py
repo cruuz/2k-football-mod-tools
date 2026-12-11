@@ -39,6 +39,7 @@ TABLE = (
     (dict(team_sleeves=True, hires_pack=True, hires_families=("jerseys",)), "Team-coloured sleeves change"),
     (dict(hires_pack=True, hires_families=()), "Select at least one Hi-res family"),
     (dict(helmet_side_numbers=True, modern_numbers=True), "Helmet side numbers need Hair styles"),
+    (dict(alien_prospect=True), "The alien prospect needs Rookie faces"),
 )
 
 
@@ -64,8 +65,8 @@ class OptionRulesOnThePage(unittest.TestCase):
 
     def test_the_engine_refuses_with_the_same_sentence(self):
         for fields, sentence in TABLE:
-            if fields.get("helmet_side_numbers"):
-                continue     # checked after the source is read; its sentence is compared in the next test
+            if fields.get("helmet_side_numbers") or fields.get("alien_prospect"):
+                continue     # checked after the source is read; their sentences are compared in the next test
             with self.subTest(fields=fields):
                 plan = self.plan(fields)
                 expected = mod_build.validate_plan(plan)[0]
@@ -82,6 +83,8 @@ class OptionRulesOnThePage(unittest.TestCase):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
         self.assertEqual(source.count('"Helmet side numbers need Hair styles: number set E is part of its player-model '
                                       'growth."'), 2)    # the shared rule and _build's own check
+        self.assertEqual(source.count('"The alien prospect needs Rookie faces (his draft headshot joins its portrait '
+                                      'record). Turn on "'), 2)
 
     def test_a_plan_without_conflicts_is_not_refused(self):
         self.assertEqual(mod_build._option_rule_problems(self.plan({})), [])

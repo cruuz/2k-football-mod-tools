@@ -7254,6 +7254,9 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
     if (type(plan) is BuildPlan and plan.helmet_side_numbers and not plan.hair_styles
             and not _only_helmet_sides_changes(plan)):
         out.append("Helmet side numbers need Hair styles: number set E is part of its player-model growth.")
+    if type(plan) is BuildPlan and plan.alien_prospect and not plan.rookie_faces:     # full builds (b778-ee1)
+        out.append("The alien prospect needs Rookie faces (his draft headshot joins its portrait record). Turn on "
+                   "Rookie faces or turn off the alien prospect.")
     return out
 
 
