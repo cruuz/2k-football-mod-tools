@@ -52,7 +52,8 @@ BUILD_CAPTION = "Front Office fixes: delegation keeps Auto Sign flags, Transacti
 HELP_TEXT = ("Retail permanently turns Auto Sign / Auto Sign and Cut on (or off) when you let the Front Office handle "
              "Re-signing or Free Agency. This restores your previous setting after the stage advance. The Transactions "
              "list also keeps the preseason's trades through the preseason and every regular-season trade for the rest of "
-             "the league year: older injury, cut and signing rows make room.")
+             "the league year: older injury, cut and signing rows make room. 128 MB standard edition only: at 64 MB the "
+             "original front office is kept.")
 STAGE_ADVANCE = 0x002480B0
 COMMON_TAIL = 0x0024D0F7
 FA_LOOP = 0x0024CF71
