@@ -114,6 +114,9 @@ class V09UpdateCatchUp(unittest.TestCase):
     def test_opening_toss_deferral_rides_every_update(self):
         self.owner_rides_every_update("nfl2k5_coin_defer", "coin_defer", "previous")
 
+    def test_led_clock_digits_ride_every_update(self):
+        self.owner_rides_every_update("nfl2k5_clock_led", "modern_clock_led", "legacy")
+
 
 if __name__ == "__main__":
     unittest.main()
