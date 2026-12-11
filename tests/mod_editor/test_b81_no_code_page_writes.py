@@ -406,7 +406,8 @@ class WholeExecutableGate(unittest.TestCase):
         self.assertEqual((preview[step_byte], cur[step_byte]), (0, 0xFF))
         # integration round 3 (economy revision 16, the fullback on IR): roster_a (fill's call) and sq_c (economy_need16)
         # take revision 16's windows too
-        r16 = {XbeImage(preview).offset(va, len(economy.WINDOWS[va])) + i for va in economy.PREVIOUS_REVISION_15
+        r16 = {XbeImage(preview).offset(va, len(economy.WINDOWS[va])) + i
+               for va in set(economy.PREVIOUS_REVISION_15) | set(getattr(economy, "REVISION_17_NEW", ()))   # revision 17's new window
                for i in range(len(economy.WINDOWS[va]))}
         self.assertTrue(r16 & set(changed))
         self.assertEqual([i for i in changed if i != step_byte and i not in digest_bytes and i not in r16], [])
