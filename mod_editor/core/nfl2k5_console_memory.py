@@ -67,6 +67,16 @@ RECOMMENDED_HELP = ("Applies the recommended 64 MB selection from the memory mod
                     "most memory and keeps the rest of your choices. Review the list before Make my disc.")
 #: The badge of an option the 64 MB target turns off ("Off at 64 MB: <reason>").
 LOCK_PREFIX = "Off at 64 MB: "
+# b82: options a 64 MB build CAN carry when the memory model says they fit, but that nobody has run on a 64 MB machine.
+# The recommended 64 MB set and a 64 MB preset leave them off (Noah's standing rule: 64 MB gets a later, chosen
+# selection); the boxes stay tickable, the page says so, and going back to 128 MB brings back a tick the set took.
+UNTESTED_BADGE = "Untested at 64 MB"
+UNTESTED_64 = {
+    "majestic13": "Majestic 13 has not been run on a 64 MB machine. The recommended 64 MB set leaves it off; you can "
+                  "tick it if the memory estimate below still fits.",
+    "majestic13_super_bowl": "The franchise Super Bowl at Majestic 13 has not been run on a 64 MB machine. It needs "
+                             "Majestic 13.",
+}
 NEXT_STEPS_64 = (f"This is the 64 MB build for an original Xbox or the Android emulator hakuX: {STATUS_64}. To try it in "
                  "xemu the way a console runs it, set System Memory to 64 MiB.")
 PACK_DOWNLOAD_LINKS = (
@@ -232,6 +242,21 @@ def capacity_reason() -> str:
 def _reason_text(reason: object) -> str:
     text = " ".join(str(reason).split()).rstrip(".")
     return text[:1].lower() + text[1:] if text[:2] != text[:2].upper() else text
+
+
+# b82: the same options on a 128 MB build WITHOUT the 128 MB memory option (k128_memory): the game then runs in the
+# retail-size main heap, which is the 64 MB situation as far as a stadium's weight goes.
+UNTESTED_HEAP_BADGE = "Untested without the 128 MB memory option"
+UNTESTED_HEAP_NOTE = ("Every game played at Majestic 13 so far was on a build with the 128 MB memory option. Without it "
+                      "the game keeps the original memory layout, where this stadium with the two heaviest uniforms is "
+                      "a little heavier than any original stadium. Untested there: if the pregame intro stalls at "
+                      "Majestic 13, turn the 128 MB memory option on or Majestic 13 off.")
+
+
+def untested_64() -> dict[str, str]:
+    """Option -> note for every option that is allowed at 64 MB but has not been run there (UNTESTED_64)."""
+
+    return dict(UNTESTED_64)
 
 
 def lock_badge(reason: str, key: str | None = None) -> str:

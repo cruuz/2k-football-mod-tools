@@ -31,9 +31,11 @@ class Option(unittest.TestCase):
         self.assertIn("majestic13", plan.to_recipe())
         self.assertIn("majestic13_super_bowl", plan.to_recipe())
 
-    def test_on_in_advanced_and_experimental_off_in_basic(self):
-        # Basic stays the 2004 game with gameplay fixes only (Noah, 9/16); the option can still be ticked by hand there
-        wanted = {"softdrink_basic": False, "softdrink_advanced": True, "softdrink_experimental": True}
+    def test_on_in_experimental_only_for_now(self):
+        # Basic stays the 2004 game with gameplay fixes only (Noah, 9/16). Advanced is a holding position (coordinator
+        # 12/10): off until the venue has been played on a build without the 128 MB memory option (the beta 82 gate
+        # check), then on. The option can be ticked by hand in every preset.
+        wanted = {"softdrink_basic": False, "softdrink_advanced": False, "softdrink_experimental": True}
         for name, values in mod_build.PRESETS.items():
             with self.subTest(preset=name):
                 self.assertIs(values["majestic13"], wanted.get(name, False))
@@ -134,6 +136,7 @@ class Registrations(unittest.TestCase):
         for caption in (venue.BUILD_CAPTION, venue.SUPER_BOWL_CAPTION):
             self.assertLessEqual(len(caption), 60, caption)
         self.assertIn("second created team", venue.HELP_TEXT)
+        self.assertIn("untested without it and at 64 MB", venue.HELP_TEXT)
         self.assertIn("Alien Arena", venue.HELP_TEXT)
         self.assertIn("not yet seen in a running franchise", venue.SUPER_BOWL_HELP_TEXT)
         self.assertIn("Not seen in a running franchise", owner.FRANCHISE_EVIDENCE)
@@ -158,6 +161,144 @@ class Registrations(unittest.TestCase):
         rows = {key: (caption, text) for key, caption, text in panel.BUILD_OPTIONS}
         self.assertEqual(rows["majestic13"], (venue.BUILD_CAPTION, venue.HELP_TEXT))
         self.assertEqual(rows["majestic13_super_bowl"], (venue.SUPER_BOWL_CAPTION, venue.SUPER_BOWL_HELP_TEXT))
+
+
+class SixtyFourMegabytes(unittest.TestCase):
+    """Coordinator, 2026-12-10: off in the recommended 64 MB set and in any 64 MB recipe by default (nobody has run it
+    there), still tickable by hand when the memory model passes, the page says it is untested at 64 MB, and the round
+    trip back to 128 MB restores the tick the recommended set took."""
+
+    def test_a_64_mb_preset_and_recipe_leave_it_off_unless_named(self):
+        from mod_editor.core import modpack_sources
+        for name in ("softdrink_advanced", "softdrink_experimental"):
+            small = mod_build.apply_preset(mod_build.BuildPlan("s", "t", console_memory=64), name)
+            self.assertIs(small.majestic13, False, name)
+            self.assertIs(small.majestic13_super_bowl, False, name)
+        self.assertIs(mod_build.apply_preset(mod_build.BuildPlan("s", "t"), "softdrink_experimental").majestic13, True)
+        recipe = {"preset": "softdrink_experimental", "overrides": {"console_memory": 64}}
+        self.assertIs(modpack_sources.build_plan(recipe).majestic13, False)
+        named = {"preset": "softdrink_experimental", "overrides": {"console_memory": 64, "majestic13": True}}
+        self.assertIs(modpack_sources.build_plan(named).majestic13, True)
+        self.assertIs(modpack_sources.build_plan({"preset": "softdrink_experimental", "overrides": {}}).majestic13, True)
+
+    def test_the_recommended_64_mb_set_turns_it_off_but_64_mb_does_not_forbid_it(self):
+        from mod_editor.core import nfl2k5_console_memory as console_memory
+        from mod_editor.core import nfl2k5_memory_budget as budget
+        plan = mod_build.apply_preset(mod_build.BuildPlan("s", "t"), "softdrink_experimental")
+        self.assertIs(budget.recommended_64_profile(plan)["majestic13"], False)
+        self.assertIs(console_memory.recommended_profile(plan)["majestic13"], False)
+        self.assertIn("majestic13", budget.PROFILE_64_TRIM)
+        self.assertNotIn("majestic13", budget.REQUIRES_128)
+        self.assertNotIn("majestic13", console_memory.requires_128())
+        self.assertNotIn("majestic13", dict(console_memory.forced_off(plan)))
+        self.assertEqual(sorted(console_memory.untested_64()), ["majestic13", "majestic13_super_bowl"])
+        # a plan without the venue is not touched by the set on its account
+        without = mod_build.apply_preset(mod_build.BuildPlan("s", "t"), "softdrink_basic")
+        self.assertNotIn("majestic13", budget.recommended_64_profile(without))
+        # the switch never stays on without the venue
+        both = mod_build.BuildPlan("s", "t", majestic13=True, majestic13_super_bowl=True)
+        profile = budget.recommended_64_profile(both)
+        self.assertEqual((profile["majestic13"], profile["majestic13_super_bowl"]), (False, False))
+
+    def test_the_memory_model_counts_the_venue_when_it_is_ticked(self):
+        from mod_editor.core import nfl2k5_memory_budget as budget
+        # NRG Stadium's bundle is heavier (2,853,888 B with the 2026 venue art), but its home kit is always Houston's. A
+        # venue any two clubs can play at takes the two heaviest kits, so with any uniforms Majestic 13 becomes the
+        # model's hardest game; with primary uniforms (what the CPU wears) NRG stays the hardest.
+        with_art = {"majestic13": True, "modern_venues_2026": "folder"}
+        without = {"majestic13": False, "modern_venues_2026": "folder"}
+        self.assertEqual(budget.hardest_matchup(with_art)["venue"], "s49")
+        self.assertEqual(budget.hardest_matchup(without)["venue"], "s37")
+        self.assertEqual(budget.hardest_matchup(with_art, "primary")["venue"], "s37")
+        more = budget.hardest_matchup(with_art)["delta"] - budget.hardest_matchup(without)["delta"]
+        self.assertTrue(0 < more < budget.SAFETY_MARGIN, more)
+        self.assertEqual(budget.hardest_matchup({"majestic13": True})["venue"], "s49")
+        self.assertNotEqual(budget.hardest_matchup({"majestic13": False})["venue"], "s49")
+
+    def test_with_the_128_mb_memory_option_the_verdict_and_the_spare_room_do_not_move(self):
+        from mod_editor.core import nfl2k5_memory_budget as budget
+        # the Experimental preset (the SOFTDRINK recipe's base) has the 128 MB memory option: the in-game block is capped
+        # there, so the venue costs room but no spare
+        on = budget.predict({"preset": "softdrink_experimental", "overrides": {}}, 128)
+        off = budget.predict({"preset": "softdrink_experimental", "overrides": {"majestic13": False}}, 128)
+        self.assertTrue(on["fits"] and off["fits"])
+        self.assertEqual(on["spare_bytes"], off["spare_bytes"])
+        self.assertTrue(0 < off["room"] - on["room"] < budget.SAFETY_MARGIN)
+
+    def test_without_the_128_mb_memory_option_the_model_counts_the_venue_as_the_heaviest_game(self):
+        """KNOWN, REPORTED (2026-12-10): the Advanced preset has no 128 MB memory option, so its games run in the
+        retail-size main heap. The model (conservative there: it already calls the preset over without the venue) counts
+        a game at Majestic 13 in the two heaviest kits as heavier than the heaviest retail game, by less than its safety
+        margin. Nobody has played the venue on such a build."""
+        from mod_editor.core import nfl2k5_memory_budget as budget
+        on = budget.predict({"preset": "softdrink_advanced", "overrides": {"majestic13": True}}, 128)
+        off = budget.predict({"preset": "softdrink_advanced", "overrides": {}}, 128)
+        self.assertIs(mod_build.PRESETS["softdrink_advanced"]["k128_memory"], False)
+        self.assertIs(mod_build.PRESETS["softdrink_experimental"]["k128_memory"], True)
+        self.assertEqual((on["fits"], off["fits"]), (False, False))            # the model's verdict does not move
+        self.assertIn("Majestic 13", on["hardest"])
+        self.assertTrue(0 < on["over_bytes"] - off["over_bytes"] < budget.SAFETY_MARGIN)
+
+    def test_the_build_tab_says_untested_at_64_mb_and_the_round_trip_restores_the_tick(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        try:
+            from PyQt5.QtWidgets import QApplication
+            from mod_editor.gui.build_panel_qt import BuildPanel
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        from mod_editor.core import nfl2k5_console_memory as console_memory
+        app = QApplication.instance() or QApplication([])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        source = Path(folder.name) / "retail.iso"
+        source.write_bytes(b"\0" * 4096)
+        panel = BuildPanel()
+        self.addCleanup(lambda: (panel.deleteLater(), app.processEvents()))
+        state = {key: "retail" for key in panel._boxes()}
+        state.update(path=str(source), container="xiso", throw=None, speed_threshold="retail")
+        panel.apply_state(state)
+        panel.target_field.setText(str(Path(folder.name) / "out.iso"))
+        panel.apply_preset("softdrink_experimental")
+        box, badge = panel.majestic13_check, panel._badges["majestic13"]
+        self.assertTrue(box.isEnabled() and box.isChecked())
+        static = badge.text()
+        self.assertNotEqual(static, console_memory.UNTESTED_BADGE)
+        # the 64 MB target alone leaves the user's tick and says what it is
+        panel.set_console_memory(64)
+        self.assertTrue(box.isEnabled() and box.isChecked())
+        self.assertEqual(badge.text(), console_memory.UNTESTED_BADGE)
+        # the recommended set takes it off; it can be ticked again by hand
+        panel.apply_recommended_64()
+        self.assertFalse(box.isChecked())
+        self.assertTrue(box.isEnabled())
+        self.assertIs(panel.plan().majestic13, False)
+        box.setChecked(True)
+        self.assertIs(panel.plan().majestic13, True)
+        panel.apply_recommended_64()
+        self.assertFalse(box.isChecked())
+        # back at 128 MB the tick and the option's own badge return
+        panel.set_console_memory(128)
+        self.assertTrue(box.isChecked())
+        self.assertEqual(badge.text(), static)
+        self.assertIs(panel.plan().majestic13, True)
+        # a tick the user took off himself at 64 MB does not come back
+        panel.set_console_memory(64)
+        box.setChecked(False)
+        panel.set_console_memory(128)
+        self.assertFalse(box.isChecked())
+        # at 128 MB without the 128 MB memory option the page says the venue is untested on that memory layout
+        box.setChecked(True)
+        memory = panel._boxes()["k128_memory"]
+        self.assertTrue(memory.isChecked())                       # the Experimental preset has it
+        self.assertEqual(badge.text(), static)
+        memory.setChecked(False)
+        panel._refresh()
+        self.assertEqual(badge.text(), console_memory.UNTESTED_HEAP_BADGE)
+        self.assertTrue(box.isEnabled() and box.isChecked())      # a note, not a lock
+        memory.setChecked(True)
+        panel._refresh()
+        self.assertEqual(badge.text(), static)
 
 
 if __name__ == "__main__":

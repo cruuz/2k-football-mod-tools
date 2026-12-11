@@ -746,7 +746,8 @@ class BuildPlan:
     # art, and six same-length executable sites (the stadium scenes' slow animation clock and the open-roof light
     # rule's name; nfl2k5_majestic13_venue, nfl2k5_majestic13_xbe). Listed in every stadium list (no Crib unlock).
     # The second created-team slot (USER2), whose home is row 48, plays there. Dragon Dome and Firecracker Dome keep
-    # s51. Images only. EXPERIMENTAL: on in the Advanced and Experimental presets, off in Basic.
+    # s51. Images only. EXPERIMENTAL: on in the Experimental preset (the SOFTDRINK recipe's base); off in Basic and,
+    # until it has been played without the 128 MB memory option, in Advanced.
     majestic13: bool = False
     # b82: also play the fifth franchise Super Bowl (season index 4, retail's s44 "Super Bowl Future") at Majestic 13:
     # one more executable site, the season's venue code. Needs majestic13. UNWITNESSED; off in every preset.
@@ -1602,13 +1603,17 @@ del _preset
 for _preset in PRESETS.values():
     _preset["alien_prospect"] = False
 PRESETS["softdrink_experimental"]["alien_prospect"] = True
-# b82: Majestic 13 is on in the Advanced and Experimental presets (the SOFTDRINK 2K28 recipe builds from Experimental)
-# and off in Basic, which stays the 2004 game with gameplay fixes only (Noah, 9/16); it can still be ticked by hand on a
-# Basic build. The franchise Super Bowl switch is off everywhere.
+# b82: Majestic 13 is on in the Experimental preset only (the SOFTDRINK 2K28 recipe builds from it). Off in Basic, which
+# stays the 2004 game with gameplay fixes only (Noah, 9/16). Off in Advanced FOR NOW (coordinator 12/10, a holding
+# position): Advanced has no 128 MB memory option, so its games run in the retail-size main heap, where the memory model
+# counts a game at Majestic 13 in the two heaviest kits 60,800 bytes over the heaviest retail game and cannot say
+# whether that fits; every game played there so far was on a build with the 128 MB memory option. It turns ON in
+# Advanced once the beta 82 gate check passes (an Advanced build with it ticked: the pregame intro in the two heaviest
+# alternate kits, then a quarter of play, day and night). It can be ticked by hand in any preset; the Build tab says
+# "untested without the 128 MB memory option" there. The franchise Super Bowl switch is off everywhere.
 for _preset in PRESETS.values():
     _preset["majestic13"] = False
     _preset["majestic13_super_bowl"] = False
-PRESETS["softdrink_advanced"]["majestic13"] = True
 PRESETS["softdrink_experimental"]["majestic13"] = True
 # b778-sc2: repair featured-player identity lookup in every SOFTDRINK preset.
 for _preset in PRESETS.values():
@@ -1905,6 +1910,10 @@ def apply_preset(plan: BuildPlan, name: str) -> BuildPlan:
         values["team_building"] = False        # b81 #45 F1: its seven resident pages top the 128 MB scale-out pool
         values["franchise_history"] = False    # b81 stream-history I08: live history footer needs the 128 MB heap
         values["front_office_delegation"] = False   # integrator r3: I18's owner forces the scale-out at 64 MB (+196 KB)
+        # b82 (coordinator 12/10): Majestic 13 has not been run at 64 MB, so a 64 MB preset, and a 64 MB recipe that
+        # does not name it, leave it off; a recipe or the user can still turn it on (nfl2k5_console_memory.UNTESTED_64)
+        values["majestic13"] = False
+        values["majestic13_super_bowl"] = False
         values["cpu_trades"] = None  # b81 trades-all: 128 MB standard only
         values["k128_memory"] = False
         values["k128_early"] = False         # b81 relrev M4: both need 128 MB memory

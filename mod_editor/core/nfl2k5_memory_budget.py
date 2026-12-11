@@ -982,7 +982,11 @@ PROFILE_64_PATCHES = ("contract_college_guard", "widescreen", "franchise_economy
                       "franchise_draft_clock", "coverage_slider", "protection_calls")
 # trimmed beyond the space owners: the heavy disc resources and the SPECIAL rows' 80 KB .XTLID storage
 PROFILE_64_TRIM = ("scorebug", "scorebug_runtime", "hair_styles", "kick_meter_2026", "depth_chart_rows",
-                   "my_career_home", "module_loader")
+                   "my_career_home", "module_loader",
+                   # b82: Majestic 13 has not been run at 64 MB (coordinator 12/10; Noah's standing rule: 64 MB gets a
+                   # later, chosen selection). Off in the set; still tickable by hand when the model says it fits (its
+                   # heaviest bundle, 2,828,672 B, is under NRG Stadium's with the 2026 venue art).
+                   "majestic13")
 # b780 hist1: in-place 2004 bug fixes the profile turns ON when a plan has them off (no allocation, no section: they
 # cost nothing at 64 MB). The career history pool fix keeps a long franchise's totals whole and its pool collecting in
 # 6,000-word chunks (nfl2k5_history_pool: six sites inside the history engine's own bytes).

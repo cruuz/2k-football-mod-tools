@@ -101,7 +101,8 @@ HELP_TEXT = (
     "for the second created team; Dragon Dome and Firecracker Dome, which use Alien Arena's building, stay as they "
     "are. At this stadium the 32 clubs' end zones are see-through around the team name and logos. Its weather never "
     "changes. The two announcer lines recorded for Alien Arena are skipped there. Seen in the game on a test disc; "
-    "building it this way is new."
+    "building it this way is new. Played so far only with the 128 MB memory option on; untested without it and at "
+    "64 MB."
 )
 SUPER_BOWL_CAPTION = "Fifth franchise Super Bowl at Majestic 13 (experimental)"
 SUPER_BOWL_HELP_TEXT = (

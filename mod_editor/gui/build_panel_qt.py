@@ -659,6 +659,8 @@ class BuildPanel(QWidget):
         # disc together with the league project, where they are made if that disc allows them
         self._project_wishes: dict[str, object] = {}
         self._memory_ticks: set[str] = set()
+        # b82: ticks the recommended 64 MB set took from options that are only untested at 64 MB (console_memory.UNTESTED_64)
+        self._untested_64_ticks: set[str] = set()
         self._memory_cost_labels: dict[str, QLabel] = {}
         self._memory_applying = False
         # The memory model can take seconds per plan, so its answer is worked out off the page thread (like the Hi-res
@@ -4083,6 +4085,11 @@ class BuildPanel(QWidget):
                     box.setEnabled(False)
                     box.setToolTip(tip)
                     self._set_badge(key, lock_badge)
+                # b82: allowed at 64 MB but never run there: the box stays as it is and the page says so
+                for key in console_memory.untested_64():
+                    box = boxes.get(key)
+                    if box is not None and key not in rules and box.isEnabled():
+                        self._set_badge(key, console_memory.UNTESTED_BADGE)
             elif self._memory_locks:
                 keys = list(self._memory_locks)
                 for key in keys:
@@ -4095,6 +4102,25 @@ class BuildPanel(QWidget):
             if target == 128 and getattr(self, "_recommended_64_applied", False):   # only on the way back from the set
                 self._recommended_64_applied = False
                 self._repair_128_dependencies(boxes)
+            if target != 64:
+                # b82: back at 128 MB the untested-at-64 options get the tick the recommended set took, and their own
+                # badge, or the note that they are untested without the 128 MB memory option (the retail-size heap)
+                memory_box = boxes.get("k128_memory")
+                small_heap = memory_box is not None and not memory_box.isChecked()
+                notes = (console_memory.UNTESTED_BADGE, console_memory.UNTESTED_HEAP_BADGE)
+                for key in sorted(console_memory.untested_64()):      # a parent sorts before its child
+                    box = boxes.get(key)
+                    badge = self._badges.get(key)
+                    if key in self._untested_64_ticks and box is not None and box.isEnabled() and not box.isChecked():
+                        box.setChecked(True)
+                    if badge is None or box is None or not box.isEnabled():
+                        continue
+                    static = self._static_badges.get(key, "")
+                    if small_heap and badge.text() in (static, *notes):
+                        self._set_badge(key, console_memory.UNTESTED_HEAP_BADGE)
+                    elif badge.text() in notes:
+                        self._set_badge(key, static)
+                self._untested_64_ticks.clear()
             self._set_edition_notes_box(target, boxes)
             self._refresh_memory_display(target)
             self.memory_locks_changed.emit()
@@ -4304,6 +4330,9 @@ class BuildPanel(QWidget):
         self._recommended_64_applied = True   # the way back to 128 MB repairs what the set's choices leave unmet
         boxes = self._boxes()
         changed_off, changed_on, skipped = [], [], []
+        # b82: what is ticked now among the options that are only untested at 64 MB (their ticks come back at 128 MB)
+        untested_ticked = {key for key in console_memory.untested_64()
+                           if boxes.get(key) is not None and boxes[key].isChecked()}
         if "my_career_home" in profile and profile["my_career_home"] != self._my_career_home:
             self._my_career_home = profile["my_career_home"]
             (changed_on if self._my_career_home else changed_off).append("my_career_home")
@@ -4347,6 +4376,7 @@ class BuildPanel(QWidget):
                 break
         # the set's own choices stay at 128 MB; what the 64 MB target itself took away still comes back there
         self._memory_ticks.difference_update(set(profile) - set(console_memory.requires_128()))
+        self._untested_64_ticks.update(key for key in untested_ticked if not boxes[key].isChecked())
         self._refresh()
         if not profile or set(profile) <= {console_memory.FIELD, *console_memory.requires_128()}:
             text = ("Recommended 64 MB set: the memory model has no recommendation in this build, so only the options that "
