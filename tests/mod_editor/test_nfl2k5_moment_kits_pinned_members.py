@@ -233,6 +233,90 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(after_intro_read_back(steps, self.path), "foreign")
 
 
+class AfterIntro(unittest.TestCase):
+    """mod_build's moments_after_intro check (``_moment_kits_after_intro``) after the intro pass, on the same world: the
+    team-coloured sleeves repainted the donor kits and stream-art I29 Washington's donor cards in the same build."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import mod_build
+        cls.check = staticmethod(mod_build._moment_kits_after_intro)
+        assert mod_build._core_module("nfl2k5_moment_kits") is mk
+
+    def setUp(self):
+        self.world = World()
+        self.world.install()
+        for p in self.world.patches():
+            p.start()
+            self.addCleanup(p.stop)
+        self.path = Path("/nonexistent/build-copy.xiso.iso")
+        self.world.repaint_donor_kits()
+        self.world.repaint_washington_donor_cards()
+
+    def receipt(self, step, result="applied", left_out=()):
+        return dict(steps=[] if step is None else [dict(step="moment_kits", **step)], result=dict(moment_kits=result),
+                    left_out=list(left_out))
+
+    def rows(self, members=True):
+        step = dict(state="applied", kits=[dict(file=n, sha256=h) for n, h in sorted(self.world.pins["packages"].items())])
+        if members:
+            step["member_rows"] = [dict(aggregate=a, name=n, sha256=h) for a, rows in sorted(self.world.pins["members"].items())
+                                   for n, h in sorted(rows.items())]
+        return step
+
+    def run_check(self, receipt):
+        return self.check(self.path, receipt, lambda: "retail.iso")
+
+    def test_with_the_builds_rows(self):
+        self.assertEqual(self.run_check(self.receipt(self.rows())), "applied")
+
+    def test_with_kit_rows_and_the_pinned_members(self):
+        # installed_members None: a receipt from before member rows (integrator round 3)
+        self.assertEqual(self.run_check(self.receipt(self.rows(members=False))), "applied")
+
+    def test_with_no_rows_at_all_and_the_pins(self):
+        # the stage replayed on a source that already had the kits, as d916e8a11 reported it: {"state": "applied", "written": 0}
+        self.assertEqual(self.run_check(self.receipt(dict(state="applied", written=0))), "applied")
+
+    def test_with_the_rows_a_replay_now_reports(self):
+        self.world = World()                           # the source already carries the kits, donors as the stage left them
+        self.world.install()
+        for p in self.world.patches():
+            p.start()
+            self.addCleanup(p.stop)
+        step = mk.apply_to_image(self.path)            # the build's moment_kits stage on that copy
+        self.world.repaint_washington_donor_cards()    # then I29 in the same build
+        self.assertEqual(self.run_check(self.receipt(step)), "applied")
+
+    def test_an_altered_member_stops_the_build(self):
+        aggregate = K3_CARDS["logo_s29_10"][0]
+        self.world.cards[aggregate]["logo_s29_10"] = b"neither pinned, written nor renamed"
+        for step in (self.rows(), self.rows(members=False), dict(state="applied", written=0)):
+            with self.subTest(rows=sorted(step)):
+                with self.assertRaisesRegex(ValueError, "did not survive the intro video pass"):
+                    self.run_check(self.receipt(step))
+
+    def test_a_missing_member_stops_the_build(self):
+        aggregate = K3_CARDS["29_flipchip_00_h10"][0]
+        del self.world.cards[aggregate]["29_flipchip_00_h10"]
+        for step in (self.rows(), dict(state="applied", written=0)):
+            with self.subTest(rows=sorted(step)):
+                with self.assertRaisesRegex(ValueError, "did not survive the intro video pass"):
+                    self.run_check(self.receipt(step))
+
+    def test_an_altered_package_stops_the_build(self):
+        self.world.packages[NEW_PACKAGES[-1]] = b"corrupt"
+        for step in (self.rows(), self.rows(members=False)):
+            with self.subTest(rows=sorted(step)):
+                with self.assertRaisesRegex(ValueError, "did not survive the intro video pass"):
+                    self.run_check(self.receipt(step))
+
+    def test_a_left_out_stage_has_nothing_to_keep(self):
+        self.world.packages[NEW_PACKAGES[-1]] = b"corrupt"
+        self.assertEqual(self.run_check(self.receipt(None, result="foreign", left_out=[dict(step="moment_kits")])),
+                         "foreign")
+
+
 class Pins(unittest.TestCase):
     def test_pinned_members_are_the_documents_new_card_members(self):
         pinned = mk.pinned_members()

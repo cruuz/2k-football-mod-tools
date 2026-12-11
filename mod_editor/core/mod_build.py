@@ -8337,6 +8337,27 @@ def _apply_washington_alt_logos(plan, target, receipt, progress):
     receipt["result"]["washington_alt_logos"] = wa_receipt.get("state", "applied")
 
 
+def _moment_kits_after_intro(target, receipt, retail):
+    """moments_after_intro: the Anniversary moment kits read back on the finished copy, after the intro passes.
+
+    b779-int1: the packages must still be the bytes the moment kits stage wrote and read back on this copy (its receipt
+    rows). The shipped pins only describe the shipped donors: b779-vk2's sideline pass repaints three donor kits before
+    that stage, and the team-coloured sleeves repaint donors after it, so neither a fresh composition nor stale pins can
+    stand for "survived the intro pass". Integrator round 3: and the card members it wrote (stream-art I29 later
+    repaints Washington's donor cards). b81 kits-1210: without rows (a receipt from before them) the status falls back to
+    the shipped pins of each on its own. ``retail``: a callable returning the retail source (asked only by a fallback)."""
+    steps = [step for step in receipt["steps"] if step.get("step") == "moment_kits"]
+    installed = {row["file"]: row["sha256"] for step in steps for row in step.get("kits", ())}
+    installed_members = {f'{row["aggregate"]}/{row["name"]}': row["sha256"] for step in steps
+                         for row in step.get("member_rows", ())}
+    kits_state = _core_module("nfl2k5_moment_kits").image_status(
+        target, retail=retail, installed=installed or None, installed_members=installed_members or None)
+    if (kits_state != "applied" and (kits_state, receipt["result"].get("moment_kits")) != ("retail", "retail")
+            and not build_steps.left_out(receipt, "moment_kits")):  # b791-h3: left out = nothing of its own to keep
+        raise ValueError("the Anniversary moment kits did not survive the intro video pass on the copy")
+    return kits_state
+
+
 @_core_step("jaguars_logo_2026")
 def _apply_jaguars_logo_2026(plan, target, receipt, progress):
     """b81 I35(a): modern 2013+ Jaguars primary mark on all style-0 menu cards, franchise logos, and 12H0/12A0 helmets."""
@@ -11730,22 +11751,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         retail = require_step_source(source if _retail_source is None else _retail_source, "Historic team styles")
         if _core_module("nfl2k5_historic_styles").image_status(target, retail) != "applied":
             raise ValueError("the historic team styles did not survive the intro video pass on the copy")
-        # b779-int1: the packages must still be the bytes the moment kits stage wrote and read back on this copy
-        # (its receipt rows). The shipped pins only describe the shipped donors: b779-vk2's sideline pass repaints
-        # three donor kits before that stage, and the team-coloured sleeves repaint donors after it, so neither a
-        # fresh composition nor stale pins can stand for "survived the intro pass".
-        installed = {row["file"]: row["sha256"] for step in receipt["steps"] if step.get("step") == "moment_kits"
-                     for row in step.get("kits", ())}
-        # integrator round 3: and the card members it wrote (stream-art I29 later repaints Washington's donor cards)
-        installed_members = {f'{row["aggregate"]}/{row["name"]}': row["sha256"] for step in receipt["steps"]
-                             if step.get("step") == "moment_kits" for row in step.get("member_rows", ())}
-        kits_state = _core_module("nfl2k5_moment_kits").image_status(
-            target, retail=lambda: require_step_source(source if _retail_source is None else _retail_source,
-                                                       "Anniversary moment kits"), installed=installed or None,
-            installed_members=installed_members or None)
-        if (kits_state != "applied" and (kits_state, receipt["result"].get("moment_kits")) != ("retail", "retail")
-                and not build_steps.left_out(receipt, "moment_kits")):  # b791-h3: left out = nothing of its own to keep
-            raise ValueError("the Anniversary moment kits did not survive the intro video pass on the copy")
+        _moment_kits_after_intro(target, receipt, lambda: require_step_source(
+            source if _retail_source is None else _retail_source, "Anniversary moment kits"))
     if plan.espn25_more_moments:
         _step("moment_coaches")
         progress("Restoring historical Anniversary coaches", 0, 51)
