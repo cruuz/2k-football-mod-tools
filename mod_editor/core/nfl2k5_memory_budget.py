@@ -373,7 +373,10 @@ RC_VALUES.update({"alt_fields_page": False, "captain_patches_page": False, "comp
 V09_UPDATE_VALUES = {"award_vote": True,
                      # the update's expected chain adds compensatory picks (128 MB scale-out) and, with sim realism,
                      # the interception roll (mod_build _comp_picks_upgrade, _sim_int_tail_with_realism)
-                     "comp_picks_page": True, "sim_int_tail_page": True}
+                     "comp_picks_page": True, "sim_int_tail_page": True,
+                     # b81 v09-update: every update adds modern jersey numbers (fixed page 0x1530000, below the award
+                     # page, so no file growth)
+                     "modern_numbers": True}
 V09_UPDATE_GROWTH = 73_728
 
 # Options a 64 MB build cannot have. A plan field, except roster_capacity: roster edits whose document asks for the
