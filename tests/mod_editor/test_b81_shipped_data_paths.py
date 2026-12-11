@@ -56,7 +56,45 @@ def named_data_files(entries: set[str]) -> dict[str, set[str]]:
     return found
 
 
+def data_files_named_by_shipped_documents(entries: set[str]) -> dict[str, set[str]]:
+    """{data file: {shipped JSON documents naming it}}: string values in a shipped data/*.json that resolve, under data/
+    or the repo root, to an existing tracked file (the b81u kit document's "emblem": "nfl2k5_scorebug_assets/logos/no.png",
+    read through nfl2k5_kit_rule_emblem's DATA / op["emblem"])."""
+    import json
+    found: dict[str, set[str]] = {}
+    shipped = [p for p in (ROOT / "data").rglob("*.json") if _allowed(str(p.relative_to(ROOT)), entries)]
+
+    def strings(value):
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for v in value.values():
+                yield from strings(v)
+        elif isinstance(value, list):
+            for v in value:
+                yield from strings(v)
+    for doc in shipped:
+        try:
+            body = json.loads(doc.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            continue
+        for value in set(strings(body)):
+            if "/" not in value or len(value) > 200 or value.startswith(("/", "http")):
+                continue
+            for name in ("data/" + value, value):
+                if name.startswith("data/") and (ROOT / name).is_file():
+                    found.setdefault(name, set()).add(str(doc.relative_to(ROOT)))
+    return found
+
+
 class ShippedDataPaths(unittest.TestCase):
+    def test_every_data_file_a_shipped_document_names_ships(self):
+        entries = _allowlist()
+        missing = {name: sorted(docs) for name, docs in data_files_named_by_shipped_documents(entries).items()
+                   if not _allowed(name, entries) and name not in EXCEPTIONS}
+        self.assertEqual(missing, {}, "shipped data documents name data files the Setup does not carry")
+        self.assertIn("data/nfl2k5_scorebug_assets/logos/no.png", data_files_named_by_shipped_documents(entries))
+
     def test_every_data_file_a_shipped_module_names_ships(self):
         entries = _allowlist()
         missing = {name: sorted(users) for name, users in named_data_files(entries).items()

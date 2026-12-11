@@ -26,7 +26,8 @@ EXCLUDED = {
 # Exact legacy atlas roster, not a wildcard that could hide a new runtime file.
 # integrator 12/10: jax.png left this roster: stream-art I35's nfl2k5_jaguars_logo_2026 reads it at build (LOGO_PNG), so it
 # ships (release-allowlist.txt). The Setup without it failed every SOFTDRINK / Advanced build at the Jaguars step.
-for stem in 'ari atl bal buf car chi cin cle dal den det gb hou ind kc lac lar lv mia min ne no nyg nyj phi pit sea sf tb ten wsh'.split():
+# and no.png: the b81u Saints sleeve fleur ops (data/nfl2k5_kit_fixes_2026_b81u.json "emblem", nfl2k5_kit_rule_emblem) read it.
+for stem in 'ari atl bal buf car chi cin cle dal den det gb hou ind kc lac lar lv mia min ne nyg nyj phi pit sea sf tb ten wsh'.split():
     EXCLUDED[f'data/nfl2k5_scorebug_assets/logos/{stem}.png'] = 'Legacy atlas_2026 authoring helper; Build uses reviewed template artwork.'
 
 
