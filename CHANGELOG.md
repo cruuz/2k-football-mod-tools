@@ -11,9 +11,25 @@ versions (`v1.0-RC36`, `0.1.0-alpha.39`) and only change when their code does.
 
 ---
 
-## beta-81
+## beta-81: [CHECK: release date]
 
-2K5 Mod Studio RC116 improves mod sharing, roster and save editing, and franchise history. APF 2K8 Mod Studio alpha.112 includes the shared updater fix. Both Studios offer a direct bug-report link in Help.
+2K5 is **v1.0-RC116** and APF is **0.1.0-alpha.112**. The pack is
+**SOFTDRINK 2K28 v0.10**, for the 128 MB standard edition only; 64 MB players stay on the published v0.9 64 MB pack. The [complete 2K5 changelog](docs/mod_editor/2k5_mod_studio_changelog.md)
+records every change since beta-80, and the [APF changelog](docs/mod_editor/apf2k8_mod_studio_changelog.md) records the launcher and updater fixes. Noah played a preview disc on stream on December 2 and every bug found on that stream went into this release; nobody has played the final disc. The changelog says for each change whether it was proved by unit tests, by the game's own code run offline, in simulated seasons, or in the emulator.
+
+- Franchise realism: injuries at every position in simulated games by Durability, steady over long franchises; quarterback rooms that start, bench and replace quarterbacks; 16-man practice squads that refill each preseason and promote before signing; CPU trades at every position (about 17 a season, never your club); CPU team building for the draft and free agency (128 MB); franchise economy revision 16, with a fullback signed when a club's only fullback goes on injured reserve; and modern jersey numbers that keep injured and practice squad players' numbers.
+- Simulated games: home-field advantage, 2025 fourth-down and third-down rates, red-zone and goal-line scoring, the 2025 kick rules, four original-game scoring bugs fixed, defensive stats credited to the right players, fewer interceptions (2.14% of passes, worst season 21), fewer 150-catch receivers and backfields that rotate.
+- Awards and aging: a new MVP, DPOY and All-Pro vote, Comeback Player of the Year, no Offensive Rookie of the Year for a rookie quarterback with more interceptions than touchdowns, and player aging that holds up over ten seasons.
+- Franchise: compensatory draft picks in rounds 3 to 7, Auto Save after every simulated week, the Front Office no longer leaves free agency on AUTO (128 MB), CPU depth charts start the better player, Transactions keeps every trade, offseason free agency five to six times faster, and the Coaching Gameplan, Games Played, Owner Firing and two-club offseason crash fixes.
+- Injuries: injured reserve players show their injury and weeks out, opening-day injured reserve uses the real 2026 injuries (181 of 187 players), and 24 injured starters plus Mike Onwenu are on their clubs (6 healthy backups went to free agency to make room).
+- Rosters (pack): current to November 25, 2026, with 142 more real headshots, prospect faces cut out on clear backgrounds, rare homely prospect faces, Mendoza and Mahomes faces, community guard ratings, rated backups, colleges for every player but one, veteran career history, fullbacks in free agency and Cam Newton.
+- Uniforms and helmets: every club checked against 2026 game photos, old logos cleared from helmets, Carolina silver, the Chiefs LH patch, captain patches on the 242 real captains (128 MB), Chargers helmet side numbers, and fixes for the Jaguars, Falcons, Ravens, Seahawks and Patriots. The Vikings keep the v0.9 numbers.
+- Stadiums: Allegiant and SoFi stop turning visiting helmets pink, Gillette is the game's own model again, Mercedes-Benz Stadium has its Atlanta skyline, the video board checkerboard is gone, playoff fields carry the 2026 logo, the Jets White Out uniform brings the white midfield, and the Seamen have their own crowd and uniform.
+- Presentation: Team History updates with your seasons and goes back to 1966, its layout and the OL League Leaders are fixed, Record Book sacks are no longer doubled, EDGE fits its badge, clipped text and old 2004 lines are fixed, the draft shows its X and Y controls, and SportsCenter, MyCareer and the scorebug fixes listed in the changelog.
+- Fixes: SportsCenter no longer hangs on a trade (the beta 80 SportsCenter crash report), Player Card career rows add up, the Retirement Period no longer stalls (found on a test disc), the damaged save boot crash and the Team History crashes are fixed, and playoff overtime no longer crashes.
+- Gameplay: CPU kickers try long field goals and stop missing routine kicks, no fake field goals before fourth down, smoother midfield fourth downs, the gadget receiver is back (128 MB), CPU quarterbacks read faster, and pass rushers get less of a head start. Runner vision stays off everywhere.
+- Studio: Star Rosters does what Flying Finn's GameSave Editor did, PS2 roster editing, a Keep Washington Redskins choice, a Front Office control (128 MB), Check my SOFTDRINK disc knows v0.10 and reports history games, and fixes to Quick Export, Customize, saving and the Windows and macOS launchers. A v0.9 standard disc can take most of the franchise and simulation code in place from Build; art, rosters, Team History, Auto Save and the Front Office fix need a build from retail.
+- Known limits are listed in the changelog: simulated pass volume and score spread, some aging edges, the Playoff Picture band, MyCareer jersey numbers, Tua's highlights, and reports that still need a file.
 
 ## beta-80: 2026-11-05
 
