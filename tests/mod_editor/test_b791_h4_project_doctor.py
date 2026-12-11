@@ -502,8 +502,15 @@ class CommandLine(unittest.TestCase):
 class Untested(unittest.TestCase):
     def test_the_release_gate_list_loads_and_names_its_builds(self):
         gates = pc.release_gates()
-        self.assertEqual([g["id"] for g in gates], ["basic", "advanced", "experimental", "softdrink"])
+        self.assertEqual([g["id"] for g in gates], ["basic", "advanced", "experimental", "softdrink", "softdrink_redskins_kept",
+                                                    "softdrink_trimmed_intro"])
         softdrink = next(g for g in gates if g["id"] == "softdrink")
+        # beta 81: the release recipe was also built by the Setup's own Windows Python (Wine), and its variants are gates too
+        self.assertEqual(softdrink["platforms"], ["linux", "windows"])
+        by_id = {g["id"]: g for g in gates}
+        self.assertTrue(by_id["softdrink_redskins_kept"]["options"]["keep_washington_redskins"])
+        self.assertTrue(by_id["softdrink_trimmed_intro"]["options"]["trim_intro_videos"])
+        self.assertIsNone(by_id["softdrink_trimmed_intro"]["options"]["custom_intro"])
         self.assertTrue(softdrink["options"]["modern_color"])
         self.assertFalse(softdrink["options"]["modern_arrowhead"])
         self.assertEqual(softdrink["options"]["modern_venues_2026"], {"given": True})
@@ -520,7 +527,12 @@ class Untested(unittest.TestCase):
         self.assertIn("modern_color_settings", items)
         self.assertEqual(items["modern_color_settings"]["levers"][0]["lever"], "master.strength")
         self.assertTrue(any("your own Modern colour values" in p["labels"] for p in found["pairs"]))
-        self.assertIn("Windows Python", found["platform"])
+        # beta 81's gates built the release recipe (colour, surfaces, stadiums) under the Setup's Windows Python, so no note;
+        # a gate list without such a Windows build still names the platform
+        self.assertIsNone(found["platform"])
+        linux_only = [dict(g, platforms=["linux"]) for g in pc.release_gates()]
+        with mock.patch.object(pc, "release_gates", return_value=linux_only):
+            self.assertIn("Windows Python", pc.untested_options(plan, platform="win32")["platform"])
         self.assertIsNone(pc.untested_options(plan, platform="linux")["platform"])
 
     def test_options_every_release_build_has_are_not_listed(self):
