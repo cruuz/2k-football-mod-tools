@@ -1341,7 +1341,7 @@ own `edge_rename` / `scheme_labels` / `position_pools` states; for an Xbox save 
 it infers the scheme from the records, where an **empty OLB code in the main player pool** is the
 reclassify signature (retail ships 191 OLBs; the 68 class-generator templates are not counted,
 because the pass leaves those keyed one per position on purpose). A save carries no executable, so it
-**cannot** show the EDGE rename, that patch only rewrites text, and the page says so instead of
+**cannot** show the EDGE rename, that patch lives in the executable (its text and the position badge), and the page says so instead of
 guessing. The **Position scheme** selector next to the source row tells you what was detected and
 why, and lets you set it yourself. Everything that names a position follows it: the grid, the header,
 the chips (one pool gains its own **EDGE** chip, and DL becomes the interior), the Position picker,
