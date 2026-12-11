@@ -4649,6 +4649,52 @@ def _apply_squads_in_place(target, receipt, progress):
     receipt["result"]["practice_squads"] = "applied"
 
 
+# b81 v09-update (coordinator 12/10, reviewer 3's table B1b): executable owners a full build installs whose released v0.9
+# form the owner's own apply() upgrades in place, so the update brings them as a full build has them. Each row: the
+# receipt key, the module, the state the released v0.9 executable reads (the update refuses any other before it copies),
+# and the call. Every row rides EVERY v0.9 update (V09_UPDATE_TRUTH says why, by the features that depend on it). Order:
+# the full build's late-owner order among them; none moves an allocation (each rewrites its own sites or its own space).
+_V09_CATCH_UP = (
+    ("sim_stats", "nfl2k5_sim_stats", "previous", "apply"),
+)
+
+
+def _v09_catch_up_upgrade(payload):
+    """b81 v09-update: the _V09_CATCH_UP owners upgraded in place, after every other executable step of the update.
+    Returns (payload, receipt or None)."""
+    receipt = {}
+    for key, name, state, how in _V09_CATCH_UP:
+        module = _core_module(name)
+        if module is None:   # as the neighbouring steps: an installation without the owner leaves it as it is
+            continue
+        found = module.status(payload)
+        if found != state:
+            raise ValueError(f"The v0.9 update expected {key} to read {state} on the released v0.9 executable; it reads "
+                             f"{found}. Build from your retail disc.")
+        payload, step = module.set_mode(payload, "modern") if how == "modern" else module.apply(payload)
+        if module.status(payload) != "applied":
+            raise RuntimeError(f"The v0.9 update of {key} did not read back as applied.")
+        receipt[key] = {"from": state, "changed_bytes": step.get("changed_bytes"),
+                        **{k: step.get(k) for k in ("revision", "upgraded_from") if step.get(k) is not None}}
+    return payload, (receipt or None)
+
+
+def _apply_v09_catch_up_in_place(target, receipt, progress):
+    """The v0.9 update's write of _v09_catch_up_upgrade, at the same point of its chain (after the practice squads)."""
+    patched, upgrade = _v09_catch_up_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise and game fixes: this release's revisions of the v0.9 owners", 0, 0)
+    _write_xbe_bytes(target, patched)
+    final = _xbe_bytes(target)
+    if final != patched or any(_core_module(name).status(final) != "applied"
+                               for key, name, _state, _how in _V09_CATCH_UP if key in upgrade):
+        raise RuntimeError("The v0.9 owner updates did not read back as applied.")
+    receipt["steps"].append({"step": "v09_catch_up", **upgrade})
+    for key in upgrade:
+        receipt["result"][key] = "applied"
+
+
 def _squads_roster(raw):
     """b81 squads (PS5): the main roster resource (ROST) in the 16-reserve capacity layout (nfl2k5_roster_arena
     capacity_layout, in place: the reserve block's flag and every club's international bit, the clubs' metadata), keeping
@@ -5321,6 +5367,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         receipt["v09_update"].append("practice_squads")
     if _squads_roster_pending(source):  # b81 squads: the main roster's 16-reserve layout, as a full build
         receipt["v09_update"].append("practice_squads_roster")
+    expected, catch_up = _v09_catch_up_upgrade(expected)  # b81 v09-update: the last executable step (B1b)
+    if catch_up is not None:
+        receipt["v09_update"].extend(catch_up)
     if preflight:
         from .modpack import hash_file
         if hash_file(source, progress=progress) != release["image_sha256"]:
@@ -5365,6 +5414,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_text_fit_pack_in_place(target, receipt, progress)  # integration r3 (A): pack 0 text, found through the archive table
     _apply_squads_in_place(target, receipt, progress)  # b81 squads (the expected chain's order)
+    _apply_v09_catch_up_in_place(target, receipt, progress)  # b81 v09-update (B1b): the expected chain's last step
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: roster data, after the xbe
     _compact_build_disc(target, source, receipt, progress)
