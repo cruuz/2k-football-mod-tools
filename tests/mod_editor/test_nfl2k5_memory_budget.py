@@ -62,9 +62,10 @@ class EngineAndMeasurementTests(unittest.TestCase):
         self.assertEqual(mb.xbe_resident(rc, 128) - w8_ro, 15_896_576)         # the RC's boot-loaded pages
         room, game = mb.room(rc, 128, "anchor")
         room += w8_ro
-        # b81 helmet-sides: today's hair styles growth carries helmet number set E, 4,736 B more than the RC disc's
+        # b81 helmet-sides: today's hair styles growth carries helmet number set E, 4,736 B more than the RC disc's,
+        # and (d3eb953b1, b81 I35 hair tops) the locs scalp top on long_flow and mullet, hi_head +768
         set_e = mb.RESOURCE_BYTES["hair_styles"] - mb.ANCHOR_RESOURCE_BYTES["hair_styles"]
-        self.assertEqual(set_e, 4_736)
+        self.assertEqual(set_e, 4_736 + 768)
         room += set_e
         # b81-seamen: today's sprite scorebug appendix carries the Seamen panel sbSEh0, 5,376 B more than the RC's
         panel = mb.RESOURCE_BYTES["scorebug_runtime"] - mb.ANCHOR_RESOURCE_BYTES["scorebug_runtime"]
@@ -197,8 +198,10 @@ class TargetTests(unittest.TestCase):
         self.assertEqual(got["forced_off"], ["k128_memory", "k128_roster_heap", "roster_capacity"])
         self.assertFalse(got["fits"])
         # b81 helmet-sides: set E, 4,736 B; b81-seamen review M2: the Seamen scorebug panel, 5,376 B;
-        # b81 stream-history W8: history_screen RO +8,192 B (0x9000 -> 0xB000) for 1966..2025 Super Bowl era seed
-        self.assertEqual((got["room"], got["over_bytes"]), (727_552 - 5_376 - 8_192, 901_824 + 5_376 + 8_192))
+        # b81 stream-history W8: history_screen RO +8,192 B (0x9000 -> 0xB000) for 1966..2025 Super Bowl era seed;
+        # d3eb953b1 (b81 I35 hair tops): the locs scalp top on long_flow and mullet, hi_head +768 B
+        self.assertEqual((got["room"], got["over_bytes"]),
+                         (727_552 - 5_376 - 8_192 - 768, 901_824 + 5_376 + 8_192 + 768))
         self.assertEqual(got["hardest"], "NRG Stadium (s37)")
         self.assertEqual((got["matchup"]["home_kit"], got["matchup"]["away_kit"], got["matchup"]["delta"]),
                          ("37h0", "02a1", 177_792))
@@ -251,7 +254,8 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(all(isinstance(k, str) and type(v) is int and v > 0 for k, v in costs.items()))
         # hair_styles' marginal cost is page-rounded: beta 81's larger pass rush code (4,096 bytes) moves a boundary
         self.assertEqual((costs["scorebug"], costs["hair_styles"], costs["depth_chart_rows"]),
-                         (408_320 + 5_376, 89_472, 81_920))   # b81 helmet-sides: the hair growth carries set E;
+                         (408_320 + 5_376, 89_472 + 768, 81_920))   # b81 helmet-sides: the hair growth carries set E;
+        # d3eb953b1 (b81 I35 hair tops): + the locs scalp top on long_flow and mullet in hi_head (768 B);
         # b81-seamen review M2: the scorebug's cost carries the Seamen panel (sprite.appendix: 337,920 B, was 332,544)
         self.assertEqual(list(costs), sorted(costs, key=lambda k: -costs[k]))
 

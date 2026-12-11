@@ -256,10 +256,12 @@ RESOURCE_BYTES = {
     "scorebug": 67_584,            # global.iff: five appended TXTR (the HUD fonts; attribution INFERRED)
     # b81 helmet-sides: the growth also carries helmet number set E (hi_head +2,176, lo_body +2,560; receipt of
     # nfl2k5_hair_styles.grow_scene on the USA scenes)
-    "hair_styles": 89_472,         # global.iff: hi_head +28,672, lo_body +12,416, nine 64x64 hair textures 48,384
+    # b81 I35 (d3eb953b1, hair tops): long_flow and mullet also draw the locs scalp top (TOP_OF_MESH): hi_head +768
+    "hair_styles": 90_240,         # global.iff: hi_head +29,440, lo_body +12,416, nine 64x64 hair textures 48,384
     "kick_meter_2026": 6_784,      # gamedata.iff: the kick meter FONT
 }
 #: what the measured RC disc (ANCHOR) carried where it differs from today's charge: its hair growth had no set E
+#: and the legacy scalp tops (LEGACY_TOP_OF_MESH)
 #: (and its scorebug appendix had 34 TXTR: no Seamen panel)
 ANCHOR_RESOURCE_BYTES = {"hair_styles": 84_736, "scorebug_runtime": 332_544}
 

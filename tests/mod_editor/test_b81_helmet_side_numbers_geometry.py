@@ -190,8 +190,13 @@ class GrowthTests(unittest.TestCase):
 
     def test_memory_budget_counts_the_growth(self):
         growth = sum(r["growth"] for _g, r in self.grown.values())
-        v1 = sum(hs.grow_scene(key, scene(key), numbers=False)[1]["growth"] for key in hs.KEYS)
+        # the b775-b80 growth (what the anchor RC disc carried): hair only, with the legacy scalp tops. Since d3eb953b1
+        # (b81 I35 hair tops) TOP_OF_MESH also gives long_flow and mullet the locs top (hi_head +768), so today's
+        # numbers=False growth is 37,120 and no longer the anchor's figure.
+        v1 = sum(hs.grow_scene(key, scene(key), numbers=False, top_map=hs.LEGACY_TOP_OF_MESH)[1]["growth"]
+                 for key in hs.KEYS)
         self.assertEqual(v1, 26_496 + 9_856)              # the b775-b80 figures the budget carried (84,736 in all)
+        self.assertEqual(growth - v1, 4_736 + 768)        # set E (hi_head +2,176, lo_body +2,560) and the I35 tops
         self.assertEqual(mb.RESOURCE_BYTES["hair_styles"], 84_736 + growth - v1)
 
 
