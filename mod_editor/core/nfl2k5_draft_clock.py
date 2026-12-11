@@ -42,7 +42,7 @@ all of its state in the game's own clock.
   of his clock, so a Y meant for the pick before cannot spend his pick.
 - User on the clock: otherwise retail (3:30 clock, 30-second warning, PDA, boards), except that when his clock runs out
   the CPU clubs after him keep their 60 s each instead of all picking at once.
-- The help line under the ticker names the buttons that act at that moment.
+- The help line beside the clock (its row, between the clock and the right-stick compass) names the buttons that act at that moment.
 - CPU Complete Draft, the end of the draft, and every other screen are retail. The draft order, trades, the CPU pick
   logic (``nfl2k5_draft_ai``), the PDA's recommendations, signing and saves are not touched. MyCareer's draft has its
   own screen (``m3_draft_tick``) and the Fantasy Draft its own code (0x36Fxxx): both unchanged.
@@ -59,7 +59,7 @@ BUILD_CAPTION = "Franchise draft: 60-second CPU picks (Y Next Pick / Sim My Pick
 HELP_TEXT = ("The franchise draft no longer jumps straight to your pick: each CPU team is on the clock for 60 seconds "
              "(the game's own draft clock counts down) before it picks. While a CPU team is on the clock: Y = Advance "
              "to Next Pick, X = Advance to Next User Pick (the retail fast draft up to your next pick). While you are "
-             "on the clock: Y = Simulate My Pick (the CPU picks for you). A line under the ticker shows the buttons. "
+             "on the clock: Y = Simulate My Pick (the CPU picks for you). A short line beside the clock shows the buttons. "
              "Your own clock, the PDA's recommended players, the boards, trades, CPU Complete Draft (START), the "
              "draft order and saves are unchanged.")
 

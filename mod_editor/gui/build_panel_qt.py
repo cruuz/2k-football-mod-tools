@@ -1462,7 +1462,7 @@ class BuildPanel(QWidget):
         rosters = QGroupBox(tab_title("Rosters & positions"))
         r = QVBoxLayout(rosters)
         self.edge_check = self._option(r, "edge_rename", "Call defensive ends EDGE",
-                                       "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.")
+                                       "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.")
         self.scheme_labels_check = self._option(r, "scheme_labels", "Use scheme-specific depth-chart names",
                                                 "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.")
         self.position_pools_check = self._option(r, "position_pools", "Use EDGE and LB throughout position pickers",

@@ -360,7 +360,7 @@ LABELS: dict[str, tuple[str, str, str]] = {
     "depth_roles": ("X / Z / SLWR receivers and nickel / dime corners", "Changes who lines up in every playbook, not how they play.", NOT_TESTED),
     "depth_chart_rows": ("SPECIAL: 13 rows and complete player names (experimental)",
                          "All 13 SPECIAL roles on one screen, with complete player names; offense and defense keep eleven rows.", NOT_TESTED),
-    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.", ""),
+    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.", ""),
     "scheme_labels": ("Use scheme-specific depth-chart names", "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.", ""),
     "weather_plan": (weather.BUILD_CAPTION, weather.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
     "weather_haze": (haze.BUILD_CAPTION, haze.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
