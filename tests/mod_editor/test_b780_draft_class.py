@@ -140,9 +140,13 @@ class ClassOwnerTests(unittest.TestCase):
         upgraded, receipt = draft_class.apply(previous)
         self.assertEqual(upgraded, self.patched)
         self.assertEqual(receipt["mix_per_450"], MIX)
-        # the economy's own image with the 9/9 window: legacy, and its upgrade is the current image byte for byte
+        # the economy's own image with the 9/9 window: legacy, and its upgrade is the current image byte for byte.
+        # The 9/9 window predates revision 10, so the image must not carry revision 17's economy_fb17 either: an image
+        # with that window applied reads "applied" or foreign (99abf1ed3, Gemini r17 defect 1). as_revision_16 puts
+        # roster_a back to revision 16 and the new window back to retail, as every real 9/9 disc has them.
+        from tests.mod_editor.test_b81_economy_revision_pins import as_revision_16
         current = economy.apply(self.retail)[0]
-        old = _with_previous_mix(current)
+        old = _with_previous_mix(as_revision_16(current))
         self.assertEqual((economy.status(old), draft_class.status(old)), ("legacy", "legacy"))
         again, receipt = economy.apply(old)
         self.assertEqual(again, current)
