@@ -203,3 +203,6 @@ class FactorOwnershipTests(unittest.TestCase):
         self.assertEqual(scrambles.MODERN_FACTOR, 0.3125)
         self.assertEqual(len(assembly.CODE), assembly.LABELS["clean_factor"] + 4)
 
+
+if __name__ == "__main__":
+    unittest.main()

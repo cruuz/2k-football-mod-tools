@@ -11,10 +11,6 @@ import unittest
 # (test_b780_roster1_depth_lint.ReleasedStarterTests.test_a_chart_that_lost_no_one_does_not_move pins that).
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # ---------------------------------------------------------------------------------------------------------------
 # FIX-FIRST review (qwen4-max, I07): the weekly sort's root cause. Two rank-locked players never released: the sort
 # compares a locked starter only with UNLOCKED teammates. The Front Office owner's pre-pass at the weekly auto-depth
@@ -139,3 +135,7 @@ class WeeklyLockedRivalTests(unittest.TestCase):
         lone = [_record(3, min(i, 7), min(i, 7), 0, (i + 1) / 10) for i in range(8)] + [_record(3, 6, 6, 3, .9)]
         self.assertEqual(self.weekly(self.with_fo, lone, human=True, auto=True),
                          self.weekly(self.without, lone, human=True, auto=True))
+
+
+if __name__ == "__main__":
+    unittest.main()
