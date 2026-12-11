@@ -152,12 +152,20 @@ class V09UpdateCatchUp(unittest.TestCase):
     def test_what_stays_v09_is_named_and_only_that_reads_earlier_after_the_update(self):
         before = inspected(self.before)
         stays = {key for key, _why, _text in mod_build.V09_UPDATE_STAYS}
-        for mix, (_receipt, after, _plan) in self.mixes.items():
+        modules = {key: mod_build._core_module("nfl2k5_" + key) for key in stays if key not in before}
+        self.assertEqual(sorted(key for key, module in modules.items() if module is None), [])
+        for mix, (_receipt, after, plan) in self.mixes.items():
             with self.subTest(mix=mix):
                 state = inspected(after)
-                self.assertEqual({k: (before.get(k), state.get(k)) for k in stays if state.get(k) != before.get(k)}, {})
+                # the owners of a choice this update does not make stay as they are on v0.9 too (named in the table)
+                unchosen = {owner for _step, when, owners, _what in mod_build.V09_UPDATE_TRUTH
+                            if not mod_build._v09_update_when(plan, when) for owner in owners}
+                kept = stays | unchosen
+                self.assertEqual({k: (before.get(k), state.get(k)) for k in kept if state.get(k) != before.get(k)}, {})
+                self.assertEqual({k: (m.status(self.before), m.status(after)) for k, m in modules.items()
+                                  if m.status(after) != m.status(self.before)}, {})
                 earlier = {k for k, v in state.items() if v in ("previous", "legacy")}
-                self.assertEqual(sorted(earlier - stays), [])
+                self.assertEqual(sorted(earlier - kept), [])
 
 
 class V09UpdateDependencies(unittest.TestCase):
@@ -205,6 +213,32 @@ class V09UpdateDependencies(unittest.TestCase):
         plan = mod_build.v09_disc_update("v09.iso", "new.iso", backfield_cards=True)
         steps = [s for s in mod_build.v09_update_steps(plan) if s != "sim_stats"]
         self.assertEqual(mod_build._v09_update_missing(plan, steps), [("season_awards", "sim_stats")])
+
+
+V09_XBE = Path(os.environ.get("NFL2K5_V09_RELEASED_XBE", ""))
+
+
+@unittest.skipUnless(V09_XBE.is_file(), "the released v0.9 default.xbe is absent (NFL2K5_V09_RELEASED_XBE)")
+class V09CatchUpInPlace(unittest.TestCase):
+    """The disc route's writer (_apply_v09_catch_up_in_place) writes exactly what the preflight chain computes, reads every
+    owner back as applied and records each in the receipt; run again on its own output it refuses (no owner reads its
+    v0.9 state any more)."""
+
+    def test_the_in_place_writer_equals_the_expected_chain(self):
+        released = V09_XBE.read_bytes()
+        expected, upgrade = mod_build._v09_catch_up_upgrade(released)
+        self.assertEqual(sorted(upgrade), sorted(key for key, *_ in mod_build._V09_CATCH_UP))
+        disc = {"xbe": released}
+        receipt = {"steps": [], "result": {}}
+        with mock.patch.object(mod_build, "_xbe_bytes", side_effect=lambda _target: disc["xbe"]), \
+                mock.patch.object(mod_build, "_write_xbe_bytes",
+                                  side_effect=lambda _target, payload: disc.__setitem__("xbe", payload)):
+            mod_build._apply_v09_catch_up_in_place(Path("copy.iso"), receipt, lambda *_: None)
+            self.assertEqual(disc["xbe"], expected)
+            self.assertEqual([step["step"] for step in receipt["steps"]], ["v09_catch_up"])
+            self.assertEqual(receipt["result"], {key: "applied" for key, *_ in mod_build._V09_CATCH_UP})
+            with self.assertRaisesRegex(ValueError, "expected sim_stats to read previous"):
+                mod_build._apply_v09_catch_up_in_place(Path("copy.iso"), receipt, lambda *_: None)
 
 
 if __name__ == "__main__":

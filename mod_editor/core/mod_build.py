@@ -4726,8 +4726,11 @@ V09_UPDATE_TRUTH = (
     ("resign_speech", "every", (), "the SportsCenter re-signing speech reads the economy's real dollars"),
 )
 # The owners a full build installs that the v0.9 update leaves as they are on the released disc, and why (task 1
-# classes: "rebuild" = this release refuses the v0.9 form in place (layout grew, or it is linked to the earlier MyCareer),
-# "disc data" = needs roster, art, audio or text data an executable update does not write).
+# classes: "rebuild" = this release refuses the v0.9 form in place (layout grew, an allocation would move, or it is
+# linked to the earlier MyCareer), "disc data" = needs roster, art, audio or text data an executable update does not
+# write). Keys are inspect() keys, else the module's name after "nfl2k5_". Besides these, everything a full build puts in
+# the disc's data (2026 rosters and portraits, uniforms and helmets, stadium art, the retail Gillette Stadium, prospect
+# cutouts) comes only with a build from the retail disc.
 V09_UPDATE_STAYS = (
     ("pass_rush_stats", "rebuild", "Pass rush stats: the beta 80 layout is smaller than this release's (Offensive Line "
                                    "League Leaders games floor, line pressure rates); its defender pressures and QB hits, "
@@ -4744,6 +4747,12 @@ V09_UPDATE_STAYS = (
     ("playoff_picture", "rebuild", "playoff picture presentation: the released disc's sites are not this release's"),
     ("punter_holder", "disc data", "kick holder: the released disc keeps the beta 77 punter override (the punter holds); "
                                    "a full build sets the holder in the roster instead"),
+    ("history", "rebuild", "folded career history (club with most seasons): needs the Team History footer host"),
+    ("offset_toss", "rebuild", "offset shotgun pitch flip: adding it would move an existing allocation"),
+    ("hair_styles", "disc data", "hair styles set E: the new meshes are in the player models on the disc"),
+    ("helmet_side_numbers", "disc data", "helmet side numbers: the kits' helmet-number route is disc data"),
+    ("captain_patch", "disc data", "captain patches: chest decal geometry and textures on the disc"),
+    ("alt_fields", "disc data", "alternate field art: field textures in the uniform packages"),
 )
 # Requirements the update enforces before it copies anything (_v09_update_missing): (step, needs, when it applies).
 V09_UPDATE_REQUIRES = (
