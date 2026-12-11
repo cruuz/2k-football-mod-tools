@@ -1428,8 +1428,12 @@ class BuildPanel(QWidget):
                                                  badge=NOT_TESTED,
                                                  details="Existing reserves remain owned, keep their contract terms, and survive saves and imports. "
                                                          "Use Studio's save tools to promote or demote an existing reserve. Final cuts use native "
-                                                         "free agency instead of creating new reserves. Modern practice-squad eligibility and CPU "
-                                                         "signings are unavailable. Only use reserve saves with this compatibility patch.")
+                                                         "free agency instead of creating new reserves. This is the save layer under the practice "
+                                                         "squads: on the game's own roster size it holds 12 reserves. The SOFTDRINK roster capacity "
+                                                         "(128 MB) turns it on and makes it 16 reserves plus an eligible international 17th. "
+                                                         "The computer's squads are filled by the 2026 franchise economy, to 12, or to 16 on the "
+                                                         "roster capacity, and your club's squad is never filled for you. "
+                                                         "Only use reserve saves with this compatibility patch.")
         # b81 qb34 (coordinator's rule): unticking what the quarterback floor needs while injuries are above zero turns
         # the injuries to Retail and says why.
         self._qb_floor_message = ""
