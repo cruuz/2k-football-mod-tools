@@ -7365,8 +7365,9 @@ def validate_plan(plan: BuildPlan, *, fresh_install_check: bool = False) -> list
         # check the executable instead (nfl2k5_qb_room.requirements).
         return [_QB_ROOM_NEEDS]
     if _qb_injuries_above_zero(plan) and not isinstance(plan, (_InstalledSimQbEdit, _ReleasedV09Update)):
-        offered = availability()
-        missing = [label for field, label in _QB_FLOOR_NEEDS if not getattr(plan, field) and not offered.get(field)]
+        unmet = [(field, label) for field, label in _QB_FLOOR_NEEDS if not getattr(plan, field)]
+        offered = availability() if unmet else {}     # availability() takes ~0.5 s: only when a need is not ticked
+        missing = [label for field, label in unmet if not offered.get(field)]
         if missing or _core_module("nfl2k5_qb_room") is None:
             return [f"Simulated quarterback injuries above 0 percent need {_join_words(missing or ['the quarterback room rules'])} "
                     f"{_QB_FLOOR_WHY}, and this Studio installation cannot add it. Choose Retail or Custom 0 percent."]

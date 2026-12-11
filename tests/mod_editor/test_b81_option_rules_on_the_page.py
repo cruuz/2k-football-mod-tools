@@ -90,5 +90,16 @@ class OptionRulesOnThePage(unittest.TestCase):
         self.assertEqual(mod_build._option_rule_problems(self.plan({})), [])
 
 
+    def test_validate_plan_skips_availability_when_the_floor_needs_are_ticked(self):
+        # Gemini review 12/10: availability() takes ~0.5 s and the page runs validate_plan on refresh
+        from unittest import mock as _mock
+        plan = mod_build.BuildPlan("in.iso", "out.iso")
+        for field, _label in mod_build._QB_FLOOR_NEEDS:
+            setattr(plan, field, True)
+        plan.sim_qb_injuries = "realistic"
+        plan.console_memory, plan.k128_memory, plan.sim_realism = 128, True, True
+        with _mock.patch.object(mod_build, "availability", side_effect=AssertionError("availability() was called")):
+            mod_build.validate_plan(plan)
+
 if __name__ == "__main__":
     unittest.main()
