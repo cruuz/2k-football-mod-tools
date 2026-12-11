@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [672, 10, 8, 9, 8, 9]
+            [673, 10, 8, 9, 8, 9]
+            # b82 Majestic 13 (rebased onto beta 81 5f1937ea1): 673 = 672 + nfl2k5_majestic13_xbe (the venue's executable owner; nfl2k5_my_career_mode
+            # imports it to accept its call site inside the pinned per-frame update routine, 0x64CD0).
             # b81 CI fixer (12/10): 672 = 671 + nfl2k5_awards_code_b81v8 (the award page's frozen revision 8, which every
             # 12/02-12/06 build carries; read "previous" and upgraded in place to revision 9, I41a's OROY rule).
             # b81 sim-int-tail (merged at integrator round 3): 671 = 670 + nfl2k5_sim_int_tail (the simulated interception
