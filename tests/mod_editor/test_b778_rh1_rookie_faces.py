@@ -1385,7 +1385,14 @@ class RealUpgrades(unittest.TestCase):
             with self.subTest(executable=name):
                 payload = path.read_bytes()
                 self.assertEqual((rf.xbe_status(payload), rf.xbe_revision(payload)), ("previous", "gen1"))
-                self.assertNotEqual(mcm.status(payload), "foreign")
+                if name == "bda1e4a4":
+                    # The private 11/20 base disc (built from d8ceb91e3, never public) carries an unreleased in-between
+                    # MyCareer runtime; since 346522a08 (12/06, the stream-ui-text merge) MyCareer reads it as foreign.
+                    # e1afd38ff keeps only released runtimes (v0.9) recognised. Rookie faces must still upgrade it and
+                    # leave MyCareer exactly as found (mcm.status(out) == mcm.status(payload) below).
+                    self.assertEqual(mcm.status(payload), "foreign")
+                else:
+                    self.assertNotEqual(mcm.status(payload), "foreign")
                 self.assertTrue(rf.apply_hair(payload)[1]["already_applied"])
                 out, receipt = rf.upgrade_xbe(payload, bank)
                 self.assertEqual((rf.xbe_status(out), receipt["from"], receipt["upgraded_from"]),

@@ -86,7 +86,10 @@ class ManifestTests(unittest.TestCase):
             plan = mod_build.BuildPlan(str(source), str(target), widescreen=True,
                 name="Widescreen polish v3", notes="EXPERIMENTAL / UNWITNESSED")
             receipt = mod_build.build(plan)
-            self.assertEqual(target.read_bytes(), w.apply(retail)[0])
+            # eba400864 (12/03): every build also applies the always-on b81 text fit; nothing else may differ.
+            from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
+            self.assertEqual(target.read_bytes(), b81_text_fit.apply(w.apply(retail)[0])[0])
+            self.assertEqual(b81_text_fit.status(target.read_bytes()), "applied")
             self.assertEqual(source.read_bytes(), retail)
             self.assertEqual(receipt["steps"][0]["widescreen"], "applied")
             self.assertEqual(mod_build.inspect(target)["widescreen"], "applied")

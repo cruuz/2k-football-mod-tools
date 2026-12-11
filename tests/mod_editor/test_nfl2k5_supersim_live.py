@@ -503,7 +503,8 @@ class RuntimeTests(unittest.TestCase):
                     self.assertEqual([d for d in m.draws if d['text'].strip()],[])
                     m.draws.clear();m.call('mode_hud_frame',budget=3000000)
                     visible=[d for d in m.draws if d['text'].strip()]
-                    self.assertEqual(visible[0]['text'],'21 - 17   Q2 2:01   8x   B: Cancel')
+                    # a5398030c (I15, merged 346522a08 12/06): away (0xE5FC68, 17) then home (0xE5FC28, 21), like the scorebug.
+                    self.assertEqual(visible[0]['text'],'17 - 21   Q2 2:01   8x   B: Cancel')
                     self.assertGreaterEqual(len(visible),2)
                     for draw in visible:
                         self.assertTrue(draw['vertices'])
@@ -516,7 +517,7 @@ class RuntimeTests(unittest.TestCase):
             m.put(0xE53804,0);m.draws.clear();m.call('mode_hud_frame',budget=3000000)
             self.assertIn('Waiting for the next play',[d['text'] for d in m.draws])
             m.put(m.state+2716,0);m.draws.clear();m.call('mode_hud_frame')
-            self.assertEqual([d for d in m.draws if d['text'].startswith(('21 - 17','Waiting'))],[])
+            self.assertEqual([d for d in m.draws if d['text'].startswith(('17 - 21','Waiting'))],[])
 
     def test_installed_skip_uses_native_postplay_cleanup_and_cpu_ownership(self):
         from tests.nfl2k5_my_career_cpu_fixture import Machine as CareerMachine, retail_playbook
