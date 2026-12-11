@@ -112,7 +112,7 @@ class FullbackOnInjuredReserve(unittest.TestCase):
         self.m.call(code.SYMBOLS["economy_week"], ecx=0x2000000 + 0x1A0000, edx=0, args=(ONE, 0), budget=2_000_000_000)
 
     def test_revision_16(self):
-        self.assertEqual(economy.REVISION, 16)
+        self.assertGreaterEqual(economy.REVISION, 16)                 # revision 17 keeps economy_need16
         self.assertIn("economy_need16", code.SYMBOLS)
 
     def test_the_need_asks_for_a_fullback_only_when_one_is_on_ir(self):
@@ -194,6 +194,153 @@ class FullbackOnInjuredReserve(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertFalse([i for i in range(len(window) - 4) if window[i] == 0xE8 and
                           0x396F50 + i + 5 + struct.unpack_from("<i", window, i + 1)[0] == code.SYMBOLS["economy_need"]])
+
+
+FB17 = 0x386940                  # economy_fb17's window (revision 17), 288 bytes
+
+
+@unittest.skipUnless(HAVE_UC and retail_bytes() is not None, "Unicorn and the private retail XBE are needed")
+class FullClubFullback(unittest.TestCase):
+    """Revision 17 (the r16 probe, 12/10): revision 16's need was met only below the in-season limit. The weekly fill runs
+    for a club under 53 and the native signing 0x322BB0 refuses at 53, so a club at 53 whose only fullback was on IR (the
+    release roster's CLE and KC at the franchise start), or whose earlier position took the last spot in the same pass (SF
+    mid-season), never signed one. Now upkeep (after the fill) gives such a computer club one smart cut and one fullback
+    signing, only when a fully healthy fullback the signing could take is on the market. Nobody is freed by hand here:
+    the club is filled to the limit first. Fail-first: on revision 16 the first and second tests fail (no fullback)."""
+
+    club = FullbackOnInjuredReserve.club
+    place_on_ir = FullbackOnInjuredReserve.place_on_ir
+    need = FullbackOnInjuredReserve.need
+    week = FullbackOnInjuredReserve.week
+
+    def setUp(self):
+        FullbackOnInjuredReserve.setUp(self)
+        self.cuts = []
+        m = self.m
+
+        def cut(*_):
+            if FB17 <= m.get(m.reg("ESP")) < FB17 + 288:
+                self.cuts.append((m.reg("ECX"), m.reg("EDX")))
+        m.uc.hook_add(m.u.UC_HOOK_CODE, cut, begin=0x2BF9A0, end=0x2BF9A0)
+
+    def fill_to(self, team, n):
+        """Sign free agents at positions other than FB (the native CPU signing at the weekly fill's own budget, so the club
+        keeps the room a real fill leaves) until the club holds n."""
+        m = self.m
+        for pos in [3, 4, 13, 14, 15, 16, 11, 9, 7, 5, 6, 12] * 4:
+            if len(_roster(m, team)) >= n:
+                break
+            budget = m.call(code.SYMBOLS["economy_fill_budget"], ecx=team)
+            m.call(0x322BB0, args=(team, pos, budget, 0x2000000 + 0x1A0000), budget=200_000_000)
+        for pos in [3, 4, 13, 14, 15, 16, 11, 9, 7, 5, 6, 12, 10, 0, 1, 2] * 4:   # a club short of room: any budget
+            if len(_roster(m, team)) >= n:
+                break
+            m.call(0x322BB0, args=(team, pos, 0xFFFF, 0x2000000 + 0x1A0000), budget=200_000_000)
+        while len(_roster(m, team)) > n:
+            surplus = self.need("economy_need16", team)
+            pos = max(range(17), key=lambda q: (surplus[q] if q != FB else -99, -q))
+            p = next(p for p in _roster(m, team) if _pos(m, p) == pos)
+            m.call(0x2BD900, ecx=team, edx=p, args=(1, 1))
+        self.assertEqual(len(_roster(m, team)), n)
+
+    def affordable_fullback(self, team):
+        """economy_fill_room's budget at the limit less one, from the test side: economy_fb17's market test is a fully
+        healthy free-agent FB whose economy_value(p, 0, 0, 1, 0) is below it, compared as 16-bit words."""
+        m = self.m
+        room = m.call(code.SYMBOLS["economy_fill_room"] + 9, ecx=team, edx=m.call(code.SYMBOLS["economy_fill_budget"], ecx=team))
+        out = []
+        for p in _free_agents(m):
+            w20, w24 = m.get(p + 0x20), m.get(p + 0x24)
+            if _pos(m, p) == FB and not (w20 & 0xBFC00000) and not (w24 & 0x70000000):
+                if m.call(code.SYMBOLS["economy_value"], ecx=p, edx=0, args=(0, 1, 0)) & 0xFFFF < room & 0xFFFF:
+                    out.append(p)
+        return out
+
+    def full_club_fb_on_ir(self, t=3):
+        """Club t with one FB, at the in-season limit 0x247AF0 (54 on this economy-only image, 53 on the release
+        executable) with that FB on IR, filled at the fill's own budget: the release roster's opening-day state."""
+        m = self.m
+        self.limit = LIMIT = m.call(0x247AF0)
+        team = self.club(t, 1)
+        fb = next(p for p in _roster(m, team) if _pos(m, p) == FB)
+        self.fill_to(team, LIMIT)
+        self.place_on_ir(team, fb)
+        self.fill_to(team, LIMIT)                     # back to 53 with the fullback on IR (the franchise start's state)
+        return team, fb
+
+    def test_a_full_club_whose_only_fullback_is_on_ir_cuts_one_and_signs_one(self):
+        m = self.m
+        team, fb = self.full_club_fb_on_ir()
+        market = {p for p in _free_agents(m) if _pos(m, p) == FB}
+        self.assertTrue(self.affordable_fullback(team), "the market holds a fit fullback this club can afford")
+        before = set(_roster(m, team))
+        self.week()
+        signed = [p for p in _roster(m, team) if _pos(m, p) == FB]
+        self.assertEqual(len(signed), 1, "a fullback for the one on IR")
+        self.assertIn(signed[0], market)
+        self.assertIn(fb, _ir(m, team))
+        self.assertEqual(len(_roster(m, team)), self.limit)
+        self.assertEqual(self.cuts, [(team, self.limit - 1)], "exactly one smart cut, to the limit less one")
+        self.assertEqual(len(before - set(_roster(m, team))), 1)
+
+    def test_an_earlier_need_in_the_same_pass_does_not_starve_the_fullback(self):
+        """At 52 with the fullback on IR and a CB below its minimum: the fill signs the CB first (position 4 before 8)
+        and the club is full when the fill reaches the fullback; the fullback is signed after the fill all the same."""
+        m = self.m
+        team, fb = self.full_club_fb_on_ir()
+        cbs = [p for p in _roster(m, team) if _pos(m, p) == 4]
+        for p in cbs[:max(0, len(cbs) - 4)]:          # one CB short of the minimum of 5 after these releases
+            m.call(0x2BD900, ecx=team, edx=p, args=(1, 1))
+        self.fill_to(team, self.limit - 1)
+        self.assertLess(self.need("economy_need16", team)[4], 0)
+        self.week()
+        self.assertEqual(len([p for p in _roster(m, team) if _pos(m, p) == FB]), 1)
+        self.assertEqual(len(_roster(m, team)), self.limit)
+
+    def test_no_fit_fullback_on_the_market_no_cut(self):
+        m = self.m
+        team, _ = self.full_club_fb_on_ir()
+        for p in [p for p in _free_agents(m) if _pos(m, p) == FB]:
+            m.put(p + 0x20, m.get(p + 0x20) | 0x80000000 | (6 << 22))   # every free-agent fullback hurt 6 weeks
+        self.week()
+        self.assertEqual(self.cuts, [])
+        self.assertEqual([p for p in _roster(m, team) if _pos(m, p) == FB], [])
+
+    def test_a_club_run_by_a_person_is_untouched(self):
+        m = self.m
+        team, _ = self.full_club_fb_on_ir()
+        t = (team - m.team_base) // 500
+        m.put(0xE5775C + 4 * t, 1)                     # the club is the user's
+        m.put(0xE6013C, 1)                             # even with "CPU manages my club" on
+        self.assertTrue(m.call(0x13EC30, ecx=team))
+        self.week()
+        self.assertEqual([c for c in self.cuts if c[0] == team], [])
+
+    def test_full_clubs_with_an_active_fullback_or_none_ever_make_no_fullback_cut(self):
+        m = self.m
+        two = self.club(5, 2)
+        limit = m.call(0x247AF0)
+        self.fill_to(two, limit)
+        self.place_on_ir(two, next(p for p in _roster(m, two) if _pos(m, p) == FB))
+        self.fill_to(two, limit)
+        for t in (4, 6, 7, 10, 12, 13, 14):          # a club with cap room to reach the limit (club 4 has none on this roster)
+            none = self.club(t, 0)
+            try:
+                self.fill_to(none, limit)
+                break
+            except AssertionError:
+                continue
+        self.assertEqual(len(_roster(m, none)), limit)
+        self.week()
+        self.assertEqual(self.cuts, [])
+        self.assertEqual([p for p in _roster(m, none) if _pos(m, p) == FB], [])
+
+    def test_the_new_window_is_unreferenced_retail_code(self):
+        from tools.franchise_economy import dead_code
+        retail = retail_bytes()
+        found = dead_code.references(retail, {FB17: dead_code.WINDOWS[FB17]})
+        self.assertEqual(found[hex(FB17)], [])
+        self.assertEqual(code.SYMBOLS["economy_fb17"], FB17)
 
 
 # the staged v10-sources-128 recipe's roster edits (assets/files/63ff847e040a84ad6aa9_roster-edits-b81-refresh-20261125.json)

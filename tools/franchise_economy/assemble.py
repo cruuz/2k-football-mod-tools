@@ -87,7 +87,10 @@ R10_WINDOWS = {"r10_5de10": (0x5de10, 84),
                # (EC1), the camp quarterback's room (QB5) and the make-room club's cut (EC1); the revision's smaller pieces sit in the spare bytes of the
                # economy's own windows (money, roster_n, roster_c, roster_e, r12_best, r10_25cc20, r10_31b000)
                "r14_a": (0x3dc980, 86), "r14_b": (0x3ca060, 85), "r14_c": (0x8dfe0, 80), "r14_d": (0xdea70, 79),
-               "r14_e": (0x156b30, 79), "r14_f": (0x28f2a0, 79)}
+               "r14_e": (0x156b30, 79), "r14_f": (0x28f2a0, 79),
+               # b81 integration round 3 (revision 17): one more unreferenced retail function (dead_code.py WINDOWS) for
+               # economy_fb17, the full club's fullback after the weekly fill
+               "r17_a": (0x386940, 288)}
 # the input sections each window takes (value: economy_value's own bytes, placed before economy_floor's pin below)
 R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r10_87dc0': ['r10_rank'],
@@ -145,6 +148,7 @@ R10_SECTIONS = {'r10_5de10': ['r10_casualty'],
                 'r12_best': ['r12_best_code', 'r14_last'],   # b81 economy2: economy_last in its spare bytes
                 'sq_a': ['sq_promote'], 'sq_b': ['sq_ok', 'sq_block'], 'sq_c': ['sq_slot', 'sq_crc', 'r16_fb'],   # b81 integration round 3 (revision 16): economy_need16 in its spare bytes
                 'sq_d': ['sq_release'],
+                'r17_a': ['r17_fb'],   # b81 integration round 3 (revision 17)
                 # b81 economy2 (revision 14)
                 'r14_a': ['r14_other'], 'r14_b': ['r14_room'], 'r14_c': ['r14_gate_code'], 'r14_d': ['r14_full'],
                 'r14_e': ['r14_camp_qb'], 'r14_f': ['r14_take']}
