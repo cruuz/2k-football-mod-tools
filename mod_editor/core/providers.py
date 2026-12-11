@@ -749,7 +749,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_formation_play_writer.py": "746974969f0e1b64f5954c24c6fd3d22e9e647f295f58c4cec03d24a3c48bffd",
         "mod_editor/core/nfl2k5_franchise_2026.py": "20a58ac47e48d96d5cfe338e6ebe45d7a52bfe7f880dc6b1b6cff29940ca77e2",
         "mod_editor/core/nfl2k5_franchise_2026_code.py": "3aaa62bc4282a7605823b30d20936d388916d2f5c51a4a4774f85c0af67efcfa",
-        "mod_editor/core/nfl2k5_franchise_autosave.py": "366600f047a26cc96bb1a043f466969ce59f1b8ac56705b65dd3e6d54492f802",
+        "mod_editor/core/nfl2k5_franchise_autosave.py": "ad7c3ae04120e6aa561d31a31d3d71de70a102630eaf67f0f92fc7e8a48d9fb2",
         "mod_editor/core/nfl2k5_franchise_autosave_code.py": "fcb24aa13380afea544cafaa3fa2a42293adcfc050290cfc5ba53b93c00c731e",
         "mod_editor/core/nfl2k5_franchise_autosave_code_b81_pre_sf.py": "b61be9b464cbf6359eba436360247744fc9b775ec5d1a81f01f9b28a74bb0350",  # b81 stream-franchise: v0.9 .. 9ae8a19c9 Auto Save runtime, read "previous"
         "mod_editor/core/nfl2k5_franchise_edit_player.py": "54e99267d7c0eaa7edbd55311271905271246b255392e27555f58df42313206e",
@@ -925,7 +925,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_practice_reserves.py": "787e84ba5d4e1316e3bef58a82305366bf8e3d5f084cb0fe242fb68f77ecbbb6",
         "mod_editor/core/nfl2k5_practice_squad.py": "2631acdf806d7859f2ac40c0efc71b6315c647cfc5949ab568653ccbf5265ebe",
         "mod_editor/core/nfl2k5_practice_squad_runtime.py": "f010e75098d57ef59fc2ea88927b44402c976fd65de23a82422381d95fc3d900",
-        "mod_editor/core/nfl2k5_practice_squad_screen.py": "165de73201100b6d64fe7cb75e041db9205fd97ccabb81528924e23160f9137c",
+        "mod_editor/core/nfl2k5_practice_squad_screen.py": "434c39e5ff834abe7450b4175dcb00b65d2a13081c4b9503fe0ff3d94fc838d3",
         "mod_editor/core/nfl2k5_practice_squad_screen_code.py": "d649e11edae0627de6e17aed0c4c60abea6104fb49fc904135276abef1e23b0e",
         "mod_editor/core/nfl2k5_preseason.py": "5e18c2bba83005798237cc3c85b0e10ee9f7dd8f4e179f52a430f46ed02c951b",
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
@@ -973,7 +973,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_loader_wakeup.py": "5472678b2d69adf05cafde4df80ae24fbba5d67397367f4195ec241e099aad6a",
         "mod_editor/core/nfl2k5_formation_art_spacing.py": "288fa57184b01a1980d706e66d099b8c7e95c77753d1c2d93d05b061f9571e99",
         "mod_editor/core/nfl2k5_force_out.py": "9498bc3bc5ecb8dc7bc40ddb0a821b1402b9162efb167a1d020a4fb9dc9ed574",
-        "mod_editor/core/nfl2k5_front_office_delegation.py": "f314f6314da5c6717cb489a823816c6f662b9de9499df9ab32ba9d427740167b",  # b81 I18/I12 (throw_tuning imports it)
+        "mod_editor/core/nfl2k5_front_office_delegation.py": "94618d1537115ca67a6dbed8d348ecf8683f3e854a5f2030548eb051501e46a6",  # b81 I18/I12 (throw_tuning imports it)
         "mod_editor/core/nfl2k5_star_retention.py": "f94dc1bbf8ec74dd3f41507575e4ffe772fce7880340b5c56fc926c400f10bd4",  # b778-fa1
         "mod_editor/core/nfl2k5_practice_injuries.py": "8b411bcd88201f1155319b140c7c6a9555e9bcf8751921c7264dd28f8955c518",  # b778-pi1
         "mod_editor/core/nfl2k5_ball_carrier_ai.py": "ddcb45a9a6cbea475fd44b0b040ba5bc9262f9732ff33747b0498cbe4f10ebd5",  # b778-ai5
@@ -986,7 +986,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_star_career_code.py": "47b34490a21113803ba97a985378dcec237c39d53fed8fd6e9f498b82ec39098",  # b778-st2
         "mod_editor/core/nfl2k5_star_career_code_b780.py": "57d5a6f2d463ed83494aefe1aea813fcb5a09232309a83942cb3b04c33cb97cf",  # b81 league-aging: frozen previous revision
         "mod_editor/core/nfl2k5_sportscenter_lineup.py": "d7901a39e3d80149441eb2b88ce71d49b5cdf6a47a27397ae3947d40f7c29023",  # b778-sc2
-        "mod_editor/core/nfl2k5_draft_clock.py": "c441542a317a328cae75bf7084f757040b520c1f2558fa8900cca0bbc237b131",  # b778-dr1
+        "mod_editor/core/nfl2k5_draft_clock.py": "7134cfa30d5d392ccbe664c0da843414a32679ee02961e0e32b528b8d126d07c",  # b778-dr1
         "mod_editor/core/nfl2k5_weekly_progression.py": "ffa0dd1a265f21a345d3784020e4f3882c1aa3544dd474d839a23dd0d1d1178c",  # b778-pg1
         "mod_editor/core/nfl2k5_player_progress_screen.py": "72730dea7dc942cc301fe89b05717913885897a484ed05f9e5a67e63c40fbbad",  # b778-pg2
         "mod_editor/core/nfl2k5_player_progression.py": "83b48e765dbce3139edfe7c2cf7b16d84d81d9cea4b60956bf455e85ef1998c2",  # b778-pg2
