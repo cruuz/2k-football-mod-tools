@@ -597,6 +597,70 @@ def _reseat_chains(by, planned, active, rejoined, slots):
     return moved
 
 
+# b81 RC reviews 2 and 3 (12/10): the Titans opened with four free safeties and no strong safety (v0.9: 1 SS, 3 FS). The
+# 11/25 chart lists Tony Adams and Terrell Burgess at SS (ranks 1 and 2), but the refresh keeps an existing record's own
+# position and both records are coded FS, so the SS depth row was empty. The dated chart's slot -> the game's position
+# code (only unambiguous slots; 3-4 ends and outside linebackers are coded either way and are left alone).
+CHART_POSITION = {"QB": 0, "PK": 1, "P": 2, "WR": 3, "LCB": 4, "RCB": 4, "NB": 4, "FS": 5, "SS": 6, "RB": 7, "FB": 8,
+                  "TE": 9, "LILB": 11, "RILB": 11, "MLB": 11, "C": 12, "LG": 13, "RG": 13, "LT": 14, "RT": 14,
+                  "NT": 15, "LDT": 15, "RDT": 15}
+# a club may carry no fullback (economy revision 15); OLB is not a row of the one-pool scheme
+ROW_EXEMPT = (8, 10)
+
+
+def _fill_empty_rows(by, rows, teams):
+    """Every position row of a club holds at least one of its healthy players (the 53 the plan lists; the opening-day
+    IR players rejoin after this and leave the 53 at the franchise start), except ROW_EXEMPT.
+
+    A row nobody on the 53 is coded for takes the players the dated chart lists at that slot, in chart order, recoded
+    to it, up to the position's cut minimum, while the position each one leaves keeps its own minimum (TEN: Adams and
+    Burgess FS -> SS; SS 2, FS 2). The two chains then take the native pairs for their order, so no row is left empty
+    and none is held twice. Changes only the records; a replay finds the rows filled and changes nothing. Returns
+    [(club, index, old code, new code)]."""
+    chart = {r["index"]: r.get("depth_source") or {} for r in rows}
+    has_olb = any(by[i].record.get("position") == 10 for t in teams for i in t["active"])
+    minimums = list(CUT_MINIMUMS)
+    if not has_olb:
+        minimums[10], minimums[11] = 0, 5
+
+    def rank(index):
+        value = str(chart.get(index, {}).get("pos_rank", ""))
+        return int(value) if value.isdigit() else UNLISTED_CHART_RANK
+
+    recoded = []
+    for team in teams:
+        active = list(team["active"])
+        code_of = lambda i: by[i].record.get("position")      # noqa: E731
+        count = {}
+        for index in active:
+            count[code_of(index)] = count.get(code_of(index), 0) + 1
+        touched = set()
+        for code in range(17):
+            if code in ROW_EXEMPT or count.get(code):
+                continue
+            listed = sorted((i for i in active if CHART_POSITION.get(chart.get(i, {}).get("pos_abb")) == code
+                             and code_of(i) != code), key=lambda i: (rank(i), i))
+            for index in listed:
+                if count.get(code, 0) >= max(1, minimums[code]):
+                    break
+                source = code_of(index)
+                if count.get(source, 0) - 1 < max(1, minimums[source]):
+                    continue
+                by[index].record.set("position", code)
+                count[source] -= 1
+                count[code] = count.get(code, 0) + 1
+                touched |= {source, code}
+                recoded.append((team["team"], index, source, code))
+        for code in sorted(touched):
+            chain = sorted((i for i in active if code_of(i) == code and by[i].record.get("depth_rank") < OVERFLOW_DEPTH_ROW),
+                           key=lambda i: (by[i].record.get("depth_rank"), by[i].record.get("depth_side"), rank(i), i))
+            for order, index in enumerate(chain):
+                pair = native_depth_pair(order)
+                by[index].record.set("depth_rank", pair[0])
+                by[index].record.set("depth_side", pair[1])
+    return recoded
+
+
 def _seat_lone_rejoined(by, active, rejoined):
     """b780 roster1: an injured player who rejoins as his club's only player at his position (NE's fullback Reggie
     Gilliam, LAC's Alec Ingold) takes that position's first rows, unlocked, instead of the overflow row, so the
@@ -840,6 +904,7 @@ def apply_body(body, plan):
             for key, value in row["fields"].items():
                 rec.set(key, value)
             initialized_contracts += 1
+    rows_filled = _fill_empty_rows(by, rows, teams)
     # b780 b4-economy (D6): the injured players rejoin their clubs (see INJURED_STATUSES), chosen on the records as
     # this refresh leaves them (new players created, positions and modeled contracts written), so a replay on the
     # output makes the same choices.
@@ -964,6 +1029,9 @@ def apply_body(body, plan):
                     "birth_dates_corrected": sorted(f"{by[i].display} {c['was']} -> {c['birth_date']}"
                                                      for i, c in corrections.items()),
                     "free_agent_contracts_cleared": len(cleared),
+                    # b81 RC reviews 2/3: a position row the 53 left empty, filled from the dated chart (_fill_empty_rows)
+                    "positions_recoded": [f"{club} {by[i].display} {rr.position_name(a, 'one_pool')} -> "
+                                          f"{rr.position_name(b, 'one_pool')}" for club, i, a, b in rows_filled],
                     "free_agent_contracts_cleared_players": sorted(by[i].display for i in cleared),
                     # b780 b4-economy (D6)
                     "injured_reserve": {"policy": room_policy, "marked_to_start_on_ir": ir_marked, "final_roster": injury_summary(checked),
