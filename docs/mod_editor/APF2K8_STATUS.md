@@ -2,7 +2,7 @@
 
 > **Product identity (source/UI): `0.1.0-alpha.112`.** Historical sealed packages below retain prior alpha numbers.
 
-## 0.1.0-alpha.112: beta 81 ([CHECK: release date])
+## 0.1.0-alpha.112: beta 81 (2026-12-11)
 
 The shared updater protects edits after a failed installation and through the handoff to the installer.
 
