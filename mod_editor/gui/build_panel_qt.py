@@ -2526,6 +2526,7 @@ class BuildPanel(QWidget):
         a newly opened disc starts clean. A change the finished read says is already
         installed is left off and named, never silently dropped (b778-bd2).
         """
+        self._edition_notes_locked = False   # the disc read sets that box afresh; the 128 MB rule re-locks it if enabled
 
         boxes = self._boxes()
         toggles = set(self._toggle_boxes())
@@ -4028,9 +4029,9 @@ class BuildPanel(QWidget):
                     if key in self._memory_ticks and box is not None and box.isEnabled():
                         box.setChecked(True)
                 self._memory_ticks.clear()
-            if target == 128 and getattr(self, "_memory_last_target", 128) == 64:   # only on the way back
+            if target == 128 and getattr(self, "_recommended_64_applied", False):   # only on the way back from the set
+                self._recommended_64_applied = False
                 self._repair_128_dependencies(boxes)
-            self._memory_last_target = target
             self._set_edition_notes_box(target, boxes)
             self._refresh_memory_display(target)
             self.memory_locks_changed.emit()
@@ -4038,7 +4039,8 @@ class BuildPanel(QWidget):
             self._memory_applying = False
 
     def _repair_128_dependencies(self, boxes: dict) -> None:
-        """Back at 128 MB, a choice the round trip kept gets back what it needs (reviewer 1, 12/10: Experimental, the
+        """Back at 128 MB after the recommended 64 MB set, a choice the round trip kept gets back what it needs (reviewer 1,
+        12/10; only after that set, so a project or a user's own choices are never changed here: Experimental, the
         recommended 64 MB set, then 128 MB left Simulated injuries on Realistic without Simulated season realism, Helmet
         side numbers without Hair styles, and the gadget player without the SPECIAL rows). The same ticks a click on those choices makes; nothing else moves."""
         mode = getattr(self, "qb_injury_mode", None)
@@ -4062,18 +4064,23 @@ class BuildPanel(QWidget):
                               "128 MB save. Choose Console memory 64 MB to use it.")
 
     def _set_edition_notes_box(self, target: int, boxes: dict) -> None:
-        """reviewer 1 (12/10): the 64 MB save messages could be ticked at 128 MB and built into a 128 MB disc."""
+        """reviewer 1 (12/10): the 64 MB save messages could be ticked at 128 MB and built into a 128 MB disc. Only a box
+        this rule itself disabled is given back at 64 MB; a box the disc read disabled (installed, unavailable) is left as
+        the disc read set it (Gemini review 12/10)."""
         box = boxes.get("edition_save_notes")
         if box is None:
             return
         if target == 128:
-            if box.isEnabled() or box.toolTip() != self._EDITION_NOTES_128_TIP:
-                self._edition_notes_tip = box.toolTip() if box.toolTip() != self._EDITION_NOTES_128_TIP else \
-                    getattr(self, "_edition_notes_tip", "")
-            box.setChecked(False)
-            box.setEnabled(False)
-            box.setToolTip(self._EDITION_NOTES_128_TIP)
-        elif not box.isEnabled() and box.toolTip() == self._EDITION_NOTES_128_TIP:
+            if box.isEnabled():
+                self._edition_notes_tip = box.toolTip()
+                self._edition_notes_locked = True
+                box.setChecked(False)
+                box.setEnabled(False)
+                box.setToolTip(self._EDITION_NOTES_128_TIP)
+            elif getattr(self, "_edition_notes_locked", False) and box.isChecked():
+                box.setChecked(False)          # locked by this rule: nothing may tick it at 128 MB
+        elif getattr(self, "_edition_notes_locked", False):
+            self._edition_notes_locked = False
             box.setEnabled(True)
             box.setToolTip(getattr(self, "_edition_notes_tip", ""))
 
@@ -4231,6 +4238,7 @@ class BuildPanel(QWidget):
         """Apply the memory model's recommended 64 MB set to the page (64 MB target; the boxes it turns off or on)."""
         profile = console_memory.recommended_profile(self.plan())
         self.set_console_memory(64)   # the target's own rules first: they remember what they turn off for 128 MB
+        self._recommended_64_applied = True   # the way back to 128 MB repairs what the set's choices leave unmet
         boxes = self._boxes()
         changed_off, changed_on, skipped = [], [], []
         if "my_career_home" in profile and profile["my_career_home"] != self._my_career_home:
@@ -4673,6 +4681,8 @@ class BuildPanel(QWidget):
         (reviewer 1, 12/10: Jersey choice over 2026 team names, the 64 MB save notes at 128 MB and the 64 MB round trip
         were refused only after the confirmation). validate_plan also carries the option rules of the engine's first
         checks (mod_build._option_rule_problems). Cached per plan: it can take a few tenths of a second."""
+        if getattr(self, "_bulk_depth", 0):
+            return ""      # a preset, recipe, project or disc read is being applied: judged once when it ends (review 12/10)
         try:
             plan = self._plan_for_build()
         except (ValueError, TypeError, AttributeError) as exc:
@@ -6481,6 +6491,29 @@ class BuildPanel(QWidget):
             self.status_label.setText(plain_failure("make the disc", message))
             show_operation_error(self, "make the disc", message)
         self._refresh()
+
+
+def _judged_once(method):
+    """Gemini review (12/10): a preset toggles ~80 boxes, and every toggle refreshed the page and ran validate_plan; while
+    one of these bulk changes runs the plan-rule blocker waits, and the page refreshes once when the outermost ends."""
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        self._bulk_depth = getattr(self, "_bulk_depth", 0) + 1
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            self._bulk_depth -= 1
+            if not self._bulk_depth:
+                self._refresh()
+    return wrapper
+
+
+for _name in ("apply_preset", "apply_preset_if_fresh", "load_softdrink_sources", "restore_project_build_settings",
+              "apply_state", "apply_recommended_64"):
+    setattr(BuildPanel, _name, _judged_once(getattr(BuildPanel, _name)))
+del _name
 
 
 __all__ = ["BuildPanel"]
