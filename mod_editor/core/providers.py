@@ -755,7 +755,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_equipment_lz.py": "2804d1828097e90fc5038ea7dbed0b081a84073e5018145628079fee032e1796",
         "mod_editor/core/nfl2k5_digit_art.py": "87f0e80eb9312be8ea3491e843a42bd94f4ba4ac94bc2aaace508c1dd90c2806",
         "mod_editor/core/nfl2k5_digit_texture.py": "9b31dfbaf0ab7d2cb3d7b0a534d9ca5cb8b58ceb0b941aababfc43001c80b20a",
-        "mod_editor/core/nfl2k5_disc_identity.py": "cecd1e9273e171e87cbd50505f24bacc9f05abb0c2e31446973e7c07809a7f4a",
+        "mod_editor/core/nfl2k5_disc_identity.py": "6118491c9bb7d6365ec86309aac98c94ae6b3cb1b5ac60e37fa5025996669f63",
         "mod_editor/core/nfl2k5_display_list_stability.py": "34649b364e65566cc798df8e0ad60410609f7178973358e95ee3691b2f6e6031",
         "mod_editor/core/nfl2k5_draft_ai.py": "1877897b5c5493845fbbe982d3a04f669eee7985d6bf8d6ac29e7f6f5ae32fbe",
         "mod_editor/core/nfl2k5_team_building.py": "c3cd22eee6b440d4011bb830349729febd374501a564ff0775fb52959c742693",  # b81 team building: the draft AI loads it
