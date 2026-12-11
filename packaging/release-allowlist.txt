@@ -4730,3 +4730,4 @@ tests/mod_editor/test_b82_majestic13_xbe.py
 tests/mod_editor/test_b82_majestic13_speech.py
 tests/mod_editor/test_b82_majestic13_site_pick.py
 tests/mod_editor/test_b82_majestic13_build.py
+tests/mod_editor/test_b82_majestic13_user2.py

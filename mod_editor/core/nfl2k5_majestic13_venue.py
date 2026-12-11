@@ -28,6 +28,27 @@ What the stadium number 51 still decides: the menu picture (``stadium_s51``), Te
 it) and two announcer lines recorded for Alien Arena, which nfl2k5_stadium_welcome and nfl2k5_stale_speech skip once
 the row shows another name.
 
+Who plays there by default: only a team the user creates in the second created-team slot
+----------------------------------------------------------------------------------------
+USER2 (team 33, the second created-team slot) keeps row 48 as its home, so it now points at Majestic 13. That was
+checked against every way a team can sit in that slot (retail executable and the discs' files; 2026-12-10):
+
+* a team the user CREATES there: Create a Team's new-team path (0x319E30) looks up the slot's current stadium NUMBER
+  in its list of 67 numbers (0x3192B0, the list at 0x531B70) and selects the first row with that number (0x3191B0,
+  0x3192E0), so Majestic 13 is preselected and the user can step to any other stadium (Dragon Dome is number 61,
+  Firecracker Dome 71). This is the one flow that reaches it, and it is the intended one;
+* a historic, Anniversary or classic team IMPORTED into the slot (Quick Game's away side, Create a Team's Load
+  Historic Team, the Anniversary moments): the importer (0xC1030) calls 0xBFB60, which points the slot at the FIRST
+  main-roster row whose asset CODE equals the code of the stadium record in the team's own file, and leaves the
+  slot's pointer alone only when no row has that code. Every one-team file carries a club's code or ``s48``: the 75
+  retail files s00 to s30, the 225 files of a full SOFTDRINK build s00 to s30 and s48; none carries s51 or s49, and
+  every code has a row. So an imported team always goes to its own stadium, never to the slot's default, and the
+  re-coding of row 48 moves no imported team (:func:`imported_team_stadiums` reads this off a disc; the tests pin it);
+* the Anniversary moments name their venue by row index in the situation record; none uses row 48.
+
+So USER2 is not repointed. If a team file ever carried a code no row has, the importer would leave that slot where
+it was (for USER2 on a fresh boot: here), which is why the tests refuse such a file.
+
 The bundles
 -----------
 Nine new archive entries ``s49dd.iff`` ... ``s49ns.iff``, appended to the archive's last pack like the Anniversary
@@ -420,6 +441,41 @@ def apply_end_zones(path, *, progress=None, workers=None, clubs=CLUBS):
                 pictures=sum(r["pictures"] for r in receipt))
 
 
+def imported_team_stadiums(path):
+    """[{index, code, number, team}] for every one-team roster file of a disc (the historic, Anniversary and classic
+    teams the game imports into a spare created-team slot): the asset code and number of the single stadium record
+    each file carries. The importer (0xBFB60) sends the team to the first main-roster row with that CODE."""
+    from . import nfl2k5_roster_records as rr
+    ml = _ml()
+    out = []
+    with ml._outer_image()(str(path)) as archive:
+        for index, e in enumerate(archive.entries):
+            if index == ml.ROST_OUTER_INDEX or not 0x200 <= e.size <= 400_000:
+                continue
+            if archive.read(e.virtual_offset, 4) != b"ROST":
+                continue
+            raw = archive.read(e.virtual_offset, e.size)
+            header = rr.RESOURCE_HEADER_SIZE
+            count, relative = struct.unpack_from("<Ii", raw, header + 0x40 + 0x10)
+            if count != 1 or not relative:
+                continue
+            record = header + 0x40 + 0x14 + relative - 1
+            field = record + 0x0C
+            target = field + struct.unpack_from("<i", raw, field)[0] - 1
+            end = target
+            while raw[end:end + 2] not in (b"\0\0", b""):
+                end += 2
+            try:
+                teams = rr.RosterDocument(raw[header:]).teams
+            except Exception:  # noqa: BLE001 - not a team roster this reader knows
+                continue
+            if len(teams) != 1:
+                continue
+            out.append(dict(index=index, code=raw[target:end].decode("utf-16le"),
+                            number=_u32(raw, record + NUMBER_AT), team=f"{teams[0].city} {teams[0].nickname}".strip()))
+    return out
+
+
 def end_zone_state(path, clubs=(0, 16, 37)):
     """'applied' when the sampled clubs' home dry packages are already cut, 'retail' when none is, else 'mixed'.
     (A sample: the full check is the build step's own receipt.)"""
@@ -555,5 +611,5 @@ def verify(path):
 
 __all__ = ["BUNDLE_NAMES", "CAPACITY", "CLUBS", "CODE", "LABEL", "Majestic13VenueError", "NAME", "NUMBER", "OWNER",
            "ROW_INDEX", "append_bundles", "apply_end_zones", "apply_to_image", "cut_end_zones", "end_zone_names",
-           "end_zone_state", "picture_bytes", "picture_state", "rost_row", "row_facts", "row_state", "status", "verify",
+           "end_zone_state", "imported_team_stadiums", "picture_bytes", "picture_state", "rost_row", "row_facts", "row_state", "status", "verify",
            "write_picture"]
