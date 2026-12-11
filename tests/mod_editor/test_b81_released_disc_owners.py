@@ -86,7 +86,7 @@ class ReleasedV09Sentence(unittest.TestCase):
         self.assertEqual(set(self.NAMES), set(mod_build.V09_UPDATE_CHOICES))   # a new choice needs its words here too
         sentence = rebuild_only_reason({"v09_standard_update": True})
         self.assertEqual([name for name in self.NAMES.values() if name not in sentence], [])
-        self.assertIn("simulated injuries", sentence)
+        self.assertIn("Simulated injuries", sentence)   # the option's own label (integ/v09-update/truth/WORDING.md)
 
 
 V08_DISC = Path(os.environ.get("NFL2K5_V08_RELEASED_DISC",

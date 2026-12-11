@@ -4746,6 +4746,8 @@ V09_UPDATE_TRUTH = (
     ("injury_season_end", "every", (), "season-ending injury reports"),
     ("sim_rb_injuries", "every", ("sim_rb_injuries",), "halfback carry rotation"),
     ("sportscenter_news", "every", (), "SportsCenter news"),
+    ("playoff_picture", "every", ("playoff_picture",), "the playoff picture's \"Missed Playoffs\" label (in place of the "
+                                                    "clipped \"Better Luck Next Year\")"),
     ("compensatory_picks", "every", ("compensatory_picks",), "compensatory draft picks"),
     ("edge_badge", "every", (), "EDGE badge"),
     ("cpu_kick_range", "every", ("cpu_kick_range",), "CPU kicker range"),
@@ -4787,7 +4789,6 @@ V09_UPDATE_STAYS = (
     ("scorebug_runtime", "rebuild", "scorebug effects: the native menu hook cannot be updated in place"),
     ("front_office_delegation", "rebuild", "Front Office delegation: adding it would move an existing allocation"),
     ("guardian_overlay", "rebuild", "Guardian overlay: needs the complete owner union of a full build"),
-    ("playoff_picture", "rebuild", "playoff picture presentation: the released disc's sites are not this release's"),
     ("punter_holder", "disc data", "kick holder: the released disc keeps the beta 77 punter override (the punter holds); "
                                    "a full build sets the holder in the roster instead"),
     ("history", "rebuild", "folded career history (club with most seasons): needs the Team History footer host"),
