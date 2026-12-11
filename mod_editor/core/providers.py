@@ -938,7 +938,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_position_pools.py": "78bd3ec83675d8f9e1f3aa307621ab2367157c3855b6bdb3924c640ce9fd7bd0",
         "mod_editor/core/nfl2k5_bump_texture_writer.py": "a6044fe22a734e44f9e4e997e7f8032806efdf0aea28bae12ca525768755efb9",
         "mod_editor/core/nfl2k5_era_kits.py": "a4110a2f05a6f02b6bbc6e443b67ccc7e5cdfcd11c6634ea8c5cad79dcce832a",
-        "mod_editor/core/nfl2k5_moment_kits.py": "bbc1347e7703b0d70e7d782e55f5172036bcba03d96097bea86870353bad3957",
+        "mod_editor/core/nfl2k5_moment_kits.py": "978839a68cc71f40dfadc93f39b8ef89cf13e5c1d93f96aeb181cbf88226c74e",
         "mod_editor/core/nfl2k5_project_check.py": "c1ed769e2ef9cfd639fc0329d50bb7ea53483d82e49c3acaf4262cac997c69c1",
         "mod_editor/core/nfl2k5_stadium_dry_run.py": "2e5ceddd5a0b7236ba6185a3e4f0a91352ff3598677cc63430de02623f913087",
         "mod_editor/core/nfl2k5_edit_survival.py": "3fe60b03fa633bd967c529a6e25141cc1dfaadbf15203ddc2755055a43eed3ad",
