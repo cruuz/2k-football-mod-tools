@@ -11021,10 +11021,14 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                         "with their own long-sleeve artwork.")
                 progress(note, 0, 0)
                 receipt.setdefault("user_notes", []).append(note)
+    _apply_roster_refresh(plan, target, receipt, progress)
     if plan.roster_edits:
         _step("qb_throw_power")
         # b77 q1: a roster-edits document may carry a qb_throw_power directive (the amount is its "add"). It runs after
         # every other roster writer (free agents, Anniversary imports, ESPN25 plans) so no later step overwrites a QB.
+        # b81 rc review 3 (M16): after the dated roster refresh too, which creates quarterbacks (and may move a player to
+        # or from QB): run before it, the 24 quarterbacks the refresh rates itself never got the curve (Dillon Gabriel
+        # arm 37, Joe Milton 80, while Daniel Jones went 78 -> 91).
         qb_module = _core_module("nfl2k5_qb_throw_power")
         if qb_module is None:
             raise RuntimeError("the QB Throw Power module is not available in this build")
@@ -11033,7 +11037,6 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             progress("Raising every quarterback's Throw Power", 0, 0)
             qb_receipt = qb_module.apply_image(target, qb_directive, progress=lambda message: progress(message, 0, 0))
             receipt["steps"].append({"step": "qb_throw_power", **qb_receipt})
-    _apply_roster_refresh(plan, target, receipt, progress)
     _apply_draft_pick_ownership(plan, target, receipt, progress)
     _apply_hback_roles(plan, target, receipt, progress)
     _apply_team_ratings(plan, target, receipt, progress)
