@@ -375,19 +375,19 @@ class PackTextFitTests(unittest.TestCase):
         return fit.PACK0_SITES
 
     def test_i24_the_disc_copy_gets_the_wider_box_score_headers(self):
-        import os
         import struct
 
         from mod_editor.core import nfl2k5_b81_text_fit as fit
+        from mod_editor.core import platform_compat as io   # the POSIX-only positional calls fail on Windows
 
         self.assertEqual(fit.disc_status(self.fd, self.entries), "retail")
-        receipt = fit.apply_disc(self.fd, self.entries, os.pwrite)
+        receipt = fit.apply_disc(self.fd, self.entries, io.pwrite)
         widths = [row for row in receipt["written"] if row["label"].startswith("header_width_")]
         self.assertEqual(len(widths), 2)
         for _label, _record, width_at in fit.SCENE_WIDTH_SITES:
-            self.assertEqual(struct.unpack("<f", os.pread(self.fd, 4, width_at))[0], fit.SCENE_WIDTH_NEW)
+            self.assertEqual(struct.unpack("<f", io.pread(self.fd, 4, width_at))[0], fit.SCENE_WIDTH_NEW)
         self.assertEqual(fit.disc_status(self.fd, self.entries), "applied")
-        self.assertEqual(fit.apply_disc(self.fd, self.entries, os.pwrite)["written"], [])
+        self.assertEqual(fit.apply_disc(self.fd, self.entries, io.pwrite)["written"], [])
 
     def test_i26_the_owner_welcome_email_is_season_agnostic(self):
         from mod_editor.core import nfl2k5_b81_text_fit as fit

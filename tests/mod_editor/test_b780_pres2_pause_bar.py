@@ -53,7 +53,9 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(owner.CODE_SIZE, 6336)
         code, labels = owner.code_for(CODE_VA, DATA_VA)
         self.assertEqual(len(code), owner.CODE_SIZE)
-        self.assertGreater(owner.CODE_SIZE - len(code.rstrip(b'\xcc')), 8)      # the older suites keep at least nine spare bytes
+        # b81 stream-ui-text I17a (a5398030c) took the last nine spare bytes: the body is exactly the 6,336-byte allocation
+        # (code_for raises past it; test_nfl2k5_scorebug_mnf pins the same), so no byte is cut or overlaps the next owner.
+        self.assertEqual(len(code.rstrip(b'\xcc')), owner.CODE_SIZE)
         # The engine's State is 124 bytes: 124..127 of the 128-byte page is the play-call strip flag.
         self.assertEqual(owner.playcall_layout.STRIP_FLAG_OFFSET, 124)
         source = (ROOT / 'tools/scorebug_sprite/runtime.c').read_text()

@@ -14,6 +14,7 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -154,7 +155,11 @@ class ChipBlockSourceTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("as") and shutil.which("ld"), "GNU as/ld not available")
     def test_block_matches_its_source(self):
-        result = subprocess.run(["python3", str(ROOT / "tools/edge_badge/build.py"), "--check"],
+        from tests.i386_toolchain import gnu_as_elf32
+        reason = gnu_as_elf32()   # ELF32 GNU as (Windows MinGW writes PE/COFF and its ld has no elf_i386; macOS has no GNU as)
+        if reason:
+            self.skipTest(reason)
+        result = subprocess.run([sys.executable, str(ROOT / "tools/edge_badge/build.py"), "--check"],
                                 capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

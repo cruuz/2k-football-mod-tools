@@ -1046,18 +1046,11 @@ def released_disc_name(source, executable: bytes | None = None) -> str | None:
     before it writes). A same-size copy with one member changed, or a disc the v0.9 update produced, is not a release.
     Nothing is cached (review re-check: each inspection runs in its own process, and a size and timestamp cannot tell a
     rewrite in place from the original). Only the Build page's label line reads it; it changes no box or state."""
-    from .nfl2k5_disc_check import load_releases
     import hashlib
     try:
         path = Path(source)
-        stat = path.stat()
-        candidates = [entry for entry in load_releases()
-                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        candidates = released_disc_candidates(path, executable)
         name = None
-        if candidates:
-            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
-            candidates = [entry for entry in candidates
-                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
         if candidates:
             image = hashlib.sha256()
             with open(path, "rb") as handle:
@@ -1067,6 +1060,48 @@ def released_disc_name(source, executable: bytes | None = None) -> str | None:
     except (OSError, ValueError, KeyError, IndexError, struct.error):
         return None
     return name
+
+
+def released_disc_candidates(source, executable: bytes | None = None) -> list[dict]:
+    """The published releases whose image size and default.xbe match ``source`` (cheap: no whole-image hash). Only these
+    can be named by released_disc_name, which then hashes the whole image."""
+    from .nfl2k5_disc_check import load_releases
+    import hashlib
+    try:
+        path = Path(source)
+        stat = path.stat()
+        candidates = [entry for entry in load_releases()
+                      if entry.get("image_size") == stat.st_size and entry.get("image_sha256")]
+        if candidates:
+            digest = hashlib.sha256(executable if executable is not None else _xbe_bytes(path)).hexdigest()
+            candidates = [entry for entry in candidates
+                          if entry.get("files", {}).get("default.xbe", {}).get("sha256") == digest]
+        return candidates
+    except (OSError, ValueError, KeyError, IndexError, struct.error):
+        return []
+
+
+#: Set by the Studio's inspection child (studio_inspection._main): the whole-image release hash is left to the parent,
+#: outside the child's time limit (reviewer 1, 12/10: on a USB 2.0 drive the 6.3 GB hash alone could reach 15 minutes).
+DEFER_RELEASE_HASH = False
+
+
+def finish_release_identity(out: dict, source) -> dict:
+    """Name the release (whole-image hash) and decide the v0.9 update offer: the last part of the inspection. Runs inside
+    _inspect, or in the Studio's parent process after the timed child when DEFER_RELEASE_HASH was set there."""
+    pending = out.pop("softdrink_release_pending", None)
+    if out.get("container") == "xiso" and (pending is None or pending):
+        out["softdrink_release"] = released_disc_name(source)
+    else:
+        out["softdrink_release"] = None
+    # b81 owner pass (coordinator 11/28): the v0.9 update (and the Build page's "On this v0.9 standard disc ...") is
+    # offered only when the whole image is the released v0.9 disc, the rule the label uses; a same-size copy with one
+    # member changed keeps v0.9's executable, and the update would refuse it at its image check anyway
+    out["v09_standard_update"] = bool(
+        out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
+        and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")
+        and out.get("softdrink_release") == "SOFTDRINK 2K28 v0.9")
+    return out
 
 
 def _v09_reference(source, executable):
@@ -5123,6 +5158,28 @@ def _verify_gadget_play(plan, target, receipt):
         raise ValueError(f"The gadget player on gadget plays did not survive the final archive pass ({settings})")
 
 
+def _note_v09_step(receipt, step, level, changed):
+    """The v0.9 update's receipt says what happened (coordinator 12/10): "v09_update" lists the steps that wrote bytes,
+    "v09_update_kept" the ones that ran at their level and found nothing to change (Retail on the released v0.9)."""
+    if changed:
+        receipt["v09_update"].append(step)
+    else:
+        receipt.setdefault("v09_update_kept", []).append({"step": step, "level": level, "changed_bytes": 0})
+
+
+def _playoff_picture_upgrade(payload):
+    """b81 I24: an install of the seven-seed playoff presentation from before the bubble status label (the released v0.9)
+    reads "previous"; every v0.9 update writes that one text cell ("Missed Playoffs" in place of the clipped "Better Luck
+    Next Year"), as a full build has it. Any other state is returned unchanged. Returns (payload, receipt or None)."""
+    picture = _core_module("nfl2k5_playoff_picture")
+    if picture is None or picture.status(payload) != "previous":
+        return payload, None
+    patched, receipt = picture.apply(payload)
+    if picture.status(patched) != "applied":
+        raise RuntimeError("The playoff picture's bubble status label did not read back as applied.")
+    return patched, receipt
+
+
 def _overtime_crash_fix_upgrade(payload):
     """b81 ot-crash review D3: an in-place copy (update-v09, edit-sim-qb, edit-gadget) carries the playoff overtime crash
     fix, as a full build does. The overtime owner's earlier revision ("previous": beta-79 .. v0.9, whose continued
@@ -5249,6 +5306,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         room = _core_module("nfl2k5_qb_room")
         if room is None:
             raise ValueError("The quarterback room rules are unavailable in this Studio installation.")
+        before_room = expected
         if room_level == "realistic":
             missing = room.requirements(expected, room_stages)
             if missing:
@@ -5257,15 +5315,16 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         else:
             expected, _ = room.apply(expected, room_level)
         _verify_qb_room(plan, room, expected)
-        receipt["v09_update"].append("qb_room")
+        _note_v09_step(receipt, "qb_room", room_level, expected != before_room)
     # b81 trades-all (R6): computer trades at every position right after the room, in this chain and the one below.
     cpu_level, cpu_note = _cpu_trades_plan(plan, expected)
     _note_qb_room_left_out(receipt, cpu_note)
     if cpu_level is not None:
         cpu = _core_module("nfl2k5_cpu_trades")
+        before_cpu = expected
         expected, _ = cpu.apply(expected, cpu_level)
         _verify_cpu_trades(plan, cpu, expected)
-        receipt["v09_update"].append("cpu_trades")
+        _note_v09_step(receipt, "cpu_trades", cpu_level, expected != before_cpu)
     # beta 81 fake kicks (review 11/22), after the quarterback steps (they stay adjacent): every v0.9 update also brings CPU decisions to the current Modern 2 template,
     # as a full build has it (the released b778_late ran fake field goals before fourth down).
     expected, decisions = _cpu_decisions_current(expected)
@@ -5299,6 +5358,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, news_upgrade = _sportscenter_news_upgrade(expected)  # b81 sportscenter: every v0.9 update, as a full build
     if news_upgrade is not None:
         receipt["v09_update"].extend(sorted(news_upgrade))
+    expected, picture_upgrade = _playoff_picture_upgrade(expected)  # b81 I24: the "Missed Playoffs" label, as a full build
+    if picture_upgrade is not None:
+        receipt["v09_update"].append("playoff_picture")
     expected, comp_upgrade = _comp_picks_upgrade(expected)  # b81 W1: compensatory draft picks on 128 MB update-v09
     if comp_upgrade is not None:
         receipt["v09_update"].append("compensatory_picks")
@@ -6681,11 +6743,13 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         out["modern_board_kit"] = "needs_image"
     else:
         try:
-            report = board_kit.image_report(source, brief=True,  # one reading: the state and the stadiums that stay as they are
-                                            keep_washington=kept_washington_disc)
-            out["modern_board_kit"] = report["state"]
-            if report["skipped"]:
-                out["modern_board_kit_skips"] = [row["stadium"] for row in report["skipped"]]
+            # its own name: this used to overwrite ``report`` (tt.read_any's), so the intro rows below read "requires
+            # image" on every disc image since beta 77 (reviewer 1, 12/10)
+            kit_report = board_kit.image_report(source, brief=True,  # one reading: the state and the stadiums that stay as they are
+                                                keep_washington=kept_washington_disc)
+            out["modern_board_kit"] = kit_report["state"]
+            if kit_report["skipped"]:
+                out["modern_board_kit_skips"] = [row["stadium"] for row in kit_report["skipped"]]
         except (OSError, ValueError):
             out["modern_board_kit"] = "unknown"
     practice = _core_module("nfl2k5_practice_field_model")  # b76-pf
@@ -6849,15 +6913,12 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     custom_intro = _core_module("nfl2k5_custom_intro")
     out["custom_intro"] = (custom_intro.image_status(source)
                            if custom_intro is not None and report.get("container") == "xiso" else "requires image")
-    out["softdrink_release"] = released_disc_name(source) if out.get("container") == "xiso" else None  # b81 owner pass W1
-    # b81 owner pass (coordinator 11/28): the v0.9 update (and the Build page's "On this v0.9 standard disc ...") is
-    # offered only when the whole image is the released v0.9 disc, the rule the label uses; a same-size copy with one
-    # member changed keeps v0.9's executable, and the update would refuse it at its image check anyway
-    out["v09_standard_update"] = bool(
-        out.get("container") == "xiso" and out.get("modern_injured_reserve") == "previous"
-        and out.get("backfield_cards") == "retail" and (out.get("k128_settings") or {}).get("require_128")
-        and out.get("softdrink_release") == "SOFTDRINK 2K28 v0.9")
-    return out
+    if DEFER_RELEASE_HASH and out.get("container") == "xiso":   # b81 owner pass W1; the parent hashes (reviewer 1)
+        out["softdrink_release_pending"] = [entry["name"] for entry in released_disc_candidates(source)]
+        out["softdrink_release"] = None
+        out["v09_standard_update"] = False
+        return out
+    return finish_release_identity(out, source)
 
 
 def inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[str, Any]:
@@ -7134,8 +7195,157 @@ PLAYBOOK_OPTION_LABELS = {
 }
 
 
-def validate_plan(plan: BuildPlan) -> list[str]:
-    """Report incompatible choices before reading game inputs or copying a disc."""
+#: Packaged files a build step reads, by the plan field that turns the step on: (field, what reads it, paths relative to
+#: the Studio folder). The build's first checks (validate_plan, so the Build page too) refuse a plan whose step would
+#: find one missing, before anything is written (coordinator 12/10: the Setup shipped without jax.png and every SOFTDRINK
+#: build died 20-30 minutes in). The release allowlist check reads this table as well. Add a row next to any step that
+#: reads a packaged file.
+PACKAGED_STEP_ASSETS = (
+    # season_cap and calendar_engine turn season_2026 on inside _build, after validate_plan (Gemini review 12/10)
+    (("season_2026", "season_cap", "calendar_engine"), "the 2026 season's Jaguars 2013+ logo step (nfl2k5_jaguars_logo_2026)",
+     ("data/nfl2k5_scorebug_assets/logos/jax.png",)),
+)
+#: The manifest lines a build can read: only these are checked (the release allowlist also ships tests, docs and reports,
+#: whose absence must never refuse a build).
+RUNTIME_PREFIXES = ("data/", "reports/assets/", "mod_editor/", "tools/")
+
+
+#: The installed app's list of shipped files (packaging writes it from release-allowlist.txt): one relative POSIX path
+#: per line, "#" comments and blank lines ignored. Absent in a git checkout, where only the declared rows apply.
+INSTALL_MANIFEST = "install-manifest.txt"
+_MANIFEST_CACHE: dict = {}
+
+
+def _missing_installed_files(*, fresh: bool = False) -> list[str]:
+    """Every file the install manifest lists that this installation lacks (existence only, no hashing), or []."""
+    import time as _time
+    manifest = ROOT / INSTALL_MANIFEST
+    try:
+        stamp = manifest.stat()
+    except OSError:
+        return []
+    key = (str(manifest), stamp.st_mtime_ns, stamp.st_size)
+    cached = _MANIFEST_CACHE.get("value")
+    if not fresh and cached is not None and cached[0] == key and _time.monotonic() - cached[1] < 30:
+        return list(cached[2])
+    missing = []
+    try:
+        text = manifest.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []          # an unreadable manifest is no evidence of a missing file; the declared rows still apply
+    for line in text.splitlines():
+        relative = line.strip()
+        if not relative or relative.startswith("#") or not relative.startswith(RUNTIME_PREFIXES):
+            continue
+        path = ROOT / relative
+        try:
+            present = path.is_file() and os.access(path, os.R_OK)
+        except OSError:
+            present = False
+        if not present:
+            missing.append(relative)
+    _MANIFEST_CACHE["value"] = (key, _time.monotonic(), tuple(missing))
+    return missing
+
+
+def missing_packaged_asset(plan: BuildPlan, *, fresh: bool = False) -> str:
+    """One plain sentence naming the first packaged file this installation lacks, or "": any file the install manifest
+    lists (when the app carries one), else a file a declared step of this plan reads (PACKAGED_STEP_ASSETS)."""
+    missing = _missing_installed_files(fresh=fresh)
+    if missing:
+        relative = missing[0]
+        what = next((what for _field, what, paths in PACKAGED_STEP_ASSETS if relative in paths), None)
+        reader = f", which {what} reads" if what else ""
+        more = f" ({len(missing) - 1} more files are missing too)" if len(missing) > 1 else ""
+        return (f"This Studio installation is missing {relative}{reader}{more}. Reinstall the 2K5 Mod Studio (run its "
+                "Setup again), then make the disc again. Nothing was written.")
+    for fields, what, paths in PACKAGED_STEP_ASSETS:
+        if not any(getattr(plan, name, False) for name in fields):
+            continue
+        for relative in paths:
+            path = ROOT / relative
+            try:
+                readable = path.is_file() and os.access(path, os.R_OK)
+            except OSError:
+                readable = False
+            if not readable:
+                return (f"This Studio installation is missing {relative}, which {what} reads. Reinstall the 2K5 Mod "
+                        "Studio (run its Setup again), then make the disc again. Nothing was written.")
+    return ""
+
+
+def _option_rule_problems(plan: BuildPlan) -> list[str]:
+    """The option-compatibility refusals of ``_build``'s first checks that depend only on the plan (and, for two, on
+    whether the source is a disc image), with the same sentences, so the Build page can block on them before "Make my
+    disc?" (reviewer 1, 12/10: the page showed no blocker, then the engine refused). ``_build`` keeps its own checks; for
+    every plan these rules refuse, ``_build`` refused with the same sentence. Cheap: no game file is read."""
+
+    out: list[str] = []
+    families = plan.hires_families if isinstance(plan.hires_families, (tuple, list)) else ()
+    hires_scorebug = bool(plan.hires_pack) and "scorebug" in families
+    if plan.abilities_charge_stars_only and (plan.abilities_lock_right_stick or plan.abilities_lock_special_moves):
+        out.append("Charge-ups: stars only replaces the charge policy of the two move locks: turn both locks off")
+    if plan.abilities_off_week is not None and not plan.abilities:
+        out.append("abilities_off_week needs abilities")
+    if plan.position_pools_keep_olb:
+        out.append("The EDGE-only pools build requires reclassified rosters; rebuild an old compatibility "
+                   "project with Keep Outside Linebackers off")
+    if plan.modern_helmets and plan.guardian_cap:
+        out.append("Modern helmets add details to helmet C; turn the Guardian helmet C trial off (the Guardian "
+                   "overlay works with Modern helmets).")
+    if plan.espn_marks_2026 and hires_scorebug:
+        out.append("ESPN presentation marks (2026) and the Hi-res scorebug family cannot be combined: both "
+                   "rewrite shield_espn, and the Hi-res scorebug re-lays GAMEDATA, which moves the marks off "
+                   "their retail positions. Select one.")
+    if plan.indicator_names_style == "scorebug" and not plan.indicator_names_folder:
+        out.append("The scorebug player name label needs its indicator atlas folder.")
+    if plan.module_loader and not (plan.my_career and plan.my_career_home and not plan.music_library):
+        out.append("On-demand Career Home needs MyCareer with Career Home (and no jukebox music library).")
+    if plan.gadget_play and plan.console_memory != 128:
+        out.append("The gadget player on gadget plays needs the 128 MB standard edition.")
+    if plan.hair_styles and plan.guardian_overlay:
+        out.append("Hair styles and the Guardian cap overlay cannot be combined yet: both grow the player models "
+                   "and the overlay pins their retail positions. Turn one of them off.")
+    if plan.kick_meter_2026 and hires_scorebug:
+        out.append("Kick meter (2026 ESPN style) and the Hi-res scorebug family cannot be combined: the Hi-res "
+                   "scorebug re-lays GAMEDATA, which moves the kick meter scenes off their retail positions. "
+                   "Select one.")
+    if plan.historic_rosters_2026 and not plan.historic_teams_quick_game:
+        out.append("Historic season rosters require historic local Team Select")
+    if plan.espn25_rosters and str(plan.espn25_plan or "").strip():
+        out.append("Choose Historic moment rosters or a saved ESPN Anniversary plan, not both")
+    if plan.historic_stock_books and plan.playbook_pair:
+        out.append("Stock historical books cannot be combined with separate offensive and defensive book selections")
+    if plan.espn25_era_rules and not (plan.espn25_more_moments and plan.dynamic_kickoff and plan.defensive_try
+                                      and plan.overtime):
+        out.append("Era rules require the expanded Anniversary collection, dynamic kickoff, defensive tries and modern "
+                   "overtime as the base")
+    if plan.espn25_named_previews and not plan.espn25_more_moments:
+        out.append("Named Anniversary previews require the expanded Anniversary collection")
+    if plan.espn25_more_moments and str(plan.espn25_plan or "").strip():
+        out.append("Choose the expanded Anniversary collection or a saved ESPN Anniversary plan, not both")
+    if plan.flatter_deep_ball and (plan.arc or plan.realistic_flight or plan.arc_by_distance):
+        out.append("Flatter flight must be selected on its own; choose one flight option")
+    if str(plan.scorebug_folder or "").strip() and not plan.scorebug:
+        out.append("A scorebar artwork folder needs the ESPN scorebar option")
+    if plan.team_sleeves and plan.hires_pack and "jerseys" in families:
+        out.append("Team-coloured sleeves change the player texture binding table that the Hi-res "
+                   "jerseys family pins; turn one of the two options off")
+    if plan.hires_pack and not families:
+        out.append("Select at least one Hi-res family")
+    # reached by full builds only (the in-place helmet sides edit adds set E beside an installed growth)
+    if (type(plan) is BuildPlan and plan.helmet_side_numbers and not plan.hair_styles
+            and not _only_helmet_sides_changes(plan)):
+        out.append("Helmet side numbers need Hair styles: number set E is part of its player-model growth.")
+    if type(plan) is BuildPlan and plan.alien_prospect and not plan.rookie_faces:     # full builds (b778-ee1)
+        out.append("The alien prospect needs Rookie faces (his draft headshot joins its portrait record). Turn on "
+                   "Rookie faces or turn off the alien prospect.")
+    return out
+
+
+def validate_plan(plan: BuildPlan, *, fresh_install_check: bool = False) -> list[str]:
+    """Report incompatible choices before reading game inputs or copying a disc. The engine's own first check passes
+    ``fresh_install_check=True`` (the install manifest is re-read; the page may use a 30 s old reading)."""
     from .nfl2k5_build_settings import validate_sim_breakaway_stop, validate_sim_qb_injuries
     if type(plan.keep_washington_redskins) is not bool:
         raise ValueError("keep_washington_redskins must be boolean")
@@ -7159,8 +7369,9 @@ def validate_plan(plan: BuildPlan) -> list[str]:
         # check the executable instead (nfl2k5_qb_room.requirements).
         return [_QB_ROOM_NEEDS]
     if _qb_injuries_above_zero(plan) and not isinstance(plan, (_InstalledSimQbEdit, _ReleasedV09Update)):
-        offered = availability()
-        missing = [label for field, label in _QB_FLOOR_NEEDS if not getattr(plan, field) and not offered.get(field)]
+        unmet = [(field, label) for field, label in _QB_FLOOR_NEEDS if not getattr(plan, field)]
+        offered = availability() if unmet else {}     # availability() takes ~0.5 s: only when a need is not ticked
+        missing = [label for field, label in unmet if not offered.get(field)]
         if missing or _core_module("nfl2k5_qb_room") is None:
             return [f"Simulated quarterback injuries above 0 percent need {_join_words(missing or ['the quarterback room rules'])} "
                     f"{_QB_FLOOR_WHY}, and this Studio installation cannot add it. Choose Retail or Custom 0 percent."]
@@ -7194,9 +7405,20 @@ def validate_plan(plan: BuildPlan) -> list[str]:
     if plan.cpu_runner_vision is True and plan.cpu_ball_carriers is not True:
         return ["CPU ball carrier vision needs \"CPU ball carriers stay in bounds\": turn that on too, or turn "
                 "CPU ball carrier vision off."]
+    missing = missing_packaged_asset(plan, fresh=fresh_install_check)
+    if missing:
+        return [missing]
+    if not isinstance(plan, _ReleasedV09Update):     # the v0.9 update never reached these checks in _build
+        problems = _option_rule_problems(plan)
+        if problems:
+            return problems[:1]
     # b780-m64b: the console memory target. 128 (every older plan) checks nothing more; 64 refuses what needs 128 MB or
     # the real Xbox kernel, roster edits that grow the roster file, and a selection the memory model says will not fit.
     memory = getattr(plan, "console_memory", 128)
+    if plan.edition_save_notes is True and memory == 128:
+        # reviewer 1 (12/10): the box went into a 128 MB plan and the disc got the 64 MB Delete/Damaged wording
+        return ["\"64 MB: warn before deleting a 128 MB save\" is for the 64 MB edition: turn it off, or set Console "
+                "memory to 64 MB."]
     if memory != 128:
         from . import nfl2k5_console_memory as console_memory
         try:
@@ -7403,7 +7625,7 @@ def _build_and_publish(plan: BuildPlan, progress: ProgressSink | None = None, *,
     try:
         if isinstance(plan, _ReleasedV09Update) and _project_builder is not None:
             raise ValueError("Use your retail disc to include project changes with these v0.9 updates.")
-        blockers = validate_plan(plan)
+        blockers = validate_plan(plan, fresh_install_check=True)
         if blockers:
             raise ValueError("\n".join(blockers))
         platform_compat.validate_output_path(plan.target)
@@ -9157,6 +9379,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     receipt["seven_on_seven_opt_in_ignored"] = seven_held
     receipt["legacy_accel_ramp_disabled_by_momentum_profile"] = bool(legacy_disabled)
     is_image = tt.is_disc_image(source)
+    # coordinator 12/10: the first checks ran 7-35 minutes with no progress line, and Cancel waited for the first line
+    # after them. One line per group of checks (n of m); the Studio's progress sink raises BuildCancelled on Cancel.
+    progress("Checks before the build (1 of 14): the playbook packs", 1, 14)  # coordinator 12/10: progress and Cancel
     if plan.playbook_packs and is_image:
         # First, while it costs seconds: the checks below run for minutes before the packs are installed.
         check_playbook_pack_fit(source, plan.playbook_packs, progress)
@@ -9203,6 +9428,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         return receipt
     retire_holder = installed_xbe is not None and tt.punter_holder_patch.build_status(installed_xbe) == "previous"
     holder_inherited = None
+    progress("Checks before the build (2 of 14): the game executable and its installed options", 2, 14)  # coordinator 12/10: progress and Cancel
     if plan.punter_holder and is_image:
         records = _core_module("nfl2k5_roster_records")
         holder_inherited = tt.punter_holder_patch.inherited_holder_ids(records.load_image(source))
@@ -9261,6 +9487,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("Modern mode names need a disc image")
     if is_image:
         naming_digest = tt._naming_source_preflight(source, plan.modern_naming)
+    progress("Checks before the build (3 of 14): intro movies and Hi-res art", 3, 14)  # coordinator 12/10: progress and Cancel
     if plan.trim_intro_videos:
         if not is_image:
             raise ValueError("Trim intro videos needs a disc image")
@@ -9304,6 +9531,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 scorebar.image_plan(stream.fileno(), os.fstat(stream.fileno()).st_size,
                                     scorebug_folder=plan.scorebug_folder or None)
 
+    progress("Checks before the build (4 of 14): historic rosters and Anniversary moments", 4, 14)  # coordinator 12/10: progress and Cancel
     if plan.espn25_rosters:
         if not is_image:
             raise ValueError("Historic moment rosters need a disc image")
@@ -9327,6 +9555,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         receipt["moment_scans_preflight"] = {"spans": len(planned), "pairs": len(scans_module.load())}
     if is_image and not plan.keep_washington_redskins:
         _refuse_to_convert_a_kept_disc(source)
+    progress("Checks before the build (5 of 14): team names, music and Guardian caps", 5, 14)  # coordinator 12/10: progress and Cancel
     if plan.team_names_2026:
         names = _core_module("nfl2k5_team_names_2026")
         if names is None:
@@ -9377,6 +9606,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         records = _core_module("nfl2k5_roster_records")
         if records is not None and "roster_refresh" in records.read_edits(Path(plan.roster_edits)):
             raise ValueError("Dated roster refresh requires modern position pools")
+    progress("Checks before the build (6 of 14): roster edits and coaching staff", 6, 14)  # coordinator 12/10: progress and Cancel
     staff_plan = _coach_staff_plan(plan, source) if plan.roster_edits and is_image else None
     loaded_espn25_plan = None
     if plan.espn25_plan:
@@ -9409,6 +9639,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                              "Anniversary against this source (its scenario text and historic rosters must "
                              "match the plan)") from exc
     loaded_weather_plan = None
+    progress("Checks before the build (7 of 14): weather and colour", 7, 14)  # coordinator 12/10: progress and Cancel
     if plan.weather_plan:
         weather = _core_module("nfl2k5_weather")
         if weather is None:
@@ -9454,6 +9685,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 source_colour_state = "unknown"
             if previous_colour is not None or source_colour_state == "applied":
                 raise ValueError("This disc already has a colour grade. Choose the original retail disc as the source to turn it off or reset it.")
+    progress("Checks before the build (8 of 14): stadium art", 8, 14)  # coordinator 12/10: progress and Cancel
     if plan.modern_arrowhead:
         arrowhead = _core_module("nfl2k5_modern_arrowhead")
         if arrowhead is None or not is_image:
@@ -9508,6 +9740,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise ValueError("Modern MetLife model needs Modern MetLife Stadium in the same build.")
         if model_state not in ("retail", "skin", "applied"):
             raise ValueError("The Giants and Jets packages are not a supported retail, MetLife or MetLife model set. Turn Modern MetLife model off or rebuild from a supported USA source.")
+    progress("Checks before the build (9 of 14): helmets", 9, 14)  # coordinator 12/10: progress and Cancel
     if plan.modern_helmets:
         # b76-hm: same-size writes in the common player group (outer 3) and the historic team files; the Guardian
         # overlay may be on the source already or come in the same build (the two edits commute).
@@ -9693,6 +9926,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             surfaces.check_request(source)
         except (OSError, ValueError) as exc:
             raise ValueError(f"Modern playing surfaces: {exc}") from exc
+    progress("Checks before the build (10 of 14): presentation art", 10, 14)  # coordinator 12/10: progress and Cancel
     if plan.espn_marks_2026:
         marks = _core_module("nfl2k5_espn_marks")
         if marks is None or not is_image:
@@ -9750,6 +9984,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if number_state != "retail":
             raise ValueError("The executable's jersey-number block is not the supported retail code (or already carries "
                              "a number-size table). Clear the jersey number sizes or rebuild from a supported USA source.")
+    progress("Checks before the build (11 of 14): player models", 11, 14)  # coordinator 12/10: progress and Cancel
     if plan.hair_styles:  # b775-hs1
         hair = _core_module("nfl2k5_hair_styles")
         if hair is None or not is_image:
@@ -9764,6 +9999,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                              "retail or already-styled set. Turn Hair styles off or rebuild from a supported USA source.")
     if plan.helmet_side_numbers and not plan.hair_styles:  # b81 helmet-sides: set E rides the hair styles growth
         raise ValueError("Helmet side numbers need Hair styles: number set E is part of its player-model growth.")
+    progress("Checks before the build (12 of 14): gameplay code", 12, 14)  # coordinator 12/10: progress and Cancel
     if plan.cpu_qb_zone_windows or plan.cpu_qb_recheck or plan.cpu_qb_tiers or plan.db_ball_play:  # b776-ai2
         _cpu_ai_preflight(plan, source, progress)
     if plan.qb_accuracy:  # b777-qb3: the pass accuracy routine must be retail or this owner, before any write
@@ -9782,6 +10018,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         _intro_autoskip_preflight(source, progress)
     if plan.modern_force_out:  # b778-fo1: like qb3, before any write
         _force_out_preflight(source, progress)
+    progress("Checks before the build (13 of 14): franchise code", 13, 14)  # coordinator 12/10: progress and Cancel
     if plan.front_office_delegation:  # b81 I18: before any write
         _front_office_delegation_preflight(source, progress)
     if plan.inbox_standings:
@@ -9951,6 +10188,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if plan.playbook_packs:
         packs = _core_module("nfl2k5_playbook_pack")
 
+    progress("Checks before the build (14 of 14): playbook intents", 14, 14)  # coordinator 12/10: progress and Cancel
     if plan.read_option_runtime or plan.qb_spy:
         progress("Checking every playbook pack together, team by team (several minutes)", 0, 0)
         preview_pairs = _preview_play_intents(source, [*complete_offense_packs, *option_packs, *defense_packs, *offense_packs],
@@ -10265,6 +10503,12 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise RuntimeError("the playoff presentation module is not available in this build")
         pstate_xbe = picture.status(xbe)
         if pstate_xbe == "retail":
+            progress("Showing the seven-seed playoff picture and previews", 0, 0)
+            xbe, picture_receipt = picture.apply(xbe)
+            _write_xbe_bytes(target, xbe)
+            if picture.status(_xbe_bytes(target)) != "applied":
+                raise ValueError("the seven-seed playoff presentation failed its read-back")
+        elif pstate_xbe == "previous":   # b81 I24: an earlier install gets the bubble status label in place
             progress("Showing the seven-seed playoff picture and previews", 0, 0)
             xbe, picture_receipt = picture.apply(xbe)
             _write_xbe_bytes(target, xbe)

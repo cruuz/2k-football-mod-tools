@@ -225,7 +225,9 @@ class ProviderIntegrityTests(unittest.TestCase):
             # AUDO family-label loader, package-local equipment, and every
             # local module in those exact import closures.
             # Number of imported writer and verifier modules for each real provider.
-            [671, 10, 8, 9, 8, 9]
+            [672, 10, 8, 9, 8, 9]
+            # b81 CI fixer (12/10): 672 = 671 + nfl2k5_awards_code_b81v8 (the award page's frozen revision 8, which every
+            # 12/02-12/06 build carries; read "previous" and upgraded in place to revision 9, I41a's OROY rule).
             # b81 sim-int-tail (merged at integrator round 3): 671 = 670 + nfl2k5_sim_int_tail (the simulated interception
             # roll's page; mod_build imports it for the sim_int_tail step and the disc report; 667 on its own base).
             # b81 stream-redskins W4 (merged at integrator round 3): 670 = 669 + nfl2k5_keep_redskins (the kit and venue
@@ -479,6 +481,8 @@ class ProviderIntegrityTests(unittest.TestCase):
             {
                 # b81 modern numbers: retired and legacy numbers, read when the owner module is imported
                 "data/nfl2k5_modern_numbers/numbers.json": "847e027758b39f0981403d8a2f0c643c5956dd6bada06fab8820acd6c7f27492",
+                # integrator round 3 item 4 (5c111199f): real 2026 opening-day IR injuries, read by the roster refresh
+                "data/nfl2k5_ir_injuries_2026.json": "cb5c0fd274d9f201b29d14287df95c9d9ef2111ab67ff8117f8b8c56dda4f3ae",
                 "data/nfl2k5_modern_venues_2026/numbers/manifest.json": "fa9ca79e6175b4b50fb624841b4cb6aea47f9a9f910e891723de1fdf9cfed089",
                 "data/nfl2k5_modern_venues_2026/numbers/block.png": "1a6e2517c6f5f745a0a98712c4f19870ae964c8f81563d99351f2a1948d56718",
                 "data/nfl2k5_super_bowl_logos/manifest.json": "66193ac79c75a1da67f44948392f4a3885f31733e255448905f410409d1a28a8",

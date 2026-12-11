@@ -1672,3 +1672,7 @@ class FrontOfficeDelegation64Tests(unittest.TestCase):
         panel.apply_preset("softdrink_basic")
         panel.restore_project_build_settings({"console_memory": 64})
         self.assertEqual((box.isEnabled(), box.isChecked()), (False, True))
+
+
+if __name__ == "__main__":
+    unittest.main()

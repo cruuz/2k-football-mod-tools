@@ -552,7 +552,11 @@ def apply_helmet_touchups(image: Path | str) -> dict:
             raise
     finally:
         archive_cm.__exit__(None, None, None)
-    return dict(schema=SCHEMA, state="applied", written=len(plan), kits=kits)
+    # a receipt never claims work that was not done (CI fixer 12/10): "applied" only when a kit was written
+    kit_states = {k["state"] for k in kits}
+    state = ("applied" if plan else "already" if kit_states == {"already"} else
+             "absent" if kit_states <= {"absent"} else "other_art")
+    return dict(schema=SCHEMA, state=state, written=len(plan), kits=kits)
 
 
 def clean_slot(code: str, span: bytes) -> tuple[bytes, bool]:
@@ -635,7 +639,7 @@ def apply_to_image(
 
     return dict(
         schema=SCHEMA,
-        state="applied",
+        state="applied" if written else "unchanged",   # "applied" only when a card was written (CI fixer 12/10)
         written=written,
         checked=checked,
         aggregates=list(AGGREGATES),

@@ -237,6 +237,10 @@ class CompPicksStaticAndCodecTests(unittest.TestCase):
             )
 
     def test_build_script_check_matches_checked_in_template(self):
+        from tests.i386_toolchain import gnu_as_elf32, gnu_ld_elf_i386
+        reason = gnu_ld_elf_i386() or gnu_as_elf32()   # the development-only ELF32 toolchain (not on Windows MinGW or macOS)
+        if reason:
+            self.skipTest(reason)
         import tools.nfl2k5_comp_picks_build as builder
         target = Path(builder.TARGET).read_text(encoding="utf-8")
         self.assertEqual(builder.generate(), target)

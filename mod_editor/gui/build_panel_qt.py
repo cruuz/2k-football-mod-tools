@@ -651,12 +651,32 @@ class BuildPanel(QWidget):
         self._memory_budget_timer.setInterval(250)
         self._memory_budget_timer.timeout.connect(self._start_memory_budget)
         self._build_ui()
+        self._note_build_time_requirements()
         self._fit_narrow_windows()
         self._marks_task = None
         self._marks_modules = dict(self._available)
         self._official_marks_pack_changed()
         self.refresh_book_set()
         self._refresh()
+
+    #: coordinator 12/10 (reviewer 1's sweep 6 and 7): requirements the engine checks only when the build starts, said up
+    #: front on the box. Each sentence is what the build's own first check tests.
+    BUILD_TIME_REQUIREMENTS = {
+        "read_option_runtime": ("Checked when the build starts: needs at least one paired authored read recipe, from a "
+                                "selected playbook pack or already on the source disc."),
+        "coach_carousel": ("Checked when the build starts: the roster must have room for the hiring pool in the coach "
+                           "biographies, which a plain retail roster does not have; choose roster edits with that room."),
+    }
+    COACH_CAROUSEL_RETAIL_ROSTER = ("Coaching carousel: the selected roster cannot fit the hiring pool (a plain retail "
+                                    "roster has no free room in the coach biographies). Choose roster edits with space in "
+                                    "the coach biographies, or turn off Coaching carousel.")
+
+    def _note_build_time_requirements(self) -> None:
+        for key, note in self.BUILD_TIME_REQUIREMENTS.items():
+            helper = self._helpers.get(key)
+            if helper is not None and note not in helper.text():
+                helper.setText((helper.text() + " " if helper.text() else "") + note)
+                helper.setVisible(True)
 
     #: the widest a Build-page choice box sizes itself, in characters (b780 CI: see _compact_combos)
     COMBO_CHARS = 14
@@ -2506,6 +2526,7 @@ class BuildPanel(QWidget):
         a newly opened disc starts clean. A change the finished read says is already
         installed is left off and named, never silently dropped (b778-bd2).
         """
+        self._edition_notes_locked = False   # the disc read sets that box afresh; the 128 MB rule re-locks it if enabled
 
         boxes = self._boxes()
         toggles = set(self._toggle_boxes())
@@ -2747,6 +2768,14 @@ class BuildPanel(QWidget):
             self._set_badge("custom_intro", "Full disc required")
         else:
             self._set_badge("custom_intro", NOT_RECOGNIZED_BADGE + " (startup movies not retail)")
+        if custom_state == "custom" and str(state.get("trim_intro_videos")) == "foreign":
+            # coordinator 12/10: on a disc with a custom intro (the SOFTDRINK montage) the startup movies are not retail
+            # because of that intro, which this Studio does recognise; say so instead of "Not recognized"
+            self._set_badge("trim_intro_videos", "Custom intro video installed: the startup movies cannot be trimmed "
+                                                 "on this disc")
+            self.trim_intro_videos_check.setToolTip(
+                "This disc has a custom intro video, so its startup movies are no longer the retail ones and cannot be "
+                "trimmed. Build again from a dump of your own retail disc to trim them instead.")
         gate(self.flatter_deep_ball_check, "flatter_deep_ball")
         gate(self.chop_block_toggle_check, "chop_block_toggle")
         gate(self.draft_check, "draft_ai")
@@ -4000,10 +4029,60 @@ class BuildPanel(QWidget):
                     if key in self._memory_ticks and box is not None and box.isEnabled():
                         box.setChecked(True)
                 self._memory_ticks.clear()
+            if target == 128 and getattr(self, "_recommended_64_applied", False):   # only on the way back from the set
+                self._recommended_64_applied = False
+                self._repair_128_dependencies(boxes)
+            self._set_edition_notes_box(target, boxes)
             self._refresh_memory_display(target)
             self.memory_locks_changed.emit()
         finally:
             self._memory_applying = False
+
+    def _repair_128_dependencies(self, boxes: dict) -> None:
+        """Back at 128 MB after the recommended 64 MB set, a choice the round trip kept gets back what it needs (reviewer 1,
+        12/10; only after that set, so a project or a user's own choices are never changed here: Experimental, the
+        recommended 64 MB set, then 128 MB left Simulated injuries on Realistic without Simulated season realism, Helmet
+        side numbers without Hair styles, and the gadget player without the SPECIAL rows). The same ticks a click on those choices makes; nothing else moves."""
+        mode = getattr(self, "qb_injury_mode", None)
+        if mode is not None and mode.isEnabled() and mode.currentData() in ("realistic", "custom"):
+            for key in ("sim_realism", "k128_memory"):
+                parent = boxes.get(key)
+                if parent is not None and parent.isEnabled() and not parent.isChecked():
+                    parent.setChecked(True)
+                    r62_ui.tick_default_children(key, self._requirement_box)
+        # Helmet side numbers (128 MB only, given back from the memory ticks) need Hair styles, which the set turned off
+        sides, hair = boxes.get("helmet_side_numbers"), boxes.get("hair_styles")
+        if (sides is not None and hair is not None and sides.isChecked() and sides.isEnabled()
+                and not hair.isChecked() and hair.isEnabled()):
+            hair.setChecked(True)
+        gadget, rows = boxes.get("gadget_play"), getattr(self, "depth_chart_rows_check", None)
+        if (gadget is not None and rows is not None and gadget.isChecked() and gadget.isEnabled()
+                and not rows.isChecked() and rows.isEnabled() and not self._installed("depth_chart_rows")):
+            rows.setChecked(True)
+
+    _EDITION_NOTES_128_TIP = ("For the 64 MB edition only: it changes the compact game's Delete and load messages for a "
+                              "128 MB save. Choose Console memory 64 MB to use it.")
+
+    def _set_edition_notes_box(self, target: int, boxes: dict) -> None:
+        """reviewer 1 (12/10): the 64 MB save messages could be ticked at 128 MB and built into a 128 MB disc. Only a box
+        this rule itself disabled is given back at 64 MB; a box the disc read disabled (installed, unavailable) is left as
+        the disc read set it (Gemini review 12/10)."""
+        box = boxes.get("edition_save_notes")
+        if box is None:
+            return
+        if target == 128:
+            if box.isEnabled():
+                self._edition_notes_tip = box.toolTip()
+                self._edition_notes_locked = True
+                box.setChecked(False)
+                box.setEnabled(False)
+                box.setToolTip(self._EDITION_NOTES_128_TIP)
+            elif getattr(self, "_edition_notes_locked", False) and box.isChecked():
+                box.setChecked(False)          # locked by this rule: nothing may tick it at 128 MB
+        elif getattr(self, "_edition_notes_locked", False):
+            self._edition_notes_locked = False
+            box.setEnabled(True)
+            box.setToolTip(getattr(self, "_edition_notes_tip", ""))
 
     def _memory_unlock(self, key: str, boxes: dict) -> None:
         enabled, tip, badge_text = self._memory_locks.pop(key)
@@ -4159,6 +4238,7 @@ class BuildPanel(QWidget):
         """Apply the memory model's recommended 64 MB set to the page (64 MB target; the boxes it turns off or on)."""
         profile = console_memory.recommended_profile(self.plan())
         self.set_console_memory(64)   # the target's own rules first: they remember what they turn off for 128 MB
+        self._recommended_64_applied = True   # the way back to 128 MB repairs what the set's choices leave unmet
         boxes = self._boxes()
         changed_off, changed_on, skipped = [], [], []
         if "my_career_home" in profile and profile["my_career_home"] != self._my_career_home:
@@ -4584,10 +4664,40 @@ class BuildPanel(QWidget):
         problem = self._memory_blocker()  # b780-m64b: what a 64 MB build cannot carry, or will not fit
         if problem:
             return problem
+        problem = self._plan_rule_blocker()
+        if problem:
+            return problem
+        carousel = self._boxes().get("coach_carousel")
+        if (carousel is not None and carousel.isChecked() and carousel.isEnabled()
+                and (self._state or {}).get("roster_edits") == "retail" and not self.roster_edits_check.isChecked()):
+            return self.COACH_CAROUSEL_RETAIL_ROSTER   # the one case the page already knows (coordinator 12/10)
         problem = mod_build.local_output_problem(target)
         if problem:
             return problem
         return ""
+
+    def _plan_rule_blocker(self) -> str:
+        """Whatever mod_build.validate_plan refuses for the plan this page would build, said here before Make my disc
+        (reviewer 1, 12/10: Jersey choice over 2026 team names, the 64 MB save notes at 128 MB and the 64 MB round trip
+        were refused only after the confirmation). validate_plan also carries the option rules of the engine's first
+        checks (mod_build._option_rule_problems). Cached per plan: it can take a few tenths of a second."""
+        if getattr(self, "_bulk_depth", 0):
+            return ""      # a preset, recipe, project or disc read is being applied: judged once when it ends (review 12/10)
+        try:
+            plan = self._plan_for_build()
+        except (ValueError, TypeError, AttributeError) as exc:
+            return str(exc)
+        key = repr(plan)
+        cached = getattr(self, "_plan_rule_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        try:
+            problems = mod_build.validate_plan(plan)
+        except ValueError as exc:
+            problems = [str(exc)]
+        result = problems[0] if problems else ""
+        self._plan_rule_cache = (key, result)
+        return result
 
     def _flatter_flight_toggled(self, on):
         if on:
@@ -4827,6 +4937,7 @@ class BuildPanel(QWidget):
         self._playbook_blockers = refresh_playbook_controls(
             self._boxes(), self._helpers, self._state, self._available)
         self._apply_console_memory()  # b780-m64b: last, so no earlier rule re-enables an option 64 MB turned off
+        self._note_build_time_requirements()  # coordinator 12/10: after the gates, which rewrite some helper lines
         blocker = self.blocker()
         self.cancel_button.setEnabled(self._task is not None)
         self.music_preview_button.setEnabled(bool(
@@ -6380,6 +6491,29 @@ class BuildPanel(QWidget):
             self.status_label.setText(plain_failure("make the disc", message))
             show_operation_error(self, "make the disc", message)
         self._refresh()
+
+
+def _judged_once(method):
+    """Gemini review (12/10): a preset toggles ~80 boxes, and every toggle refreshed the page and ran validate_plan; while
+    one of these bulk changes runs the plan-rule blocker waits, and the page refreshes once when the outermost ends."""
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        self._bulk_depth = getattr(self, "_bulk_depth", 0) + 1
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            self._bulk_depth -= 1
+            if not self._bulk_depth:
+                self._refresh()
+    return wrapper
+
+
+for _name in ("apply_preset", "apply_preset_if_fresh", "load_softdrink_sources", "restore_project_build_settings",
+              "apply_state", "apply_recommended_64"):
+    setattr(BuildPanel, _name, _judged_once(getattr(BuildPanel, _name)))
+del _name
 
 
 __all__ = ["BuildPanel"]

@@ -217,7 +217,8 @@ class Validation(unittest.TestCase):
         with without_model():
             rules = cm.requires_128()
         self.assertEqual(set(rules), {"k128_memory", "k128_roster_heap", "k128_early", "guardian_overlay",
-                                      "reserves_16", "created_teams_extra"})
+                                      "reserves_16", "created_teams_extra",
+                                      "gadget_play"})   # CI fixer 12/10: the engine refuses the gadget at 64 MB
         # the 128 MB and 4627 start-up stop screens are K128's require entry: with K128 off a 64 MB disc has neither
         from mod_editor.core import nfl2k5_throw_tuning as tt
         self.assertTrue(tt.k128_requires_128(guardian_overlay=True))

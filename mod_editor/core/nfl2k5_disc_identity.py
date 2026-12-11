@@ -448,7 +448,11 @@ def identify(image: Path | str, *, pack0: bytes | None = None, deep: bool = Fals
 
     path = Path(image).expanduser()
     try:
-        stat = os.lstat(path)
+        # os.stat, not lstat: a symlinked image is identified as the image it points to (CI fixer 12/10: lstat gave the
+        # link's own size, so a linked retail dump read "unknown image"); a dangling link is "file not found"
+        stat = os.stat(path)
+    except FileNotFoundError as exc:
+        raise DiscIdentityError(f"cannot read {path}: file not found") from exc
     except OSError as exc:
         raise DiscIdentityError(f"cannot read {path}: {exc}") from exc
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))

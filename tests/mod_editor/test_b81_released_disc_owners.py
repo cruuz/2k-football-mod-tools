@@ -61,6 +61,18 @@ class ReleasedV09HistoryScreen(unittest.TestCase):
             hist.install(self.xbe)
 
 
+@unittest.skipUnless(V09_DISC.is_file(), "the released SOFTDRINK 2K28 v0.9 disc is absent (NFL2K5_V09_RELEASED_DISC)")
+class ReleasedV09RosterArena(unittest.TestCase):
+    """CI fixer 12/10 (class audit): the roster arena growth owner reads the released v0.9's pre-squads runtime as
+    "previous", and its ROST overflow matches it, but the image pairing accepted only "applied" and said foreign.
+    Failing first at d916e8a11 ("foreign")."""
+
+    def test_the_released_arena_pair_reads_previous(self):
+        from mod_editor.core import nfl2k5_roster_arena_growth as growth, nfl2k5_roster_arena_image as image
+        self.assertEqual(growth.read_settings(mod_build._xbe_bytes(V09_DISC))["status"], "previous")
+        self.assertEqual(image.image_status(V09_DISC), "previous")
+
+
 class ReleasedV09Sentence(unittest.TestCase):
     """b81 owner pass F2: the Build page's sentence on a v0.9 disc names every update the v0.9 route offers. CPU team
     building joined V09_UPDATE_CHOICES on 11/25 but not the sentence, so a v0.9 user was never told he could add it."""
@@ -410,6 +422,20 @@ class CurrentV09Update(unittest.TestCase):
         for key in ("franchise_practice", "franchise_edit_player", "practice_squad_screen", "practice_reserves",
                     "music_shuffle", "module_loader", "player_star", "my_career_home", "history_screen"):
             self.assertNotEqual(self.after.get(key), "foreign", key)
+
+    def test_its_playoff_picture_reads_previous_and_gets_the_bubble_status_label(self):
+        """CI fixer 12/10 (class audit): I24 (59ccc3602) added the bubble status label site, so the released v0.9's own
+        seven-seed presentation read foreign. It reads "previous" (every other site applied, the label retail) and every
+        v0.9 update writes the label, as a full build has it. Failing first at d916e8a11: before read "foreign" and the
+        receipt had no playoff_picture."""
+        from mod_editor.core import nfl2k5_playoff_picture as picture
+        self.assertEqual((self.before["playoff_picture"], self.after["playoff_picture"]), ("previous", "applied"))
+        self.assertEqual((picture.status(self.before_xbe), picture.status(self.after_xbe)), ("previous", "applied"))
+        self.assertIn("playoff_picture", self.receipt["v09_update"])
+        upgraded, receipt = picture.apply(self.before_xbe)
+        changed = [i for i, (a, b) in enumerate(zip(self.before_xbe, upgraded)) if a != b]
+        self.assertEqual(receipt["upgraded_from"], "previous (before the bubble status label)")
+        self.assertLessEqual(len(changed), 2 * len("Better Luck Next Year") + 20)    # the label cell and one digest
 
     def test_its_auto_save_keeps_its_earlier_code_and_gets_the_new_notices(self):
         """Coordinator, integration round 3: the update keeps the earlier Auto Save code (reads "previous", never foreign;

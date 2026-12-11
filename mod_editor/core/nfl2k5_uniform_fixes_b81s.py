@@ -398,4 +398,5 @@ def apply_to_image(
     finally:
         archive_cm.__exit__(None, None, None)
 
-    return dict(schema=SCHEMA, state="applied", written=len(written), slots=written)
+    # "applied" only when a texture was written; nothing to fix reads "unchanged" (CI fixer 12/10)
+    return dict(schema=SCHEMA, state="applied" if written else "unchanged", written=len(written), slots=written)

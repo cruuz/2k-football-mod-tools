@@ -139,6 +139,21 @@ def _require(condition: bool, message: str) -> None:
         raise RecodeError(message)
 
 
+class OuterIndexError(RecodeError, IndexError):
+    """An outer entry index past this archive's table (a pack 0 shorter than the game's). It is a ValueError, so the
+    readers' "foreign" handlers catch it, and still an IndexError for any caller that catches that."""
+
+
+class _OuterEntries(list):
+    def __getitem__(self, key):
+        try:
+            return super().__getitem__(key)
+        except IndexError:
+            if isinstance(key, slice):
+                raise
+            raise OuterIndexError(f"the archive has no outer entry {key} (it has {len(self)})") from None
+
+
 def code_label(code: int, pooled: bool = False) -> str:
     kind, variant = code & 0x1F, code >> 5
     name = (POOL_LABELS.get(kind) if pooled else None) or (KIND_NAMES[kind] if kind < len(KIND_NAMES) else f"k{kind}")
@@ -334,7 +349,7 @@ class OuterImage:
         count, reserved, _populated = struct.unpack_from("<III", header, 0)
         _require(reserved == 0 and 1 <= count <= 1_000_000, "implausible outer archive header")
         table = self.read(HEADER_SIZE, 12 * count)
-        entries: list[OuterEntry] = []
+        entries: list[OuterEntry] = _OuterEntries()
         previous_end = 0
         for index in range(count):
             name_id, size, offset_blocks = struct.unpack_from("<III", table, 12 * index)

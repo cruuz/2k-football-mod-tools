@@ -65,8 +65,9 @@ Installed with the honors owner (one toggle; ``nfl2k5_honors.apply``). Revision 
 revision 3 (its first power per role and stat, ``nfl2k5_awards_code_b81v3``), revision 4 (game-position shares,
 ``nfl2k5_awards_code_b81v4``), revision 5 (cross-role INT bonus and rev 5 DPOY weights, ``nfl2k5_awards_code_b81v5``)
 and revision 6 (within-role top_bonus 25/25/18 and LB tackle power 2, ``nfl2k5_awards_code_b81v6``) and revision 7
-(rev 6b: within-role top_bonus 20/20/20, ``nfl2k5_awards_code_b81v7``) read "previous" and are upgraded in place to
-revision 8 (DPOY role weights DE 172 / DT 140 / LB 80 / CB 96 / S 96; zero stat-credit change).
+(rev 6b: within-role top_bonus 20/20/20, ``nfl2k5_awards_code_b81v7``) and revision 8 (DPOY role weights DE 172 / DT
+140 / LB 80 / CB 96 / S 96, zero stat-credit change, ``nfl2k5_awards_code_b81v8``) read "previous" and are upgraded in
+place to revision 9 (I41a: a rookie quarterback with more interceptions than touchdown passes is no OROY candidate).
 """
 from __future__ import annotations
 
@@ -82,6 +83,7 @@ from . import nfl2k5_awards_code_b81v4 as runtime_v4
 from . import nfl2k5_awards_code_b81v5 as runtime_v5
 from . import nfl2k5_awards_code_b81v6 as runtime_v6
 from . import nfl2k5_awards_code_b81v7 as runtime_v7
+from . import nfl2k5_awards_code_b81v8 as runtime_v8
 from . import nfl2k5_rdata_sites as rdata
 from . import nfl2k5_xbe_space as space
 from .nfl2k5_cave_oracle import XbeImage
@@ -110,15 +112,16 @@ SITE_TABLE = (
 )
 CREDIT_SITE = 0x001356F4
 REVISION_1_SITES = ("vote",)          # the frozen vote-only page (nfl2k5_awards_code_b81v1)
-CURRENT_REVISION = 8                  # rev 8: DPOY role_weight rebalance DE 172 / DT 140 / LB 80 / CB 96 / S 96
-PREVIOUS_REVISIONS = (1, 2, 3, 4, 5, 6, 7)  # frozen earlier pages, upgraded in place
+CURRENT_REVISION = 9                  # rev 9 (I41a): no OROY for a rookie QB with more interceptions than TD passes
+PREVIOUS_REVISIONS = (1, 2, 3, 4, 5, 6, 7, 8)  # frozen earlier pages, upgraded in place
 _RUNTIMES = {1: runtime_v1, 2: runtime_v2, 3: runtime_v3, 4: runtime_v4, 5: runtime_v5, 6: runtime_v6, 7: runtime_v7,
-             CURRENT_REVISION: runtime}
+             8: runtime_v8, CURRENT_REVISION: runtime}
 _UPGRADED_FROM = {1: "revision 1 (vote only)", 2: "revision 2 (credit, one power per stat)",
                   3: "revision 3 (credit, first power per role)", 4: "revision 4 (credit, game-position shares)",
                   5: "revision 5 (credit, cross-role INT bonus and rev 5 DPOY weights)",
                   6: "revision 6 (credit, within-role top_bonus 25/25/18, LB tackle power 2, peer-ratio DPOY/DROY)",
-                  7: "revision 7 (credit, rev 6b within-role top_bonus 20/20/20, rev 6 DPOY weights)"}
+                  7: "revision 7 (credit, rev 6b within-role top_bonus 20/20/20, rev 6 DPOY weights)",
+                  8: "revision 8 (DPOY role weights DE 172 / DT 140 / LB 80 / CB 96 / S 96, before the OROY interception rule)"}
 # real role shares of the drawn credit, thousandths: corner, safety, linebacker, end, tackle (the runtime's share table)
 # (revision 6: exact release-roster INT reference because top_bonus is strictly within-role)
 CREDIT_SHARES = {"int": (402, 382, 157, 39, 20), "sacks": (30, 41, 140, 521, 268), "tackles": (210, 225, 286, 136, 143)}
@@ -175,9 +178,9 @@ def _runtime(revision: int):
 
 
 def code_for(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> bytes:
-    """The page: the current runtime (revision 8: peer-ratio DPOY/DROY rebalanced to DE 172 / DT 140 / LB 80 / CB 96 /
-    S 96, raw defensive All-Pro, within-role top-man bonuses 20/20/20 and LB tackle power 2) or a frozen earlier
-    revision (1..7)."""
+    """The page: the current runtime (revision 9: revision 8's peer-ratio DPOY/DROY at DE 172 / DT 140 / LB 80 / CB 96 /
+    S 96, raw defensive All-Pro, within-role top-man bonuses 20/20/20 and LB tackle power 2, plus I41a's OROY rule) or a frozen earlier
+    revision (1..8). Revision 9 (I41a) adds the OROY rule for rookie quarterbacks."""
     module = _runtime(revision)
     result = bytearray(module.CODE)
     for offset, kind, symbol, value in module.RELOCATIONS:
@@ -203,7 +206,7 @@ def sites(code_va: int = CODE_VA, *, revision: int = CURRENT_REVISION) -> list[t
 
 
 def previous_revision(payload: bytes) -> int | None:
-    """1 to 7 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
+    """1 to 8 while the page holds that frozen earlier revision exactly, else None (no state check; see owned_state)."""
     try:
         page = XbeImage(payload).read(CODE_VA, CODE_SIZE)
     except Exception:  # noqa: BLE001 - an image without the page has no earlier revision

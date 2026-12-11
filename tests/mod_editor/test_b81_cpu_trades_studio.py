@@ -204,9 +204,12 @@ class RouteTests(unittest.TestCase):
     def test_the_v09_expected_chain_writes_them_right_after_the_room(self):
         tree = ast.parse((ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8"))
         node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_update_v09_disc")
+        # fbcedb4ac: the two quarterback steps go through _note_v09_step (listed only when they wrote bytes)
         appended = [name for _line, name in sorted(
-            (c.lineno, ast.literal_eval(c.args[0])) for c in ast.walk(node) if isinstance(c, ast.Call)
-            and ast.unparse(c.func) == "receipt['v09_update'].append" and isinstance(c.args[0], ast.Constant))]
+            [(c.lineno, ast.literal_eval(c.args[0])) for c in ast.walk(node) if isinstance(c, ast.Call)
+             and ast.unparse(c.func) == "receipt['v09_update'].append" and isinstance(c.args[0], ast.Constant)]
+            + [(c.lineno, ast.literal_eval(c.args[1])) for c in ast.walk(node) if isinstance(c, ast.Call)
+               and ast.unparse(c.func) == "_note_v09_step" and isinstance(c.args[1], ast.Constant)])]
         self.assertEqual(appended[appended.index("qb_room") + 1], "cpu_trades")
 
     def test_the_in_place_plans_carry_it(self):
@@ -401,9 +404,13 @@ class V09UpdateTests(unittest.TestCase):
         steps = receipt["v09_update"]
         self.assertEqual(steps[steps.index("qb_room") + 1], "cpu_trades")
         self.assertNotIn(trades.LEFT_OUT, receipt.get("user_notes", []))
-        # Retail on the quarterback option: the trades follow it (nothing to remove on v0.9, still the same step).
+        # Retail on the quarterback option: the trades follow it. Nothing to remove on v0.9, so the receipt says the
+        # step ran at Retail and wrote nothing (coordinator 12/10: it used to list it as an update).
         receipt = self._preflight(mod_build.v09_disc_update(str(disc), "t.iso", sim_qb_injuries="retail"), disc)
-        self.assertIn("cpu_trades", receipt["v09_update"])
+        self.assertNotIn("cpu_trades", receipt["v09_update"])
+        self.assertNotIn("qb_room", receipt["v09_update"])
+        self.assertIn({"step": "cpu_trades", "level": "retail", "changed_bytes": 0}, receipt["v09_update_kept"])
+        self.assertIn({"step": "qb_room", "level": "retail", "changed_bytes": 0}, receipt["v09_update_kept"])
         # Named Realistic without modern injured reserve (not ticked, no injuries): left out with the note.
         receipt = self._preflight(mod_build.v09_disc_update(str(disc), "t.iso", backfield_cards=True,
                                                             cpu_trades="realistic"), disc)

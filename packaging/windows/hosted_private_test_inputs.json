@@ -178,6 +178,8 @@
     "test_b81_economy_r10.py": {"NativeTests": "usa_xbe", "OwnerTests": "usa_xbe"},
     "test_b81_gadget_pair_path.py": {"PairedGadgetPathTests": "b81_gadget_disc"},
     "test_b81_practice_squad_fill.py": {"KeptPreseasonImage": "b81_kept_preseason_image", "SiteTests": "usa_xbe"},
+    "test_b81_sf_i07_depth.py": {"WeeklyLockedRivalTests": "usa_xbe"},
+    "test_b81_sf_i12_ring.py": {"CpuTradesLedgerTests": "usa_xbe", "LedgerTests": "usa_xbe", "StaticTests": "usa_xbe"},
     "test_b81_sim_pos_injury_signed.py": {"SignedSlice2Exchange": "b81_signed_standard", "SignedThirdSeasonExchange": "b81_stability_third_season"},
     "test_b791_h7_numbers_real.py": {"RealSlotTests": "digit_templates"},
     "test_franchise_colleges.py": {"CollegeTests": "usa_roster"},

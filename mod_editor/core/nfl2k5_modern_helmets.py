@@ -595,7 +595,17 @@ def _hair_base(key: str, decoded: bytes) -> bytes:
     """b775-hs1: Hair styles grows these two scenes after this owner (new materials, submeshes and vertices inserted
     and every relocated pointer moved); this owner judges the exact retail-shaped bytes underneath."""
     from . import nfl2k5_hair_styles as hair
-    return hair.retail_shaped(key, decoded) if key in hair.KEYS else bytes(decoded)
+    from . import nfl2k5_captain_patch as captain
+    decoded = bytes(decoded)
+    # b81 W2 (reviewer 1, 12/10): the captain patch grows lo_body (o3c113) by one CAPTAIN_patch material after hair
+    # styles, so the release disc read foreign here. Undo it first, byte for byte, as hair styles' own status does.
+    if key == captain.LO_BODY and captain.has_patch_material(key, decoded):
+        stripped = captain.strip_scene(key, decoded)
+        # only the captain patch's own growth is undone: regrowing the stripped scene must give these exact bytes back
+        # (a damaged or half-written patch reads foreign; Gemini review 12/10)
+        require(captain.grow_scene(key, stripped)[0] == decoded, f"{key}: the captain patch growth is not the owner's")
+        decoded = stripped
+    return hair.retail_shaped(key, decoded) if key in hair.KEYS else decoded
 
 
 def decode_span(key: str, span: bytes) -> bytes:

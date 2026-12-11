@@ -19,19 +19,35 @@ from nfl2k5_commentary_swap_test import _dir_node
 
 
 def synthetic_disc(path):
+    """default.xbe, pack 0 (``vc_53450030/0``) and a trailing textures.bin the synthetic project writes into.
+
+    Every real NFL 2K5 disc carries pack 0, and since the always-on text fit (b81 stream-ui-text) the default.xbe copy
+    step reads it, so a disc without it is refused as "not ESPN NFL 2K5". The stand-in here is an archive table as long
+    as retail's (4,323 rows) with every row empty and no game data: the text fit finds neither of its entries and leaves
+    it alone ("absent"), and the resource readers find foreign entries where they look. The fit itself is proven on real
+    discs and on retail_text_pack0 elsewhere (test_nfl2k5_xbe_space, test_b81_integ_r3_open)."""
     xbe = build_edge_synthetic_xbe()
     size = mod_build.tt.EXPECTED_XBE_SIZE
     assert len(xbe) <= size
     xbe += bytes(size - len(xbe))
-    directory = _dir_node([(64, size, 0x80, 'default.xbe'),
-                           ((64 * 2048 + size) // 2048, 40 * 4096, 0x80, 'textures.bin')])
-    image = bytearray(64 * 2048 + size + 40 * 4096)
+    rows = 4323                                           # retail pack 0's archive row count
+    pack = bytearray((156 + rows * 12 + 2047) // 2048 * 2048)   # 156-byte fixed header, 12-byte rows
+    struct.pack_into('<III', pack, 0, rows, 0, 1)
+    struct.pack_into('<I', pack, 12, len(pack) // 2048)
+    pack_sector = 64 + size // 2048
+    textures_sector = pack_sector + len(pack) // 2048
+    subdir = _dir_node([(pack_sector, len(pack), 0x80, '0')])
+    directory = _dir_node([(64, size, 0x80, 'default.xbe'), (34, len(subdir), 0x10, 'vc_53450030'),
+                           (textures_sector, 40 * 4096, 0x80, 'textures.bin')])
+    image = bytearray(textures_sector * 2048 + 40 * 4096)
     magic = b'MICROSOFT*XBOX*MEDIA'
     image[0x10000:0x10014] = magic
     struct.pack_into('<II', image, 0x10014, 33, len(directory))
     image[0x107ec:0x10800] = magic
     image[33*2048:33*2048+len(directory)] = directory
+    image[34*2048:34*2048+len(subdir)] = subdir
     image[64*2048:64*2048+size] = xbe
+    image[pack_sector*2048:pack_sector*2048+len(pack)] = pack
     path.write_bytes(image)
 
 
@@ -78,8 +94,12 @@ class CombinedBuildTests(unittest.TestCase):
         def files(path):
             with path.open('rb', buffering=0) as stream:
                 layout = compact.read_layout(stream)
-                return {k: compact.read_at(stream, e.byte_offset, e.size) for k, e in layout.entries.items()}
+                # files only: a directory's own node holds its children's sectors, which compaction moves
+                # (the vc_53450030 folder since the disc carries pack 0); names and attributes are compared too
+                return {k: (e.path, e.attributes, compact.read_at(stream, e.byte_offset, e.size))
+                        for k, e in layout.entries.items() if not e.attributes & 0x10}
         self.assertEqual(files(target), files(self.source))
+        self.assertIn('vc_53450030/0', files(target))
         self.assertLess(target.stat().st_size, len(self.original))
         self.assertTrue(receipt['disc_compaction']['all_file_hashes_identical'])
 

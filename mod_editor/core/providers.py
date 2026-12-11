@@ -403,10 +403,33 @@ def _verify_staged_payload(
         os.close(descriptor)
 
 
-def _materialize_readonly_tree(source: Path, destination: Path, label: str) -> None:
-    """Expose read-only evidence without requiring symlink privileges."""
+#: The most evidence bytes a provider bundle mirrors (CI fixer 12/10). Only the developer workbench and release gates
+#: stage bundles (the shipped Qt Studio never does), and their evidence roots are well under 1.5 GiB; past this the run
+#: is refused in plain words instead of filling %TEMP%.
+EVIDENCE_TREE_LIMIT_BYTES = 4 * 1024 ** 3
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
-    if source.is_symlink():
+
+def _is_link_or_junction(path: Path, info: os.stat_result | None = None) -> bool:
+    """A symlink, a Windows junction or any other reparse point (Python does not report a junction as S_ISLNK)."""
+    info = path.lstat() if info is None else info
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    if getattr(info, "st_file_attributes", 0) & _FILE_ATTRIBUTE_REPARSE_POINT:
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    return bool(is_junction and is_junction())
+
+
+def _materialize_readonly_tree(source: Path, destination: Path, label: str, _budget: list[int] | None = None) -> None:
+    """Expose read-only evidence without requiring symlink privileges.
+
+    Never follows a link: a symlink, junction or other reparse point at any level is refused (CI fixer 12/10: under Wine
+    a self-referential directory link was followed and mirrored 91 GB into the temporary folder; on Windows a junction is
+    not S_ISLNK). The whole tree is bounded by EVIDENCE_TREE_LIMIT_BYTES."""
+
+    budget = [EVIDENCE_TREE_LIMIT_BYTES] if _budget is None else _budget
+    if _is_link_or_junction(source):
         raise ProviderError(
             f"Pinned {label} evidence root must be a non-symlink directory"
         )
@@ -417,17 +440,24 @@ def _materialize_readonly_tree(source: Path, destination: Path, label: str) -> N
         )
     for child in source.iterdir():
         child_info = child.lstat()
-        if stat.S_ISLNK(child_info.st_mode):
+        if _is_link_or_junction(child, child_info):
             raise ProviderError(
-                f"Pinned {label} evidence child must not be a symlink"
+                f"Pinned {label} evidence child must not be a symlink or junction: {child}"
             )
         child_destination = destination / child.name
-        if child.is_dir():
-            _materialize_readonly_tree(child, child_destination, label)
+        if stat.S_ISDIR(child_info.st_mode):
+            _materialize_readonly_tree(child, child_destination, label, budget)
             continue
-        if not child.is_file():
+        if not stat.S_ISREG(child_info.st_mode):
             raise ProviderError(
                 f"Pinned {label} evidence child is not a regular file"
+            )
+        budget[0] -= child_info.st_size
+        if budget[0] < 0:
+            raise ProviderError(
+                f"Pinned {label} evidence under {source.parent} is larger than "
+                f"{EVIDENCE_TREE_LIMIT_BYTES // 1024 ** 3} GiB; move large files (such as an extracted game dump) out "
+                "of the Studio's reports/extracted folders, then run it again"
             )
         if child_destination.exists():
             continue
@@ -599,9 +629,9 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "f43099d9d9dfd9eadf9b9de046236177e077e84c607650e543767f3d21334fa6",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "0fca166c0e7323689d21505681185236c3cc4f767e51a53d56ac21b8ea4418db",
-        "mod_editor/core/nfl2k5_console_memory.py": "6dcc5ccd961937f22f8e41e8950fb9f57801f0921e042e66307dbac27e066ec0",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
-        "mod_editor/core/studio_inspection.py": "bbe1e2e9b3de63b13e8908d2b37f114ee79b6fb2fc88d26670a6eb1e6e341e1e",  # b780 studio1: mod_build.inspect runs inside its validation memo
+        "mod_editor/core/mod_build.py": "ac0752775b035dc74a1ae87f182f2d84be29a185f93a418ed3b155e5ff410f9e",
+        "mod_editor/core/nfl2k5_console_memory.py": "562c848563f6a80c510ecd2f55b17c8e2e5bb3de644394248cebd3d3d7a0cd41",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
+        "mod_editor/core/studio_inspection.py": "8b9ba2289e906cbc15a84ce31667b5131b8d494673bad16caa539489885cb1b4",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
         "mod_editor/core/model.py": "292f0c5444e32f5cea000fd3cabd6963d7d805a5434dcbc364a36ca2c0f0d228",
         "mod_editor/core/modpack.py": "2c833db37955f5d86d7eb371552a39193b136f8b15f53a7eadec59237a004889",
@@ -634,7 +664,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_ausb_fixed_slots.py": "56a39ad842d3552dd26e2089d3c859cba8b59fd61701e63f2f9265db20422d4a",
         "mod_editor/core/nfl2k5_boot_logo.py": "9ee25b1fb49859951ba4780ec2b4a3d71773f7199d5a308338acf51f84bdb257",
         "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
-        "mod_editor/core/nfl2k5_build_settings.py": "39106abc301060995198a05b9917005f91d8c6a2b31c36da405f01b113756cfc",
+        "mod_editor/core/nfl2k5_build_settings.py": "7099fcbc5fe622f263a213a50700986a815b3a56238c8b7bf4180e8c98390320",
         "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
         "mod_editor/core/nfl2k5_midfield_art.py": "da5ff3541f2d7a7674cd3fc715c831379ecbe17c307951ce547ecaf8d3b4ab89",
         "mod_editor/core/nfl2k5_split_endzone_art.py": "c135625db5663efa13f3f446f98e7cfe8d071148f7b892ea378d18a05d845957",
@@ -725,7 +755,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_equipment_lz.py": "2804d1828097e90fc5038ea7dbed0b081a84073e5018145628079fee032e1796",
         "mod_editor/core/nfl2k5_digit_art.py": "87f0e80eb9312be8ea3491e843a42bd94f4ba4ac94bc2aaace508c1dd90c2806",
         "mod_editor/core/nfl2k5_digit_texture.py": "9b31dfbaf0ab7d2cb3d7b0a534d9ca5cb8b58ceb0b941aababfc43001c80b20a",
-        "mod_editor/core/nfl2k5_disc_identity.py": "cecd1e9273e171e87cbd50505f24bacc9f05abb0c2e31446973e7c07809a7f4a",
+        "mod_editor/core/nfl2k5_disc_identity.py": "6118491c9bb7d6365ec86309aac98c94ae6b3cb1b5ac60e37fa5025996669f63",
         "mod_editor/core/nfl2k5_display_list_stability.py": "34649b364e65566cc798df8e0ad60410609f7178973358e95ee3691b2f6e6031",
         "mod_editor/core/nfl2k5_draft_ai.py": "1877897b5c5493845fbbe982d3a04f669eee7985d6bf8d6ac29e7f6f5ae32fbe",
         "mod_editor/core/nfl2k5_team_building.py": "c3cd22eee6b440d4011bb830349729febd374501a564ff0775fb52959c742693",  # b81 team building: the draft AI loads it
@@ -757,7 +787,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_franchise_save.py": "97a9eca8375c675d9442f8290c9e22c5de6404adcabc03ab2af5e4ca279dcc5e",
         "mod_editor/core/nfl2k5_gameplay_lever.py": "21fbc88ec891fed1798905f26932d812906c5ce62485bffc1e3b47c9aa9b31f3",
         "mod_editor/core/nfl2k5_guardian_cap.py": "10d04364c41bd7522f74109a3031df05a5cd9ef3ea80193daaf93a455943b5a8",
-        "mod_editor/core/nfl2k5_guardian_overlay.py": "c84e20e32f60a0f955c6a5f6bc059ce4abeb5276b7e7e90ba845f8f658990461",
+        "mod_editor/core/nfl2k5_guardian_overlay.py": "92519dc85579767035b547b558903118c12e0fd19f4c0bf1801afb09d68010e6",
         "mod_editor/core/nfl2k5_guardian_overlay_code.py": "019075c8fa333bd5be8d240c86038a3ab89527af11921ddfd6935b06eab08cf6",
         "mod_editor/core/nfl2k5_guardian_resources.py": "ae273e73f488527655d6650b9651ce2c78420f5a19e9b3caa7024379ef96deb9",
         "mod_editor/core/nfl2k5_historic_rosters.py": "36b4c4810afa1b1c7622a07e2ebd162a42eac21a541fc093daceb689bea85e26",
@@ -802,7 +832,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_honors_code.py": "e4a4554f1ac6df9ae267f47ec5095f84cd80015fb68f640a78f76d27263f9202",
         "mod_editor/core/nfl2k5_honors_code_b779.py": "94dda893841e3d46989aa77ebc77b50cfa08206adb38c66f6176ef4b09d06c30",  # b81 sb-ir-honors: the earlier runtime
         "mod_editor/core/nfl2k5_champions.py": "f0291e02e9794d2421b588150e294a5898bc20d5e621eceeed0ed7eec3dcc682",
-        "mod_editor/core/nfl2k5_awards.py": "98191d2e5aee94fceb590e7917c08d8c248a71a7ebba08eef865d0ca623772d3",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
+        "mod_editor/core/nfl2k5_awards.py": "c9e3148e8f48c286f537e36ed54f4b2b8f9194954b6c8f674c9e498255acc73b",  # b81 awards: the season award vote and All-Pro team (installed by the honors owner)
         "mod_editor/core/nfl2k5_awards_code.py": "8b1c6e42ce3497073c23d3cb35afaa3a7c30c2940479c97af1f2c1cc24cddc0c",  # b81 awards: its generated page
         "mod_editor/core/nfl2k5_awards_code_b81v1.py": "995c1395ca33aaa1185f5ee87cbdcf186c811ff1ec93e761303bca102167c81d",  # b81 def-credit: the frozen vote-only page (revision 1, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v2.py": "db26052d3cc450da96df379a0a48bfa4d40b29bfca78fb6e9a6613dd00eef575",  # b81 def-credit: the frozen first credit page (revision 2, "previous")
@@ -811,6 +841,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_awards_code_b81v5.py": "69f79bb71b7bfc2c46b4aaa44a9806b219c7c3885bf2152a04d4bc0df37e806f",  # b81 def-credit: the frozen cross-role INT bonus + rev 5 DPOY page (revision 5, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v6.py": "8b99073eb8ed815f8108333de17af98d094a8c55cb8c3e10130839043bf21a2e",  # b81 def-credit: the frozen within-role top_bonus 25/25/18 + LB tackle power 2 page (revision 6, "previous")
         "mod_editor/core/nfl2k5_awards_code_b81v7.py": "87796c2581bd7c4161506ce29499d9091af377fbab81654c1d56b6a64f752833",  # b81 def-credit: the frozen rev 6b within-role top_bonus 20/20/20 page (revision 7, "previous")
+        "mod_editor/core/nfl2k5_awards_code_b81v8.py": "a1dc2e7e45ccd9672164abebe6e2ed3f255c4b687d35f07c5ff83fba9f679531",  # b81 awards: the frozen revision 8 page (DPOY role weights DE 172 / DT 140 / LB 80 / CB 96 / S 96; every 12/02-12/06 build, the 9ae8a19c9 preview among them; "previous")
         "mod_editor/core/nfl2k5_champions_code.py": "d0b7c4b07d849a24fda938e120cf7c6d4f15f0b589ac20183ecde61fb7fa463a",
         "mod_editor/core/nfl2k5_champions_code_b779.py": "c9a7e5bffface03b6ad23a030c652ef4398f8ac2ed26c249b8e815c2056c4407",  # b780 n6: frozen beta-79 runtime
         "mod_editor/core/nfl2k5_champions_code_b780.py": "c4f68380fa68902511e4502340d6b0e55228e04e6756dd3fde1eaef40db8ae7d",
@@ -842,8 +873,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_model_project.py": "04371be3e1e86a9a6b3d2499dc0db203d6d5d9241c104c78879a2a414aa05488",
         "mod_editor/core/nfl2k5_model_skeleton.py": "feaff8bb682d51d6b62c23cb955ccaf5b9a149f9e2948d7ee4f219200cd7f0ee",
         "mod_editor/core/nfl2k5_models.py": "8b2e86bd0e6f2ba8d192bcdb452bc8e45fc38a4a0af8a95350a0e2f816bc6176",
-        "mod_editor/core/nfl2k5_modern_helmets.py": "61f3c09f70d54f5a926963f310d87382a53b003a6b99a807b9dd1944ae67ff08",
-        "mod_editor/core/nfl2k5_modern_naming.py": "517f44b88799817d5c036605cbd3cf1a4baa06cbfa50ed4ee706c0a38b80701f",
+        "mod_editor/core/nfl2k5_modern_helmets.py": "4caf414080eef3d09b0d9f166b2e6de2b02b489f70255abbaa71ba092443633a",
+        "mod_editor/core/nfl2k5_modern_naming.py": "cc9b6cf7b6def658d41a8d1b915ac760a37c99d3b8d788033ec521d360f431a2",
         "mod_editor/core/nfl2k5_modern_positions.py": "f2bbb8ca3dcc78c6a16e1f70b3cb4858e95383daf817333dc2d37ac3d624c8e5",
         "mod_editor/core/nfl2k5_momentum.py": "2746d12c7950c96cd0400bb59c33a413294b5ac3d4563874727cc32378981cce",
         "mod_editor/core/nfl2k5_momentum_code.py": "a56830bdfaf46ac987b0699f926745c177be183754baa422bbe192fc9e305b08",
@@ -900,7 +931,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_playbook_route_writer.py": "87ac9ab729e15c665774223c406a248931b77a05ca2fa258b04e1f0cd06674c5",
         "mod_editor/core/nfl2k5_player_star.py": "6907c77e277b88dbbfc068370a62bdcf3be96ec0f4c776b57ac72c9e34778d03",
         "mod_editor/core/nfl2k5_player_tags.py": "19f01e1be1a41ebefadbd1801aba0d83da8954d7a9f19d5fa8d43984c64df45b",
-        "mod_editor/core/nfl2k5_playoff_picture.py": "b1d69350fdb5cf158d5df4847459dbd92666f631b894605ac91016c6038d7871",
+        "mod_editor/core/nfl2k5_playoff_picture.py": "a319c4abef6aece2ef167beec848cc1e8b249fdbfb0f1deef733b76dbbb04b2b",
         "mod_editor/core/nfl2k5_playoffs14.py": "d8c490d6d37d118355db80de95c924db52f03ba897b4fbd85432d1840a14051d",
         "mod_editor/core/nfl2k5_lineup_iterator.py": "b8b0c21ca736d411fb1288a6f4cddd5c84929b1c57962c455756e51f1eae7c0c",
         "mod_editor/core/nfl2k5_disc_extents.py": "2a1c1fe06a67139bcac469fd2cbc3cced1f523bac96b226094a296793bce3625",
@@ -947,7 +978,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_arena_code_b78.py": "d09e15c483d8cf67ea33716929efe4712d8e75a21b7bb99670c9944efa5ff1fc",
         "mod_editor/core/nfl2k5_roster_arena_code_b81.py": "f04be56bbaa1746d4e270a4aae47fe5679bf1b20fbea052956454b8400d9a30e",
         "mod_editor/core/nfl2k5_roster_arena_growth.py": "d6391a89c78d40252c06cfe59fc7d7d1396ba95652a85e296616bf426ee3890a",
-        "mod_editor/core/nfl2k5_roster_arena_image.py": "bc438e13c6aed320ee3cbc45682210f7db36ab657d921dd2c79d6bb603ed9814",
+        "mod_editor/core/nfl2k5_roster_arena_image.py": "0069bc6834f7672dd794394aeccd3bd8ad57951ee59656d87a5b079c6c7539f1",
         "mod_editor/core/nfl2k5_draft_picks.py": "cfed6dedb6bf1e65167d8e5cdeffbd6a11a25dd39cd526342b20cf9cb7807675",
         "mod_editor/core/nfl2k5_hback.py": "7d82d304cfb2f39d4a435d522e9b536974a40ba7cb6b7a1ede57a2c1a7efb94d",
         "mod_editor/core/nfl2k5_roster_refresh.py": "171378d8e792e75b24f9cec416283ae7215f93bbc6ff3c3a3f622c29dc41b8ae",
@@ -1182,7 +1213,7 @@ class Nfl2k5UnifiedVisualProvider:
         "tools/nfl2k5_commentary_swap.py": "d12b0a4595155acf97545b01fa82791b43357e5a07a1569a58b1135e9faa965d",
         "tools/nfl2k5_jersey_png_workflow.py": "d5042236dc3800e52325a163ad43efd1769ac71f38c05a4d1b8d3532f364184f",
         "tools/nfl2k5_kickoff_alignment.py": "31218fc1e553adf4ab0f7fa59857459da16b828a5bb3679aba3c27d419cfe82b",
-        "tools/nfl2k5_playbook_position_recode.py": "95d8555d9c548fb61edd7d027d2d95249e6e2b6a27bd5891545939404c39e22e",
+        "tools/nfl2k5_playbook_position_recode.py": "3061a0caef856c2b49b3452c607aedfa993edf85ea46ebace59840c177317f50",
         "tools/nfl2k5_scorebug_espn_art.py": "2f6d15ca6fa67565781ac284141b68ccee1d4c8f2b9c9c87132026842f06313b",
         "tools/nfl2k5_scorebug_layout.py": "63ee159943a6494de331339e7460cb674955698c1d0d6a3aa8057e024967dcc5",
         "tools/nfl2k5_scorebug_position_patch.py": "eb2b913bd4d0620dcefc4f280db1f6d73e4a5c348b0483a246bbf587506cdbff",
