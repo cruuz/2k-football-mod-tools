@@ -471,10 +471,10 @@ def _rejoin_injured(by, rows, teams, assigned, policy=ROOM_POLICY):
     from .nfl2k5_my_career_prospects import native_overall
 
     rr._require(policy in ("release", "ir"), f"unknown room policy {policy!r}")
+    # b81 RC review of fix/b81-roster-1210 (Gemini, defect 2): the records already hold every row's position (apply_body
+    # writes the rows first) and _fill_empty_rows may have recoded one since, so the record is the position; the row's
+    # older code made a recoded strong safety count as a free safety and the room rule could release him.
     position = {i: p.record.values["position"] for i, p in by.items()}
-    for row in rows:
-        if "position" in row["fields"]:
-            position[row["index"]] = row["fields"]["position"]
 
     def overall(index):
         record = by[index].record.copy()

@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tests/mod_editor")]
 
 from mod_editor.core import nfl2k5_roster_refresh as refresh  # noqa: E402
 
@@ -69,6 +69,44 @@ class FillEmptyRows(unittest.TestCase):
         by = {1: Player(7, 0, 2), 2: Player(7, 1, 0), 3: Player(7, 2, 1), 4: Player(7, 3, 3)}
         rows = [row(1, "FB", 1), row(2, "RB", 1), row(3, "RB", 2), row(4, "RB", 3)]
         self.assertEqual(refresh._fill_empty_rows(by, rows, [{"team": "T", "active": [1, 2, 3, 4]}]), [])
+
+
+class FillThenCut(unittest.TestCase):
+    """Gemini review of fix/b81-roster-1210, defect 2: the room rule (_rejoin_injured / _make_room) used to read a
+    player's position from his refresh row, after _fill_empty_rows had recoded the record, so a recoded strong safety
+    counted as a free safety and could be the one released for an injured player, emptying the row again."""
+
+    def test_a_recoded_strong_safety_is_not_released_for_room(self):
+        import copy
+        from test_b780_b4_economy import _sample
+        from mod_editor.core import nfl2k5_roster_records as rr
+        body, plan = _sample()
+        plan = copy.deepcopy(plan)
+        extra = plan["free_agents"][:11]
+        for index in extra:
+            plan["free_agents"].remove(index)
+        team = plan["teams"][0]
+        team["active"] += extra                                   # 53, all WR
+        injured = plan["free_agents"][0]
+        plan["free_agents"].remove(injured)
+        rows = {r["index"]: r for r in plan["players"]}
+        rows[injured].update(status="RES", team="T0")
+        safety, fs1, fs2 = team["active"][:3]
+        for index in team["active"]:
+            rows[index]["depth_source"] = {"pos_abb": "WR", "pos_rank": "1"}
+        rows[safety]["depth_source"] = {"pos_abb": "SS", "pos_rank": "2"}       # the only one not a chart starter
+        rows[fs1]["depth_source"] = {"pos_abb": "FS", "pos_rank": "1"}
+        rows[fs2]["depth_source"] = {"pos_abb": "FS", "pos_rank": "1"}
+        for index in (safety, fs1, fs2):
+            rows[index]["fields"] = {"position": FS}
+        out, receipt = refresh.apply_body(body, plan)
+        self.assertEqual(receipt["positions_recoded"][:1], [f"T0 {rr.RosterDocument(out, scheme='one_pool', reference_year=2026).by_pool('primary')[safety].display} FS -> SS"])
+        doc = rr.RosterDocument(out, scheme="one_pool", reference_year=2026)
+        primary = doc.by_pool("primary")
+        self.assertEqual(doc.club_of(primary[safety]), 0)
+        self.assertEqual(primary[safety].record.get("position"), SS)
+        self.assertEqual(receipt["injured_reserve"]["released_for_room"], 1)
+        self.assertEqual(refresh.apply_body(out, plan)[0], out)
 
 
 ROSTER_EDITS = os.environ.get("NFL2K5_B81_ROSTER_EDITS", "")
