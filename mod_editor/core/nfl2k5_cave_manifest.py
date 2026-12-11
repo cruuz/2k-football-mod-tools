@@ -7,6 +7,7 @@ The JSON contains addresses, sizes and hashes, never XBE/disc byte payloads.
 
 from __future__ import annotations
 
+import bisect
 from contextlib import ExitStack
 from dataclasses import replace
 import functools
@@ -452,6 +453,49 @@ class Recorder:
             self.reserve_unowned(va, size, owner, "declared owner site (not written by the observed builds): " + label)
         unique ={(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
         return sorted(unique.values(), key=lambda s: (int(s["start"], 0), int(s["end"], 0), s["owner"], s["basis"]))
+
+
+def unreserved_changes(retail: bytes, built: bytes, spans) -> list[tuple[int, int]]:
+    """[start, end) VA runs where ``built`` differs from retail and no span covers the byte.
+
+    Compared in VA space: the headers by offset, each section by its VA; bytes past retail's file data (or outside its
+    mapping) read as zero, as the loader fills them. Raw padding between sections is not mapped and never compared."""
+    def mapped(data):
+        image = XbeImage(data)
+        return [(image.base, data[:image.headers_size])] + [
+            (s.start, data[s.raw:s.raw + min(s.raw_size, s.size)]) for s in image.sections if s.raw_size]
+    old_rows = sorted(mapped(retail))
+    covered = []
+    for lo, hi in sorted((int(s["start"], 0), int(s["end"], 0)) for s in spans):
+        if covered and lo <= covered[-1][1]:
+            covered[-1][1] = max(covered[-1][1], hi)
+        else:
+            covered.append([lo, hi])
+    starts = [lo for lo, _hi in covered]
+    runs = []
+    for va, data in mapped(built):
+        old = bytearray(len(data))
+        for rva, rdata in old_rows:
+            lo, hi = max(va, rva), min(va + len(data), rva + len(rdata))
+            if lo < hi:
+                old[lo - va:hi - va] = rdata[lo - rva:hi - rva]
+        for a, b in changed_runs(bytes(old), data):
+            runs.append((va + a, va + b))
+    missing = []
+    for a, b in sorted(runs):
+        at = a
+        while at < b:
+            i = bisect.bisect_right(starts, at) - 1
+            if i >= 0 and covered[i][1] > at:
+                at = min(b, covered[i][1])
+                continue
+            stop = min(b, starts[i + 1]) if i + 1 < len(starts) else b
+            if missing and missing[-1][1] == at:
+                missing[-1] = (missing[-1][0], stop)
+            else:
+                missing.append((at, stop))
+            at = stop
+    return missing
 
 
 def source_fingerprints() -> dict[str, str]:
@@ -1104,6 +1148,14 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
         if any(section_digest(final, s) != s.stored_digest for s in _sections(final)):
             raise OracleError("final stack has stale XBE section digests")
         spans = recorder.finish(final)
+        # RC reviewer 2 (12/10): finish() proves the dormant probe image only, and the probe turns many owners off, so
+        # writers of the observed preset build that no wrapper saw (the History screen, compensatory picks, alternate
+        # fields, captain patches) went unreserved without a word. Every byte the preset build changed must be covered.
+        unreserved = unreserved_changes(retail, preset_xbe, spans)
+        if unreserved:
+            raise OracleError("the observed preset build changed bytes outside every reservation at "
+                              + ", ".join(f"{a:#x}..{b:#x}" for a, b in unreserved[:12])
+                              + f" ({len(unreserved)} runs, {sum(b - a for a, b in unreserved)} bytes)")
         synthetic_proof = None
         if synthetic_owner_bytes:
             progress(f"Building synthetic {synthetic_owner_bytes}-byte owner on the real disposable disc")
