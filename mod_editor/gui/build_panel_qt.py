@@ -1201,7 +1201,7 @@ class BuildPanel(QWidget):
                                                      "With Simulated season realism, simulated games use the same kickoff spot, touchback and extra point spot.")
         self.kick_power_check = self._option(g, "kick_power", "More kicking power; keep 2004 kick spots",
                                              "The Basic preset's kicking fix: ~70-yard legs for elite kickers, original kick spots. "
-                                             "CPU kickers also aim with two thirds of their original error.")
+                                             "CPU kickers also try long field goals up to their range and aim with two thirds of their original error.")
         self.kickoff_alignment_check = self._option(g, "kickoff_alignment", "Dynamic kickoff alignment",
                                                     "Coverage on the receiving 40, return setup zone 35-30, two returners deep.",
                                                     badge=NOT_TESTED, needs_image=True)
@@ -4669,7 +4669,7 @@ class BuildPanel(QWidget):
         # source, and Play latest then started that retail image. Refuse before any work.
         if (self._state or {}).get("container") == "xiso" and not self.has_work():
             return ("Nothing is selected, so this would only copy your disc unchanged. Choose a preset or tick at "
-                    "least one change, then Make my disc. The Basic, Modern and Experimental presets add gameplay, "
+                    "least one change, then Make my disc. The Basic, Advanced and Experimental presets add gameplay, "
                     "franchise and presentation changes; for the SOFTDRINK 2K28 rosters, uniforms and stadium art, "
                     "use Share > Install SOFTDRINK 2K28.")
         problem = self._memory_blocker()  # b780-m64b: what a 64 MB build cannot carry, or will not fit

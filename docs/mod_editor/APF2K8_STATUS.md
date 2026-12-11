@@ -4,7 +4,7 @@
 
 ## 0.1.0-alpha.112: beta 81 (2026-12-11)
 
-The shared updater protects edits after a failed installation and through the handoff to the installer.
+The portable Linux launcher supports `--setup`, the macOS Finder launcher prepares its own Python environment, the first window fits a 1366x768 screen on the active monitor, and the shared updater protects edits after a failed installation and through the handoff to the installer.
 
 ## 0.1.0-alpha.111: beta 80 (2026-11-03)
 
