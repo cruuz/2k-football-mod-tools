@@ -391,5 +391,148 @@ class OpeningDayFullbacks(unittest.TestCase):
                 self.assertTrue([r for r in fbs if r["status"] in ("ACT", "INA")], team)
 
 
+CLE, KC = 5, 9                       # the release roster's clubs whose only fullback starts on IR
+USER = 15                            # the person's club in these runs (not CLE or KC)
+ROSTER_LIMIT, ADVANCE, STAGE_ADVANCE, FRANCHISE_START = 0x247AF0, 0x247D40, 0x2480B0, 0x13EE10
+
+
+RELEASE_XBE = os.environ.get("NFL2K5_B81_RELEASE_XBE", "")
+RELEASE_ROST = os.environ.get("NFL2K5_B81_RELEASE_ROST", "")
+
+
+class ReleaseWeeks(unittest.TestCase):
+    """The game's own franchise start and weekly advance on the release executable and roster (nothing freed)."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not HAVE_UC:
+            raise unittest.SkipTest("Unicorn is needed")
+        if not (RELEASE_XBE and Path(RELEASE_XBE).is_file() and RELEASE_ROST and Path(RELEASE_ROST).is_file()):
+            raise unittest.SkipTest("NFL2K5_B81_RELEASE_XBE / NFL2K5_B81_RELEASE_ROST (a release build's default.xbe and "
+                                    "rost.body) are not set")
+        payload = Path(RELEASE_XBE).read_bytes()
+        state = economy.status(payload)
+        if state == "legacy":                   # an older economy revision: the Studio's in-place upgrade
+            payload = economy.apply(payload)[0]
+        elif state != "applied":
+            raise unittest.SkipTest(f"the release executable's economy reads {state}")
+        cls.payload, cls.body = payload, Path(RELEASE_ROST).read_bytes()
+
+    def start(self, *, preseason):
+        from tests.nfl2k5_supersim_draft_fixture import Machine
+        m = Machine(self.payload, trace_writes=False)
+        roster = m.ARENA + 0x300
+        size = len(self.body) - 0x40
+        m.uc.mem_write(roster, self.body)
+        m.put(0xB72804, roster)
+        m.put(0xB72808, size if size in (0xB0000, 0xCA000) else 0x91000)
+        m.put(0xB7280C, size)
+        m.fixup_roster(roster + 0x40)
+        m.configure_fresh_franchise(seed=76001, quarter_minutes=5, preseason=preseason)
+        m.call(FRANCHISE_START, budget=2_000_000_000)
+        m.finish_franchise_team_selection(USER)
+        m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress display")
+        m.leaf(0x14E520, lambda: m.ret(), reason="acknowledge informational dialog")
+        self.m, self.menu = m, m.ARENA + 0x1A0000
+        self.signed = []                          # (club, position) of every native CPU signing that took a man
+        return m
+
+    def team(self, t):
+        return self.m.team_base + 500 * t
+
+    def roster(self, t):
+        m, tp = self.m, self.team(t)
+        return [m.get(tp + 4 * i) for i in range(m.uc.mem_read(tp + 0x11C, 1)[0])]
+
+    def pos(self, p):
+        return self.m.uc.mem_read(p + 0x35, 1)[0]
+
+    def ir(self, t):
+        out, i = [], 0
+        while i < 64 and (p := self.m.call(IR_GET, ecx=self.team(t), edx=i)):
+            out.append(p)
+            i += 1
+        return out
+
+    def fbs(self, t):
+        return [p for p in self.roster(t) if self.pos(p) == FB]
+
+    def advance(self):
+        """One step as the game takes it: the weekly advance 0x247D40 inside a stage's weeks, the stage advance 0x2480B0 at its
+        end (the preseason's last week -> the cut to 53 and the regular season)."""
+        stage, week = self.stage()
+        if stage in (7, 8, 9) and week < self.m.get(0xE576B0):
+            self.m.call(ADVANCE, ecx=self.menu, budget=20_000_000_000)
+        else:
+            self.m.call(STAGE_ADVANCE, ecx=self.menu, budget=20_000_000_000)
+
+    def stage(self):
+        return self.m.get(0xE576A4), self.m.get(0xE576B4)
+
+    def never_fb_clubs(self):
+        return [t for t in range(32) if t != USER and not self.fbs(t) and not [p for p in self.ir(t) if self.pos(p) == FB]]
+
+    def test_preseason_start_signs_cle_and_kc_fullbacks_and_they_survive_the_cut(self):
+        self.start(preseason=True)
+        self.assertEqual(self.stage()[0], 7)
+        for t in (CLE, KC):
+            self.assertEqual(self.fbs(t), [], t)                                         # the only FB starts on IR
+            self.assertTrue([p for p in self.ir(t) if self.pos(p) == FB], t)
+        self.advance()                                                                    # preseason week 1
+        signed = {t: self.fbs(t) for t in (CLE, KC)}
+        for t in (CLE, KC):
+            self.assertEqual(len(signed[t]), 1, f"club {t} signs one FB / H-back in preseason week 1")
+        guard = 0
+        while self.stage()[0] == 7 and guard < 8:                                         # through the cut to 53
+            self.advance()
+            guard += 1
+        self.assertEqual(self.stage()[0], 8)
+        limit = self.m.call(ROSTER_LIMIT)
+        self.assertEqual(limit, 53)
+        for t in (CLE, KC):
+            self.assertLessEqual(len(self.roster(t)), limit, t)
+            self.assertEqual(self.fbs(t), signed[t], f"club {t} keeps the signed fullback through the cut")
+
+    def test_a_53_man_club_whose_fullback_goes_on_ir_mid_season_signs_one(self):
+        """Revision 17: every 53-man club whose only fullback goes on IR in a week ends that week with a fullback, even
+        when an earlier position takes the spot the IR move opened (revision 16 starved 2 of 4: SF signed a CB, another
+        club a HB)."""
+        self.start(preseason=False)
+        self.assertEqual(self.stage(), (8, 0))
+        limit = self.m.call(ROSTER_LIMIT)
+        clubs = [t for t in range(32) if t not in (USER, CLE, KC) and len(self.roster(t)) == limit
+                 and len(self.fbs(t)) == 1 and not [p for p in self.ir(t) if self.pos(p) == FB]][:4]
+        self.assertEqual(len(clubs), 4)
+        hurt = {}
+        for club in clubs:
+            fb = self.fbs(club)[0]
+            w = self.m.get(fb + 0x20) & ~(0xFF << 22)                                     # 10 weeks out: the IR pass places him
+            self.m.put(fb + 0x20, w | 0x80000000 | 0x40000000 | (10 << 22))
+            hurt[club] = fb
+        self.advance()
+        for club, fb in hurt.items():
+            self.assertIn(fb, self.ir(club), club)
+            new = self.fbs(club)
+            self.assertEqual(len(new), 1, f"club {club} (53, FB to IR) ends the week with one FB / H-back")
+            self.assertNotEqual(new[0], fb)
+            self.assertLessEqual(len(self.roster(club)), limit)
+
+    def test_a_full_club_at_a_regular_season_start_cuts_one_and_signs_a_fullback(self):
+        """Revision 17: CLE and KC open the regular season at 53 with their only fullback on IR; the first weekly pass's
+        upkeep gives each one smart cut and one fullback signing. Clubs that never carried a fullback sign none."""
+        self.start(preseason=False)
+        limit = self.m.call(ROSTER_LIMIT)
+        never = self.never_fb_clubs()
+        for t in (CLE, KC):
+            self.assertEqual(len(self.roster(t)), limit, t)
+            self.assertEqual(self.fbs(t), [], t)
+        self.advance()
+        for t in (CLE, KC):
+            self.assertEqual(len(self.fbs(t)), 1, f"club {t} cut one and signed one FB / H-back")
+            self.assertLessEqual(len(self.roster(t)), limit, t)
+        for t in never:
+            self.assertEqual(self.fbs(t), [], f"club {t} never carried a fullback and signs none in the season")
+
+
 if __name__ == "__main__":
     unittest.main()
