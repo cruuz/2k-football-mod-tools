@@ -39,7 +39,15 @@ def observe():
         for node in ast.walk(ast.parse(file.read_text())):
             if isinstance(node,ast.ImportFrom) and node.module=='mod_editor.core':
                 for alias in node.names: importlib.import_module(node.module+'.'+alias.name)
-    engines = {'mod_editor.core.nfl2k5_gameplay_lever','mod_editor.core.nfl2k5_rdata_sites'}
+    # Helpers that write sites their callers pass are not owners. nfl2k5_rules_patch is the shared transaction of
+    # coin_defer, decided_clock and cpu_scrambles (each apply() is patch.apply(payload, module)); wrapping it also
+    # recorded every byte of those owners under a second owner, "nfl2k5_rules_patch". The release generator never
+    # wraps it (data/nfl2k5_cave_reservations.json has no such owner; 0x25E7B5 is nfl2k5_coin_defer's), and the
+    # playbook-pair manifest test lists it as a helper too. Since 43f11088a (12/11) a declared site held by an
+    # owner outside ERA_RULES_CHAINED_OWNERS is an error, so the era rules' coin_choose site (0x25E7B5, chained
+    # from coin_defer) refused that phantom holder.
+    engines = {'mod_editor.core.nfl2k5_gameplay_lever','mod_editor.core.nfl2k5_rdata_sites',
+               'mod_editor.core.nfl2k5_rules_patch'}
     modules = [m for name,m in tuple(sys.modules.items()) if name.startswith('mod_editor.core.nfl2k5_')
                and name not in engines and hasattr(m,'__file__')]
     fingerprint = builder.source_fingerprints()
