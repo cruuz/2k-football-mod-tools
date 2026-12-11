@@ -194,5 +194,37 @@ class SeahawksLogoTouchUpTests(unittest.TestCase):
                 self.assertEqual(states2, ["already", "already"])
 
 
+
+class ReceiptsClaimOnlyWrittenWork(unittest.TestCase):
+    """CI fixer 12/10 (test_b77_q1_qb_throw_power on every OS): the Seahawks touch-up, the menu card cleanup and the
+    Falcons/Ravens uniform fixes returned state "applied" whenever pack 0 opened, so a disc without those kits (or with
+    a user's own art) got a build step saying the touch-up was applied while nothing was written. Failing first at
+    d916e8a11: all three read "applied" with written 0 on a disc that carries none of their art."""
+
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        import tempfile
+        root = Path(__file__).resolve().parents[2]
+        sys.path[:0] = [str(root / "tests"), str(root / "tests/mod_editor")]
+        from test_mod_build_performance import synthetic_disc
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        cls.disc = Path(cls.temp.name) / "no-kits.iso"
+        synthetic_disc(cls.disc)            # default.xbe, a pack 0 archive table with no entries, no kits
+
+    def test_nothing_written_is_never_called_applied(self):
+        from mod_editor.core import nfl2k5_menu_helmet_fixes as fixes, nfl2k5_uniform_fixes_b81s as b81s
+        before = self.disc.read_bytes()
+        touch = fixes.apply_helmet_touchups(self.disc)
+        self.assertEqual((touch["state"], touch["written"]), ("absent", 0))
+        self.assertTrue(touch["kits"] and all(k["state"] == "absent" for k in touch["kits"]))
+        cards = fixes.apply_to_image(self.disc)
+        self.assertEqual((cards["state"], cards["written"]), ("unchanged", 0))
+        uniforms = b81s.apply_to_image(self.disc)
+        self.assertNotEqual(uniforms["state"], "applied")
+        self.assertEqual(uniforms["written"], 0)
+        self.assertEqual(self.disc.read_bytes(), before)
+
 if __name__ == "__main__":
     unittest.main()
