@@ -75,5 +75,25 @@ class ShippedDataPaths(unittest.TestCase):
         self.assertIn("data/nfl2k5_scorebug_assets/logos/jax.png", missing)
 
 
+class InstallManifest(unittest.TestCase):
+    """install-manifest.txt (packaging/write_install_manifest.py) lists exactly what the allowlist ships."""
+
+    def test_the_manifest_is_current_and_lists_itself(self):
+        sys_path = str(ROOT / "packaging")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("write_install_manifest", ROOT / "packaging/write_install_manifest.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual((ROOT / "install-manifest.txt").read_text(encoding="utf-8"), mod.text(),
+                         "run python3 packaging/write_install_manifest.py")
+        lines = (ROOT / "install-manifest.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[0], "# 2K5 Mod Studio install manifest v1")
+        self.assertIn("install-manifest.txt", lines)
+        self.assertIn("install-manifest.txt", _allowlist())
+        self.assertIn("data/nfl2k5_scorebug_assets/logos/jax.png", lines)
+        self.assertEqual(lines[1:], sorted(set(lines[1:])))
+        self.assertFalse([l for l in lines[1:] if l.startswith("/") or "\\" in l or ".." in l.split("/")])
+
+
 if __name__ == "__main__":
     unittest.main()
