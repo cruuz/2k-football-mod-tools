@@ -4688,6 +4688,231 @@ def _apply_squads_in_place(target, receipt, progress):
     receipt["result"]["practice_squads"] = "applied"
 
 
+# b81 v09-update (coordinator 12/10, reviewer 3's table B1b): executable owners a full build installs whose released v0.9
+# form the owner's own apply() upgrades in place, so the update brings them as a full build has them. Each row: the
+# receipt key, the module, the state the released v0.9 executable reads (the update refuses any other before it copies),
+# and the call. Every row rides EVERY v0.9 update (V09_UPDATE_TRUTH says why, by the features that depend on it). Order:
+# the full build's late-owner order among them; none moves an allocation (each rewrites its own sites or its own space).
+_V09_CATCH_UP = (
+    ("sim_stats", "nfl2k5_sim_stats", "previous", "apply"),
+    ("returner_fix", "nfl2k5_returner_fix", "legacy", "apply"),
+    ("coin_defer", "nfl2k5_coin_defer", "previous", "apply"),
+    ("coach_career_fix", "nfl2k5_coach_career_fix", "previous", "apply"),
+    ("load_user_team_guard", "nfl2k5_load_user_team_guard", "previous", "apply"),
+    ("modern_clock_led", "nfl2k5_clock_led", "legacy", "apply"),
+    ("modern_numbers", "nfl2k5_modern_numbers", "retail", "modern"),
+    ("resign_speech", "nfl2k5_resign_speech", "retail", "apply"),
+)
+
+
+# b81 v09-update (coordinator 12/10, task 4): what each v0.9 update choice brings, checkable against the code. One row
+# per receipt step of _update_v09_disc ("v09_update"): (step, when, owners, what the player sees). "when" is "every"
+# (every v0.9 update) or the choice it rides with (_v09_update_when). "owners" are the inspect() keys the step moves on
+# the executable (test_b81_v09_update_catch_up pins them on the Studio's own preflight chain). Steps without a receipt key
+# are named with a leading "+" (the update has always written them without one).
+V09_UPDATE_TRUTH = (
+    ("autosave_notices", "every", (), "Auto Save's three notices say MyNFL (the earlier Auto Save code stays)"),
+    ("text_fit_xbe", "every", (), "clipped menu text fixes in the game executable"),
+    ("text_fit_pack", "every", (), "clipped menu text fixes in the disc's text pack"),
+    ("draft_clock", "every", ("franchise_draft_clock",), "draft clock help line"),
+    ("save_list_type_guard", "save_list_type_guard", ("save_list_type_guard",), "boot save-list repair"),
+    ("modern_injured_reserve", "modern_injured_reserve", ("injured_reserve", "modern_injured_reserve"),
+     "modern injured reserve (also with Simulated injuries above zero)"),
+    ("backfield_cards", "backfield_cards", ("backfield_cards",), "starting backfield cards"),
+    ("franchise_economy", "every", ("franchise_economy",), "this release's franchise economy (practice squads, contracts)"),
+    ("team_building", "team_building", ("team_building",), "CPU team building"),
+    ("sim_qb_injuries", "sim_qb_injuries", (), "the Simulated injuries setting (Retail keeps the released simulation)"),
+    ("+sim_simulator", "sim_simulator", ("sim_qb_injuries", "sim_realism", "sim_realism_revision", "sim_outcomes",
+                                         "sim_scoring", "pass_protection"),
+     "Realistic or Custom: injuries at every position, the simulated-season realism, game outcomes, simulated kicking "
+     "and pass protection"),
+    ("+cpu_kick_aim", "every", ("cpu_kick_aim",), "CPU kick aim with the kicking fixes"),
+    ("qb_room", "qb_room", (), "the quarterback room setting (Retail with Simulated injuries on Retail)"),
+    ("+qb_room_realistic", "qb_room_realistic", ("qb_room",), "the quarterback room rules (Realistic or Custom, or the "
+                                                              "quarterback room setting on Realistic)"),
+    ("+qb_floor", "qb_floor", ("qb_floor",), "the quarterback floor (Simulated injuries above zero)"),
+    ("cpu_trades", "cpu_trades", (), "the computer trades setting"),
+    ("+cpu_trades_realistic", "cpu_trades_realistic", ("cpu_trades",), "computer trades at every position"),
+    ("cpu_decisions", "every", (), "CPU fourth-down and fake-kick decisions"),
+    ("season_awards", "every", ("honors_page",), "the season award vote, All-Pro team and defensive credit"),
+    ("gadget_play", "gadget_play", ("gadget_play",), "the gadget player on gadget plays"),
+    ("rookie_faces", "every", ("rookie_faces",), "draft prospect face draw"),
+    ("league_aging", "every", ("progression", "weekly_progression", "depth_locks", "draft_class"),
+     "player development: aging, retirement, draft-class ages, depth locks"),
+    ("class_templates", "every", (), "draft class templates in the main roster"),
+    ("history_pool", "every", ("history_pool",), "career history pool"),
+    ("overtime", "every", ("overtime",), "playoff overtime crash fix"),
+    ("show_block_guard", "every", ("show_block_guard",), "show block guard"),
+    ("injury_season_end", "every", (), "season-ending injury reports"),
+    ("sim_rb_injuries", "every", ("sim_rb_injuries",), "halfback carry rotation"),
+    ("sportscenter_news", "every", (), "SportsCenter news"),
+    ("compensatory_picks", "every", ("compensatory_picks",), "compensatory draft picks"),
+    ("edge_badge", "every", (), "EDGE badge"),
+    ("cpu_kick_range", "every", ("cpu_kick_range",), "CPU kicker range"),
+    ("cpu_long_fg", "every", ("cpu_long_fg",), "CPU long field goals"),
+    ("sim_outcomes_r3", "sim_simulator", ("sim_outcomes_r3",), "simulated game outcomes, third revision"),
+    ("sim_int_tail", "sim_simulator", ("sim_int_tail",), "simulated interception tail"),
+    ("dynamic_kickoff_cpu", "every", (), "played kickoff CPU settings"),
+    ("practice_squads", "every", ("roster_arena_growth", "reserves_16"), "practice squads of 16"),
+    ("practice_squads_roster", "every", (), "the main roster in the 16-man practice squad layout"),
+    ("+sportscenter_lines", "every", (), "SportsCenter's playoff picture, sign-off and Primetime Players lines (17 bytes "
+                                         "of the wrapup director on the disc)"),
+    ("sim_stats", "every", ("sim_stats",), "Games Played for substitutes in simulated games (the award vote's 12-game "
+                                           "floor reads it)"),
+    ("returner_fix", "every", ("returner_fix",), "SPECIAL returner display and the kick/punt returner choice"),
+    ("coin_defer", "every", ("coin_defer",), "CPU opening-toss deferral (each game starts with none; the loser's menu "
+                                             "starts on Receive)"),
+    ("coach_career_fix", "every", ("coach_career_fix",), "coach records and Owner Firing"),
+    ("load_user_team_guard", "every", ("load_user_team_guard",), "Franchise load guard for saved coaching gameplans"),
+    ("modern_clock_led", "every", ("modern_clock_led",), "modern stadium LED clock digits"),
+    ("modern_numbers", "every", ("modern_numbers",), "modern jersey numbers for players who join a club"),
+    ("resign_speech", "every", (), "the SportsCenter re-signing speech reads the economy's real dollars"),
+)
+# The owners a full build installs that the v0.9 update leaves as they are on the released disc, and why (task 1
+# classes: "rebuild" = this release refuses the v0.9 form in place (layout grew, an allocation would move, or it is
+# linked to the earlier MyCareer), "disc data" = needs roster, art, audio or text data an executable update does not
+# write). Keys are inspect() keys, else the module's name after "nfl2k5_". Besides these, everything a full build puts in
+# the disc's data (2026 rosters and portraits, uniforms and helmets, stadium art, the retail Gillette Stadium, prospect
+# cutouts) comes only with a build from the retail disc.
+V09_UPDATE_STAYS = (
+    ("pass_rush_stats", "rebuild", "Pass rush stats: the beta 80 layout is smaller than this release's (Offensive Line "
+                                   "League Leaders games floor, line pressure rates); its defender pressures and QB hits, "
+                                   "which the award vote reads, use the same rates as this release"),
+    ("franchise_autosave", "rebuild", "Auto Save: the earlier code is linked to the earlier MyCareer"),
+    ("my_career", "rebuild", "MyCareer (beta 80)"),
+    ("my_career_home", "rebuild", "Career Home (beta 80, linked to MyCareer)"),
+    ("history_screen", "rebuild", "Franchise History screen (beta 80)"),
+    ("franchise_history", "rebuild", "Team History footer: Player Progress keeps its own footer on v0.9"),
+    ("player_progress", "rebuild", "Player Progress keeps its own footer (hosted by Team History in a full build)"),
+    ("scorebug_runtime", "rebuild", "scorebug effects: the native menu hook cannot be updated in place"),
+    ("front_office_delegation", "rebuild", "Front Office delegation: adding it would move an existing allocation"),
+    ("guardian_overlay", "rebuild", "Guardian overlay: needs the complete owner union of a full build"),
+    ("playoff_picture", "rebuild", "playoff picture presentation: the released disc's sites are not this release's"),
+    ("punter_holder", "disc data", "kick holder: the released disc keeps the beta 77 punter override (the punter holds); "
+                                   "a full build sets the holder in the roster instead"),
+    ("history", "rebuild", "folded career history (club with most seasons): needs the Team History footer host"),
+    ("offset_toss", "rebuild", "offset shotgun pitch flip: adding it would move an existing allocation"),
+    ("hair_styles", "disc data", "hair styles set E: the new meshes are in the player models on the disc"),
+    ("helmet_side_numbers", "disc data", "helmet side numbers: the kits' helmet-number route is disc data"),
+    ("captain_patch", "disc data", "captain patches: chest decal geometry and textures on the disc"),
+    ("alt_fields", "disc data", "alternate field art: field textures in the uniform packages"),
+)
+# Requirements the update enforces before it copies anything (_v09_update_missing): (step, needs, when it applies).
+V09_UPDATE_REQUIRES = (
+    ("season_awards", "sim_stats", "always: the vote's defensive peers need 12 games, credited by sim_stats revision 2"),
+    ("team_building", "franchise_economy", "always: team building reads this release's economy"),
+    ("qb_room", "modern_injured_reserve", "injuries above zero: the floor needs modern injured reserve"),
+    ("cpu_trades", "modern_injured_reserve", "Realistic trades: the owner's needs include modern injured reserve"),
+    ("sim_outcomes_r3", "sim_qb_injuries", "always: a pool owner over the simulated-season realism"),
+    ("sim_int_tail", "sim_qb_injuries", "always: over the simulated-season realism"),
+    ("practice_squads", "franchise_economy", "always: the 16-man fill is the economy's"),
+    ("franchise_economy", "resign_speech", "always: the speech getters must read the economy's units (a full build "
+                                           "installs them together)"),
+)
+
+
+def _v09_update_when(plan, when):
+    """Whether a V09_UPDATE_TRUTH row's choice is in this v0.9 update plan."""
+    simulator = plan.sim_qb_injuries in ("realistic", "custom")
+    if when == "every":
+        return True
+    if when in V09_UPDATE_CHOICES:
+        return bool(getattr(plan, when))
+    if when == "sim_qb_injuries":
+        return plan.sim_qb_injuries is not None
+    if when == "sim_simulator":
+        return simulator
+    room_level, cpu_level = _v09_room_and_trades(plan)
+    if when == "qb_room":
+        return room_level is not None
+    if when == "qb_room_realistic":
+        return room_level == "realistic"
+    if when == "qb_floor":
+        return _qb_injuries_above_zero(plan)
+    if when == "cpu_trades":
+        return cpu_level is not None
+    if when == "cpu_trades_realistic":
+        return cpu_level == "realistic"
+    raise ValueError(f"unknown v0.9 update choice {when!r}")
+
+
+def _v09_room_and_trades(plan):
+    """(quarterback room level, computer trades level) the v0.9 update writes, by the rules of _qb_room_plan and
+    _cpu_trades_plan with the released disc's needs: the room's piece 3 needs are met there (the economy and the
+    practice squad); the room's quarterback trades and computer trades at every position also need modern injured
+    reserve, which the disc has only when this update adds it (test_b81_v09_update_catch_up pins this on the writer)."""
+    from .nfl2k5_build_settings import qb_room_level
+    piece3 = qb_room_level(plan.qb_room, plan.sim_qb_injuries)
+    injuries = _qb_injuries_above_zero(plan)
+    room = "realistic" if injuries or piece3 == "realistic" else ("retail" if piece3 is not None or
+                                                                 plan.sim_qb_injuries is not None else None)
+    level = plan.cpu_trades
+    if level is None:
+        if room is None:
+            return room, None
+        level = "realistic" if injuries and piece3 == "realistic" else "retail"
+    if level == "realistic" and not plan.modern_injured_reserve:
+        return room, None
+    return room, level
+
+
+def v09_update_steps(plan):
+    """The receipt steps (V09_UPDATE_TRUTH) a v0.9 update plan brings, in the table's order (no "+" rows)."""
+    return [step for step, when, _owners, _what in V09_UPDATE_TRUTH
+            if not step.startswith("+") and _v09_update_when(plan, when)]
+
+
+def _v09_update_missing(plan, steps):
+    """V09_UPDATE_REQUIRES rows this update would break: [(step, needs)]."""
+    injuries = _qb_injuries_above_zero(plan)
+    missing = []
+    for step, needs, _why in V09_UPDATE_REQUIRES:
+        if step not in steps or needs in steps:
+            continue
+        if step == "qb_room" and not injuries:
+            continue
+        if step == "cpu_trades" and _v09_room_and_trades(plan)[1] != "realistic":
+            continue
+        missing.append((step, needs))
+    return missing
+
+
+def _v09_catch_up_upgrade(payload):
+    """b81 v09-update: the _V09_CATCH_UP owners upgraded in place, after every other executable step of the update.
+    Returns (payload, receipt or None)."""
+    receipt = {}
+    for key, name, state, how in _V09_CATCH_UP:
+        module = _core_module(name)
+        if module is None:   # as the neighbouring steps: an installation without the owner leaves it as it is
+            continue
+        found = module.status(payload)
+        if found != state:
+            raise ValueError(f"The v0.9 update expected {key} to read {state} on the released v0.9 executable; it reads "
+                             f"{found}. Build from your retail disc.")
+        payload, step = module.set_mode(payload, "modern") if how == "modern" else module.apply(payload)
+        if module.status(payload) != "applied":
+            raise RuntimeError(f"The v0.9 update of {key} did not read back as applied.")
+        receipt[key] = {"from": state, "changed_bytes": step.get("changed_bytes"),
+                        **{k: step.get(k) for k in ("revision", "upgraded_from") if step.get(k) is not None}}
+    return payload, (receipt or None)
+
+
+def _apply_v09_catch_up_in_place(target, receipt, progress):
+    """The v0.9 update's write of _v09_catch_up_upgrade, at the same point of its chain (after the practice squads)."""
+    patched, upgrade = _v09_catch_up_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Franchise and game fixes: this release's revisions of the v0.9 owners", 0, 0)
+    _write_xbe_bytes(target, patched)
+    final = _xbe_bytes(target)
+    if final != patched or any(_core_module(name).status(final) != "applied"
+                               for key, name, _state, _how in _V09_CATCH_UP if key in upgrade):
+        raise RuntimeError("The v0.9 owner updates did not read back as applied.")
+    receipt["steps"].append({"step": "v09_catch_up", **upgrade})
+    for key in upgrade:
+        receipt["result"][key] = "applied"
+
+
 def _squads_roster(raw):
     """b81 squads (PS5): the main roster resource (ROST) in the 16-reserve capacity layout (nfl2k5_roster_arena
     capacity_layout, in place: the reserve block's flag and every club's international bit, the clubs' metadata), keeping
@@ -5387,6 +5612,15 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         receipt["v09_update"].append("practice_squads")
     if _squads_roster_pending(source):  # b81 squads: the main roster's 16-reserve layout, as a full build
         receipt["v09_update"].append("practice_squads_roster")
+    expected, catch_up = _v09_catch_up_upgrade(expected)  # b81 v09-update: the last executable step (B1b)
+    if catch_up is not None:
+        receipt["v09_update"].extend(catch_up)
+    # b81 v09-update: an owner never runs against an older one it was not built with (V09_UPDATE_REQUIRES), checked
+    # before anything is copied
+    broken = _v09_update_missing(plan, receipt["v09_update"])
+    if broken:
+        raise ValueError("This v0.9 update would leave " + _join_words([f"{step} without {needs}" for step, needs in broken])
+                         + ". Build from your retail disc.")
     if preflight:
         from .modpack import hash_file
         if hash_file(source, progress=progress) != release["image_sha256"]:
@@ -5431,6 +5665,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_sportscenter_lines(target, receipt, progress)  # b81 sportscenter: director data, not the executable
     _apply_text_fit_pack_in_place(target, receipt, progress)  # integration r3 (A): pack 0 text, found through the archive table
     _apply_squads_in_place(target, receipt, progress)  # b81 squads (the expected chain's order)
+    _apply_v09_catch_up_in_place(target, receipt, progress)  # b81 v09-update (B1b): the expected chain's last step
     _apply_class_templates_in_place(target, receipt, progress)  # b81 league-aging (review S2): roster data, after the xbe
     _apply_squads_roster_in_place(target, receipt, progress)  # b81 squads: roster data, after the xbe
     _compact_build_disc(target, source, receipt, progress)
