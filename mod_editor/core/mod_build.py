@@ -7191,6 +7191,77 @@ PLAYBOOK_OPTION_LABELS = {
 }
 
 
+#: Packaged files a build step reads, by the plan field that turns the step on: (field, what reads it, paths relative to
+#: the Studio folder). The build's first checks (validate_plan, so the Build page too) refuse a plan whose step would
+#: find one missing, before anything is written (coordinator 12/10: the Setup shipped without jax.png and every SOFTDRINK
+#: build died 20-30 minutes in). The release allowlist check reads this table as well. Add a row next to any step that
+#: reads a packaged file.
+PACKAGED_STEP_ASSETS = (
+    ("season_2026", "the 2026 season's Jaguars 2013+ logo step (nfl2k5_jaguars_logo_2026)",
+     ("data/nfl2k5_scorebug_assets/logos/jax.png",)),
+)
+
+
+#: The installed app's list of shipped files (packaging writes it from release-allowlist.txt): one relative POSIX path
+#: per line, "#" comments and blank lines ignored. Absent in a git checkout, where only the declared rows apply.
+INSTALL_MANIFEST = "install-manifest.txt"
+_MANIFEST_CACHE: dict = {}
+
+
+def _missing_installed_files(*, fresh: bool = False) -> list[str]:
+    """Every file the install manifest lists that this installation lacks (existence only, no hashing), or []."""
+    import time as _time
+    manifest = ROOT / INSTALL_MANIFEST
+    try:
+        stamp = manifest.stat()
+    except OSError:
+        return []
+    key = (str(manifest), stamp.st_mtime_ns, stamp.st_size)
+    cached = _MANIFEST_CACHE.get("value")
+    if not fresh and cached is not None and cached[0] == key and _time.monotonic() - cached[1] < 30:
+        return list(cached[2])
+    missing = []
+    for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
+        relative = line.strip()
+        if not relative or relative.startswith("#"):
+            continue
+        path = ROOT / relative
+        try:
+            present = path.is_file() and os.access(path, os.R_OK)
+        except OSError:
+            present = False
+        if not present:
+            missing.append(relative)
+    _MANIFEST_CACHE["value"] = (key, _time.monotonic(), tuple(missing))
+    return missing
+
+
+def missing_packaged_asset(plan: BuildPlan, *, fresh: bool = False) -> str:
+    """One plain sentence naming the first packaged file this installation lacks, or "": any file the install manifest
+    lists (when the app carries one), else a file a declared step of this plan reads (PACKAGED_STEP_ASSETS)."""
+    missing = _missing_installed_files(fresh=fresh)
+    if missing:
+        relative = missing[0]
+        what = next((what for _field, what, paths in PACKAGED_STEP_ASSETS if relative in paths), None)
+        reader = f", which {what} reads" if what else ""
+        more = f" ({len(missing) - 1} more files are missing too)" if len(missing) > 1 else ""
+        return (f"This Studio installation is missing {relative}{reader}{more}. Reinstall the 2K5 Mod Studio (run its "
+                "Setup again), then make the disc again. Nothing was written.")
+    for field_name, what, paths in PACKAGED_STEP_ASSETS:
+        if not getattr(plan, field_name, False):
+            continue
+        for relative in paths:
+            path = ROOT / relative
+            try:
+                readable = path.is_file() and os.access(path, os.R_OK)
+            except OSError:
+                readable = False
+            if not readable:
+                return (f"This Studio installation is missing {relative}, which {what} reads. Reinstall the 2K5 Mod "
+                        "Studio (run its Setup again), then make the disc again. Nothing was written.")
+    return ""
+
+
 def _option_rule_problems(plan: BuildPlan) -> list[str]:
     """The option-compatibility refusals of ``_build``'s first checks that depend only on the plan (and, for two, on
     whether the source is a disc image), with the same sentences, so the Build page can block on them before "Make my
@@ -7260,8 +7331,9 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
     return out
 
 
-def validate_plan(plan: BuildPlan) -> list[str]:
-    """Report incompatible choices before reading game inputs or copying a disc."""
+def validate_plan(plan: BuildPlan, *, fresh_install_check: bool = False) -> list[str]:
+    """Report incompatible choices before reading game inputs or copying a disc. The engine's own first check passes
+    ``fresh_install_check=True`` (the install manifest is re-read; the page may use a 30 s old reading)."""
     from .nfl2k5_build_settings import validate_sim_breakaway_stop, validate_sim_qb_injuries
     if type(plan.keep_washington_redskins) is not bool:
         raise ValueError("keep_washington_redskins must be boolean")
@@ -7320,6 +7392,9 @@ def validate_plan(plan: BuildPlan) -> list[str]:
     if plan.cpu_runner_vision is True and plan.cpu_ball_carriers is not True:
         return ["CPU ball carrier vision needs \"CPU ball carriers stay in bounds\": turn that on too, or turn "
                 "CPU ball carrier vision off."]
+    missing = missing_packaged_asset(plan, fresh=fresh_install_check)
+    if missing:
+        return [missing]
     if not isinstance(plan, _ReleasedV09Update):     # the v0.9 update never reached these checks in _build
         problems = _option_rule_problems(plan)
         if problems:
@@ -7537,7 +7612,7 @@ def _build_and_publish(plan: BuildPlan, progress: ProgressSink | None = None, *,
     try:
         if isinstance(plan, _ReleasedV09Update) and _project_builder is not None:
             raise ValueError("Use your retail disc to include project changes with these v0.9 updates.")
-        blockers = validate_plan(plan)
+        blockers = validate_plan(plan, fresh_install_check=True)
         if blockers:
             raise ValueError("\n".join(blockers))
         platform_compat.validate_output_path(plan.target)
