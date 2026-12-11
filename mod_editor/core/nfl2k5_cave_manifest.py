@@ -53,6 +53,13 @@ def changed_runs(before: bytes, after: bytes, *, allow_append: bool = False):
         yield start, len(after)
 
 
+# The owners whose sites the anniversary era rules chain (their dispatch replays each owner's instruction): the kick
+# rules and the anniversary kickoff (kickoff sites, touchback, PAT), overtime, the coin toss, the decided clock and the
+# defensive try. Only the era rules yield declared bytes, and only to these (Gemini review 12/10 item 1).
+ERA_RULES_CHAINED_OWNERS = frozenset({"nfl2k5_kick_rules", "nfl2k5_anniversary_kickoff", "nfl2k5_overtime",
+                                      "nfl2k5_coin_defer", "nfl2k5_decided_clock", "nfl2k5_defensive_try"})
+
+
 def declared_owner_sites() -> list[tuple[str, int, int, str]]:
     """(owner, VA, size, label) of every fixed retail-VA site of the owners this generator's builds never record.
 
@@ -66,9 +73,10 @@ def declared_owner_sites() -> list[tuple[str, int, int, str]]:
       alternate fields and captain patches (whole-image steps; the probe build skips the last two since e91ec743f);
     * writers that need the league's own data, which a retail-only build lacks: the Super Bowl hosts (the roster must
       name the host stadium) and the forward pass ruling (complete offense packs).
-    Each row comes from the owner's own site table. finish() reserves the bytes no other owner's span covers already:
-    the era rules chain sites the kick rules, overtime, coin toss, decided clock and defensive try already own, and
-    those sites keep their first owner (allocator-stack and projection tests refuse a second owner there)."""
+    Each row comes from the owner's own site table. finish() reserves them whole (Recorder.reserve_declared_sites);
+    a byte another owner already holds is an error, except where the era rules chain the sites of their known
+    neighbours (ERA_RULES_CHAINED_OWNERS): those bytes keep their first owner (the allocator-stack and projection
+    overlap tests refuse a second owner there)."""
     from . import nfl2k5_moment_venues as venues, nfl2k5_era_rules as era, nfl2k5_stock_books as stock
     from . import nfl2k5_classic_crowd as crowd, nfl2k5_history_screen as history, nfl2k5_comp_picks as comp
     from . import nfl2k5_alt_fields as alt, nfl2k5_captain_patch as captain, nfl2k5_super_bowl_hosts as hosts
@@ -105,15 +113,29 @@ class Recorder:
         self.spans.append({"start": hex(start), "end": hex(start + size), "size": size,
                            "owner": owner, "basis": basis})
 
-    def reserve_unowned(self, start: int, size: int, owner: str, basis: str):
-        """Reserve the bytes of [start, start + size) that no other owner's span covers yet."""
-        taken = sorted((int(s["start"], 0), int(s["end"], 0)) for s in self.spans
-                       if s["owner"] != owner and int(s["start"], 0) < start + size and start < int(s["end"], 0))
+    def reserve_unowned(self, start: int, size: int, owner: str, basis: str, *, yield_to=frozenset()):
+        """Reserve [start, start + size) for ``owner``, leaving out bytes an owner in ``yield_to`` already holds.
+
+        Any other owner already holding a byte there is a conflict and refused: a declared site is never silently
+        dropped (Gemini review 12/10 item 1)."""
+        held = [s for s in self.spans
+                if s["owner"] != owner and int(s["start"], 0) < start + size and start < int(s["end"], 0)]
+        foreign = sorted({s["owner"] for s in held} - set(yield_to))
+        if foreign:
+            raise OracleError(f"declared site {start:#x}..{start + size:#x} of {owner} is already held by "
+                              + ", ".join(foreign))
+        taken = sorted((int(s["start"], 0), int(s["end"], 0)) for s in held)
         at = start
         for lo, hi in taken + [(start + size, start + size)]:
             if at < min(lo, start + size):
                 self.reserve(at, min(lo, start + size) - at, owner, basis)
             at = max(at, hi)
+
+    def reserve_declared_sites(self):
+        """declared_owner_sites(), whole; only the era rules yield, and only to ERA_RULES_CHAINED_OWNERS."""
+        for owner, va, size, label in declared_owner_sites():
+            self.reserve_unowned(va, size, owner, "declared owner site (not written by the observed builds): " + label,
+                                 yield_to=ERA_RULES_CHAINED_OWNERS if owner == "nfl2k5_era_rules" else frozenset())
 
     def observe(self, module: ModuleType, function: str, before: bytes, after: bytes, receipt: dict):
         owner = module.__name__.split(".")[-1]
@@ -449,8 +471,7 @@ class Recorder:
         self.reserve(0xB4A70, 32, "nfl2k5_prospect_names", "shared host allocation")
         self.reserve(0x2BA840, 32, "nfl2k5_position_pools", "complete helper allocation including trailing padding")
         # RC reviewer 2 (12/10): the fixed sites of the owners neither build here records (declared_owner_sites).
-        for owner, va, size, label in declared_owner_sites():
-            self.reserve_unowned(va, size, owner, "declared owner site (not written by the observed builds): " + label)
+        self.reserve_declared_sites()
         unique ={(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
         return sorted(unique.values(), key=lambda s: (int(s["start"], 0), int(s["end"], 0), s["owner"], s["basis"]))
 

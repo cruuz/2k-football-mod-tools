@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from mod_editor.core import nfl2k5_cave_manifest as cm  # noqa: E402
-from mod_editor.core.nfl2k5_cave_oracle import XbeImage  # noqa: E402
+from mod_editor.core.nfl2k5_cave_oracle import OracleError, XbeImage  # noqa: E402
 
 # The reviewer's two unattributed sites and one changed run of every other owner (VA, size), from the cfdd3c53 diff.
 REVIEW_RUNS = {
@@ -57,19 +57,54 @@ class DeclaredSiteTests(unittest.TestCase):
         recorder = _recorder()
         recorder.reserve(0xB9BA4, 2, "nfl2k5_defensive_try", "test")
         recorder.reserve(0xB9B9A, 1, "nfl2k5_era_rules", "test")  # its own earlier span is no obstacle
-        recorder.reserve_unowned(0xB9B9A, 12, "nfl2k5_era_rules", "declared")
+        recorder.reserve_unowned(0xB9B9A, 12, "nfl2k5_era_rules", "declared", yield_to=cm.ERA_RULES_CHAINED_OWNERS)
         mine = [(int(s["start"], 0), s["size"]) for s in recorder.spans if s["basis"] == "declared"]
         self.assertEqual(mine, [(0xB9B9A, 10)])
         recorder.reserve(0x15851C, 6, "nfl2k5_kick_rules", "test")
-        recorder.reserve_unowned(0x15851C, 6, "nfl2k5_era_rules", "late")   # a site another owner holds whole
+        recorder.reserve_unowned(0x15851C, 6, "nfl2k5_era_rules", "late", yield_to=cm.ERA_RULES_CHAINED_OWNERS)   # a site another owner holds whole
         self.assertFalse([s for s in recorder.spans if s["basis"] == "late"])
 
     def test_a_middle_hole_is_reserved_on_both_sides(self):
         recorder = _recorder()
         recorder.reserve(0x10004, 2, "other", "test")
-        recorder.reserve_unowned(0x10000, 10, "mine", "declared")
+        recorder.reserve_unowned(0x10000, 10, "mine", "declared", yield_to={"other"})
         mine = [(int(s["start"], 0), s["size"]) for s in recorder.spans if s["owner"] == "mine"]
         self.assertEqual(mine, [(0x10000, 4), (0x10006, 4)])
+
+    # Gemini review 12/10 item 1: the carve-out is the era rules' chained sites against their known neighbours only.
+    def test_review_proof_a_held_declared_site_is_an_error_not_silently_dropped(self):
+        recorder = _recorder()
+        recorder.reserve(0x115A30, 5, "unrelated_owner", "test")
+        with self.assertRaisesRegex(OracleError, "0x115a30.*unrelated_owner"):
+            recorder.reserve_unowned(0x115A30, 5, "nfl2k5_history_screen", "declared")
+        self.assertFalse([s for s in recorder.spans if s["owner"] == "nfl2k5_history_screen"])
+
+    def test_era_rules_yield_only_to_their_chained_neighbours(self):
+        recorder = _recorder()
+        recorder.reserve(0x15851C, 6, "unrelated_owner", "test")
+        with self.assertRaisesRegex(OracleError, "unrelated_owner"):
+            recorder.reserve_unowned(0x15851C, 6, "nfl2k5_era_rules", "declared", yield_to=cm.ERA_RULES_CHAINED_OWNERS)
+
+    def test_declared_sites_pass_yields_to_era_neighbours_and_refuses_any_other_holder(self):
+        from mod_editor.core import nfl2k5_era_rules as era
+        rows = [r for r in cm.declared_owner_sites() if r[0] == era.OWNER]
+        recorder = _recorder()
+        for _owner, va, size, _label in rows:
+            recorder.reserve(va, size, "nfl2k5_kick_rules", "test")
+        recorder.reserve_declared_sites()
+        self.assertFalse([s for s in recorder.spans if s["owner"] == era.OWNER])
+        self.assertTrue([s for s in recorder.spans if s["owner"] == "nfl2k5_history_screen"])
+        for holder, va in (("unrelated_owner", 0x2368DF), ("nfl2k5_kick_rules", 0x62902)):
+            recorder = _recorder()
+            recorder.reserve(va, 2, holder, "test")
+            with self.assertRaisesRegex(OracleError, holder):
+                recorder.reserve_declared_sites()
+
+    def test_the_neighbour_set_names_real_owners(self):
+        from mod_editor.core import (nfl2k5_anniversary_kickoff as ak, nfl2k5_coin_defer as coin,
+                                     nfl2k5_decided_clock as clock, nfl2k5_defensive_try as dt)
+        self.assertEqual(cm.ERA_RULES_CHAINED_OWNERS, frozenset({ak.OWNER, coin.OWNER, clock.OWNER, dt.OWNER,
+                                                                  "nfl2k5_kick_rules", "nfl2k5_overtime"}))
 
 
 class UnreservedChangeTests(unittest.TestCase):
