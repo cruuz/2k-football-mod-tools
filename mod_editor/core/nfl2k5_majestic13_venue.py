@@ -536,6 +536,14 @@ def _pool(workers, tasks):
     return late.worker_count(tasks, per_worker_mb=400)
 
 
+def executable_edits(xbe, *, franchise_super_bowl=False):
+    """The venue's executable edits on ``xbe`` (the build's executable at this step): nfl2k5_majestic13_xbe's sites.
+    Returns (executable, receipt). The one path the build and the tests share."""
+    from . import nfl2k5_majestic13_xbe as owner
+    executable, receipt = (owner.apply(xbe, franchise_super_bowl=True) if franchise_super_bowl else owner.apply(xbe))
+    return executable, dict(receipt)
+
+
 def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None, franchise_super_bowl=False):
     """Install Majestic 13 on a built disc copy, after every field, colour and team-package pass.
 
@@ -545,7 +553,6 @@ def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None
     when nothing changed). ``franchise_super_bowl``: the fifth franchise Super Bowl (season index 4, retail's s44
     "Super Bowl Future") is also played here. Order: everything is prepared and checked first; the row is written last,
     so it never names bundles that are not on the disc."""
-    from . import nfl2k5_majestic13_xbe as owner
     say = progress or (lambda *a: None)
     rost = _read_rost(path)
     from . import nfl2k5_roster_records as rr
@@ -556,9 +563,7 @@ def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None
     require(picture_state(path) != "foreign", f"the {PICTURE} picture is neither retail's nor Majestic 13's")
     executable, xbe_receipt = None, None
     if xbe is not None:
-        executable, xbe_receipt = (owner.apply(xbe, franchise_super_bowl=True) if franchise_super_bowl
-                                   else owner.apply(xbe))
-        xbe_receipt = dict(xbe_receipt)
+        executable, xbe_receipt = executable_edits(xbe, franchise_super_bowl=franchise_super_bowl)
         if executable == xbe:
             executable = None
     say(f"{NAME}: composing the nine bundles from the retail disc", 0, 0)
