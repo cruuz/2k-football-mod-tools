@@ -53,12 +53,13 @@ class BulkApply(unittest.TestCase):
             calls.append(1)
             return real(plan, **kwargs)
         with mock.patch.object(mod_build, "validate_plan", side_effect=counted):
-            started = time.monotonic()
+            started, cpu = time.monotonic(), time.process_time()
             panel.apply_preset("softdrink_experimental")
             panel.blocker()
-            elapsed = time.monotonic() - started
-        self.assertLessEqual(len(calls), 2, len(calls))
-        self.assertLess(elapsed, 30)          # the whole preset apply (widgets included) on a loaded test machine
+            elapsed, cpu = time.monotonic() - started, time.process_time() - cpu
+        self.assertLessEqual(len(calls), 2, len(calls))   # the guard: one preset click, at most two plan validations
+        # CPU seconds, not wall time: the battery ran this at nice 19 beside a regeneration (63 s wall, 0.4 s CPU, 12/11)
+        self.assertLess(cpu, 10, f"preset apply took {cpu:.1f} s CPU ({elapsed:.1f} s wall)")
 
     def test_the_128mb_rule_leaves_a_disc_read_state_alone(self):
         panel = self.page(edition_save_notes="applied")     # the disc already carries the 64 MB messages

@@ -136,9 +136,9 @@ class AutosaveNoticeStepTests(unittest.TestCase):
         from mod_editor.core import nfl2k5_franchise_autosave as autosave
 
         original = V09_XBE.read_bytes()
-        started = time.monotonic()
+        started = time.process_time()                      # CPU seconds: a loaded battery worker stretches wall time
         quick, receipt = autosave.upgrade_notices(original, released_previous=True)
-        quick_seconds = time.monotonic() - started
+        quick_seconds = time.process_time() - started
         self.assertEqual(receipt["status"], "notices_current")
         self.assertLess(quick_seconds, 20)                 # the full check measured 100+ s on this machine
         started = time.monotonic()
