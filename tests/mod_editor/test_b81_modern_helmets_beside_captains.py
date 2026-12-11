@@ -46,6 +46,23 @@ class GrownSceneRoundTrip(unittest.TestCase):
         self.assertNotEqual(helmets.classify(key, with_captain, pins)[0], "foreign")
 
 
+    def test_a_damaged_captain_patch_reads_foreign(self):
+        # Gemini review 12/10: the captain growth is undone only when regrowing gives the exact bytes back
+        key = hair.LO
+        retail = _scene(RETAIL_XISO, key)
+        pins = helmets.load_pins(mode="revolution")
+        grown, _ = hair.grow_scene(key, retail, numbers=True, top_map=hair.TOP_OF_MESH)
+        import base64
+        import copy
+        geom = copy.deepcopy(captain.load_geometry())
+        records = bytearray(base64.b64decode(geom["scenes"][key]["records_b64"]))
+        records[0] ^= 0x01                              # the patch's own first vertex moved: not the owner's growth
+        geom["scenes"][key]["records_b64"] = base64.b64encode(bytes(records)).decode()
+        damaged = captain.grow_scene(key, grown, geom)[0]
+        self.assertTrue(captain.has_patch_material(key, damaged))
+        self.assertEqual(captain.strip_scene(key, damaged), grown)      # the strip alone cannot tell
+        self.assertEqual(helmets.classify(key, damaged, pins), ("foreign", "foreign"))
+
 @unittest.skipUnless(RELEASE_DISC and Path(RELEASE_DISC).is_file(),
                      "NFL2K5_B81_CANDIDATE_DISC (a beta 81 release-recipe disc) is not set")
 class ReleaseDisc(unittest.TestCase):

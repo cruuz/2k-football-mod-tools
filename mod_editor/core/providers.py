@@ -873,7 +873,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_model_project.py": "04371be3e1e86a9a6b3d2499dc0db203d6d5d9241c104c78879a2a414aa05488",
         "mod_editor/core/nfl2k5_model_skeleton.py": "feaff8bb682d51d6b62c23cb955ccaf5b9a149f9e2948d7ee4f219200cd7f0ee",
         "mod_editor/core/nfl2k5_models.py": "8b2e86bd0e6f2ba8d192bcdb452bc8e45fc38a4a0af8a95350a0e2f816bc6176",
-        "mod_editor/core/nfl2k5_modern_helmets.py": "03968951558fecb7f47c8dd7ec36da0dcfd9c3015d0eb744a98cd1620be55738",
+        "mod_editor/core/nfl2k5_modern_helmets.py": "4caf414080eef3d09b0d9f166b2e6de2b02b489f70255abbaa71ba092443633a",
         "mod_editor/core/nfl2k5_modern_naming.py": "cc9b6cf7b6def658d41a8d1b915ac760a37c99d3b8d788033ec521d360f431a2",
         "mod_editor/core/nfl2k5_modern_positions.py": "f2bbb8ca3dcc78c6a16e1f70b3cb4858e95383daf817333dc2d37ac3d624c8e5",
         "mod_editor/core/nfl2k5_momentum.py": "2746d12c7950c96cd0400bb59c33a413294b5ac3d4563874727cc32378981cce",
