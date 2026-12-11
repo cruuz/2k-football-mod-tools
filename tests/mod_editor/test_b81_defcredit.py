@@ -58,6 +58,10 @@ REVISION_5_PAGE_SHA256 = "93b49ba307617e700be9fe2d92138df1bcad40265c300fd72cead7
 REVISION_6_PAGE_SHA256 = "1993d9317d70fdc0a1071f0950f68ca4a98b2fa39e2c23aaa1e6a9f98fb1f918"
 # rev 6b within-role top_bonus 20/20/20 + rev 6 DPOY weights (4a28a2640), the combined 8x10 panel (frozen)
 REVISION_7_PAGE_SHA256 = "28cabdde7f24f0630a036054be824c9be7f22a26e502ac36c10dc8f278be39d1"
+# DPOY role weights DE 172 / DT 140 / LB 80 / CB 96 / S 96 (82551e65f), every build of 12/02-12/06 incl. the 9ae8a19c9
+# preview (frozen 12/10 after 3b3cb2710 replaced the page without a revision bump and those discs read "foreign")
+REVISION_8_PAGE_SHA256 = "53df837ae2c22650b53296be19207784aba03ef61fa3f4cb8ce04ee3af27234a"
+PREVIEW_9AE8A19C9_XBE_SHA256 = "88c0e05912db19d2"     # first 16 hex digits of the 12/02 preview's default.xbe
 ROLES = ("CB", "S", "LB", "DE", "DT")
 SLOT_ROLE = ("DE", "DE", "DT", "DT", "LB", "LB", "LB", "LB", "S", "CB", "CB", "CB", "S", "S")   # lineup slots 15..28
 LOG = 0xE53800
@@ -111,13 +115,13 @@ class StaticTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=2)).hexdigest(), REVISION_2_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=2), awards.sites())
         self.assertNotEqual(awards.code_for(revision=2), awards.code_for())
-        self.assertEqual(awards.CURRENT_REVISION, 8)
+        self.assertEqual(awards.CURRENT_REVISION, 9)
 
     def test_revision_3_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=3)).hexdigest(), REVISION_3_PAGE_SHA256)
         self.assertEqual(awards.sites(revision=3), awards.sites())
         self.assertNotEqual(awards.code_for(revision=3), awards.code_for())
-        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4, 5, 6, 7))
+        self.assertEqual(awards.PREVIOUS_REVISIONS, (1, 2, 3, 4, 5, 6, 7, 8))
 
     def test_revision_4_is_frozen_and_its_sites_are_the_current_ones(self):
         self.assertEqual(hashlib.sha256(awards.code_for(revision=4)).hexdigest(), REVISION_4_PAGE_SHA256)
@@ -155,14 +159,32 @@ class StaticTests(unittest.TestCase):
     def test_revision_8_retunes_dpoy_role_weights_with_zero_credit_change(self):
         # failing first on rev 7 (4a28a2640): CURRENT_REVISION is 7 and role_weight is DE 175 / DT 130 / LB 80 / CB 88 /
         # S 92. Revision 8 rebalances DPOY role_weight to DE 172 / DT 140 / LB 80 / CB 96 / S 96 with ZERO byte changes
-        # anywhere else on the 4 KiB page (identical awards_credit instructions and tables).
-        self.assertEqual(awards.CURRENT_REVISION, 8)
-        at_rw = runtime.LABELS["role_weight"]
+        # anywhere else on the 4 KiB page (identical awards_credit instructions and tables). Revision 8 is frozen since
+        # revision 9 (I41a); runtime_v8 carries its labels.
+        self.assertIn(8, awards.PREVIOUS_REVISIONS)
+        at_rw = awards.labels(revision=8)["role_weight"] - awards.CODE_VA
         p7 = awards.code_for(revision=7)
         p8 = awards.code_for(revision=8)
         diffs = [(i - at_rw, p7[i], p8[i]) for i in range(len(p7)) if p7[i] != p8[i]]
         self.assertEqual(diffs, [(4, 88, 96), (5, 92, 96), (6, 92, 96), (15, 130, 140), (16, 175, 172)])
         self.assertEqual(awards.labels(revision=7), awards.labels(revision=8))
+
+    def test_revision_8_is_frozen_and_its_sites_are_the_current_ones(self):
+        # failing first at d916e8a11: 3b3cb2710 regenerated the page as "revision 8", so code_for(revision=8) was the
+        # I41a page and the 12/02-12/06 builds' real revision-8 page read foreign
+        self.assertEqual(hashlib.sha256(awards.code_for(revision=8)).hexdigest(), REVISION_8_PAGE_SHA256)
+        self.assertEqual(awards.sites(revision=8), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=8), awards.code_for())
+
+    def test_revision_9_adds_the_oroy_rule_with_the_entries_and_sites_in_place(self):
+        # I41a (3b3cb2710): a rookie QB with more interceptions than touchdown passes is no OROY candidate. The vote
+        # and credit entries stay at their revision 8 offsets, so the in-place upgrade keeps both site bytes.
+        self.assertEqual(awards.CURRENT_REVISION, 9)
+        for name in ("awards_vote_entry", "awards_credit_entry"):
+            self.assertEqual(awards.labels(revision=8)[name], awards.labels()[name])
+        self.assertEqual(awards.sites(revision=8), awards.sites())
+        self.assertNotEqual(awards.code_for(revision=8), awards.code_for())
+        self.assertIn("oroy_award(", (Path(__file__).resolve().parents[2] / "tools/nfl2k5_awards/runtime.c").read_text())
 
     def test_the_dpoy_weights_peer_prior_and_top_bonus_are_the_native_tables(self):
         # revision 8: peer-ratio DPOY/DROY weights + peer_prior[5] + strictly within-role top_bonus[R_N][K_N]
@@ -243,6 +265,8 @@ class InstallTests(unittest.TestCase):
                                          previous=awards.code_for())
         cls.rev7, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=7),
                                          previous=awards.code_for())
+        cls.rev8, _ = space.install_code(cls.patched, awards.OWNER, awards.code_for(revision=8),
+                                         previous=awards.code_for())
 
     def test_honors_installs_both_sites_and_the_guards_hold(self):
         self.assertEqual((honors.status(self.patched), awards.status(self.patched)), ("applied", "applied"))
@@ -285,7 +309,7 @@ class InstallTests(unittest.TestCase):
         return problems
 
     def test_upgrades_give_a_fresh_page_and_touch_only_the_award_bytes(self):
-        for older in (self.older, self.rev2, self.rev3, self.rev4, self.rev5, self.rev6, self.rev7):
+        for older in (self.older, self.rev2, self.rev3, self.rev4, self.rev5, self.rev6, self.rev7, self.rev8):
             upgraded, _ = honors.apply(older)
             self.assertEqual(self._upgrade_problems(older, upgraded), [])
         # failing first: a deliberately wrong page, and a byte changed outside the reservations, are both caught
@@ -350,6 +374,15 @@ class InstallTests(unittest.TestCase):
                          "revision 7 (credit, rev 6b within-role top_bonus 20/20/20, rev 6 DPOY weights)")
         self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
 
+    def test_revision_8_reads_previous_and_is_upgraded_in_place(self):
+        self.assertEqual((awards.status(self.rev8), honors.status(self.rev8)), ("previous", "previous"))
+        self.assertEqual(awards.previous_revision(self.rev8), 8)
+        self.assertTrue(awards.read_settings(self.rev8)["defensive_credit"])
+        upgraded, receipt = honors.apply(self.rev8)
+        self.assertEqual(receipt["awards"]["upgraded_from"],
+                         "revision 8 (DPOY role weights DE 172 / DT 140 / LB 80 / CB 96 / S 96, before the OROY interception rule)")
+        self.assertEqual(upgraded, self.patched)                     # the same bytes as a fresh install
+
     def test_reapplying_revision_8_is_a_noop(self):
         from mod_editor.core import mod_build
         # failing first: a revision-7 page must read as an EARLIER revision here. On a rev-7-as-current tree it is the
@@ -358,7 +391,8 @@ class InstallTests(unittest.TestCase):
                                      previous=awards.code_for())
         self.assertEqual(awards.previous_revision(rev7), 7)
         images = [self.patched] + [honors.apply(older)[0] for older in
-                                   (self.older, self.rev2, self.rev3, self.rev4, self.rev5, self.rev6, self.rev7)]
+                                   (self.older, self.rev2, self.rev3, self.rev4, self.rev5, self.rev6, self.rev7,
+                                    self.rev8)]
         for img in images:
             self.assertEqual(awards.status(img), "applied")
             again, receipt = awards.install(img)
@@ -522,6 +556,40 @@ def _credits(records):
         elif t in (1, 2) and r[5] >= 2 and r[13] >= 2 and (r[5] & 1) != (r[13] & 1):
             out.append(("tackles", r[5]))
     return out
+
+
+class PreviewDiscTests(unittest.TestCase):
+    """The 12/02 preview 9ae8a19c9 (default.xbe 88c0e059) carries the revision 8 page. Its default.xbe when
+    NFL2K5_B81_PREVIEW_9AE8A19C9_XBE names one, else read from the preview disc B81/env.sh names
+    (NFL2K5_B81_PREVIEW_DISC), as test_b81_sim_int_tail does. Failing first at d916e8a11: the page read "foreign"
+    (3b3cb2710 replaced the generated page without a revision bump) and honors.apply refused "foreign awards owner"."""
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.environ.get("NFL2K5_B81_PREVIEW_9AE8A19C9_XBE")
+        if path and Path(path).is_file():
+            cls.payload = Path(path).read_bytes()
+        else:
+            disc = os.environ.get("NFL2K5_B81_PREVIEW_DISC")
+            if not disc or not Path(disc).is_file():
+                raise unittest.SkipTest("neither NFL2K5_B81_PREVIEW_9AE8A19C9_XBE nor NFL2K5_B81_PREVIEW_DISC is loaded "
+                                        "(the 9ae8a19c9 preview, default.xbe 88c0e059)")
+            from mod_editor.core import mod_build
+            cls.payload = mod_build._xbe_bytes(Path(disc))
+
+    def test_the_preview_page_is_revision_8_and_upgrades_in_place(self):
+        self.assertEqual(hashlib.sha256(self.payload).hexdigest()[:16], PREVIEW_9AE8A19C9_XBE_SHA256)
+        page = XbeImage(self.payload).read(awards.CODE_VA, awards.CODE_SIZE)
+        self.assertEqual(hashlib.sha256(page).hexdigest(), REVISION_8_PAGE_SHA256)
+        self.assertEqual((awards.status(self.payload), awards.previous_revision(self.payload)), ("previous", 8))
+        self.assertEqual(honors.status(self.payload), "previous")
+        upgraded, receipt = honors.apply(self.payload)
+        self.assertEqual(receipt["awards"]["upgraded_from"],
+                         "revision 8 (DPOY role weights DE 172 / DT 140 / LB 80 / CB 96 / S 96, before the OROY interception rule)")
+        self.assertEqual((awards.status(upgraded), honors.status(upgraded)), ("applied", "applied"))
+        self.assertEqual(XbeImage(upgraded).read(awards.CODE_VA, awards.CODE_SIZE), awards.code_for())
+        self.assertEqual(rdata.status(upgraded, awards.sites()), "applied")
+        self.assertEqual(honors.apply(upgraded)[0], upgraded)        # a second pass writes nothing
 
 
 class NativeSnapshotTests(unittest.TestCase):
