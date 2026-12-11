@@ -7159,6 +7159,72 @@ PLAYBOOK_OPTION_LABELS = {
 }
 
 
+def _option_rule_problems(plan: BuildPlan) -> list[str]:
+    """The option-compatibility refusals of ``_build``'s first checks that depend only on the plan (and, for two, on
+    whether the source is a disc image), with the same sentences, so the Build page can block on them before "Make my
+    disc?" (reviewer 1, 12/10: the page showed no blocker, then the engine refused). ``_build`` keeps its own checks; for
+    every plan these rules refuse, ``_build`` refused with the same sentence. Cheap: no game file is read."""
+
+    out: list[str] = []
+    families = plan.hires_families if isinstance(plan.hires_families, (tuple, list)) else ()
+    hires_scorebug = bool(plan.hires_pack) and "scorebug" in families
+    if plan.abilities_charge_stars_only and (plan.abilities_lock_right_stick or plan.abilities_lock_special_moves):
+        out.append("Charge-ups: stars only replaces the charge policy of the two move locks: turn both locks off")
+    if plan.abilities_off_week is not None and not plan.abilities:
+        out.append("abilities_off_week needs abilities")
+    if plan.position_pools_keep_olb:
+        out.append("The EDGE-only pools build requires reclassified rosters; rebuild an old compatibility "
+                   "project with Keep Outside Linebackers off")
+    if plan.modern_helmets and plan.guardian_cap:
+        out.append("Modern helmets add details to helmet C; turn the Guardian helmet C trial off (the Guardian "
+                   "overlay works with Modern helmets).")
+    if plan.espn_marks_2026 and hires_scorebug:
+        out.append("ESPN presentation marks (2026) and the Hi-res scorebug family cannot be combined: both "
+                   "rewrite shield_espn, and the Hi-res scorebug re-lays GAMEDATA, which moves the marks off "
+                   "their retail positions. Select one.")
+    if plan.indicator_names_style == "scorebug" and not plan.indicator_names_folder:
+        out.append("The scorebug player name label needs its indicator atlas folder.")
+    if plan.module_loader and not (plan.my_career and plan.my_career_home and not plan.music_library):
+        out.append("On-demand Career Home needs MyCareer with Career Home (and no jukebox music library).")
+    if plan.gadget_play and plan.console_memory != 128:
+        out.append("The gadget player on gadget plays needs the 128 MB standard edition.")
+    if plan.hair_styles and plan.guardian_overlay:
+        out.append("Hair styles and the Guardian cap overlay cannot be combined yet: both grow the player models "
+                   "and the overlay pins their retail positions. Turn one of them off.")
+    if plan.kick_meter_2026 and hires_scorebug:
+        out.append("Kick meter (2026 ESPN style) and the Hi-res scorebug family cannot be combined: the Hi-res "
+                   "scorebug re-lays GAMEDATA, which moves the kick meter scenes off their retail positions. "
+                   "Select one.")
+    if plan.historic_rosters_2026 and not plan.historic_teams_quick_game:
+        out.append("Historic season rosters require historic local Team Select")
+    if plan.espn25_rosters and str(plan.espn25_plan or "").strip():
+        out.append("Choose Historic moment rosters or a saved ESPN Anniversary plan, not both")
+    if plan.historic_stock_books and plan.playbook_pair:
+        out.append("Stock historical books cannot be combined with separate offensive and defensive book selections")
+    if plan.espn25_era_rules and not (plan.espn25_more_moments and plan.dynamic_kickoff and plan.defensive_try
+                                      and plan.overtime):
+        out.append("Era rules require the expanded Anniversary collection, dynamic kickoff, defensive tries and modern "
+                   "overtime as the base")
+    if plan.espn25_named_previews and not plan.espn25_more_moments:
+        out.append("Named Anniversary previews require the expanded Anniversary collection")
+    if plan.espn25_more_moments and str(plan.espn25_plan or "").strip():
+        out.append("Choose the expanded Anniversary collection or a saved ESPN Anniversary plan, not both")
+    if plan.flatter_deep_ball and (plan.arc or plan.realistic_flight or plan.arc_by_distance):
+        out.append("Flatter flight must be selected on its own; choose one flight option")
+    if str(plan.scorebug_folder or "").strip() and not plan.scorebug:
+        out.append("A scorebar artwork folder needs the ESPN scorebar option")
+    if plan.team_sleeves and plan.hires_pack and "jerseys" in families:
+        out.append("Team-coloured sleeves change the player texture binding table that the Hi-res "
+                   "jerseys family pins; turn one of the two options off")
+    if plan.hires_pack and not families:
+        out.append("Select at least one Hi-res family")
+    # reached by full builds only (the in-place helmet sides edit adds set E beside an installed growth)
+    if (type(plan) is BuildPlan and plan.helmet_side_numbers and not plan.hair_styles
+            and not _only_helmet_sides_changes(plan)):
+        out.append("Helmet side numbers need Hair styles: number set E is part of its player-model growth.")
+    return out
+
+
 def validate_plan(plan: BuildPlan) -> list[str]:
     """Report incompatible choices before reading game inputs or copying a disc."""
     from .nfl2k5_build_settings import validate_sim_breakaway_stop, validate_sim_qb_injuries
@@ -7219,6 +7285,10 @@ def validate_plan(plan: BuildPlan) -> list[str]:
     if plan.cpu_runner_vision is True and plan.cpu_ball_carriers is not True:
         return ["CPU ball carrier vision needs \"CPU ball carriers stay in bounds\": turn that on too, or turn "
                 "CPU ball carrier vision off."]
+    if not isinstance(plan, _ReleasedV09Update):     # the v0.9 update never reached these checks in _build
+        problems = _option_rule_problems(plan)
+        if problems:
+            return problems[:1]
     # b780-m64b: the console memory target. 128 (every older plan) checks nothing more; 64 refuses what needs 128 MB or
     # the real Xbox kernel, roster edits that grow the roster file, and a selection the memory model says will not fit.
     memory = getattr(plan, "console_memory", 128)
