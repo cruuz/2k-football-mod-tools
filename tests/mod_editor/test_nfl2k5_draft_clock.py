@@ -309,15 +309,16 @@ class FrameTests(unittest.TestCase):
         draw = dc.draw_entry(dc.allocation(self.final)["va"])
         m.call(draw, budget=10_000_000)
         self.assertEqual(lines[0], "retail draw")
-        # I28: z 1.0 and the menu pill (edx 1); integration round 3 (draft clock 7): on the clock's row, clear of retail's
-        # board glyphs
-        self.assertEqual(lines[1], ("Y  Simulate My Pick", 1, (dc.TEXT_X, dc.TEXT_Y, 1.0, 240.0), [0, 0, m.get(0xA90ECC)],
+        # I28: z 1.0; integration round 3 (draft clock 7): on the clock's row, clear of retail's board glyphs; rewitness
+        # 12/11 (B1, the coordinator's option b): edx 0, plain text with no menu selector, whose L / R arrows covered
+        # the long CPU line and said L / R act on the line (they page the board)
+        self.assertEqual(lines[1], ("Y  Simulate My Pick", 0, (dc.TEXT_X, dc.TEXT_Y, 1.0, 240.0), [0, 0, m.get(0xA90ECC)],
                                     "0xffffffff"))
         self.assertEqual((dc.TEXT_X, dc.TEXT_Y), (358.0, 411.0))
         self.to_cpu(d)
         lines.clear()
         m.call(draw, budget=10_000_000)
-        self.assertEqual(lines[1][0], "Y  Next Pick      X  Next User Pick")
+        self.assertEqual(lines[1][:2], ("Y  Next Pick      X  Next User Pick", 0))   # the full wording, no selector
         m.put(0xC94480, 1)                              # CPU Complete Draft: only the retail draw
         lines.clear()
         m.call(draw, budget=10_000_000)
