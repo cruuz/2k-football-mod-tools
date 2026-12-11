@@ -2146,10 +2146,10 @@ class BuildPanel(QWidget):
         self._refresh()
 
     def _add_sim_qb_injuries(self, layout):
-        # b81 slices 2 and 3 (pos2/DESIGN.md 3.5, pos3/DESIGN.md 3): one option for every position but the kickers.
-        help_text = ("Realistic adds the injuries simulated franchise games were missing, for every position except "
-                     "kickers and punters: quarterbacks, running backs, fullbacks, receivers, tight ends, the offensive "
-                     "line, the defensive line, linebackers, cornerbacks and safeties. Each simulated play has a small "
+        # b81 slices 2 and 3 (pos2/DESIGN.md 3.5, pos3/DESIGN.md 3): one option for every position (kickers and punters from revision 5).
+        help_text = ("Realistic adds the injuries simulated franchise games were missing, for every position: "
+                     "quarterbacks, running backs, fullbacks, receivers, tight ends, the offensive "
+                     "line, the defensive line, linebackers, cornerbacks and safeties, and kickers and punters. Each simulated play has a small "
                      "chance that depends on the player's "
                      "Durability and the Injury slider. Nothing is scripted: some seasons are healthy and some are not. "
                      "From a franchise's third season on, the chances follow the league's Durability ratings as they "
