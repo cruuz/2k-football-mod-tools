@@ -193,7 +193,10 @@ class Wiring(unittest.TestCase):
                         "overlap_receipt = kit_fixes.apply_overlaps(target",
                         "hem_receipt = pants_hem.apply_to_image(target, keep_washington="):
             self.assertGreater(at, source.index(earlier), earlier)
-        self.assertLess(at, source.index("_apply_roster_refresh(plan, target, receipt, progress)\n    _apply_draft"))
+        # the single build-sequence call (the def has another signature); whatever step follows it is free to change
+        refresh_call = "\n    _apply_roster_refresh(plan, target, receipt, progress)\n"
+        self.assertEqual(source.count(refresh_call), 1)
+        self.assertLess(at, source.index(refresh_call))
         # b779-ce1: the read-back knows the retail disc (a kit left out or built with retail chunks reads back too)
         self.assertIn('moment_kits.image_status(target, retail=kits_retail)', source)
         self.assertIn('kits_state = _core_module("nfl2k5_moment_kits").image_status(', source)

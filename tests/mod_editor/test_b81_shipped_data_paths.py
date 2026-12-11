@@ -26,7 +26,7 @@ EXCEPTIONS: dict[str, str] = {}
 
 
 def _allowlist() -> set[str]:
-    return {s.strip() for s in (ROOT / "packaging/release-allowlist.txt").read_text().splitlines()
+    return {s.strip() for s in (ROOT / "packaging/release-allowlist.txt").read_text(encoding="utf-8").splitlines()
             if s.strip() and not s.startswith("#")}
 
 
@@ -39,7 +39,7 @@ def _shipped_modules(entries: set[str]) -> list[Path]:
     try:
         tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "mod_editor", "tools"], text=True).split()
     except (OSError, subprocess.CalledProcessError):
-        tracked = [str(p.relative_to(ROOT)) for p in list((ROOT / "mod_editor").rglob("*.py")) + list((ROOT / "tools").rglob("*.py"))]
+        tracked = [p.relative_to(ROOT).as_posix() for p in list((ROOT / "mod_editor").rglob("*.py")) + list((ROOT / "tools").rglob("*.py"))]
     return [ROOT / f for f in tracked if f.endswith(".py") and _allowed(f, entries)]
 
 
@@ -52,7 +52,7 @@ def named_data_files(entries: set[str]) -> dict[str, set[str]]:
         names += [m.group(1) for m in LITERAL.finditer(text)]
         for name in names:
             if (ROOT / name).is_file():
-                found.setdefault(name, set()).add(str(module.relative_to(ROOT)))
+                found.setdefault(name, set()).add(module.relative_to(ROOT).as_posix())
     return found
 
 
@@ -62,7 +62,7 @@ def data_files_named_by_shipped_documents(entries: set[str]) -> dict[str, set[st
     read through nfl2k5_kit_rule_emblem's DATA / op["emblem"])."""
     import json
     found: dict[str, set[str]] = {}
-    shipped = [p for p in (ROOT / "data").rglob("*.json") if _allowed(str(p.relative_to(ROOT)), entries)]
+    shipped = [p for p in (ROOT / "data").rglob("*.json") if _allowed(p.relative_to(ROOT).as_posix(), entries)]
 
     def strings(value):
         if isinstance(value, str):
@@ -83,7 +83,7 @@ def data_files_named_by_shipped_documents(entries: set[str]) -> dict[str, set[st
                 continue
             for name in ("data/" + value, value):
                 if name.startswith("data/") and (ROOT / name).is_file():
-                    found.setdefault(name, set()).add(str(doc.relative_to(ROOT)))
+                    found.setdefault(name, set()).add(doc.relative_to(ROOT).as_posix())
     return found
 
 
@@ -94,6 +94,16 @@ class ShippedDataPaths(unittest.TestCase):
                    if not _allowed(name, entries) and name not in EXCEPTIONS}
         self.assertEqual(missing, {}, "shipped data documents name data files the Setup does not carry")
         self.assertIn("data/nfl2k5_scorebug_assets/logos/no.png", data_files_named_by_shipped_documents(entries))
+
+    def test_the_allowlist_match_uses_posix_paths_whatever_the_os(self):
+        """Windows regression (hosted run 48779213883): str(Path.relative_to) gives backslashes there, so no document
+        matched the POSIX allowlist and the scan came back empty. The allowlist test takes the posix form."""
+        from pathlib import PureWindowsPath
+        entries = {"data/nfl2k5_kit_rules.json", "data/nfl2k5_scorebug_assets/"}
+        win = PureWindowsPath(r"C:\repo\data\nfl2k5_kit_rules.json").relative_to(PureWindowsPath(r"C:\repo"))
+        self.assertFalse(_allowed(str(win), entries))
+        self.assertTrue(_allowed(win.as_posix(), entries))
+        self.assertTrue(_allowed(PureWindowsPath(r"data\nfl2k5_scorebug_assets\logos\no.png").as_posix(), entries))
 
     def test_every_data_file_a_shipped_module_names_ships(self):
         entries = _allowlist()

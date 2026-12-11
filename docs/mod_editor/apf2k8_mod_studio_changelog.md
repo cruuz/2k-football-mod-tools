@@ -1,10 +1,10 @@
 # APF 2K8 Mod Studio Changelog
 
-## 0.1.0-alpha.112: beta 81 ([CHECK: release date])
+## 0.1.0-alpha.112: beta 81 (2026-12-11)
 
-An update that fails to download or verify leaves the editor open. Subsequent changes receive the normal save prompt. **Help → Report a bug…** opens the Studio issue tracker. **Help → Join the Discord…** opens the public community invite, <https://discord.gg/FkNSKRAKch>.
+The portable Linux archive supports `./APF-2K8-Mod-Studio.sh --setup`, and the macOS Finder launcher prepares its own Python environment and opens from folders whose names contain accents or non-Latin letters. The first window fits a 1366x768 screen on the monitor under the pointer, and returning players keep their saved layout.
 
-Portable users on alpha.111 can install this release through the update banner. The updater checks for the APF launcher and keeps the previous installation for recovery.
+An update that fails to download or verify leaves the editor open. Subsequent changes receive the normal save prompt. Portable users on alpha.111 can install this release through the update banner; the updater checks for the APF launcher and keeps the previous installation for recovery. **Help → Report a bug…** opens the Studio issue tracker. **Help → Join the Discord…** opens the public community invite, <https://discord.gg/FkNSKRAKch>.
 
 ## 0.1.0-alpha.111: beta 80 (2026-11-03)
 
