@@ -7292,6 +7292,10 @@ def validate_plan(plan: BuildPlan) -> list[str]:
     # b780-m64b: the console memory target. 128 (every older plan) checks nothing more; 64 refuses what needs 128 MB or
     # the real Xbox kernel, roster edits that grow the roster file, and a selection the memory model says will not fit.
     memory = getattr(plan, "console_memory", 128)
+    if plan.edition_save_notes is True and memory == 128:
+        # reviewer 1 (12/10): the box went into a 128 MB plan and the disc got the 64 MB Delete/Damaged wording
+        return ["\"64 MB: warn before deleting a 128 MB save\" is for the 64 MB edition: turn it off, or set Console "
+                "memory to 64 MB."]
     if memory != 128:
         from . import nfl2k5_console_memory as console_memory
         try:
