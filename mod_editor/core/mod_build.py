@@ -5072,6 +5072,19 @@ def _apply_sportscenter_news_in_place(target, receipt, progress):
         receipt["result"][step] = "applied"
 
 
+def _apply_playoff_picture_in_place(target, receipt, progress):
+    """The v0.9 update's write of _playoff_picture_upgrade (the "Missed Playoffs" label), in the expected chain's place."""
+    patched, upgrade = _playoff_picture_upgrade(_xbe_bytes(target))
+    if upgrade is None:
+        return
+    progress("Showing the seven-seed playoff picture and previews", 0, 0)
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched:
+        raise RuntimeError("The playoff picture's bubble status label did not read back as written.")
+    receipt["steps"].append({"step": "playoff_picture", **{k: v for k, v in upgrade.items() if k not in ("edits", "reservations")}})
+    receipt["result"]["playoff_picture"] = "applied"
+
+
 def _edge_badge_upgrade(payload):
     """b81 stream-edge-badge (Noah 12/5: "redraw" the position badges for EDGE): an executable whose EDGE rename is
     applied gets the condensed badge chip and its two badge tables on EDGE (nfl2k5_edge_badge), as a full build has it
@@ -5655,6 +5668,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     _apply_history_pool_in_place(target, receipt, progress)  # b81 history-pool
     _apply_overtime_crash_fix_in_place(target, receipt, progress)  # b81 ot-crash review D3 (the expected chain's order)
     _apply_sportscenter_news_in_place(target, receipt, progress)  # b81 sportscenter (the expected chain's order)
+    _apply_playoff_picture_in_place(target, receipt, progress)  # b81 I24: the bubble status label (the expected chain's order)
     _apply_comp_picks_in_place(target, receipt, progress)  # b81 W1: compensatory draft picks (expected chain's order)
     _apply_edge_badge_in_place(target, receipt, progress)  # b81 stream-edge-badge (the expected chain's order)
     _apply_cpu_kick_range_in_place(target, receipt, progress)  # b81 sim kickoff (SC3): the expected chain's order
