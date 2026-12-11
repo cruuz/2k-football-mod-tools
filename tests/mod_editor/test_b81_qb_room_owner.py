@@ -602,17 +602,21 @@ class PreviousRevisionTests(unittest.TestCase):
     # rebuilds moved again (each runs economy.apply on its base). Proof that revision 16 is the only cause: at 3c9bca990 the
     # same code reproduces every previous value, and with only 5c111199f's two economy files on top of it, every value below.
     # Before: D1D2 2fceaf6d, REVIEW_67 692e4dcc, REVIEW_64 96e66827, FLOOR ad4f6e2c, FLOOR_EMPTY 040ec2ed, STAGE_3A c4404135, STAGE_3A_EMPTY 11cd9f6e, HANDOVER_67 66d0f03f, HANDOVER_64 f03af8b5.
-    D1D2_SHA = "6f4b173948faa3609bdc622b82a171540854ced733a73c6d479913e9bfe198db"
-    REVIEW_67_SHA = "f7cea7c361a496045df410f5183252b8d9898bd4eaaecc22432f506d652d0519"
-    REVIEW_64_SHA = "3203ae7515475a2a18382cae5d61b69f09c35f1dd51a20b8f2785168ccc93b2c"
-    FLOOR_SHA = "4298b999e4bf7b14968cfa8f130cf58994eca860f8f815f9b8a485ba70256882"
-    FLOOR_EMPTY_SHA = "559a1c712de4bcbef1cd55081f4ad012b3ec52a253cb435b6e1e622623dc3764"
-    STAGE_3A_SHA = "f6021c47476fc529760639fe936d07a6e0675e6ddc09dbde74b444ec125ae9dd"
-    STAGE_3A_EMPTY_SHA = "6f7968326388b1860e786af77ad929b03b9e2a47386e9a4526be33dc0dbe3e9d"
+    # Integration round 3 (economy revision 17, the full club's fullback: economy_fb17 in the new window r17_a, upkeep's call in
+    # roster_a): the nine rebuilds moved again (each runs economy.apply on its base); only the economy files differ from
+    # d916e8a11, where the previous values held. Before: D1D2 6f4b1739, REVIEW_67 f7cea7c3, REVIEW_64 3203ae75, FLOOR 4298b999, FLOOR_EMPTY 559a1c71, STAGE_3A f6021c47, STAGE_3A_EMPTY 6f796832, HANDOVER_67 c45fcd89, HANDOVER_64 c80c8b75.
+    # Revision 17 review fix 4 (economy_fb17 recounts before the budget): moved again. Before: D1D2 fe983099, REVIEW_67 ba8744c0, REVIEW_64 49a28e42, FLOOR 6ed99bfb, FLOOR_EMPTY e69f7000, STAGE_3A 2e672545, STAGE_3A_EMPTY 0a637008, HANDOVER_67 6a0e57da, HANDOVER_64 15901a8a.
+    D1D2_SHA = "63f5939db898d3a989bbe767bbd8de58c7870582035d78fe5d6d167f3a8b8e53"
+    REVIEW_67_SHA = "a41fe262ea777069640543ce0c42f5d17fa29ca14630aa66a572d7ac24b27e11"
+    REVIEW_64_SHA = "2e753f3a9de5c26e7c6b1976ee41d084cce7fed17d1ff861f5df0626201a5af2"
+    FLOOR_SHA = "11d1c5bef985e3c40a9397ae766009b19b99a12b5e307b6cdbd359b858da47ae"
+    FLOOR_EMPTY_SHA = "8a74379812b80fefde9a2be81dd0c326bda83ed50911c593b992596f4637085f"
+    STAGE_3A_SHA = "46e464c0c4d286e7cc13ff0b50bc056745d65eed43b79586fb54a894d48198cf"
+    STAGE_3A_EMPTY_SHA = "1b69ce58a9455fdfbc1f56daa9d0d2352b2dd74d3455ed8088d19da0b7e88a64"
     # b2672e398's page (C21/C23 freeze it as "previous"): the P5 and P6-5ff panels ran f5270f4d (67) and 35ce7727 (64)
     # on slice 1 alone; rebuilt here at the merged head.
-    HANDOVER_67_SHA = "c45fcd899d2906a3cebeaff71d366f083438dfeab76975ba142bd30a0e4d2c78"
-    HANDOVER_64_SHA = "c80c8b75359ce0fda0df8f5d2b7060c40747efb397c7b571592b233905ee2548"
+    HANDOVER_67_SHA = "9de32c4be8fb2a8f5f2acbfc401a65c4e40689c8ef227f0259a2bdf84b94b291"
+    HANDOVER_64_SHA = "3e13da672ccb6f39ae567341bbe977d81c953058dc1cb2ef273b1f01258b7d04"
 
     @classmethod
     # b81 modern numbers (modern IR's number-rights revision, 866fe3a8d / 911e590e3): the fixture's base is built with

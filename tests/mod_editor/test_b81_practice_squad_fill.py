@@ -65,7 +65,7 @@ class SiteTests(unittest.TestCase):
     def test_revision_eight_calls_the_squad_fill_from_the_gate(self):
         from mod_editor.core.nfl2k5_franchise_economy_code import SYMBOLS
         # b81: revisions 9 (team building) and 10 (economy lane) keep every revision-8 site
-        self.assertIn(economy.REVISION, (8, 9, 10, 11, 12, 13, 14, 15, 16))   # b81 #45: revision 11 keeps every revision-8 site; #49's 12 too; squads' 13 rewrites the squad windows, not the calls
+        self.assertIn(economy.REVISION, (8, 9, 10, 11, 12, 13, 14, 15, 16, 17))   # b81 #45: revision 11 keeps every revision-8 site; #49's 12 too; squads' 13 rewrites the squad windows, not the calls
         self.assertEqual((self.receipt["revision"], economy.status(self.after)), (economy.REVISION, "applied"))
         self.assertEqual(XbeImage(self.retail).read(economy.SQUAD_GATE, 5), bytes.fromhex("e8cb720700"))   # call 0x2BF8B0
         gate = next(s.patched for s in economy.sites() if s.va == economy.SQUAD_GATE)
@@ -146,7 +146,9 @@ class SiteTests(unittest.TestCase):
                    # b81 squads: revision 13's new windows and the promotion hook
                    or s.va in getattr(economy, "REVISION_13_NEW", ())
                    # b81 economy2: revision 14's new windows and site and the windows it rewrote
-                   or s.va in getattr(economy, "REVISION_14_NEW", ()) or s.va in getattr(economy, "PREVIOUS_REVISION_13", ())]
+                   or s.va in getattr(economy, "REVISION_14_NEW", ()) or s.va in getattr(economy, "PREVIOUS_REVISION_13", ())
+                   # b81 integration round 3: revision 17's new window (economy_fb17)
+                   or s.va in getattr(economy, "REVISION_17_NEW", ())]
         allowed += [(s.header_offset + 36, s.header_offset + 56) for s in _sections(v09)]
         stray = [i for i in range(len(v09)) if v09[i] != upgraded[i] and not any(a <= i < b for a, b in allowed)]
         self.assertEqual(stray, [])

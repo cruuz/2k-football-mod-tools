@@ -145,6 +145,11 @@ WINDOWS = {  # start: (size, sha256 of the retail bytes)
     0x0DEA70: (79, "6433273572edc295465f354eed54fa7435e6151f14663ea38abf55a7dd5d0d54"),    # r14_d: economy_room_full
     0x156B30: (79, "6433273572edc295465f354eed54fa7435e6151f14663ea38abf55a7dd5d0d54"),    # r14_e: economy_camp_qb
     0x28F2A0: (79, "9c3a6ee230a319baa5eb39de57752eb58a347e33da201a0eb0a72e864a775c4a"),    # r14_f: economy_room_take
+    # b81 integration round 3 (revision 17, 12/10): 0x386940..0x386A60, after `pop esi; ret` and five nops, ending at its
+    # own ret with the next function at 0x386A60; no reference in the retail image, and free in the reservation inventory
+    # at d916e8a11 (data/nfl2k5_cave_reservations.json: no span of any owner overlaps it); retail bytes in the a94518f3e
+    # candidate, the 12/02 PREVIEW and released v0.9 executables.
+    0x386940: (288, "a51549fc9091505c140a6e15071ab058bce8780d91e83f26504dc194a5911218"),    # r17_a: economy_fb17
 }
 
 

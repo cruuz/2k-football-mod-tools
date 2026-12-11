@@ -447,7 +447,7 @@ PREVIOUS_REVISION_9 = {             # the sites revision 10 rewrites, as revisio
     0x3E9740: "569b2f5f0a7f1525246dd3aa3c8acb121fe1398affde306eac2bb68bfd370bb6",   # roster_k, the smart cut's pick as revisions 4-9 installed it (b81 #46c: healthy rating, no hurt starter)
     0x3E9A90: "0ccb3d08078a4b6f3959263383d321c3077c0ac1420e0d9b25c1e75d84722ff4",   # roster_s, squad expiry as revisions 8-9 installed it (b81 #46: its club walk now calls the economy's n_teams)
 }
-REVISION = 16
+REVISION = 17
 # b81 #49 (the quarterback floor's F1; coordinator 11/28 and the independent review), revision 12: no CPU signing takes, or
 # is stopped by, a man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
 # - The native CPU signing 0x322BB0 (every CPU caller: the weekly fill, upkeep and camp fills, the K/P cover, the
@@ -757,6 +757,56 @@ def with_current_r16_windows(payload: bytes) -> bytes | None:
     return bytes(out)
 
 
+# b81 integration round 3, revision 17 (the r16 probe, 12/10): revision 16's fullback need was met only below the
+# in-season limit (the weekly fill runs for a club under 53 and the native signing refuses at 53), so a club at 53 with its
+# only fullback on injured reserve never signed one: CLE and KC on the release roster's opening day, and mid-season a club
+# whose earlier position took the last open spot in the same pass (SF). After the weekly fill, economy_fb17 (a new window,
+# r17_a: an unreferenced retail function, dead_code.py WINDOWS) gives each computer club at the limit with that need one
+# smart cut and one fullback signing, only when a fully healthy fullback the signing could take is on the market; upkeep
+# (roster_a), which economy_week runs for each computer club after the fill, calls it first. roster_a changes. An image
+# with the new window retail and roster_a as revision 16 wrote it reads as the same image with revision 17's, "legacy" where
+# that reads "applied", so apply() upgrades it in place; with roster_a as revisions 14 and 15 wrote it, the new window is
+# written and the revision-16 rule (which writes the current roster_a and sq_c) and the revision-15 rule (roster_n) do the
+# rest. An image whose roster_a is already revision 17's with the new window retail is foreign.
+R17_WINDOW = 0x386940
+R17_WINDOW_PINS = {R17_WINDOW: "a51549fc9091505c140a6e15071ab058bce8780d91e83f26504dc194a5911218"}        # retail sha256 of the new window (dead_code.py WINDOWS)
+PINS.update(R17_WINDOW_PINS)
+REVISION_17_NEW = frozenset(R17_WINDOW_PINS)
+PREVIOUS_REVISION_16 = {           # sha256 of each window revision 17 rewrites, as revision 16 left it
+    0x396F50: "6af815bb69ad187a8a5cd5790b758de1fd182bd88193efb69f0b8e442aebf5d5",   # roster_a (upkeep does not call economy_fb17)
+}
+
+
+def with_current_r17_windows(payload: bytes) -> bytes | str | None:
+    """b81 revision 17: None when the new window is not retail (it is current, or foreign: the other rules read it);
+    "foreign" when it is retail but roster_a already calls it; else the image with the new window written and, when
+    roster_a carries revision 16's bytes, that window replaced by revision 17's."""
+    image = XbeImage(payload)
+    new = [site for site in sites() if site.va in REVISION_17_NEW]
+    states = {_site_state(image, site) for site in new}
+    if states != {"retail"}:
+        return None if states == {"applied"} else "foreign"
+    out, touched = bytearray(payload), []
+    for va, digest in PREVIOUS_REVISION_16.items():
+        window = WINDOWS[va]
+        at = image.offset(va, len(window))
+        current = payload[at:at + len(window)]
+        if current == window:
+            return "foreign"
+        if hashlib.sha256(current).hexdigest() == digest:
+            out[at:at + len(window)] = window
+            touched.append(at)
+    for site in new:
+        at = image.offset(site.va, len(site.patched))
+        out[at:at + len(site.patched)] = site.patched
+        touched.append(at)
+    sections = _sections(payload)
+    for index in {_section_for_offset(sections, at).index for at in touched}:
+        section = next(x for x in sections if x.index == index)
+        out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
 def with_current_class_window(payload: bytes) -> bytes | None:
     """The image with its 9/9 class window replaced by the current one, or None when it does not carry that window."""
     image = XbeImage(payload)
@@ -783,14 +833,14 @@ class Site:
 
 
 def sites(revision: int = REVISION) -> tuple[Site, ...]:
-    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
+    if revision not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
         raise EconomyError("unknown economy revision")
     windows = {va: code for va, code in WINDOWS.items()
                if (revision >= 3 or va not in REVISION_3_SITES) and (revision >= 4 or va not in REVISION_4_SITES)
                and (revision >= 7 or va not in REVISION_7_NEW) and (revision >= 8 or va not in REVISION_8_NEW)
                and (revision >= 9 or va not in REVISION_9_NEW) and (revision >= 10 or va not in R10_WINDOWS)
                and (revision >= 12 or va not in REVISION_12_NEW) and (revision >= 13 or va not in REVISION_13_NEW)
-               and (revision >= 14 or va not in REVISION_14_NEW)}
+               and (revision >= 14 or va not in REVISION_14_NEW) and (revision >= 17 or va not in REVISION_17_NEW)}
     replacements = {**windows, ROOKIE_TABLE_VA: ROOKIE_TABLE,
                     0x13EF17: bytes.fromhex("c70578c2e300") + struct.pack("<I", GAME_CAP),
                     0x4FE7A0: struct.pack("<f", CAP_GROWTH if revision >= 10 else PREVIOUS_CAP_GROWTH),
@@ -858,24 +908,52 @@ def _site_state(image: XbeImage, site: Site) -> str:
 
 
 def _standalone_status(payload: bytes) -> str:
+    """retail | applied | legacy | foreign (the rule chain below), with revision 17's window checked on the input itself
+    (Gemini's r17 review, defect 1): foreign bytes there are foreign; and an image that already carries economy_fb17 must
+    read "applied" as it stands, so a corrupted revision-17 image, a retail image with the window written, or an older
+    image (revision 16 or before) with the window written all read foreign. The chain's own upgrade steps write the window
+    and recurse into _standalone_chain, which this check does not touch."""
+    try:
+        image = XbeImage(payload)
+        window = {_site_state(image, site) for site in sites() if site.va in REVISION_17_NEW}
+    except (ValueError, struct.error, IndexError, KeyError):
+        return "foreign"
+    if window not in ({"retail"}, {"applied"}):
+        return "foreign"
+    state = _standalone_chain(payload)
+    if window == {"applied"} and state != "applied":
+        return "foreign"
+    return state
+
+
+def _standalone_chain(payload: bytes) -> str:
     """retail | applied | legacy | foreign. b81 revision 10: an image with every revision-10 site applied (the new sites,
     and the rewritten ones as revision 10 writes them) reads as the revision-9 rules read the rest of it; an image with the
     new sites retail and the rewritten ones as revision 8 or 9 left them reads "legacy" where those rules read "applied"
     or "legacy" (it upgrades in place); a mix is foreign. b81 revision 10 part 1: an image with the 9/9 class window reads
     as it would with the current window, "legacy" where that reads "applied" (a draft-class-only image reads "retail")."""
+    try:                                                    # b81 integration round 3: revision 17's week and new window
+        swapped = with_current_r17_windows(payload)
+    except (ValueError, struct.error, IndexError, KeyError):
+        return "foreign"
+    if swapped == "foreign":
+        return "foreign"
+    if swapped is not None:
+        state = _standalone_chain(swapped)
+        return "legacy" if state == "applied" else state
     try:                                                    # b81 integration round 3: revision 15's roster_a and sq_c
         swapped = with_current_r16_windows(payload)
     except (ValueError, struct.error, IndexError, KeyError):
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:                                                    # b81 integration round 3: revision 14's roster_n
         swapped = with_current_r15_windows(payload)
     except (ValueError, struct.error, IndexError, KeyError):
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:                                                    # b81 economy2: revision 13's windows
         swapped = with_current_r14_windows(payload)
@@ -884,7 +962,7 @@ def _standalone_status(payload: bytes) -> str:
     if swapped == "foreign":
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:                                                    # b81 squads: revision 12's squad windows
         swapped = with_current_squad_windows(payload)
@@ -893,28 +971,28 @@ def _standalone_status(payload: bytes) -> str:
     if swapped == "foreign":
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:
         swapped = with_current_class_window(payload)
     except (ValueError, struct.error, IndexError):
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:                                                    # b81 #45: revision 10's rank windows
         swapped = with_current_rank_windows(payload)
     except (ValueError, struct.error, IndexError):
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:                                                    # b81 #49: revision 11's week and contracts windows
         swapped = with_current_rank_windows(payload, PREVIOUS_REVISION_11)
     except (ValueError, struct.error, IndexError):
         return "foreign"
     if swapped is not None:
-        state = _standalone_status(swapped)
+        state = _standalone_chain(swapped)
         return "legacy" if state == "applied" else state
     try:                                                    # b81 #49: an image before revision 10 or 11 (8, 9, 10)
         image = XbeImage(payload)
@@ -930,7 +1008,7 @@ def _standalone_status(payload: bytes) -> str:
             for section in sections:
                 if section.index in touched:
                     out[section.header_offset + 36:section.header_offset + 56] = section_digest(bytes(out), section)
-            if _standalone_status(bytes(out)) in ("applied", "legacy"):
+            if _standalone_chain(bytes(out)) in ("applied", "legacy"):
                 return "legacy"
     except (ValueError, struct.error, IndexError):
         return "foreign"
@@ -1032,7 +1110,7 @@ def _status_before_7(image: XbeImage, revision_6: frozenset) -> str:
         for site in sites():
             if site.va in REVISION_7_NEW or site.va in REVISION_8_NEW or site.va in REVISION_9_NEW or \
                     site.va in REVISION_10_NEW or site.va in REVISION_13_NEW or \
-                    site.va in REVISION_14_NEW:   # b81 squads, economy2: read by their own steps
+                    site.va in REVISION_14_NEW or site.va in REVISION_17_NEW:   # b81 squads, economy2, r17: read by their own steps
                 continue
             state = "applied" if site.va in revision_6 else _site_state(image, site)
             if state == "foreign" and site.va in PREVIOUS and \

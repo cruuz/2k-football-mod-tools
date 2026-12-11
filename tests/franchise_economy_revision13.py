@@ -153,7 +153,8 @@ WINDOWS = {
 
 def as_revision_13(after: bytes, retail: bytes) -> bytes:
     """A revision-14 image as revision 13 left it: the rewritten windows back to their revision-13 bytes, revision 14's new
-    windows and the release-remove site back to the retail bytes (section digests repinned)."""
+    windows and the release-remove site back to the retail bytes, and revision 17's window (economy_fb17) retail too
+    (section digests repinned)."""
     from mod_editor.core import nfl2k5_franchise_economy as economy
     from mod_editor.core.nfl2k5_bump_strength import _sections, _section_for_offset, section_digest
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
@@ -161,7 +162,7 @@ def as_revision_13(after: bytes, retail: bytes) -> bytes:
     sections, touched = _sections(after), set()
     edits = [(va, WINDOWS[va]) for va in economy.PREVIOUS_REVISION_13]
     edits += [(site.va, source.read(site.va, len(site.patched))) for site in economy.sites()
-              if site.va in economy.REVISION_14_NEW]
+              if site.va in economy.REVISION_14_NEW or site.va in getattr(economy, "REVISION_17_NEW", ())]   # r17's window too
     for va, data in edits:
         at = image.offset(va, len(data))
         out[at:at + len(data)] = data

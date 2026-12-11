@@ -106,7 +106,7 @@ WINDOWS = {
             "e98311daff0f0b31c9ba01000000e83f6b0900e99745f2ff0f0b"
         ).ljust(496, b"\xcc")
     ),
-    0x396f50: (  # roster_a: 438/448 bytes
+    0x396f50: (  # roster_a: 447/448 bytes
         bytes.fromhex(
             "5589e55731ff568d45b05383ec4c8b5d08ff75145350e8f521deff83c40c8b44bdb085c00f89c900"
             "00004089d98944bdb0e8aa7cdaff85c074166a00ba0100000089d9e83f67f2ff2b8324010000eb07"
@@ -114,11 +114,12 @@ WINDOWS = {
             "e8e3bbf8ffeb9f80bb1c0100003177756a00ba0100000089d9e8f166f2ff2b83240100006a008d70"
             "f6e86666f2ff833da476e500025a89f189c277078d0c850000000001d2894da839d689d0ff750c0f"
             "46c68955ac505753e88bbbf8ff85c00f8541ffffff8b4da889f08b55ac39f10f4ec139c27ccde92b"
-            "ffffff4783ff110f8521ffffff8d65f45b5e5f5dc35589e55789d7565389cb50833da476e5000576"
-            "05e8e65becff89d9e82b7ff8ff89fa89d9e8c2cef1ffc745f00c0000006a0053e8628bf2ff6a016a"
-            "00d9e850d91c245753e8b2feffff6a016a01d9e850d91c245753e8a1feffff83c43080bb1c010000"
-            "3177436a00e89a65f2ffba0100000089d989c631c089042401f683c609e8fd65f2ff2b8324010000"
-            "39c67c1a53e83683cdff5985c0750a6a0153e8f88af2ff585aff4df075878d65f45b5e5f5dc3"
+            "ffffff4783ff110f8521ffffff8d65f45b5e5f5dc35589e55789d7565389cb50e8dbf8feff833da4"
+            "76e50005760989fa89d9e8dd5becff89d9e8227ff8ff89fa89d9e8b9cef1ffc745f00c0000006a00"
+            "53e8598bf2ff6a016a00d9e850d91c245753e8a9feffff6a016a01d9e850d91c245753e898feffff"
+            "83c43080bb1c0100003177436a00e89165f2ffba0100000089d989c631c089042401f683c609e8f4"
+            "65f2ff2b832401000039c67c1a53e82d83cdff5985c0750a6a0153e8ef8af2ff585aff4df075878d"
+            "65f45b5e5f5dc3"
         ).ljust(448, b"\xcc")
     ),
     0x3b9f60: (  # roster_b: 398/400 bytes
@@ -763,6 +764,17 @@ WINDOWS = {
             "003477e58b038048254089d88b5dfcc9c3"
         ).ljust(79, b"\xcc")
     ),
+    0x386940: (  # r17_a: 256/288 bytes
+        bytes.fromhex(
+            "5589e557565389cb83ec508955a4e89d11ecff833da476e500088945ac0f85d500000089d9e8c682"
+            "dbff89c685c00f85c40000000fb6831c0100008b7dac39f80f82b20000008d45b06a005350e8ce27"
+            "dfff83c40c837dd0000f899900000089d9e85ad5d3ff89d9e831d6f2ff6a00ba0100000089d989c7"
+            "e81a6df3ff2b832401000083e80a85c07e6e39f80f46f8897da88b3d1829b7003b7738735b8b473c"
+            "8b0cb080793508754c89cae88a29060075436a0031d26a016a00e8416af3ff663b45a873308b45ac"
+            "89d98d50ffe88e8ff3ff0fb6831c0100008b75ac39f0731889d9e8b7d5f2ffff75a4506a0853e87d"
+            "c1f9ffeb0346eba08d65f45b5e5f5dc3"
+        ).ljust(288, b"\xcc")
+    ),
 }
 ROOKIE_TABLE_VA = 0x521598
 ROOKIE_TABLE = bytes.fromhex(
@@ -773,4 +785,4 @@ ROOKIE_TABLE = bytes.fromhex(
     "fc567100fd5671000000000000000000000000000000000000000000000000000000000000000000"
     "000000000000000000000000000000000000000000000000"
 )
-SYMBOLS = {'economy_prove_club': 416064, 'economy_restructure_best': 455712, 'economy_release': 455772, 'rank_twice': 556480, 'economy_fill_gate14': 581600, 'price_group': 582014, 'economy_usable_room': 805168, 'economy_room_full': 911984, 'economy_reserve': 1149504, 'economy_camp_qb': 1403696, 'economy_restructured': 1436112, 'economy_rank_any': 1436159, 'economy_need16': 1544544, 'economy_hole_p': 1549440, 'economy_promote_first': 1860384, 'economy_league_pct': 2449968, 'economy_cover14': 2477140, 'economy_draft_min': 2509504, 'economy_full': 2509529, 'economy_offer_both': 2509747, 'economy_room_take': 2683552, 'economy_camp': 2834240, 'economy_fill_budget': 2834398, 'economy_pick': 2861856, 'economy_txn_years': 2861978, 'economy_value': 2872384, 'economy_floor': 2872924, 'economy_penalty': 2872975, 'economy_cap': 2873047, 'economy_offer_room': 2873174, 'economy_reconcile': 2882528, 'economy_room_for_signing': 2982640, 'economy_hole_first': 2982645, 'economy_cover': 3001360, 'economy_weakest': 3065136, 'economy_cut_skip': 3256374, 'economy_money': 3270016, 'economy_fill_gate': 3270149, 'economy_room_level': 3270156, 'economy_clear_cap': 3272608, 'economy_years_entry': 3286672, 'economy_years': 3286681, 'economy_contract': 3287200, 'economy_offer_gate': 3287383, 'economy_rookie': 3287424, 'economy_week': 3291248, 'economy_after': 3291679, 'economy_stage6': 3291695, 'economy_best_at': 3295024, 'economy_last': 3295061, 'economy_resign_stage': 3440448, 'economy_class_free': 3678720, 'economy_class_position': 3678801, 'economy_class_slot': 3678877, 'economy_renew_gate': 3765744, 'economy_expire': 3765821, 'economy_fa_retire': 3765897, 'economy_join': 3765932, 'economy_class_topup': 3825440, 'economy_floor_protected': 3825551, 'economy_cover_all': 3825552, 'economy_stage9': 3825607, 'economy_restructure': 3907424, 'economy_ask': 3907725, 'economy_fill_room': 3908784, 'economy_renew_room': 3908855, 'economy_clubs': 3908986, 'economy_rollover_reconcile': 3909108, 'economy_vet_short': 3934496, 'economy_vet_pick': 3934554, 'economy_gate_any': 3934869, 'economy_make_room': 3973216, 'economy_best_room': 4008080, 'economy_need': 4008325, 'economy_remove_guard': 4008398, 'economy_camp_limit': 4045923, 'economy_vet_release': 4045943, 'economy_other': 4049280, 'economy_points': 4067376, 'economy_smart_cut': 4071888, 'economy_picker_list': 4100928, 'economy_picker_offer': 4100948, 'economy_unfit': 4100986, 'economy_offer_fit': 4101003, 'economy_stand_in': 4101020, 'economy_squad_expire': 4102800, 'economy_squad_gate': 4103376, 'economy_promote': 4151764, 'economy_preseason_gate': 4317856}
+SYMBOLS = {'economy_prove_club': 416064, 'economy_restructure_best': 455712, 'economy_release': 455772, 'rank_twice': 556480, 'economy_fill_gate14': 581600, 'price_group': 582014, 'economy_usable_room': 805168, 'economy_room_full': 911984, 'economy_reserve': 1149504, 'economy_camp_qb': 1403696, 'economy_restructured': 1436112, 'economy_rank_any': 1436159, 'economy_need16': 1544544, 'economy_hole_p': 1549440, 'economy_promote_first': 1860384, 'economy_league_pct': 2449968, 'economy_cover14': 2477140, 'economy_draft_min': 2509504, 'economy_full': 2509529, 'economy_offer_both': 2509747, 'economy_room_take': 2683552, 'economy_camp': 2834240, 'economy_fill_budget': 2834398, 'economy_pick': 2861856, 'economy_txn_years': 2861978, 'economy_value': 2872384, 'economy_floor': 2872924, 'economy_penalty': 2872975, 'economy_cap': 2873047, 'economy_offer_room': 2873174, 'economy_reconcile': 2882528, 'economy_room_for_signing': 2982640, 'economy_hole_first': 2982645, 'economy_cover': 3001360, 'economy_weakest': 3065136, 'economy_cut_skip': 3256374, 'economy_money': 3270016, 'economy_fill_gate': 3270149, 'economy_room_level': 3270156, 'economy_clear_cap': 3272608, 'economy_years_entry': 3286672, 'economy_years': 3286681, 'economy_contract': 3287200, 'economy_offer_gate': 3287383, 'economy_rookie': 3287424, 'economy_week': 3291248, 'economy_after': 3291679, 'economy_stage6': 3291695, 'economy_best_at': 3295024, 'economy_last': 3295061, 'economy_resign_stage': 3440448, 'economy_class_free': 3678720, 'economy_class_position': 3678801, 'economy_class_slot': 3678877, 'economy_fb17': 3696960, 'economy_renew_gate': 3765744, 'economy_expire': 3765821, 'economy_fa_retire': 3765897, 'economy_join': 3765932, 'economy_class_topup': 3825440, 'economy_floor_protected': 3825551, 'economy_cover_all': 3825552, 'economy_stage9': 3825607, 'economy_restructure': 3907424, 'economy_ask': 3907725, 'economy_fill_room': 3908784, 'economy_renew_room': 3908855, 'economy_clubs': 3908986, 'economy_rollover_reconcile': 3909108, 'economy_vet_short': 3934496, 'economy_vet_pick': 3934554, 'economy_gate_any': 3934869, 'economy_make_room': 3973216, 'economy_best_room': 4008080, 'economy_need': 4008325, 'economy_remove_guard': 4008398, 'economy_camp_limit': 4045923, 'economy_vet_release': 4045943, 'economy_other': 4049280, 'economy_points': 4067376, 'economy_smart_cut': 4071888, 'economy_picker_list': 4100928, 'economy_picker_offer': 4100948, 'economy_unfit': 4100986, 'economy_offer_fit': 4101003, 'economy_stand_in': 4101020, 'economy_squad_expire': 4102800, 'economy_squad_gate': 4103376, 'economy_promote': 4151764, 'economy_preseason_gate': 4317856}

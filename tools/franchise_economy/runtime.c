@@ -59,6 +59,7 @@ unsigned FAST economy_offer_room(u8 *offer);
 unsigned club_level(u8 *team, unsigned pos, float him, unsigned busy);
 void economy_need(int *need, u8 *team, unsigned want);
 void economy_need16(int *need, u8 *team, unsigned want);
+void FAST economy_fb17(u8 *team, void *menu);
 int FAST economy_vet_short(u8 *team);
 /* b81 economy revision 10 (defined at the end) */
 unsigned FAST economy_years(u8 *p);
@@ -419,6 +420,7 @@ SECTION(".roster_a") static void fill(u8 *team, void *menu, float chance, unsign
  * (KN4, economy_cover_all), so it is a function of its own. */
 void FAST economy_cover14(u8 *team, void *menu);
 SECTION(".roster_a") __attribute__((noinline)) void FAST upkeep(u8 *team, void *menu) {
+    economy_fb17(team, menu);   /* b81 revision 17: at the limit with the only fullback on IR (stage 8, after the fill) */
     if (*(u32 *)0xe576a4 >= 6) economy_cover14(team, menu);   /* b81 economy2 (QB5): camp (stage 6) makes QB room; b81 #46: K/P cover from stage 7 on */
     economy_clear_cap(team);    /* b81 r10: over the cap, restructure once, then release by value lost */
     economy_camp(team, menu);   /* b81 r10: kickers and punters compete in camp */
@@ -941,6 +943,43 @@ SECTION(".roster_o") unsigned FAST economy_offer_both(u8 *offer) {
  * position (row 3). */
 SECTION(".roster_o") unsigned FAST economy_full(u8 *team, unsigned pos) {
     return pos < 17 && !n_human(team) && n_at_position(team, pos) >= cut_rows[3][pos];
+}
+
+/* b81 integration round 3, revision 17 (the r16 probe, 12/10): the weekly fill reaches a club only below the in-season
+ * limit (0x247AF0: 53 at stage 8), and the native signing refuses at 53, so revision 16's fullback need was never met for
+ * a club at 53 whose only fullback is on injured reserve: CLE (Burton) and KC (VanSumeren) on the release roster's
+ * opening day, and mid-season a club whose earlier position (0..7) took the last open spot in the same pass (SF, when a
+ * CB signed first). After the week's fill, a computer club (never one a person runs, whatever "CPU manages" says) at the
+ * limit, in the regular season, with economy_need16's fullback need (no active fullback, one on injured reserve), releases
+ * one man by the smart cut (0x2BF9A0 to limit - 1) and makes one CPU signing at fullback (0x322BB0, the fill's budget),
+ * but only when the free-agent list holds a fully healthy fullback that signing could take: the native signing's own
+ * test (0x322BB0: his economy_value(p, 0, 0, 1, 0) below the budget, compared as 16-bit words) against the budget the
+ * fill gate gives it (economy_fill_budget, capped at the room less 10 as economy_fill_room caps it, before the cut, so
+ * the signing after the cut has at least that room). With none, nobody is cut. At most once per club a pass. */
+SECTION(".r17_fb") __attribute__((noinline)) void FAST economy_fb17(u8 *team, void *menu) {
+    unsigned limit = n_roster_limit();
+    int need[17];
+    if (*(u32 *)0xe576a4 != 8 || n_human(team) || team[0x11c] < limit) return;
+    economy_need16(need, team, 0);
+    if (need[8] >= 0) return;
+    /* the fill gate's budget (economy_fill_room) as the signing will see it after the cut: its room rule without its count
+     * test (which refuses 54 and up; the in-season limit is 53 on the release executable, 54 on an economy-only one) */
+    n_recount(team);                                  /* payroll first: economy_fill_budget reads +0x124 as it stands */
+    unsigned budget = (unsigned)economy_fill_budget(team);
+    int room = ROOM(team) - 10;
+    if (room <= 0) return;
+    if (budget > (unsigned)room) budget = (unsigned)room;
+    u32 *list = FA_LIST;
+    for (unsigned i = 0; i < list[0]; ++i) {
+        u8 *p = ((u8 **)list[1])[i];
+        _Bool unfit;
+        if (p[0x35] != 8) continue;
+        __asm__("call economy_unfit" : "=@ccnz"(unfit) : "d"(p) : "memory");
+        if (unfit || (u16)economy_value(p, 0, 0, 1, 0) >= (u16)budget) continue;
+        n_cut_to(team, limit - 1);
+        if (team[0x11c] < limit) n_cpu_sign(team, 8, economy_fill_budget(team), menu);
+        return;
+    }
 }
 
 /* b81 integration round 3 (revision 16; witness row G, 12/10): revision 15's fullback step (minimum 1 - 1 = 0) also stopped

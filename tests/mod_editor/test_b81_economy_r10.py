@@ -51,7 +51,7 @@ class OwnerTests(unittest.TestCase):
         # b81 #45: revision 11 keeps every revision-10 site (only its rank windows change); #49's revision 12 too (only the
         # week window changes)
         # b81 squads: revision 13 keeps every revision-10 site too (only the squad windows and the promotion change)
-        self.assertIn(economy.REVISION, (12, 13, 14, 15, 16))
+        self.assertIn(economy.REVISION, (12, 13, 14, 15, 16, 17))
         self.assertEqual((self.receipt["revision"], economy.status(self.current)), (economy.REVISION, "applied"))
         image = XbeImage(self.current)
         self.assertEqual(image.read(economy.OFFER_JITTER, 6), bytes.fromhex("31f690909090"))   # the offer's jitter is 0
@@ -134,6 +134,7 @@ class OwnerTests(unittest.TestCase):
         if economy.REVISION >= 14:                         # b81 economy2: and revision 14's
             squads |= {s.va for s in economy.sites() if s.va in economy.REVISION_14_NEW or s.va in economy.PREVIOUS_REVISION_13
                        and XbeImage(legacy).read(s.va, len(s.patched)) != s.patched}
+        squads |= set(getattr(economy, "REVISION_17_NEW", ()))   # b81 integration round 3: revision 17's window, retail before it
         self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]), sorted(set(edits) | squads))
         # half of revision 12 (the calls without the window) is foreign and refused
         half = bytearray(legacy)

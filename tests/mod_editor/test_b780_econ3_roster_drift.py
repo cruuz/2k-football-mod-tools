@@ -71,7 +71,7 @@ class SiteTests(unittest.TestCase):
         cls.after, cls.receipt = economy.apply(cls.retail)
 
     def test_revision_seven_applies(self):
-        self.assertIn(economy.REVISION, (7, 8, 9, 10, 11, 12, 13, 14, 15, 16))     # b81: revisions 8 (practice squads), 10, 11, 12 (#49) and 13 (squads) keep every revision-7 site
+        self.assertIn(economy.REVISION, (7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))     # b81: revisions 8 (practice squads), 10, 11, 12 (#49) and 13 (squads) keep every revision-7 site
         self.assertEqual(self.receipt["revision"], economy.REVISION)
         self.assertEqual(economy.status(self.after), "applied")
         call = next(s.patched for s in economy.sites() if s.va == economy.DRAFT_NEED_MINIMUM)
