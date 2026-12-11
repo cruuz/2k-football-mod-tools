@@ -36,7 +36,9 @@ jobs:
   tests:
     name: ${{ matrix.shard && format('Windows suite (py{0}, part {1})', matrix.python-version, matrix.shard) || format('tests ({0}, py{1})', matrix.os, matrix.python-version) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    # Beta 81: the full suite takes 60 to 90+ minutes on Linux and macOS depending on the hosted runner. Run 48853346092
+    # had two jobs cut off at 90 minutes with every finished file passing. 150 leaves room for a slow runner.
+    timeout-minutes: 150
     outputs:
       win_3_11_1: ${{ steps.suite.outputs.win_3_11_1 }}
       win_3_11_2: ${{ steps.suite.outputs.win_3_11_2 }}
