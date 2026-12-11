@@ -4657,6 +4657,7 @@ def _apply_squads_in_place(target, receipt, progress):
 _V09_CATCH_UP = (
     ("sim_stats", "nfl2k5_sim_stats", "previous", "apply"),
     ("returner_fix", "nfl2k5_returner_fix", "legacy", "apply"),
+    ("coin_defer", "nfl2k5_coin_defer", "previous", "apply"),
 )
 
 

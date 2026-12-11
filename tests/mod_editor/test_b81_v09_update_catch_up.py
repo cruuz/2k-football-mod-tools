@@ -111,6 +111,9 @@ class V09UpdateCatchUp(unittest.TestCase):
         """Depth locks revision 6 rides every update (league aging); the returner fix shares the all-star call with it."""
         self.owner_rides_every_update("nfl2k5_returner_fix", "returner_fix", "legacy", in_place_sites=True)
 
+    def test_opening_toss_deferral_rides_every_update(self):
+        self.owner_rides_every_update("nfl2k5_coin_defer", "coin_defer", "previous")
+
 
 if __name__ == "__main__":
     unittest.main()
