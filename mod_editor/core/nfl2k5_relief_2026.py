@@ -413,6 +413,9 @@ def collar_opening(torso_rgba):
 # opening_sha256 still pins the derived mask.
 OPENING_FROM_TORSO = "torso"
 OPENING_SOURCES = (OPENING_FROM_TORSO, "retail_base")
+#: The retail base sculpt's (18H0) collar opening SHA-256, already pinned by the ``retail_base`` jersey rows.
+RETAIL_BASE_OPENING_SHA256 = "dd4aa32e30499354c9fbbeb56afc2228580482214879e70c6ad33cf2fc7733cf"
+_STUDIO_TORSO_CACHE = None
 
 
 def opening_sha256(opening):
@@ -639,11 +642,79 @@ def jersey_islands(image, index, entry, problems=None):
     return mask
 
 
+def torso_span(raw):
+    """The kit's torso chunk bytes (chunk 1, a TSET) from its package bytes."""
+    chunk = _chunk_for(raw, TORSO_CHUNK)
+    return raw[chunk.offset:chunk.end_offset]
+
+
 def torso_rgba(raw):
     """The kit's torso colour texture (level 0 RGBA of chunk 1, a TSET) from its package bytes."""
     from .nfl2k5_kit_fixes_2026 import texture_rgba
-    chunk = _chunk_for(raw, TORSO_CHUNK)
-    return texture_rgba(raw[chunk.offset:chunk.end_offset])
+    return texture_rgba(torso_span(raw))
+
+
+def retail_torso_digests(retail, selectors, maps=None):
+    """{selector: sha256(chunk 1)} from the user's retail disc, or {} when ``retail`` is absent or does not hold the
+    retail base sculpt's torso (so a modded disc passed as ``retail`` is never mistaken for the 2004 retail kits)."""
+    if retail is None or not selectors:
+        return {}
+    if maps is not None and (maps.get("opening") is None or opening_sha256(maps["opening"]) != RETAIL_BASE_OPENING_SHA256):
+        return {}
+    wanted = {s + ".IFF": s for s in selectors}
+    out = {}
+    try:
+        with bump._Image.open(Path(retail), writable=False) as image:
+            index = bump._parsed_index(image)
+            entries = {}
+            for entry in index.entries:
+                entries.setdefault(bump.logical_name_for(entry.name_id), []).append(entry)
+            if maps is None:
+                base_found = entries.get("18H0.IFF", [])
+                if len(base_found) != 1:
+                    return {}
+                base_raw = image.read_segments(index.sub_extents(base_found[0], 0, base_found[0].size))
+                if opening_sha256(collar_opening(torso_rgba(base_raw))) != RETAIL_BASE_OPENING_SHA256:
+                    return {}
+            for name, selector in wanted.items():
+                found = entries.get(name, [])
+                if len(found) != 1:
+                    continue
+                entry = found[0]
+                raw = image.read_segments(index.sub_extents(entry, 0, entry.size))
+                out[selector] = sha(torso_span(raw))
+    except (ValueError, OSError, TxtrError):
+        return {}
+    return out
+
+
+def studio_torso_digests(document=None):
+    """{selector: frozenset(sha256)} of the Studio's 2026 torso outputs (chunk 1) from the shipped kit-fix documents.
+    For kits the uniform pass (b81u) edits, its output pin is the 2026 torso; for kits only earlier passes edit
+    (such as Cowboys alternates 07A9/07H9 on Basic or release), any of those passes' output pins counts."""
+    global _STUDIO_TORSO_CACHE
+    if document is not None and not document.get("bases"):
+        return {}
+    if _STUDIO_TORSO_CACHE is None:
+        from . import nfl2k5_kit_fixes_2026 as kf
+        b81u = {}
+        for row in kf.uniforms_b81().get("textures", []):
+            if row.get("chunk") == TORSO_CHUNK and row.get("after_sha256"):
+                b81u.setdefault(row["selector"], set()).add(row["after_sha256"])
+        earlier = {}
+        for path in (kf.DATA, kf.DATA_ALTS, kf.DATA_UF3, kf.DATA_SEA1, kf.DATA_OV1, kf.DATA_KU1, kf.DATA_SW1,
+                     kf.DATA_NAMES):
+            if not path.is_file():
+                continue
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            for row in doc.get("textures", []):
+                if row.get("chunk") == TORSO_CHUNK and row.get("after_sha256"):
+                    earlier.setdefault(row["selector"], set()).add(row["after_sha256"])
+        merged = {s: frozenset(v) for s, v in earlier.items()}
+        for s, v in b81u.items():
+            merged[s] = frozenset(v)
+        _STUDIO_TORSO_CACHE = merged
+    return _STUDIO_TORSO_CACHE
 
 
 def retail_maps(document, retail, problems=None):
@@ -942,12 +1013,51 @@ def state_of(row, raw):
     return state, chunk, span
 
 
+def _kit_torso_identity(selector, jersey_row, raw, retail_torsos, studio_torsos, maps, strict):
+    """Classify a kit's torso as ('retail' | 'studio_2026' | 'other', torso_rgba_or_None).
+
+    Only the Studio's 2026 kit art gets the 2026 relief. A kit whose torso is byte-identical to retail keeps the whole
+    of its own relief (jersey, sleeve and pants), and a kit whose torso is foreign/user art does the same. For a
+    ``retail_base`` jersey row (Seahawks 26A0/26A4/26H0/26H4), the opening source is ``retail['opening']`` while the
+    torso identity is still verified against the retail disc and the Studio 2026 torso pin."""
+    opening_source = jersey_row.get("opening", OPENING_FROM_TORSO) if jersey_row is not None else OPENING_FROM_TORSO
+    need_span = (selector in retail_torsos or selector in studio_torsos or opening_source == "retail_base")
+    span_sha = sha(torso_span(raw)) if need_span else None
+    if selector in retail_torsos and span_sha == retail_torsos[selector]:
+        require(not strict, "%s: the kit's torso is the game's retail uniform, not the 2026 kit art" % selector)
+        return "retail", None
+    if selector in studio_torsos:
+        if span_sha not in studio_torsos[selector]:
+            require(not strict, "%s: the kit's torso texture is not the 2026 kit art its relief was drawn for" % selector)
+            return "other", None
+    elif opening_source == "retail_base":
+        want = jersey_row.get("torso_sha256") if jersey_row is not None else None
+        if want is None or span_sha != want:
+            require(not strict, "%s: the kit's torso texture is not the 2026 kit art its relief was drawn for" % selector)
+            return "other", None
+    if jersey_row is None:
+        return "studio_2026", None
+    if opening_source == "retail_base":
+        if maps is None or maps.get("opening") is None or opening_sha256(maps["opening"]) != jersey_row["opening_sha256"]:
+            if strict:
+                kit_opening(jersey_row, None, maps)
+            return "other", None
+        return "studio_2026", None
+    torso = torso_rgba(raw)
+    if opening_sha256(collar_opening(torso)) != jersey_row["opening_sha256"]:
+        if strict:
+            kit_opening(jersey_row, torso, maps)
+        return "other", None
+    return "studio_2026", torso
+
+
 def apply_to_image(path, retail=None, *, strict=False, document=None, count=None, progress=None,
                    keep_washington=False):
     """Studio build step: the pinned bump spans only. ``retail`` is the user's retail disc (a path, or a callable
-    returning one), read only when a slot is written. Not strict, a slot holding anything but its pinned input (or
-    its finished output) is left alone, and so is the whole step when the retail disc does not hold the pinned maps;
-    strict refuses both. Every write is read back."""
+    returning one), read only when a slot is waiting at its input pin. Not strict, a slot holding anything but its
+    pinned input (or its finished output) is left alone, a kit whose torso is not the Studio's 2026 art (the game's
+    own retail uniform or a user's own art) keeps all of its own relief (jersey, sleeve and pants), and the whole step
+    is left out when the retail disc does not hold the pinned maps; strict refuses both. Every write is read back."""
     document = document or relief_b81u()
     try:
         with bump._Image.open(Path(path), writable=False) as source:
@@ -956,26 +1066,30 @@ def apply_to_image(path, retail=None, *, strict=False, document=None, count=None
     except (ValueError, OSError):
         if strict:
             raise
-        return dict(state="other_image", written_spans=0, written_bytes=0, skipped_slots=[], kits=[])
+        return dict(state="other_image", written_spans=0, written_bytes=0, skipped_slots=[],
+                    retail_kits_kept=[], changed_kits_kept=[], kits=[])
     wanted = selectors(document, keep_washington=keep_washington)
     if not strict and not all(s + ".IFF" in names for s in wanted):
-        return dict(state="other_uniform", written_spans=0, written_bytes=0, skipped_slots=[], kits=[])
+        return dict(state="other_uniform", written_spans=0, written_bytes=0, skipped_slots=[],
+                    retail_kits_kept=[], changed_kits_kept=[], kits=[])
     by_selector = {}
     for row in document["slots"]:
         by_selector.setdefault(row["selector"], []).append(row)
     written, written_bytes, skipped, todo, spans, places, kits, torsos = 0, 0, [], [], {}, {}, {}, {}
-    collar_kept = []
+    retail_kept, changed_kept = [], []
     with bump._Image.open(Path(path), writable=True) as image:
         index = bump._parsed_index(image)
         entries = {}
         for entry in index.entries:
             entries.setdefault(bump.logical_name_for(entry.name_id), []).append(entry)
         # Preflight every slot before the first write, so a refusal leaves the image untouched.
+        pending_kits = []
         for selector in wanted:
             found = entries.get(selector + ".IFF", [])
             require(len(found) == 1, selector + " kit package absent or duplicated")
             entry = found[0]
             raw = image.read_segments(index.sub_extents(entry, 0, entry.size))
+            kit_pending = []
             with build_steps.resource(selector + ".IFF"):
                 for row in by_selector[selector]:
                     state, chunk, span = state_of(row, raw)
@@ -988,35 +1102,53 @@ def apply_to_image(path, retail=None, *, strict=False, document=None, count=None
                         skipped.append("%s:%s" % (selector, row["slot"]))
                         kits[selector]["skipped"].append(row["slot"])
                         continue
-                    key = (selector, row["slot"])
-                    if row["slot"] == "bump_jersey":
-                        torso = torso_rgba(raw)
-                        # b81 Edwards rehearsal: a user's own torso art that moves the collar opening is another kit's
-                        # art for this slot. Not strict, that kit's jersey keeps its relief (as a slot holding other
-                        # art does) and every other slot goes on; before this, kit_opening raised inside the compile
-                        # and the optional step dropped the relief of all 178 kits. Strict still refuses (kit_opening).
-                        if not strict and opening_sha256(collar_opening(torso)) != row["opening_sha256"]:
-                            skipped.append("%s:%s" % (selector, row["slot"]))
-                            kits[selector]["skipped"].append(row["slot"])
-                            collar_kept.append(selector)
-                            continue
-                        torsos[selector] = torso
-                    todo.append(row)
-                    spans[key] = span
-                    places[key] = (entry, chunk.offset)
-        if todo:
-            maps = None
-            if any(r["base"] == "retail" for r in todo):
+                    kit_pending.append((row, chunk, span))
+            if kit_pending:
+                pending_kits.append((selector, entry, raw, kit_pending))
+        maps = None
+        if pending_kits:
+            need_retail_base = any(row["base"] == "retail"
+                                   for _s, _e, _raw, kit_pending in pending_kits
+                                   for row, _chunk, _span in kit_pending)
+            source = (retail() if callable(retail) else retail) if (need_retail_base or retail is not None) else None
+            if need_retail_base:
                 # b81-retail-free-art (review F7): a wrong or missing retail disc leaves the relief out, never
                 # silently: the build's optional-step wrapper restores the copy and puts this sentence in the
                 # build report (a strict build stops on it)
-                source = retail() if callable(retail) else retail
                 problems = []
                 maps = retail_maps(document, source, problems) if source is not None else None
                 if maps is None:
                     raise ValueError("2026 jersey relief left out: the base it is drawn on comes from your retail "
                                      "ESPN NFL 2K5 disc, and " + (problems[0] if problems else "no retail disc was given")
                                      + ". The kits keep their 2004 relief.")
+            retail_torsos = (retail_torso_digests(source, [s for s, *_ in pending_kits], maps=maps)
+                             if source is not None else {})
+            studio_torsos = studio_torso_digests(document)
+            for selector, entry, raw, kit_pending in pending_kits:
+                jersey_row = next((r for r in by_selector[selector] if r["slot"] == "bump_jersey"), None)
+                with build_steps.resource(selector + ".IFF"):
+                    identity, torso = _kit_torso_identity(selector, jersey_row, raw, retail_torsos, studio_torsos,
+                                                          maps, strict)
+                if identity == "retail":
+                    for row, _chunk, _span in kit_pending:
+                        skipped.append("%s:%s" % (selector, row["slot"]))
+                        kits[selector]["skipped"].append(row["slot"])
+                    retail_kept.append(selector)
+                    continue
+                if identity == "other":
+                    for row, _chunk, _span in kit_pending:
+                        skipped.append("%s:%s" % (selector, row["slot"]))
+                        kits[selector]["skipped"].append(row["slot"])
+                    changed_kept.append(selector)
+                    continue
+                if torso is not None:
+                    torsos[selector] = torso
+                for row, chunk, span in kit_pending:
+                    key = (selector, row["slot"])
+                    todo.append(row)
+                    spans[key] = span
+                    places[key] = (entry, chunk.offset)
+        if todo:
             results = compile_slots(todo, spans, document, retail=maps, torsos=torsos, count=count, progress=progress)
             for row in todo:
                 key = (row["selector"], row["slot"])
@@ -1035,14 +1167,23 @@ def apply_to_image(path, retail=None, *, strict=False, document=None, count=None
                 written_bytes += len(new)
                 kits[row["selector"]]["written"].append(row["slot"])
     nothing_known = skipped and not written and not any(k["kept"] for k in kits.values())
-    receipt = dict(state="other_uniform" if nothing_known else "applied", written_spans=written, written_bytes=written_bytes, skipped_slots=skipped,
+    receipt = dict(state="other_uniform" if nothing_known else "applied", written_spans=written,
+                   written_bytes=written_bytes, skipped_slots=skipped,
+                   retail_kits_kept=retail_kept, changed_kits_kept=changed_kept,
                    kits=list(kits.values()))
-    if collar_kept:
-        note = ("2026 jersey relief: %d kit%s whose torso art you changed (the collar opening moved) keep their own jersey "
-                "relief: %s." % (len(collar_kept), "" if len(collar_kept) == 1 else "s", ", ".join(collar_kept)))
-        receipt["user_notes"] = [note]
+    notes = []
+    if retail_kept:
+        notes.append("2026 jersey relief: %d of the game's own uniforms, left as %s: %s."
+                     % (len(retail_kept), "it is" if len(retail_kept) == 1 else "they are", ", ".join(retail_kept)))
+    if changed_kept:
+        notes.append("2026 jersey relief: %d kit%s whose art you changed, left as %s: %s."
+                     % (len(changed_kept), "" if len(changed_kept) == 1 else "s",
+                        "it is" if len(changed_kept) == 1 else "they are", ", ".join(changed_kept)))
+    if notes:
+        receipt["user_notes"] = notes
         if progress is not None:
-            progress(note, 0, 0)
+            for note in notes:
+                progress(note, 0, 0)
     return receipt
 
 

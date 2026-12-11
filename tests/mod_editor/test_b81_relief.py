@@ -511,11 +511,9 @@ class ReleasedDisc(unittest.TestCase):
 
 
 class UserTorsoArtMovesTheCollar(unittest.TestCase):
-    """b81 Edwards rehearsal (1c7b2afda; Coach Edwards' 10/27 project under Windows CPython in Wine, BUILD_OK with
-    left_out relief_2026_b81u): his own torso art moves the collar opening of every kit's jersey relief. kit_opening
-    raised inside the compile, so the optional step left the 2026 relief out of EVERY kit. Not strict, only the jersey
-    slot of a kit whose collar moved keeps its relief and every other slot is written; strict still refuses. Offline: the
-    image, its index and the compile are stand-ins; the collar check is the shipped kit_opening."""
+    """b81 Edwards rehearsal + b81 relief ruling (12/10): a kit whose torso is not the Studio's 2026 art keeps the
+    WHOLE of its own relief (jersey, sleeve and pants), not only its jersey. Offline: the image, its index and the
+    compile are stand-ins; the collar check is the shipped kit_opening."""
 
     def run_step(self, strict):
         from contextlib import contextmanager
@@ -528,10 +526,12 @@ class UserTorsoArtMovesTheCollar(unittest.TestCase):
         torso = {b"AAH0": stock, b"BBH0": moved}
         rows = []
         for selector in ("AAH0", "BBH0"):
-            for slot in ("bump_jersey", "bump_sleeve"):
+            for slot in ("bump_jersey", "bump_sleeve", "bump_pants"):
                 new = (selector + slot).encode().ljust(48, b"\x01")
-                rows.append(dict(selector=selector, slot=slot, chunk=0, base="authored", new=new,
-                                 opening_sha256=rl.opening_sha256(stock), after_sha256=sha(new)))
+                row = dict(selector=selector, slot=slot, chunk=0, base="authored", new=new, after_sha256=sha(new))
+                if slot == "bump_jersey":
+                    row["opening_sha256"] = rl.opening_sha256(stock)
+                rows.append(row)
         document = {"slots": rows}
         disc = self.disc = {}
 
@@ -548,10 +548,11 @@ class UserTorsoArtMovesTheCollar(unittest.TestCase):
 
         index = SimpleNamespace(entries=[SimpleNamespace(name_id=s, size=4096) for s in ("AAH0", "BBH0")],
                                 sub_extents=lambda entry, offset, size: (entry.name_id, offset, size))
+        offsets = {"bump_jersey": 0, "bump_sleeve": 1024, "bump_pants": 2048}
 
         def state_of(row, raw):
             span = row["new"][:rl.HEADER.size] + bytes(len(row["new"]) - rl.HEADER.size)
-            return "before", SimpleNamespace(offset=0 if row["slot"] == "bump_jersey" else 1024), span
+            return "before", SimpleNamespace(offset=offsets[row["slot"]]), span
 
         def compile_slots(todo, spans, document, *, retail=None, torsos=None, count=None, progress=None):
             # the shipped contract of compose_maps: every jersey's collar opening is checked against its pin
@@ -572,19 +573,399 @@ class UserTorsoArtMovesTheCollar(unittest.TestCase):
                                        progress=lambda message, done, total: notes.append(message))
         return result, {segments[0] + ":" + data.decode().strip("\x01")[4:] for segments, data in disc.items()}, notes
 
-    def test_only_the_moved_collar_keeps_its_jersey_relief(self):
+    def test_the_moved_collar_kit_keeps_all_of_its_own_relief(self):
         result, written, notes = self.run_step(strict=False)
         self.assertEqual(result["state"], "applied")
-        self.assertEqual(result["skipped_slots"], ["BBH0:bump_jersey"])
-        self.assertEqual(written, {"AAH0:bump_jersey", "AAH0:bump_sleeve", "BBH0:bump_sleeve"})
+        self.assertEqual(result["skipped_slots"], ["BBH0:bump_jersey", "BBH0:bump_sleeve", "BBH0:bump_pants"])
+        self.assertEqual(written, {"AAH0:bump_jersey", "AAH0:bump_sleeve", "AAH0:bump_pants"})
         self.assertEqual(result["written_spans"], 3)
-        self.assertIn("BBH0", result["user_notes"][0])
+        self.assertEqual(result["retail_kits_kept"], [])
+        self.assertEqual(result["changed_kits_kept"], ["BBH0"])
+        self.assertEqual(len(result["user_notes"]), 1)
+        self.assertIn("1 kit whose art you changed, left as it is: BBH0.", result["user_notes"][0])
+        self.assertNotIn("game's own uniforms", result["user_notes"][0])
         self.assertEqual(notes, result["user_notes"])
 
     def test_strict_still_refuses_and_writes_nothing(self):
         with self.assertRaisesRegex(ValueError, "collar opening is not the one its relief was drawn for"):
             self.run_step(strict=True)
         self.assertEqual(self.disc, {})
+
+
+class TorsoIdentityAndNotes(unittest.TestCase):
+    """Offline tests for the 12/10 relief ruling across the real 178-kit b81u document:
+    1. Seahawks ('opening': 'retail_base') honour the row's opening source in the pre-check when their torso is the
+       Studio's 2026 Seahawks art, and stay untouched when retail or foreign.
+    2. Retail kits and foreign torsos keep all three bump slots (jersey, sleeve, pants).
+    3. Receipt counts and user notes report retail uniforms and user-changed kits separately and truthfully."""
+
+    def _run_full_doc(self, torso_bytes_by_sel, opening_by_sel, retail_digests, retail_opening, *, strict=False):
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        from unittest import mock
+        doc = rl.relief_b81u()
+        sels = rl.selectors(doc)
+        disc = {}
+        fake_after = {}
+        for row in doc["slots"]:
+            # Build a fake output span whose header matches the fake before span and whose sha equals row["after_sha256"]
+            fake_after[(row["selector"], row["slot"])] = (row["selector"] + ":" + row["slot"]).encode().ljust(48, b"\x02")
+
+        class Image:
+            def read_segments(self, segments):
+                return disc[segments] if segments in disc else torso_bytes_by_sel[segments[0]]
+
+            def write_segments(self, segments, data):
+                disc[segments] = bytes(data)
+
+        @contextmanager
+        def open_image(path, writable=False):
+            yield Image()
+
+        index = SimpleNamespace(entries=[SimpleNamespace(name_id=s, size=4096) for s in sels],
+                                sub_extents=lambda entry, offset, size: (entry.name_id, offset, size))
+        offsets = {"bump_jersey": 100, "bump_sleeve": 200, "bump_pants": 300}
+
+        def state_of(row, raw):
+            new = fake_after[(row["selector"], row["slot"])]
+            span = new[:rl.HEADER.size] + bytes(len(new) - rl.HEADER.size)
+            return "before", SimpleNamespace(offset=offsets[row["slot"]]), span
+
+        def compile_slots(todo, spans, document, *, retail=None, torsos=None, count=None, progress=None):
+            for row in todo:
+                if row["slot"] == "bump_jersey":
+                    rl.kit_opening(row, (torsos or {}).get(row["selector"]), retail)
+            return {(r["selector"], r["slot"]): (fake_after[(r["selector"], r["slot"])], {}) for r in todo}
+
+        real_sha = rl.sha
+        after_pin_by_payload = {v: r["after_sha256"] for r in doc["slots"]
+                                for v in (fake_after[(r["selector"], r["slot"])],)}
+
+        def fake_sha(data):
+            if data in after_pin_by_payload:
+                return after_pin_by_payload[data]
+            return real_sha(data)
+
+        maps = {"bump_jersey": np.zeros((256, 512, 4), np.uint8),
+                "bump_sleeve": np.zeros((128, 128, 4), np.uint8),
+                "islands": np.zeros((512, 1024), bool),
+                "opening": retail_opening}
+
+        with mock.patch.object(rl.bump, "_Image", SimpleNamespace(open=open_image)), \
+                mock.patch.object(rl.bump, "_parsed_index", lambda image: index), \
+                mock.patch.object(rl.bump, "logical_name_for", lambda name_id: name_id + ".IFF"), \
+                mock.patch.object(rl, "state_of", state_of), \
+                mock.patch.object(rl, "torso_span", lambda raw: raw, create=True), \
+                mock.patch.object(rl, "torso_rgba", lambda raw: raw), \
+                mock.patch.object(rl, "collar_opening", lambda rgba: opening_by_sel[rgba]), \
+                mock.patch.object(rl, "opening_sha256", lambda op: op), \
+                mock.patch.object(rl, "retail_maps", lambda d, src, probs=None: maps), \
+                mock.patch.object(rl, "retail_torso_digests", lambda src, wanted, maps=None: dict(retail_digests), create=True), \
+                mock.patch.object(rl, "compile_slots", compile_slots), \
+                mock.patch.object(rl, "sha", fake_sha):
+            notes = []
+            result = rl.apply_to_image("disc.iso", "retail.iso", strict=strict, document=doc,
+                                       progress=lambda message, done, total: notes.append(message))
+        written_keys = {(seg[0], {100: "bump_jersey", 200: "bump_sleeve", 300: "bump_pants"}[seg[1]])
+                        for seg in disc}
+        return result, written_keys, notes
+
+    def _studio_2026_state(self):
+        doc = rl.relief_b81u()
+        sels = rl.selectors(doc)
+        jrows = {r["selector"]: r for r in doc["slots"] if r["slot"] == "bump_jersey"}
+        return doc, sels, jrows
+
+    def test_release_recipe_all_178_jerseys_and_534_spans_written_zero_skipped(self):
+        from unittest import mock
+        doc, sels, jrows = self._studio_2026_state()
+        torso_bytes = {s: f"studio-2026-{s}".encode() for s in sels}
+        retail_digests = {s: sha(f"retail-2004-{s}".encode()) for s in sels}
+        studio_digests = {s: frozenset([sha(torso_bytes[s])]) for s in sels if s not in ("25A7", "25H7")}
+        # Seahawks' torso collar_opening floods the chest (does NOT match opening_sha256); retail_base opening DOES match.
+        opening_by_sel = {}
+        for s in sels:
+            if jrows[s].get("opening") == "retail_base":
+                opening_by_sel[torso_bytes[s]] = "f" * 64
+            else:
+                opening_by_sel[torso_bytes[s]] = jrows[s]["opening_sha256"]
+        sea_pin = jrows["26H0"]["opening_sha256"]
+        with mock.patch.object(rl, "studio_torso_digests", lambda d=None: studio_digests, create=True):
+            result, written, notes = self._run_full_doc(torso_bytes, opening_by_sel, retail_digests, sea_pin)
+        self.assertEqual(result["state"], "applied")
+        self.assertEqual(result["written_spans"], 534)
+        self.assertEqual(sum(1 for _s, slot in written if slot == "bump_jersey"), 178)
+        for sea in ("26A0", "26A4", "26H0", "26H4"):
+            for slot in rl.SLOTS:
+                self.assertIn((sea, slot), written)
+        self.assertEqual(result["skipped_slots"], [])
+        self.assertEqual(result["retail_kits_kept"], [])
+        self.assertEqual(result["changed_kits_kept"], [])
+        self.assertNotIn("user_notes", result)
+        self.assertEqual(notes, [])
+
+    def test_retail_and_foreign_notes_are_separate_and_retail_never_says_changed(self):
+        from unittest import mock
+        doc, sels, jrows = self._studio_2026_state()
+        sea_pin = jrows["26H0"]["opening_sha256"]
+        studio_bytes = {s: f"studio-2026-{s}".encode() for s in sels}
+        retail_bytes = {s: f"retail-2004-{s}".encode() for s in sels}
+        retail_digests = {s: sha(retail_bytes[s]) for s in sels}
+        studio_digests = {s: frozenset([sha(studio_bytes[s])]) for s in sels if s not in ("25A7", "25H7")}
+
+        # Case 1: Basic-like (176 retail incl. all 4 Seahawks, only 07A9/07H9 studio 2026)
+        torso_basic = dict(retail_bytes)
+        torso_basic["07A9"] = studio_bytes["07A9"]
+        torso_basic["07H9"] = studio_bytes["07H9"]
+        opening_basic = {torso_basic[s]: (jrows[s]["opening_sha256"] if s in ("07A9", "07H9") else "0" * 64)
+                         for s in sels}
+        with mock.patch.object(rl, "studio_torso_digests", lambda d=None: studio_digests, create=True):
+            result, written, notes = self._run_full_doc(torso_basic, opening_basic, retail_digests, sea_pin)
+        self.assertEqual(result["state"], "applied")
+        self.assertEqual(result["written_spans"], 6)
+        self.assertEqual(written, {(s, slot) for s in ("07A9", "07H9") for slot in rl.SLOTS})
+        self.assertEqual(len(result["retail_kits_kept"]), 176)
+        self.assertEqual(result["changed_kits_kept"], [])
+        self.assertEqual(len(result["skipped_slots"]), 176 * 3)
+        self.assertEqual(len(result["user_notes"]), 1)
+        self.assertIn("176 of the game's own uniforms, left as they are", result["user_notes"][0])
+        self.assertNotIn("changed", result["user_notes"][0].lower())
+        self.assertEqual(notes[-len(result["user_notes"]):], result["user_notes"])
+
+        # Case 2: Mixed (173 retail, 2 Studio 2026, 3 foreign: 26H0 Seahawks retail_base, 18H0 same-collar foreign, 01A0 moved-collar foreign)
+        torso_mixed = dict(torso_basic)
+        torso_mixed["26H0"] = b"foreign-seahawks-torso"
+        torso_mixed["18H0"] = b"foreign-18H0-same-collar"
+        torso_mixed["01A0"] = b"foreign-01A0-moved-collar"
+        opening_mixed = dict(opening_basic)
+        opening_mixed[b"foreign-seahawks-torso"] = "f" * 64
+        opening_mixed[b"foreign-18H0-same-collar"] = jrows["18H0"]["opening_sha256"]   # same collar, foreign chest
+        opening_mixed[b"foreign-01A0-moved-collar"] = "e" * 64
+        with mock.patch.object(rl, "studio_torso_digests", lambda d=None: studio_digests, create=True):
+            result, written, notes = self._run_full_doc(torso_mixed, opening_mixed, retail_digests, sea_pin)
+        self.assertEqual(result["written_spans"], 6)
+        self.assertEqual(written, {(s, slot) for s in ("07A9", "07H9") for slot in rl.SLOTS})
+        self.assertEqual(len(result["retail_kits_kept"]), 173)
+        self.assertEqual(result["changed_kits_kept"], ["01A0", "18H0", "26H0"])
+        self.assertEqual(len(result["user_notes"]), 2)
+        self.assertIn("173 of the game's own uniforms, left as they are", result["user_notes"][0])
+        self.assertNotIn("changed", result["user_notes"][0].lower())
+        self.assertIn("3 kits whose art you changed, left as they are: 01A0, 18H0, 26H0.", result["user_notes"][1])
+        self.assertEqual(notes, result["user_notes"])
+
+        # Case 3: Pure retail (all 178 retail, even with 07A9/07H9 matching opening_sha256!)
+        opening_retail = {retail_bytes[s]: (jrows[s]["opening_sha256"] if s in ("07A9", "07H9") else "0" * 64)
+                          for s in sels}
+        with mock.patch.object(rl, "studio_torso_digests", lambda d=None: studio_digests, create=True):
+            result, written, notes = self._run_full_doc(retail_bytes, opening_retail, retail_digests, sea_pin)
+        self.assertEqual(result["state"], "other_uniform")
+        self.assertEqual(result["written_spans"], 0)
+        self.assertEqual(written, set())
+        self.assertEqual(len(result["retail_kits_kept"]), 178)
+        self.assertEqual(result["changed_kits_kept"], [])
+        self.assertEqual(len(result["user_notes"]), 1)
+        self.assertIn("178 of the game's own uniforms, left as they are", result["user_notes"][0])
+        self.assertNotIn("changed", result["user_notes"][0].lower())
+
+
+@unittest.skipUnless(DISC.is_file() and RETAIL.is_file(), "the released v0.9 disc or the retail disc is not on this machine")
+class RealDiscKitStates(unittest.TestCase):
+    """Real kit packages from the retail and released v0.9 discs, run through the real apply_to_image and
+    compile_slots (no mock of relief compilation or opening logic)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = rl.relief_b81u()
+        cls.sels = rl.selectors(cls.doc)
+        cls.v09_kits = cls._read_kits(DISC, cls.sels)
+        cls.retail_kits = cls._read_kits(RETAIL, cls.sels)
+
+    @staticmethod
+    def _read_kits(disc_path, selectors):
+        wanted = {s + ".IFF": s for s in selectors}
+        out = {}
+        with bump._Image.open(disc_path, writable=False) as image:
+            index = bump._parsed_index(image)
+            for entry in index.entries:
+                name = bump.logical_name_for(entry.name_id)
+                if name in wanted:
+                    out[wanted[name]] = image.read_segments(index.sub_extents(entry, 0, entry.size))
+        return out
+
+    @staticmethod
+    def _run_on_memory_kits(kit_bytes, document, retail_path, *, strict=False):
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        from unittest import mock
+        bufs = {s: bytearray(raw) for s, raw in kit_bytes.items()}
+
+        class MemImage:
+            def read_segments(self, segments):
+                sel, offset, size = segments
+                return bytes(bufs[sel][offset:offset + size])
+
+            def write_segments(self, segments, data):
+                sel, offset, size = segments
+                assert len(data) == size
+                bufs[sel][offset:offset + size] = data
+
+        @contextmanager
+        def open_image(path, writable=False):
+            if str(path) == "mem-target.iso":
+                yield MemImage()
+            else:
+                with real_open(path, writable=writable) as real_img:
+                    yield real_img
+
+        real_open = bump._Image.open
+        real_parsed_index = bump._parsed_index
+        real_logical_name = bump.logical_name_for
+        mem_index = SimpleNamespace(
+            entries=[SimpleNamespace(name_id=("MEM", s), size=len(bufs[s])) for s in sorted(bufs)],
+            sub_extents=lambda entry, offset, size: (entry.name_id[1], offset, size),
+        )
+
+        def parsed_index(image):
+            return mem_index if isinstance(image, MemImage) else real_parsed_index(image)
+
+        def logical_name(name_id):
+            if isinstance(name_id, tuple) and len(name_id) == 2 and name_id[0] == "MEM":
+                return name_id[1] + ".IFF"
+            return real_logical_name(name_id)
+
+        notes = []
+        with mock.patch.object(rl.bump, "_Image", SimpleNamespace(open=open_image)), \
+                mock.patch.object(rl.bump, "_parsed_index", parsed_index), \
+                mock.patch.object(rl.bump, "logical_name_for", logical_name):
+            result = rl.apply_to_image("mem-target.iso", retail_path, strict=strict, document=document, count=2,
+                                       progress=lambda message, done, total: notes.append(message))
+        return result, {s: bytes(b) for s, b in bufs.items()}, notes
+
+    def _apply_kit_fix(self, selector, raw, document):
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        replacements, _ = kf.compile_resource(selector, raw, strict=False, document=document)
+        out = bytearray(raw)
+        for offset, data in replacements:
+            out[offset:offset + len(data)] = data
+        return bytes(out)
+
+    def test_release_recipe_seahawks_and_representative_kits_compile_to_existing_pins(self):
+        """All four Seahawks ('opening': 'retail_base') plus representative Studio 2026 kits (b81u, sw1, v09-only)
+        compile via non-strict apply_to_image to their exact existing after_sha256 pins with 0 skipped."""
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        subset = ("26A0", "26A4", "26H0", "26H4", "18H0", "01A0", "07H9", "11H4", "25A7")
+        b81u_ch1 = dict(kf.uniforms_b81(),
+                        textures=[r for r in kf.uniforms_b81()["textures"] if r["chunk"] == 1 and r["selector"] in subset])
+        kits = {}
+        for s in subset:
+            raw = self.v09_kits[s]
+            if any(r["selector"] == s for r in b81u_ch1["textures"]):
+                raw = self._apply_kit_fix(s, raw, b81u_ch1)
+            kits[s] = raw
+        sub_doc = dict(self.doc, slots=[r for r in self.doc["slots"] if r["selector"] in subset])
+        result, after_kits, notes = self._run_on_memory_kits(kits, sub_doc, RETAIL)
+        self.assertEqual(result["state"], "applied")
+        self.assertEqual(result["written_spans"], len(subset) * 3)
+        self.assertEqual(result["skipped_slots"], [])
+        self.assertEqual(result["retail_kits_kept"], [])
+        self.assertEqual(result["changed_kits_kept"], [])
+        self.assertNotIn("user_notes", result)
+        for row in sub_doc["slots"]:
+            state, _chunk, span = rl.state_of(row, after_kits[row["selector"]])
+            self.assertEqual(state, "after", (row["selector"], row["slot"]))
+            self.assertEqual(sha(span), row["after_sha256"], (row["selector"], row["slot"]))
+
+    def test_basic_kit_state_writes_only_cowboys_alternates_and_leaves_176_retail_kits_untouched(self):
+        """On Basic, 176 of 178 kits hold retail 2004 torsos (even with all 3 bump spans matching 'before') and only
+        07A9/07H9 have Studio-repainted torsos. Only 07A9/07H9 get 2026 relief; all 176 retail kits stay byte-identical."""
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        alts = json.loads(kf.DATA_ALTS.read_text(encoding="utf-8"))
+        alts_cowboys = dict(alts, textures=[r for r in alts["textures"]
+                                            if r["selector"] in ("07A9", "07H9") and r["chunk"] == 1])
+        pants_rows = {r["selector"]: r for r in self.doc["slots"] if r["slot"] == "bump_pants"}
+        kits = {}
+        for s in self.sels:
+            buf = bytearray(self.retail_kits[s])
+            # Match Basic's post-pants_hem state where bump_pants sits at its 'before' pin on every kit.
+            prow = pants_rows[s]
+            v09_pants = self.v09_kits[s][prow["offset"]:prow["offset"] + prow["length"]]
+            buf[prow["offset"]:prow["offset"] + prow["length"]] = v09_pants
+            raw = bytes(buf)
+            if s in ("07A9", "07H9"):
+                raw = self._apply_kit_fix(s, raw, alts_cowboys)
+            kits[s] = raw
+        before = dict(kits)
+        result, after_kits, notes = self._run_on_memory_kits(kits, self.doc, RETAIL)
+        self.assertEqual(result["state"], "applied")
+        self.assertEqual(result["written_spans"], 6)
+        self.assertEqual(len(result["retail_kits_kept"]), 176)
+        self.assertEqual(result["changed_kits_kept"], [])
+        self.assertEqual(len(result["skipped_slots"]), 176 * 3)
+        changed_sels = sorted(s for s in self.sels if after_kits[s] != before[s])
+        self.assertEqual(changed_sels, ["07A9", "07H9"])
+        for s in ("07A9", "07H9"):
+            for row in [r for r in self.doc["slots"] if r["selector"] == s]:
+                state, _chunk, span = rl.state_of(row, after_kits[s])
+                self.assertEqual(state, "after", (s, row["slot"]))
+                self.assertEqual(sha(span), row["after_sha256"], (s, row["slot"]))
+        for s in self.sels:
+            if s not in ("07A9", "07H9"):
+                self.assertEqual(after_kits[s], before[s], s)
+        self.assertEqual(len(result["user_notes"]), 1)
+        self.assertIn("176 of the game's own uniforms, left as they are", result["user_notes"][0])
+        self.assertNotIn("changed", result["user_notes"][0].lower())
+        self.assertEqual(notes[-len(result["user_notes"]):], result["user_notes"])
+
+    def test_foreign_torso_over_retail_bump_maps_is_untouched(self):
+        """A user's foreign torso over retail/'before' bump maps (normal kit, Cowboys alternate, and Seahawks
+        retail_base kit) keeps all three of its own bump maps untouched."""
+        subset = ("18H0", "07H9", "26H0", "00A0")
+        pants_rows = {r["selector"]: r for r in self.doc["slots"] if r["slot"] == "bump_pants"}
+        kits = {}
+        for s in subset:
+            buf = bytearray(self.retail_kits[s])
+            prow = pants_rows[s]
+            buf[prow["offset"]:prow["offset"] + prow["length"]] = self.v09_kits[s][prow["offset"]:prow["offset"] + prow["length"]]
+            if s != "00A0":
+                # Put a foreign torso into chunk 1: 26H0 gets v09 (non-b81u) torso; 18H0 gets a different team's torso;
+                # 07H9 gets its retail torso with a modified compressed tail byte (Wait: keep valid TSET by using v09's 00A0
+                # or toggling a non-retail non-studio span). Use v09's pre-b81u chunk 1 for 18H0 and 26H0, and 00A0's v09
+                # chunk 1 or modified 07H9 TSET: simplest valid TSET is v09 chunk 1 of 18H0/26H0 (neither retail nor b81u),
+                # and for 07H9 rewrite one palette entry in its retail chunk 1 so it stays a valid TSET with the SAME collar!
+                c1 = rl._chunk_for(bytes(buf), rl.TORSO_CHUNK)
+                if s in ("18H0", "26H0"):
+                    v1 = rl._chunk_for(self.v09_kits[s], rl.TORSO_CHUNK)
+                    self.assertEqual(v1.end_offset - v1.offset, c1.end_offset - c1.offset)
+                    buf[c1.offset:c1.end_offset] = self.v09_kits[s][v1.offset:v1.end_offset]
+                else:
+                    # 07H9: modify one texel on the chest (leaving the collar opening intact) and repack into the exact
+                    # same TSET span length so it is a valid foreign torso with the SAME collar opening as 07H9.
+                    from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+                    import nfl_vc_lz_fill as fill
+                    span0 = bytes(buf[c1.offset:c1.end_offset])
+                    tchunk, decoded, textures = kf.native_textures(span0, "tset")
+                    tex0 = textures[0]
+                    planes = list(kf.read_planes(decoded, tchunk, tex0))
+                    planes[0] = planes[0].copy()
+                    planes[0][180:196, 240:256] ^= 1
+                    edited = kf.write_texture(decoded, tchunk, tex0, planes, palette=None)
+                    repacked, _ = fill.rebuild_fixed_span_filled(span0, edited, encoder="auto")
+                    self.assertEqual(len(repacked), len(span0))
+                    buf[c1.offset:c1.end_offset] = repacked
+            kits[s] = bytes(buf)
+        before = dict(kits)
+        sub_doc = dict(self.doc, slots=[r for r in self.doc["slots"] if r["selector"] in subset])
+        result, after_kits, notes = self._run_on_memory_kits(kits, sub_doc, RETAIL)
+        self.assertEqual(result["state"], "other_uniform")
+        self.assertEqual(result["written_spans"], 0)
+        for s in subset:
+            self.assertEqual(after_kits[s], before[s], s)
+        self.assertEqual(result["retail_kits_kept"], ["00A0"])
+        self.assertEqual(result["changed_kits_kept"], ["07H9", "18H0", "26H0"])
+        self.assertEqual(len(result["user_notes"]), 2)
+        self.assertIn("1 of the game's own uniforms, left as it is: 00A0.", result["user_notes"][0])
+        self.assertIn("3 kits whose art you changed, left as they are: 07H9, 18H0, 26H0.", result["user_notes"][1])
+        self.assertEqual(notes, result["user_notes"])
 
 
 if __name__ == "__main__":
