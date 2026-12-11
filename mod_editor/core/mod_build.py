@@ -5119,6 +5119,15 @@ def _verify_gadget_play(plan, target, receipt):
         raise ValueError(f"The gadget player on gadget plays did not survive the final archive pass ({settings})")
 
 
+def _note_v09_step(receipt, step, level, changed):
+    """The v0.9 update's receipt says what happened (coordinator 12/10): "v09_update" lists the steps that wrote bytes,
+    "v09_update_kept" the ones that ran at their level and found nothing to change (Retail on the released v0.9)."""
+    if changed:
+        receipt["v09_update"].append(step)
+    else:
+        receipt.setdefault("v09_update_kept", []).append({"step": step, "level": level, "changed_bytes": 0})
+
+
 def _playoff_picture_upgrade(payload):
     """b81 I24: an install of the seven-seed playoff presentation from before the bubble status label (the released v0.9)
     reads "previous"; every v0.9 update writes that one text cell ("Missed Playoffs" in place of the clipped "Better Luck
@@ -5258,6 +5267,7 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         room = _core_module("nfl2k5_qb_room")
         if room is None:
             raise ValueError("The quarterback room rules are unavailable in this Studio installation.")
+        before_room = expected
         if room_level == "realistic":
             missing = room.requirements(expected, room_stages)
             if missing:
@@ -5266,15 +5276,16 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         else:
             expected, _ = room.apply(expected, room_level)
         _verify_qb_room(plan, room, expected)
-        receipt["v09_update"].append("qb_room")
+        _note_v09_step(receipt, "qb_room", room_level, expected != before_room)
     # b81 trades-all (R6): computer trades at every position right after the room, in this chain and the one below.
     cpu_level, cpu_note = _cpu_trades_plan(plan, expected)
     _note_qb_room_left_out(receipt, cpu_note)
     if cpu_level is not None:
         cpu = _core_module("nfl2k5_cpu_trades")
+        before_cpu = expected
         expected, _ = cpu.apply(expected, cpu_level)
         _verify_cpu_trades(plan, cpu, expected)
-        receipt["v09_update"].append("cpu_trades")
+        _note_v09_step(receipt, "cpu_trades", cpu_level, expected != before_cpu)
     # beta 81 fake kicks (review 11/22), after the quarterback steps (they stay adjacent): every v0.9 update also brings CPU decisions to the current Modern 2 template,
     # as a full build has it (the released b778_late ran fake field goals before fourth down).
     expected, decisions = _cpu_decisions_current(expected)
