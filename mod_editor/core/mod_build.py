@@ -5119,6 +5119,19 @@ def _verify_gadget_play(plan, target, receipt):
         raise ValueError(f"The gadget player on gadget plays did not survive the final archive pass ({settings})")
 
 
+def _playoff_picture_upgrade(payload):
+    """b81 I24: an install of the seven-seed playoff presentation from before the bubble status label (the released v0.9)
+    reads "previous"; every v0.9 update writes that one text cell ("Missed Playoffs" in place of the clipped "Better Luck
+    Next Year"), as a full build has it. Any other state is returned unchanged. Returns (payload, receipt or None)."""
+    picture = _core_module("nfl2k5_playoff_picture")
+    if picture is None or picture.status(payload) != "previous":
+        return payload, None
+    patched, receipt = picture.apply(payload)
+    if picture.status(patched) != "applied":
+        raise RuntimeError("The playoff picture's bubble status label did not read back as applied.")
+    return patched, receipt
+
+
 def _overtime_crash_fix_upgrade(payload):
     """b81 ot-crash review D3: an in-place copy (update-v09, edit-sim-qb, edit-gadget) carries the playoff overtime crash
     fix, as a full build does. The overtime owner's earlier revision ("previous": beta-79 .. v0.9, whose continued
@@ -5295,6 +5308,9 @@ def _update_v09_disc(plan, progress, *, preflight, project):
     expected, news_upgrade = _sportscenter_news_upgrade(expected)  # b81 sportscenter: every v0.9 update, as a full build
     if news_upgrade is not None:
         receipt["v09_update"].extend(sorted(news_upgrade))
+    expected, picture_upgrade = _playoff_picture_upgrade(expected)  # b81 I24: the "Missed Playoffs" label, as a full build
+    if picture_upgrade is not None:
+        receipt["v09_update"].append("playoff_picture")
     expected, comp_upgrade = _comp_picks_upgrade(expected)  # b81 W1: compensatory draft picks on 128 MB update-v09
     if comp_upgrade is not None:
         receipt["v09_update"].append("compensatory_picks")
@@ -10263,6 +10279,12 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise RuntimeError("the playoff presentation module is not available in this build")
         pstate_xbe = picture.status(xbe)
         if pstate_xbe == "retail":
+            progress("Showing the seven-seed playoff picture and previews", 0, 0)
+            xbe, picture_receipt = picture.apply(xbe)
+            _write_xbe_bytes(target, xbe)
+            if picture.status(_xbe_bytes(target)) != "applied":
+                raise ValueError("the seven-seed playoff presentation failed its read-back")
+        elif pstate_xbe == "previous":   # b81 I24: an earlier install gets the bubble status label in place
             progress("Showing the seven-seed playoff picture and previews", 0, 0)
             xbe, picture_receipt = picture.apply(xbe)
             _write_xbe_bytes(target, xbe)
