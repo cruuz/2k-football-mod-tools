@@ -200,7 +200,8 @@ BODY_PART_FAMILIES = {
     "hamstring": ((17, 13), (17, 12)), "groin": ((17, 13), (17, 12)), "quadricep": ((17, 13), (17, 12)),
     "quad": ((17, 13), (17, 12)), "calf": ((19, 13), (19, 12)), "back": ((8, 12), (8, 22)),
     "ankle": ((20, 23), (19, 22)), "foot": ((21, 23), (21, 22)), "elbow": ((13, 23), (13, 17)),
-    "hand": ((14, 23), (14, 22)), "thumb": ((14, 23), (14, 22)), "finger": ((14, 23), (14, 22)),
+    # b81 rc review (Gemini 12/10): (14, 22) "broken hand" is never always Out (out_from None), so it could not be picked
+    "hand": ((14, 23),), "thumb": ((14, 23),), "finger": ((14, 23),),
 }
 UNKNOWN_IR_TYPES = ((18, 20), (18, 19), (20, 23), (17, 13), (17, 12), (19, 13), (21, 23), (10, 23), (14, 23),
                     (9, 23), (11, 24), (8, 12), (20, 19), (19, 22))
@@ -293,6 +294,10 @@ def opening_ir_injury(row, key):
     part, diagnosis = row.get("ir_injury"), row.get("ir_diagnosis")
     if real is None:
         weeks = max(IR_LONG_WEEKS, min(255, ir_stay(key, int(row.get("ir_weeks") or IR_DEFAULT_WEEKS))))
+        # b81 rc review (Gemini 12/10): as the real path below, a stay shorter than every type of the row's body part
+        # is Out for (the spread's 4 weeks for a calf, elbow, hand, thumb, wrist or finger: their types are Out from 5)
+        # is lengthened to the first week one of them is, rather than given another body part's type
+        weeks = part_out_weeks(part, weeks)
         return weeks, injury_type(part, weeks, diagnosis, key=key), None
     weeks = max(IR_LONG_WEEKS, min(255, int(real["weeks"])))
     finding = real.get("finding")
@@ -316,6 +321,30 @@ def ir_stay(key, weeks):
     if key is None or weeks != IR_DEFAULT_WEEKS:
         return weeks
     return _pick(key, "weeks", DEFAULT_WEEKS_SPREAD)
+
+
+def _part_types(text, part):
+    """The game types of a known body part (its family and its own type), or None for a part the game has no type for."""
+    pairs = list(BODY_PART_FAMILIES.get(part) or BODY_PART_FAMILIES.get(text) or ())
+    own = BODY_PART_TYPES.get(part) or BODY_PART_TYPES.get(text)
+    if own is None and not pairs:
+        return None
+    return pairs + ([own] if own and own not in pairs else [])
+
+
+def _out_at(pair, weeks):
+    return any(t[:2] == pair and t[4] is not None and weeks >= t[4] and (t[5] is None or weeks <= t[5])
+               for t in INJURY_TYPES)
+
+
+def part_out_weeks(body_part, weeks):
+    """The first week count from ``weeks`` (up to 255) at which one of the body part's own types is always Out and not
+    career-ending; ``weeks`` itself for a part the game has no type for (the common IR types are Out from 1)."""
+    part = str(body_part or "").strip().casefold()
+    pairs = _part_types(part, part)
+    if not pairs:
+        return weeks
+    return next((w for w in range(weeks, 256) if any(_out_at(pair, w) for pair in pairs)), weeks)
 
 
 def injury_type(body_part, weeks, diagnosis=None, key=None):
@@ -352,6 +381,13 @@ def injury_type(body_part, weeks, diagnosis=None, key=None):
             if out_from is None or weeks < out_from or (career_above is not None and weeks > career_above):
                 break
             return group, index, name
+    own = _part_types(text, part) if key is not None else [pair] if pair != GENERIC_INJURY else None
+    if own and any(_out_at(pair_, w) for pair_ in own for w in range(weeks + 1, 256)):
+        # b81 rc review (Gemini 12/10): a stay too SHORT for every type of a known body part gets no diagnosis rather
+        # than another part's (a 4-week calf read "pulled lower back muscle"); the writer lengthens the stay with
+        # part_out_weeks first, so it never asks for one. (A stay past every type's career cap still takes the
+        # generic Out type below, as before.)
+        return None
     for group, index, name, _normal_weeks, out_from, career_above in INJURY_TYPES:
         if out_from is not None and weeks >= out_from and (career_above is None or weeks <= career_above):
             return group, index, name
