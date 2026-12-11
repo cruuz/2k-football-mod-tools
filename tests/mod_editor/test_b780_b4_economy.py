@@ -389,7 +389,9 @@ class CampTests(unittest.TestCase):
                                 # and site and the windows it rewrote
                                 | getattr(self.economy, "REVISION_13_NEW", frozenset())
                                 | getattr(self.economy, "REVISION_14_NEW", frozenset())
-                                | frozenset(getattr(self.economy, "PREVIOUS_REVISION_13", ()))))
+                                | frozenset(getattr(self.economy, "PREVIOUS_REVISION_13", ()))
+                                # b81 integration round 3: revision 17's new window (economy_fb17), retail before it
+                                | getattr(self.economy, "REVISION_17_NEW", frozenset())))
         self.assertEqual(self.economy.status(self.fixed), "applied")
 
     def _camp(self, payload, stage, size):

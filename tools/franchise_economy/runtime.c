@@ -964,8 +964,8 @@ SECTION(".r17_fb") __attribute__((noinline)) void FAST economy_fb17(u8 *team, vo
     if (need[8] >= 0) return;
     /* the fill gate's budget (economy_fill_room) as the signing will see it after the cut: its room rule without its count
      * test (which refuses 54 and up; the in-season limit is 53 on the release executable, 54 on an economy-only one) */
+    n_recount(team);                                  /* payroll first: economy_fill_budget reads +0x124 as it stands */
     unsigned budget = (unsigned)economy_fill_budget(team);
-    n_recount(team);
     int room = ROOM(team) - 10;
     if (room <= 0) return;
     if (budget > (unsigned)room) budget = (unsigned)room;

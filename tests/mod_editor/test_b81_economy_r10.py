@@ -134,6 +134,7 @@ class OwnerTests(unittest.TestCase):
         if economy.REVISION >= 14:                         # b81 economy2: and revision 14's
             squads |= {s.va for s in economy.sites() if s.va in economy.REVISION_14_NEW or s.va in economy.PREVIOUS_REVISION_13
                        and XbeImage(legacy).read(s.va, len(s.patched)) != s.patched}
+        squads |= set(getattr(economy, "REVISION_17_NEW", ()))   # b81 integration round 3: revision 17's window, retail before it
         self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]), sorted(set(edits) | squads))
         # half of revision 12 (the calls without the window) is foreign and refused
         half = bytearray(legacy)

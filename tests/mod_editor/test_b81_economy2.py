@@ -112,7 +112,7 @@ class Sites(unittest.TestCase):
             at = image.offset(va, len(code))
             out[at:at + len(code)] = code
         for site in economy.sites():
-            if site.va in economy.REVISION_14_NEW:
+            if site.va in economy.REVISION_14_NEW or site.va in getattr(economy, "REVISION_17_NEW", ()):   # r17's window too
                 at = image.offset(site.va, len(site.patched))
                 out[at:at + len(site.patched)] = XbeImage(retail).read(site.va, len(site.patched))
         from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest

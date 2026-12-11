@@ -288,7 +288,9 @@ class DraftClassSupplyTests(unittest.TestCase):
                                 # and revision 14's new windows and site and the windows it rewrote
                                 | getattr(economy, "REVISION_13_NEW", frozenset())
                                 | getattr(economy, "REVISION_14_NEW", frozenset())
-                                | frozenset(getattr(economy, "PREVIOUS_REVISION_13", ()))))
+                                | frozenset(getattr(economy, "PREVIOUS_REVISION_13", ()))
+                                # b81 integration round 3: revision 17's new window (economy_fb17), retail before it
+                                | getattr(economy, "REVISION_17_NEW", frozenset())))
 
     def test_a_small_pool_still_gets_a_full_draft_and_keeps_the_vacancies(self):
         # The retail roster has only 241 free agents, mostly young: retiring by age alone frees far fewer than

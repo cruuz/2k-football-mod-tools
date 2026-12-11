@@ -155,7 +155,7 @@ PIN = {
     0x369133: "68f4c573b1a861f8ef25",
     0x36F380: "859f75fdda125e37b493",
     0x382200: "ac37501338f55249f22f",
-    0x386940: "f7c3bbef716a6716aaa1",
+    0x386940: "01b7431325aacb77045c",
     0x38D3E0: "05f98b3b6e52a6814374",
     0x396F50: "550c9f804bf12a77d365",
     0x3975F0: "74aff7af2a0b39f830f2",
@@ -356,6 +356,35 @@ class InPlaceUpgrade(unittest.TestCase):
         self.assertEqual(upgraded, applied)
         self.assertEqual((receipt["revision"], receipt["upgraded_from"]), (economy.REVISION, "legacy"))
         self.assertEqual(economy.apply(upgraded)[0], upgraded)
+
+    def test_foreign_or_misplaced_revision_17_window_bytes_are_refused(self):
+        """Gemini's r17 review, defect 1: the new window is checked on the input itself. One flipped byte in it on an
+        applied image, on a retail image, or on a revision-15 image reads foreign; so does the current window written into
+        a retail or a revision-15 image (no build ever wrote either). The clean images keep their states."""
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
+        retail = retail_bytes()
+        applied, _ = economy.apply(retail)
+        r15 = as_revision_15(applied)
+        self.assertEqual([economy.status(x) for x in (retail, applied, r15)], ["retail", "applied", "legacy"])
+
+        def with_window(image, data):
+            at = XbeImage(image).offset(R17_WINDOW, len(data))
+            out = bytearray(image)
+            out[at:at + len(data)] = data
+            return repin_digests(bytes(out), [at])
+
+        for label, base in (("applied", applied), ("retail", retail), ("revision 15", r15)):
+            window = bytearray(XbeImage(base).read(R17_WINDOW, 288))
+            window[17] ^= 0x01
+            flipped = with_window(base, bytes(window))
+            self.assertEqual(economy.status(flipped), "foreign", f"{label} with one byte of the window flipped")
+            with self.assertRaises(economy.EconomyError):
+                economy.apply(flipped)
+        for label, base in (("retail", retail), ("revision 15", r15)):
+            mixed = with_window(base, economy.WINDOWS[R17_WINDOW])
+            self.assertEqual(economy.status(mixed), "foreign", f"{label} with revision 17's window written")
+            with self.assertRaises(economy.EconomyError):
+                economy.apply(mixed)
 
     def test_mixed_revision_16_and_17_images_are_refused(self):
         """roster_a calling economy_fb17 with the window still retail, or revision 16's roster_a with the new window
