@@ -128,5 +128,80 @@ class V09UpdateCatchUp(unittest.TestCase):
         self.owner_rides_every_update("nfl2k5_modern_numbers", "modern_numbers", "retail")
 
 
+    def test_the_truth_table_names_exactly_the_steps_of_each_choice(self):
+        """V09_UPDATE_TRUTH (what the release notes and the Build page say) against the receipt of the real chain."""
+        for mix, (receipt, _after, plan) in self.mixes.items():
+            with self.subTest(mix=mix):
+                self.assertEqual(sorted(set(receipt["v09_update"])), sorted(mod_build.v09_update_steps(plan)))
+
+    def test_the_truth_table_names_exactly_the_owners_each_choice_moves(self):
+        before = inspected(self.before)
+        for mix, (receipt, after, plan) in self.mixes.items():
+            with self.subTest(mix=mix):
+                state = inspected(after)
+                moved = {key for key in set(before) | set(state) if before.get(key) != state.get(key)}
+                named = {owner for step, when, owners, _what in mod_build.V09_UPDATE_TRUTH
+                         if mod_build._v09_update_when(plan, when) for owner in owners}
+                self.assertEqual(sorted(moved), sorted(named))
+                self.assertEqual({k: state[k] for k in moved if state[k] not in ("applied", "current")}, {})
+
+    def test_what_stays_v09_is_named_and_only_that_reads_earlier_after_the_update(self):
+        before = inspected(self.before)
+        stays = {key for key, _why, _text in mod_build.V09_UPDATE_STAYS}
+        for mix, (_receipt, after, _plan) in self.mixes.items():
+            with self.subTest(mix=mix):
+                state = inspected(after)
+                self.assertEqual({k: (before.get(k), state.get(k)) for k in stays if state.get(k) != before.get(k)}, {})
+                earlier = {k for k, v in state.items() if v in ("previous", "legacy")}
+                self.assertEqual(sorted(earlier - stays), [])
+
+
+class V09UpdateDependencies(unittest.TestCase):
+    """Task 2: for every mix of the update's choices a user can reach, each installed owner's requirements are installed
+    too (V09_UPDATE_REQUIRES, enforced by _update_v09_disc before it copies)."""
+
+    @staticmethod
+    def reachable_mixes():
+        import itertools
+        sims = (dict(), dict(sim_qb_injuries="retail"), dict(sim_qb_injuries="realistic"),
+                dict(sim_qb_injuries="custom", custom_rate=0.0), dict(sim_qb_injuries="custom", custom_rate=0.5))
+        for boxes in itertools.product((False, True), repeat=len(mod_build.V09_UPDATE_CHOICES)):
+            for sim in sims:
+                for trades in (None, "retail", "realistic"):
+                    choices = dict(zip(mod_build.V09_UPDATE_CHOICES, boxes), **sim)
+                    if trades is not None:
+                        choices["cpu_trades"] = trades
+                    try:
+                        yield choices, mod_build.v09_disc_update("v09.iso", "new.iso", **choices)
+                    except ValueError:
+                        continue   # no choice at all: the page and the command refuse it
+
+    def test_every_reachable_mix_installs_each_owners_requirements(self):
+        count = 0
+        for choices, plan in self.reachable_mixes():
+            count += 1
+            with self.subTest(**{k: v for k, v in choices.items() if v}):
+                steps = mod_build.v09_update_steps(plan)
+                self.assertEqual(mod_build._v09_update_missing(plan, steps), [])
+        self.assertGreater(count, 400)
+
+    def test_the_tables_name_known_steps(self):
+        steps = {step for step, *_ in mod_build.V09_UPDATE_TRUTH}
+        for step, needs, _why in mod_build.V09_UPDATE_REQUIRES:
+            self.assertIn(step, steps)
+            self.assertIn(needs, steps)
+        for key, _name, _state, _how in mod_build._V09_CATCH_UP:
+            self.assertIn((key, "every"), {(step, when) for step, when, *_ in mod_build.V09_UPDATE_TRUTH})
+        every = {step for step, when, *_ in mod_build.V09_UPDATE_TRUTH if when == "every"}
+        for step, needs, _why in mod_build.V09_UPDATE_REQUIRES:
+            if step in every:
+                self.assertIn(needs, every, f"{step} rides every update, so {needs} must too")
+
+    def test_a_mix_that_would_break_a_requirement_is_refused(self):
+        plan = mod_build.v09_disc_update("v09.iso", "new.iso", backfield_cards=True)
+        steps = [s for s in mod_build.v09_update_steps(plan) if s != "sim_stats"]
+        self.assertEqual(mod_build._v09_update_missing(plan, steps), [("season_awards", "sim_stats")])
+
+
 if __name__ == "__main__":
     unittest.main()
