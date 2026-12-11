@@ -97,6 +97,9 @@ OWN_REQUIRES_128 = {
     "guardian_overlay": _PREGAME_REASON,
     "reserves_16": _PREGAME_REASON,
     "created_teams_extra": _PREGAME_REASON,
+    # the engine refuses it at 64 MB ("The gadget player on gadget plays needs the 128 MB standard edition."); the memory
+    # model says so too, and without the model this table must agree (CI fixer 12/10)
+    "gadget_play": "it needs the 128 MB standard edition (its SPECIAL depth chart row)",
 }
 #: The badge's few words for the options this module knows (the model's fuller reason goes in the tooltip).
 BADGE_REASONS = {
@@ -107,6 +110,7 @@ BADGE_REASONS = {
     "reserves_16": "needs 128 MB",
     "created_teams_extra": "needs 128 MB",
     "hires_pack": "needs 128 MB (2x textures)",
+    "gadget_play": "needs 128 MB",
 }
 #: Requirement keys that are not one switch: the roster edits' free-agent capacity growth (the bigger roster file).
 CAPACITY_KEYS = ("roster_capacity", "free_agent_capacity")
