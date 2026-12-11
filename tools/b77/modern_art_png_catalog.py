@@ -40,7 +40,9 @@ FOLDERS = ("data/nfl2k5_modern_coaches/", "data/nfl2k5_modern_fans/", "data/nfl2
            "data/nfl2k5_glyph_fixes_2026_b81u/",  # b81-retail-free-art: the b81u digits and name strips drawn new or
                                                   # edited from the project's own glyph art
            "data/nfl2k5_kit_rule_fill/",  # b81-retail-free-art: pictures the 2026 helmet rule reads (SOURCES.json)
-           "data/nfl2k5_scorebug_digit_glyphs.png")  # b780: the scorebug digit sheet's glyph layer (one file)
+           "data/nfl2k5_scorebug_digit_glyphs.png",  # b780: the scorebug digit sheet's glyph layer (one file)
+           # b81 integration (12/10): the two scorebug team logos the build reads and the release ships (one file each)
+           "data/nfl2k5_scorebug_assets/logos/jax.png", "data/nfl2k5_scorebug_assets/logos/no.png")
 CLASSIFICATION = ("b81-retail-free-art: data/nfl2k5_kit_rule_fill/ holds what the 2026 helmet rule reads at build time instead of stored texels: logo_02_0.png and logo_25_0.png are the SOFTDRINK league project's own 2026 logo files (assets p8:3102:logo_02_0 and logo_25_0, byte copies), bal_dark_mark_2026.png is the Ravens dark alternate mark cut from the Wikimedia Commons diagram 'Baltimore Ravens Uniforms (2026)' by TheGoodGeneral 1 under CC BY 4.0 (attributed in NOTICE.md; the release check refuses it without that entry); records in its SOURCES.json. "
     "b779 pt1's real portrait atlases are the official NFL.com / ESPN headshot photographs of the created real free agents, cropped and reduced to the game's 128 x 128 P8 portrait format (Noah 2026-10-28: the card shows the real picture, like the NFL roster does); the original photo files never ship, only these game-format portraits. "
                   "b778 rh1/rh2's rookie face bank atlases are generated fictional draft headshots (Codex image_gen), "
@@ -90,6 +92,10 @@ CLASSIFICATION = ("b81-retail-free-art: data/nfl2k5_kit_rule_fill/ holds what th
                   "font file data, no photograph and no retail pixel. DejaVu is under the Bitstream Vera license (DejaVu's changes are "
                   "public domain), which allows reproducing and distributing the fonts; the release ships only this rendering of "
                   "those characters, not the font."
+                  " b81 integration (12/10): two of the mod's own 2026 team logos in data/nfl2k5_scorebug_assets/logos ship as "
+                  "files because the build reads them: jax.png, the Jaguars 2013+ logo (nfl2k5_jaguars_logo_2026 reads it for the "
+                  "2026 helmet), and no.png, the Saints fleur (the b81u kit fixes read it); they are the same mod logos the Super "
+                  "Bowl walls and the modern fans draw at slot size, not pixels taken from the retail disc."
                   " b81-retail-free-art: the 2026 jersey relief (data/nfl2k5_relief_2026_b81u) ships only the project's own layer: "
                   "per texel the authored level B relief minus the base the Studio derives at build time from the user's own disc "
                   "(the 2004 folds softened, the 2004 construction lifted out: mod_editor/core/nfl2k5_relief_2026.py), modulo 256, "
