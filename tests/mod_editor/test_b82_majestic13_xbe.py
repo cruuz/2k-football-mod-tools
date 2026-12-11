@@ -1,8 +1,10 @@
 """beta-82 Majestic 13 executable owner (nfl2k5_majestic13_xbe): six fixed-address, same-length edits.
 
 Sites: the slow-clock padding at 0x2F0E5, the helper padding at 0x9E102, the dead function at 0x9E0C0, the update list's
-call at 0x64D86 (written last), and the two open-roof rule names at 0xE61964 / 0xE66314. The rule's light tables and
-weather tests are NOT edited. Bytes are mapped from virtual address to file offset through the XBE section table
+call at 0x64D86 (written last), and the open-roof rule's two name-test routines at 0x63FB0 / 0x9A1E0, which accept the
+name Majestic 13 IN ADDITION to Texas Stadium and Reliant Stadium (coordinator 12/11, finding F1: the Cowboys' row keeps
+the name Texas Stadium whenever AT&T Stadium is off). The rule's name strings, light tables and weather tests are NOT
+edited. Bytes are mapped from virtual address to file offset through the XBE section table
 (``XbeImage``); section digests are verified with the same helper the owners use (``section_digest``).
 """
 from __future__ import annotations
@@ -36,9 +38,17 @@ EXPECTED = {
     0x9E0C0: (bytes.fromhex("558beca1507ba80085c074108b0d547ba80085c974065de9540ff9ff5dc20400"),
               bytes.fromhex("8b0d8462b600" "e837000000" "85f6" "740b" "8b0d547ba800" "e80b10f9ff" "e9a1f4ffff" "90")),
     0x64D86: (bytes.fromhex("e8f5870300"), bytes.fromhex("e835930300")),
-    0xE61964: ("Texas Stadium".encode("utf-16le") + bytes(2), "Majestic 13".encode("utf-16le") + bytes(6)),
-    0xE66314: ("Texas Stadium".encode("utf-16le") + bytes(2), "Majestic 13".encode("utf-16le") + bytes(6)),
+    0x63FB0: (bytes.fromhex("e8ab3401008b00ba6419e6008bc8e82dcdfcff85c07406b801000000c3"
+                            "e88e3401008b00ba8019e6008bc8e810cdfcfff7d81bc0f7d8c3" + "90" * 9),
+              bytes.fromhex("53e8aa3401008b18ba6419e6008bcbe82ccdfcff85c0751cba8019e6008bcbe81ccdfcff85c0750c"
+                            "bae8a109008bcbe80ccdfcff5bc3" + "90" * 10)),
+    0x9A1E0: (bytes.fromhex("e87bd2fdff8b00ba1463e6008bc8e8fd6af9ff85c07406b801000000c3"
+                            "e85ed2fdff8b00ba3063e6008bc8e8e06af9fff7d81bc0f7d8c3" + "90" * 9),
+              bytes.fromhex("e9cb9dfcff909090") + "Majestic 13".encode("utf-16le") + bytes(2) + bytes.fromhex("90" * 32)),
 }
+# the rule's retail names, read by the new test and never written
+RULE_NAMES = ((0xE61964, "Texas Stadium"), (0xE66314, "Texas Stadium"), (0xE61980, "Reliant Stadium"),
+              (0xE66330, "Reliant Stadium"))
 NOT_EDITED = ((0x4E75F0, 0x120), (0x4E7710, 0x120), (0x61B00, 3), (0x61B30, 3))
 
 
@@ -91,17 +101,51 @@ class Majestic13XbeTests(unittest.TestCase):
         self.assertEqual(self.module.status(self.applied), "applied")
         self.assertEqual(self.module.verify(self.applied)["state"], "applied")
 
-    def test_the_two_name_strings_fit_and_read_majestic_13(self):
+    def test_the_rule_names_in_string_are_not_edited(self):
         self.assertEqual(self.module.NAME, "Majestic 13")
-        self.assertLessEqual(len(self.module.NAME), 13)
-        self.assertEqual(len(self.module.NAME.encode("utf-16le")) + 2, 24)
-        image = _image(self.applied)
-        for va in (0xE61964, 0xE66314):
-            raw = image.read(va, 28)
-            self.assertEqual(raw[:22].decode("utf-16le"), "Majestic 13")
-            self.assertEqual(raw[22:], bytes(6))
-            # each is still followed by the rule's second name, which keeps the rule unchanged
-            self.assertEqual(image.read(va + 28, 32), "Reliant Stadium\0".encode("utf-16le"))
+        for payload in (self.retail, self.applied):
+            image = _image(payload)
+            for va, name in RULE_NAMES:
+                self.assertEqual(image.read(va, 2 * len(name) + 2), (name + "\0").encode("utf-16le"), hex(va))
+
+    def _rule(self, payload, name, entry):
+        """Run one of the two name-test routines in Unicorn over a stadium row named ``name``: (result, ebx and esi kept,
+        stack balanced)."""
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
+        from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EBX, UC_X86_REG_ESI, UC_X86_REG_ESP
+        image = _image(payload)
+        mu = Uc(UC_ARCH_X86, UC_MODE_32)
+        mu.mem_map(0x10000, 0x00FF0000)
+        for va, size in ((0x30000, 0x80000), (0x9A000, 0x1000), (0xE61000, 0x6000)):
+            mu.mem_write(va, image.read(va, size))
+        row, stack, stop = 0x00F00000, 0x00F80000, 0x00F70000
+        mu.mem_write(row, struct.pack("<I", row + 0x100))
+        mu.mem_write(row + 0x100, name.encode("utf-16le") + bytes(2))
+        mu.mem_write(0xE5FE64, struct.pack("<I", row))                 # 0x77460 returns [0xE5FE64]
+        mu.mem_write(stop, b"\xf4")
+        mu.mem_write(stack, struct.pack("<I", stop))
+        mu.reg_write(UC_X86_REG_ESP, stack)
+        mu.reg_write(UC_X86_REG_EBX, 0x1234)
+        mu.reg_write(UC_X86_REG_ESI, 0x5678)
+        mu.emu_start(entry, stop, count=20000)
+        kept = mu.reg_read(UC_X86_REG_EBX) == 0x1234 and mu.reg_read(UC_X86_REG_ESI) == 0x5678
+        return mu.reg_read(UC_X86_REG_EAX), kept, mu.reg_read(UC_X86_REG_ESP) == stack + 4
+
+    def test_the_rule_accepts_majestic_13_and_keeps_texas_and_reliant(self):
+        """F1 (fails on the string-swap form): with the venue on, a row still named Texas Stadium (the Cowboys' row
+        whenever AT&T Stadium is off) keeps the open-roof rule, and so does Reliant Stadium."""
+        try:
+            import unicorn  # noqa: F401
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        wanted = {"Texas Stadium": 1, "Reliant Stadium": 1, "Majestic 13": 1, "AT&T Stadium": 0, "Alien Arena": 0,
+                  "Majestic 1": 0, "NRG Stadium": 0}
+        for entry in (0x63FB0, 0x9A1E0):
+            for name, result in wanted.items():
+                self.assertEqual(self._rule(self.applied, name, entry), (result, True, True), (hex(entry), name))
+            for name in ("Texas Stadium", "Reliant Stadium", "Majestic 13", "AT&T Stadium"):   # retail: two names
+                self.assertEqual(self._rule(self.retail, name, entry)[0], int(name != "Majestic 13" and name != "AT&T Stadium"),
+                                 (hex(entry), name, "retail"))
 
     def test_only_the_six_sites_and_two_section_digests_changed(self):
         image = _image(self.retail)
@@ -118,10 +162,10 @@ class Majestic13XbeTests(unittest.TestCase):
         stray = [i for i in changed if i not in allowed and not any(i in r for r in digest_fields.values())]
         self.assertEqual(stray, [])
         names = {image.section(va).name for va in EXPECTED}
-        self.assertEqual(names, {".text", ".string_"})
+        self.assertEqual(names, {".text"})
         repinned = [i for i, r in digest_fields.items() if any(i2 in r for i2 in changed)]
-        self.assertEqual(len(repinned), 2)
-        self.assertEqual(self.receipt["sections_repinned"].__len__(), 2)
+        self.assertEqual(len(repinned), 1)
+        self.assertEqual(self.receipt["sections_repinned"].__len__(), 1)
 
     def test_the_light_tables_and_weather_tests_are_not_edited(self):
         before, after = _image(self.retail), _image(self.applied)
@@ -145,7 +189,7 @@ class Majestic13XbeTests(unittest.TestCase):
     def test_the_call_site_is_written_last_and_restored_first(self):
         self.assertEqual(self.module.SITES[-1][1], 0x64D86)
         self.assertEqual([va for _l, va, *_r in self.module.SITES][:-1],
-                         [0x2F0E5, 0x9E102, 0x9E0C0, 0xE61964, 0xE66314])
+                         [0x2F0E5, 0x9E102, 0x9E0C0, 0x63FB0, 0x9A1E0])
 
     def test_a_flipped_byte_at_any_site_is_foreign_and_nothing_is_written(self):
         for state, base in (("retail", self.retail), ("applied", self.applied)):
@@ -171,8 +215,8 @@ class Majestic13XbeTests(unittest.TestCase):
             self.assertEqual(self.module.status(damaged), "foreign", hex(va))
             with self.assertRaises(self.module.Majestic13Error):
                 self.module.apply(damaged)
-        for va in (0xE61964, 0xE66314):
-            damaged = _poke(self.retail, va + 28, "Reliant Stadiun".encode("utf-16le"))
+        for va, text in ((0xE61964, "Texas Stadiun"), (0xE61980, "Reliant Stadiun")):   # the names the new test reads
+            damaged = _poke(self.retail, va, text.encode("utf-16le"))
             self.assertEqual(self.module.status(damaged), "foreign", hex(va))
 
     def test_a_partly_applied_image_is_foreign(self):
@@ -183,10 +227,12 @@ class Majestic13XbeTests(unittest.TestCase):
                 self.module.apply(partial)
         self.assertEqual(self.module.status(b"not an xbe"), "foreign")
 
-    def test_the_guards_cover_the_reliant_names_and_the_whole_dead_function(self):
+    def test_the_guards_cover_the_rule_names_callees_and_the_whole_dead_function(self):
         spans = {(va, size) for va, size, _d in self.module.GUARDS}
-        self.assertIn((0xE61964 + 28, 32), spans)
-        self.assertIn((0xE66314 + 28, 32), spans)
+        self.assertIn((0xE61964, 28), spans)          # L"Texas Stadium" the new test reads
+        self.assertIn((0xE61980, 32), spans)          # L"Reliant Stadium"
+        self.assertIn((0x77460, 6), spans)            # the row getter
+        self.assertIn((0x30CF0, 0x49), spans)         # the name compare
         self.assertEqual(hashlib.sha256(EXPECTED[0x9E0C0][0]).hexdigest(), self.module.FUNCTION_RETAIL_SHA256)
         for va, size, digest in self.module.GUARDS:
             self.assertEqual(hashlib.sha256(_image(self.retail).read(va, size)).hexdigest(), digest, hex(va))
@@ -209,7 +255,7 @@ class Majestic13XbeTests(unittest.TestCase):
         expected = {s.index for s in strength._sections(self.retail)
                     if s.header_offset in {image.section(va).header for va in EXPECTED}}
         self.assertEqual(changed, expected)
-        self.assertEqual(len(changed), 2)
+        self.assertEqual(len(changed), 1)
 
     # --- receipt and reservations ---------------------------------------------------------------------------------
     def test_receipt_carries_va_and_size_for_all_six_sites(self):
@@ -303,12 +349,33 @@ class Majestic13XbeTests(unittest.TestCase):
         self.assertEqual(list(md.disasm(_image(self.retail).read(0x64D86, 5), 0x64D86))[0].op_str, "0x9d580")
 
     def test_rewrites_of_sixteen_or_more_text_bytes_cover_no_retail_referenced_address(self):
-        """The rule of test_xbe_patch_cave_references: only 0x9E0C0 (32 bytes) is a cave; nothing may enter it."""
+        """The rule of test_xbe_patch_cave_references: 0x9E0C0 (32 bytes) is a cave nothing may enter; the two rule
+        routines (64 bytes each) are rewritten in place and keep their entry, so callers may land on their first byte
+        only: no call or jump from outside a routine reaches any other byte of it."""
         image = _image(self.retail)
-        caves = [(va, va + len(r)) for va, (r, _a) in EXPECTED.items()
-                 if len(r) >= 16 and image.section(va).name == ".text"]
-        self.assertEqual(caves, [(0x9E0C0, 0x9E0E0)])
+        rewrites = [(va, va + len(r)) for va, (r, _a) in EXPECTED.items()
+                    if len(r) >= 16 and image.section(va).name == ".text"]
+        self.assertEqual(rewrites, [(0x9E0C0, 0x9E0E0), (0x63FB0, 0x63FF0), (0x9A1E0, 0x9A220)])
         self.test_nothing_in_retail_references_the_dead_function()
+        text = image.section(0x63FB0)
+        base = image.base
+        inner = []
+        entries = {0x63FB0: [], 0x9A1E0: []}
+        for off in range(text.start - base, text.end - base - 5):
+            op = self.retail[off]
+            va = base + off
+            if op in (0xE8, 0xE9):
+                target = (va + 5 + struct.unpack_from("<i", self.retail, off + 1)[0]) & 0xFFFFFFFF
+            elif op == 0x0F and 0x80 <= self.retail[off + 1] <= 0x8F:
+                target = (va + 6 + struct.unpack_from("<i", self.retail, off + 2)[0]) & 0xFFFFFFFF
+            else:
+                continue
+            for lo in (0x63FB0, 0x9A1E0):
+                if lo <= target < lo + 64 and not lo <= va < lo + 64:
+                    (entries[lo] if target == lo else inner).append((hex(va), hex(target)))
+        self.assertEqual(inner, [])
+        self.assertIn(("0x641c5", "0x63fb0"), entries[0x63FB0])     # the light selector's call
+        self.assertIn(("0x9a223", "0x9a1e0"), entries[0x9A1E0])     # the shadow's call
 
     @unittest.skipUnless(ANIM_REFERENCE.is_dir(), "reference test-disc scripts not available")
     def test_bytes_equal_the_reference_implementation(self):

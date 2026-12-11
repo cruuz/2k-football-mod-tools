@@ -541,7 +541,7 @@ def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None
 
     ``retail_source`` is the user's own retail disc (its nine s44 bundles are the composer's input). ``xbe`` is the
     image's executable: when given, the venue's executable edits (nfl2k5_majestic13_xbe: the slow animation clock and
-    the open-roof light rule's name) are applied to it and the caller writes back the returned ``executable`` (None
+    the open-roof light rule's third name) are applied to it and the caller writes back the returned ``executable`` (None
     when nothing changed). ``franchise_super_bowl``: the fifth franchise Super Bowl (season index 4, retail's s44
     "Super Bowl Future") is also played here. Order: everything is prepared and checked first; the row is written last,
     so it never names bundles that are not on the disc."""

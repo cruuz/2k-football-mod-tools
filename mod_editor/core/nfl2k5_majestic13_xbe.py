@@ -34,13 +34,41 @@ sites are 11, 14 and 32 bytes of retail padding or dead code; the call site is f
 0x9E0C0). It is written LAST when applying, and restored FIRST when reverting, so the list never calls into a half
 written function.
 
-B. The open-roof light rule (two strings in .string_)
------------------------------------------------------
+B. The open-roof light rule: a third name, added in place (two routines in .text)
+------------------------------------------------------------------------------------
 The game has a rule keyed on the stadium ROW NAME: a roofed venue whose name matches gets one sun-cast player shadow
-while its weather stays clamped by the roof. The rule compares against the two UTF-16LE names L"Texas Stadium" and
-L"Reliant Stadium". The strings at 0xE61964 and 0xE66314 hold L"Texas Stadium" plus its terminator (28 bytes each,
-immediately followed by L"Reliant Stadium"); they become L"Majestic 13" plus zero padding to the same 28 bytes. No
-venue in the mod is named Texas Stadium, and Reliant Stadium keeps the rule unchanged.
+while its weather stays clamped by the roof. Two copies of the same test decide it: 0x63FB0 (the light selector's,
+called from 0x641C5) and 0x9A1E0 (the shadow's, called from 0x9A223). Each reads the current row (0x77460 returns
+[0xE5FE64]; the row's first word points at its name) and compares it with L"Texas Stadium", then L"Reliant Stadium",
+through 0x30CF0 (case-insensitive exact UTF-16 compare; returns 1 on equal; keeps ebx and esi). Each routine is 55
+bytes of code and 9 bytes of nop padding: 64 bytes.
+
+Noah's "add, don't replace" (coordinator 12/11, finding F1): the Cowboys' row keeps the name Texas Stadium whenever the
+AT&T Stadium model is off (every preset), so the rule must accept THREE names, never trade one for another:
+
+  0x63FB0  push ebx
+           call 0x77460
+           mov  ebx,[eax]               ; the row's name
+           mov  edx,0xE61964            ; L"Texas Stadium" (retail string, guarded)
+           mov  ecx,ebx
+           call 0x30CF0
+           test eax,eax
+           jne  done
+           mov  edx,0xE61980            ; L"Reliant Stadium" (retail string, guarded)
+           mov  ecx,ebx
+           call 0x30CF0
+           test eax,eax
+           jne  done
+           mov  edx,0x9A1E8             ; L"Majestic 13", kept in the shadow routine's freed bytes
+           mov  ecx,ebx
+           call 0x30CF0
+  done:    pop  ebx
+           ret                          ; 0 or 1 exactly, as retail returns
+  0x9A1E0  jmp  0x63FB0                 ; the same test
+  0x9A1E8  L"Majestic 13\0"
+
+Both routines keep their entry; nothing outside them jumps into their middles. The name strings in .string_ are not
+edited, so Texas Stadium and Reliant Stadium keep the rule on every option mix.
 
 NOT EDITED (the Majestic 13 venue takes the rule as it stands): the rule's two light tables (0x4E75F0 and 0x4E7710,
 0x120 bytes each, owned by nfl2k5_modern_color) and its two weather tests (0x61B00 and 0x61B30, three bytes each).
@@ -77,24 +105,60 @@ BUILD_CAPTION = "Majestic 13 venue: slow scene animation and open-roof light rul
 HELP_TEXT = (
     "Same-length executable edits for the Majestic 13 venue. The stadium and cityscape scenes' own node animation is "
     "advanced once a frame (the cityscape on a 57.6 minute loop), and the game's open-roof light rule, keyed on the "
-    "venue row name, is pointed at the name Majestic 13 in place of Texas Stadium. Every other venue, the rule's "
+    "venue row name, also accepts the name Majestic 13 (Texas Stadium and Reliant Stadium keep it). Every other venue, the rule's "
     "light tables and its weather tests are untouched. Not needed unless the Majestic 13 venue is in the build."
 )
 
 NAME = "Majestic 13"
-OLD_NAME = "Texas Stadium"
-NEXT_NAME = "Reliant Stadium"
-NAME_ROOM = 28  # the retail L"Texas Stadium" plus its terminator; the new name fits 13 characters plus a terminator
-
-
-def _room(text: str) -> bytes:
-    raw = text.encode("utf-16le") + b"\0\0"
-    assert len(raw) <= NAME_ROOM, f"{text!r} does not fit the {NAME_ROOM} byte name room"
-    return raw + bytes(NAME_ROOM - len(raw))
-
-
 assert len(NAME) <= 13
-NAME_RETAIL, NAME_APPLIED = _room(OLD_NAME), _room(NAME)
+
+# B. the open-roof rule's name test (docstring section B)
+RULE_ROOM = 64
+RULE_TEST_VA = 0x63FB0      # the light selector's copy (called from 0x641C5)
+RULE_SHADOW_VA = 0x9A1E0    # the shadow's copy (called from 0x9A223)
+ROW_GETTER_VA = 0x77460     # returns [0xE5FE64], the current stadium row
+NAME_COMPARE_VA = 0x30CF0   # case-insensitive exact UTF-16 compare, 1 on equal
+TEXAS_NAME_VA, RELIANT_NAME_VA = 0xE61964, 0xE61980     # the light test's own retail strings (read, never written)
+MAJESTIC_NAME_VA = RULE_SHADOW_VA + 8
+MAJESTIC_NAME = NAME.encode("utf-16le") + b"\0\0"
+RULE_TEST_RETAIL = bytes.fromhex(
+    "e8ab3401008b00ba6419e6008bc8e82dcdfcff85c07406b801000000c3"
+    "e88e3401008b00ba8019e6008bc8e810cdfcfff7d81bc0f7d8c3" + "90" * 9)
+RULE_SHADOW_RETAIL = bytes.fromhex(
+    "e87bd2fdff8b00ba1463e6008bc8e8fd6af9ff85c07406b801000000c3"
+    "e85ed2fdff8b00ba3063e6008bc8e8e06af9fff7d81bc0f7d8c3" + "90" * 9)
+
+
+def _rel32(next_va: int, target: int) -> bytes:
+    return struct.pack("<i", target - next_va)
+
+
+def _rule_test() -> bytes:
+    code = bytearray(b"\x53")                                                      # push ebx
+    code += b"\xe8" + _rel32(RULE_TEST_VA + 6, ROW_GETTER_VA)                      # call 0x77460
+    code += b"\x8b\x18"                                                            # mov ebx,[eax]
+    exits = []
+    for i, name_va in enumerate((TEXAS_NAME_VA, RELIANT_NAME_VA, MAJESTIC_NAME_VA)):
+        code += b"\xba" + struct.pack("<I", name_va) + b"\x8b\xcb"                 # mov edx,name ; mov ecx,ebx
+        code += b"\xe8" + _rel32(RULE_TEST_VA + len(code) + 5, NAME_COMPARE_VA)      # call 0x30CF0
+        if i < 2:
+            code += b"\x85\xc0\x75\x00"                                            # test eax,eax ; jne done
+            exits.append(len(code) - 1)
+    for at in exits:
+        code[at] = len(code) - (at + 1)
+    code += b"\x5b\xc3"                                                            # done: pop ebx ; ret
+    return bytes(code) + b"\x90" * (RULE_ROOM - len(code))
+
+
+def _rule_shadow() -> bytes:
+    code = b"\xe9" + _rel32(RULE_SHADOW_VA + 5, RULE_TEST_VA) + b"\x90" * 3         # jmp 0x63FB0
+    code += MAJESTIC_NAME
+    return code + b"\x90" * (RULE_ROOM - len(code))
+
+
+RULE_TEST_APPLIED, RULE_SHADOW_APPLIED = _rule_test(), _rule_shadow()
+assert len(RULE_TEST_RETAIL) == len(RULE_SHADOW_RETAIL) == len(RULE_TEST_APPLIED) == len(RULE_SHADOW_APPLIED) == RULE_ROOM
+assert RULE_SHADOW_APPLIED[8:8 + len(MAJESTIC_NAME)] == MAJESTIC_NAME
 
 CALL_VA = 0x64D86        # the per-frame update list's call to the cloud-shadow update
 CLOUD_UPDATE_VA = 0x9D580
@@ -103,7 +167,6 @@ HELPER_VA = 0x9E102
 HELPER_ENTRY_B_VA = 0x9E104
 SLOW_CLOCK_VA = 0x2F0E5
 CLOCK_VA = 0x2F030       # the retail scene clock advance (called, never edited)
-NAME_VAS = (0xE61964, 0xE66314)
 
 # (label, va, retail bytes, applied bytes, section name), in WRITE order: the call site last.
 SITES = (
@@ -112,8 +175,8 @@ SITES = (
     ("majestic13_function", FUNCTION_VA,
      bytes.fromhex("558beca1507ba80085c074108b0d547ba80085c974065de9540ff9ff5dc20400"),
      bytes.fromhex("8b0d8462b600" "e837000000" "85f6" "740b" "8b0d547ba800" "e80b10f9ff" "e9a1f4ffff" "90"), ".text"),
-    ("majestic13_name_1", NAME_VAS[0], NAME_RETAIL, NAME_APPLIED, ".string_"),
-    ("majestic13_name_2", NAME_VAS[1], NAME_RETAIL, NAME_APPLIED, ".string_"),
+    ("majestic13_rule_test", RULE_TEST_VA, RULE_TEST_RETAIL, RULE_TEST_APPLIED, ".text"),
+    ("majestic13_rule_shadow", RULE_SHADOW_VA, RULE_SHADOW_RETAIL, RULE_SHADOW_APPLIED, ".text"),   # after the routine it jumps to
     ("majestic13_call", CALL_VA, bytes.fromhex("e8f5870300"), bytes.fromhex("e835930300"), ".text"),
 )
 assert all(len(a) == len(b) for _l, _v, a, b, _s in SITES)
@@ -144,7 +207,7 @@ NOT_EDITED = (
 )
 
 # SHA-256 over retail bytes beside the sites (never on them): padding neighbours, the retail callees, the call
-# site's neighbours, and the L"Reliant Stadium" that must follow each name (plus the 32 bytes before each name).
+# site's neighbours, the rule routines' neighbours and callees, and the two retail names the rule test reads.
 GUARDS = (
     (0x2F0B5, 48, "0cf963170bbab7f63e9e717de366c51c276c6b7166921d0d5dbe6f827fe11191"),
     (0x2F0F0, 16, "e867514718c971e48a8cb4f83ea51cba87f3c0b571e6fbd4fe6c99085585f078"),
@@ -155,10 +218,14 @@ GUARDS = (
     (0x64D8B, 40, "1dbb06ac1f7b9615708b8c60273837c5475d4b0aca1a82eed02e52053e2fef60"),
     (0x2F030, 48, "2112f30394d159f41bc6e7e5cbc4ac11f4350e328f65c01e4b123f017f10e3bb"),
     (0x9D580, 48, "8bab9d28daf07487ee1e4ef645517003f885adb5da3f1ae413f2b4130e18130c"),
-    (0xE61944, 32, "3bedb225d27825e6af7a7f79528d0b7478f76138760b597c036b00e3f5255eeb"),
+    (0x63FA0, 16, "40073e10090b8a80399750b3f6c917c81e6fedeab45863673b6b5f74720bef10"),
+    (0x63FF0, 16, "5f02b5adabe19add9d3c969540649815c4ddf0f6cc2b2faa96c58ff0334cbaa4"),
+    (0x9A1D0, 16, "322ca86d7a697bc277fa8cfe03eefb37688809035c58e4ac550f7e595d1f1443"),
+    (0x9A220, 16, "3a614a4fcad33fd7615d0d51bcec748cc95a1a0b5c843a3c2c86e7ba2d61f83f"),
+    (0x77460, 6, "7c9e7af1a2a6b9ffe466ebe498282729f78a2b390c2b4c55957b09fb8570a3c5"),
+    (0x30CF0, 0x49, "e0fa07c12dbb43326a2cd20d8b61250dfd8362640ecd23cd47362b2e5037ce53"),
+    (0xE61964, 28, "302fb09b2140ac77637621feedd8abdd571a66adda7dcc857ef8f512bceb0961"),   # L"Texas Stadium"
     (0xE61980, 32, "0c8cca43ee4831862a161287f3517656b6dfadded1bc1c10935e66508980bc15"),  # L"Reliant Stadium"
-    (0xE662F4, 32, "333ca86326b29ff00399b5631b068ba7173b3102fcc95155b4e3eb019c6fa1e7"),
-    (0xE66330, 32, "0c8cca43ee4831862a161287f3517656b6dfadded1bc1c10935e66508980bc15"),  # L"Reliant Stadium"
 )
 # The dead function in full, as retail holds it (also the SITES retail bytes; kept as a digest for the pin).
 FUNCTION_RETAIL_SHA256 = "4548dca167844d44128b5b4559c7ecdb8febecd541ffc121f0d0a9bfd0257433"
@@ -181,9 +248,6 @@ def _site_states(payload: bytes) -> dict[str, str]:
         for va, size, digest in GUARDS:
             if hashlib.sha256(image.read(va, size)).hexdigest() != digest:
                 raise Majestic13Error(f"Majestic 13: bytes beside the site at {va:#x} changed; rebuild from a supported base")
-        for va in NAME_VAS:
-            if image.read(va + NAME_ROOM, 2 * len(NEXT_NAME) + 2) != (NEXT_NAME + "\0").encode("utf-16le"):
-                raise Majestic13Error(f"Majestic 13: the name at {va:#x} is not followed by {NEXT_NAME!r}")
         states = {}
         for label, va, retail, applied, section in SITES:
             found = image.read(va, len(retail))
@@ -298,7 +362,7 @@ def _receipt(payload: bytes, result: bytes, touched: list[int], state: str) -> M
 
 
 def apply(payload: bytes, *, franchise_super_bowl: bool = False) -> tuple[bytes, Mapping[str, object]]:
-    """Write all six sites (the call site last) and re-pin the .text and .string_ section digests. Idempotent on an
+    """Write all six sites (the call site last) and re-pin the .text section digest. Idempotent on an
     applied image; refuses a foreign or partly applied one with Majestic13Error and writes nothing.
 
     ``franchise_super_bowl``: also point the fifth franchise Super Bowl's venue code at s49 (docstring section C).
@@ -336,7 +400,7 @@ def reservations(payload: bytes) -> list[dict[str, object]]:
     """The six sites' spans on an applied image, and the franchise venue code's when that switch is on."""
     verify(payload)
     rows = [dict(owner=OWNER, start=hex(va), end=hex(va + len(retail)), size=len(retail),
-                 basis="one pinned same-length rewrite of retail padding, a dead function, one call or one name string; no runtime space")
+                 basis="one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space")
             for _label, va, retail, _applied, _section in SITES]
     if franchise_status(payload) == "applied":
         _label, va, retail, _applied, _section = FRANCHISE_SITE
