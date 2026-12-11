@@ -6677,11 +6677,13 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
         out["modern_board_kit"] = "needs_image"
     else:
         try:
-            report = board_kit.image_report(source, brief=True,  # one reading: the state and the stadiums that stay as they are
-                                            keep_washington=kept_washington_disc)
-            out["modern_board_kit"] = report["state"]
-            if report["skipped"]:
-                out["modern_board_kit_skips"] = [row["stadium"] for row in report["skipped"]]
+            # its own name: this used to overwrite ``report`` (tt.read_any's), so the intro rows below read "requires
+            # image" on every disc image since beta 77 (reviewer 1, 12/10)
+            kit_report = board_kit.image_report(source, brief=True,  # one reading: the state and the stadiums that stay as they are
+                                                keep_washington=kept_washington_disc)
+            out["modern_board_kit"] = kit_report["state"]
+            if kit_report["skipped"]:
+                out["modern_board_kit_skips"] = [row["stadium"] for row in kit_report["skipped"]]
         except (OSError, ValueError):
             out["modern_board_kit"] = "unknown"
     practice = _core_module("nfl2k5_practice_field_model")  # b76-pf
