@@ -403,10 +403,33 @@ def _verify_staged_payload(
         os.close(descriptor)
 
 
-def _materialize_readonly_tree(source: Path, destination: Path, label: str) -> None:
-    """Expose read-only evidence without requiring symlink privileges."""
+#: The most evidence bytes a provider bundle mirrors (CI fixer 12/10). Only the developer workbench and release gates
+#: stage bundles (the shipped Qt Studio never does), and their evidence roots are well under 1.5 GiB; past this the run
+#: is refused in plain words instead of filling %TEMP%.
+EVIDENCE_TREE_LIMIT_BYTES = 4 * 1024 ** 3
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
-    if source.is_symlink():
+
+def _is_link_or_junction(path: Path, info: os.stat_result | None = None) -> bool:
+    """A symlink, a Windows junction or any other reparse point (Python does not report a junction as S_ISLNK)."""
+    info = path.lstat() if info is None else info
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    if getattr(info, "st_file_attributes", 0) & _FILE_ATTRIBUTE_REPARSE_POINT:
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    return bool(is_junction and is_junction())
+
+
+def _materialize_readonly_tree(source: Path, destination: Path, label: str, _budget: list[int] | None = None) -> None:
+    """Expose read-only evidence without requiring symlink privileges.
+
+    Never follows a link: a symlink, junction or other reparse point at any level is refused (CI fixer 12/10: under Wine
+    a self-referential directory link was followed and mirrored 91 GB into the temporary folder; on Windows a junction is
+    not S_ISLNK). The whole tree is bounded by EVIDENCE_TREE_LIMIT_BYTES."""
+
+    budget = [EVIDENCE_TREE_LIMIT_BYTES] if _budget is None else _budget
+    if _is_link_or_junction(source):
         raise ProviderError(
             f"Pinned {label} evidence root must be a non-symlink directory"
         )
@@ -417,17 +440,24 @@ def _materialize_readonly_tree(source: Path, destination: Path, label: str) -> N
         )
     for child in source.iterdir():
         child_info = child.lstat()
-        if stat.S_ISLNK(child_info.st_mode):
+        if _is_link_or_junction(child, child_info):
             raise ProviderError(
-                f"Pinned {label} evidence child must not be a symlink"
+                f"Pinned {label} evidence child must not be a symlink or junction: {child}"
             )
         child_destination = destination / child.name
-        if child.is_dir():
-            _materialize_readonly_tree(child, child_destination, label)
+        if stat.S_ISDIR(child_info.st_mode):
+            _materialize_readonly_tree(child, child_destination, label, budget)
             continue
-        if not child.is_file():
+        if not stat.S_ISREG(child_info.st_mode):
             raise ProviderError(
                 f"Pinned {label} evidence child is not a regular file"
+            )
+        budget[0] -= child_info.st_size
+        if budget[0] < 0:
+            raise ProviderError(
+                f"Pinned {label} evidence under {source.parent} is larger than "
+                f"{EVIDENCE_TREE_LIMIT_BYTES // 1024 ** 3} GiB; move large files (such as an extracted game dump) out "
+                "of the Studio's reports/extracted folders, then run it again"
             )
         if child_destination.exists():
             continue
