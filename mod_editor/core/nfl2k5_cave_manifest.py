@@ -52,6 +52,41 @@ def changed_runs(before: bytes, after: bytes, *, allow_append: bool = False):
         yield start, len(after)
 
 
+def declared_owner_sites() -> list[tuple[str, int, int, str]]:
+    """(owner, VA, size, label) of every fixed retail-VA site of the owners this generator's builds never record.
+
+    RC reviewer 2 (12/10): the cfdd3c53 release executable changed 370 bytes at 71 sites outside every span of the
+    inventory regenerated for its source (4c55aa68c). Their owners write in the release build but in neither build
+    observed here, for three reasons:
+    * options the release recipe turns on and the softdrink_experimental preset leaves off: the anniversary era rules
+      (espn25_era_rules), the stock books (historic_stock_books), the venue names (espn25_named_previews) and the
+      classic crowd (historic_teams_quick_game); the dormant probe installs only their allocations;
+    * writers the observed preset build runs that no wrapper sees: the History screen (install), compensatory picks,
+      alternate fields and captain patches (whole-image steps; the probe build skips the last two since e91ec743f);
+    * writers that need the league's own data, which a retail-only build lacks: the Super Bowl hosts (the roster must
+      name the host stadium) and the forward pass ruling (complete offense packs).
+    Each row comes from the owner's own site table. finish() reserves the bytes no other owner's span covers already:
+    the era rules chain sites the kick rules, overtime, coin toss, decided clock and defensive try already own, and
+    those sites keep their first owner (allocator-stack and projection tests refuse a second owner there)."""
+    from . import nfl2k5_moment_venues as venues, nfl2k5_era_rules as era, nfl2k5_stock_books as stock
+    from . import nfl2k5_classic_crowd as crowd, nfl2k5_history_screen as history, nfl2k5_comp_picks as comp
+    from . import nfl2k5_alt_fields as alt, nfl2k5_captain_patch as captain, nfl2k5_super_bowl_hosts as hosts
+    from . import nfl2k5_throw_tuning as tt
+    rows = [(venues.OWNER, va, len(retail), name) for name, va, retail in (venues.FILENAME_HOOK,) + venues.HOOKS]
+    rows += [(era.OWNER, va, size, name) for name, va, size, _dispatch in era.specs(2)]
+    rows += [(stock.OWNER, stock.SITE, len(stock.RETAIL), "hook")]
+    rows += [(stock.OWNER, va, len(retail), name) for name, va, retail, _ in stock.gun_sites(0)]  # retail VA either way
+    rows += [(crowd.OWNER, va, len(retail), name) for name, va, retail in crowd.SITES]
+    rows += [(crowd.OWNER, va, len(retail), name) for name, va, retail, _form in crowd._sm2_sites()]
+    rows += [(history.OWNER, va, len(retail), name) for name, va, retail, _ in history.SITE_TABLE + history.CPOY_SITE_TABLE]
+    rows += [(comp.OWNER, va, len(retail), name) for name, va, retail, _ in comp.sites()]
+    rows += [(alt.OWNER, va, len(retail), name) for name, va, retail, _ in alt.sites()]
+    rows += [(captain.OWNER, va, len(retail), name) for name, va, retail, _ in captain.sites()]
+    rows += [(hosts.OWNER, host["va"], 6, "season-index code " + host["slot"]) for host in hosts.HOSTS]
+    rows += [("nfl2k5_throw_tuning", tt.FORWARD_PASS_RULING_VA, len(tt.FORWARD_PASS_RULING_BEFORE), "forward pass ruling")]
+    return rows
+
+
 class Recorder:
     def __init__(self, retail: bytes):
         self.retail = retail
@@ -68,6 +103,16 @@ class Recorder:
             raise OracleError(f"invalid declared reservation from {owner}")
         self.spans.append({"start": hex(start), "end": hex(start + size), "size": size,
                            "owner": owner, "basis": basis})
+
+    def reserve_unowned(self, start: int, size: int, owner: str, basis: str):
+        """Reserve the bytes of [start, start + size) that no other owner's span covers yet."""
+        taken = sorted((int(s["start"], 0), int(s["end"], 0)) for s in self.spans
+                       if s["owner"] != owner and int(s["start"], 0) < start + size and start < int(s["end"], 0))
+        at = start
+        for lo, hi in taken + [(start + size, start + size)]:
+            if at < min(lo, start + size):
+                self.reserve(at, min(lo, start + size) - at, owner, basis)
+            at = max(at, hi)
 
     def observe(self, module: ModuleType, function: str, before: bytes, after: bytes, receipt: dict):
         owner = module.__name__.split(".")[-1]
@@ -402,7 +447,10 @@ class Recorder:
         self.reserve(0xB4A60, 16, "nfl2k5_penalties", "shared host allocation including stub padding")
         self.reserve(0xB4A70, 32, "nfl2k5_prospect_names", "shared host allocation")
         self.reserve(0x2BA840, 32, "nfl2k5_position_pools", "complete helper allocation including trailing padding")
-        unique = {(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
+        # RC reviewer 2 (12/10): the fixed sites of the owners neither build here records (declared_owner_sites).
+        for owner, va, size, label in declared_owner_sites():
+            self.reserve_unowned(va, size, owner, "declared owner site (not written by the observed builds): " + label)
+        unique ={(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
         return sorted(unique.values(), key=lambda s: (int(s["start"], 0), int(s["end"], 0), s["owner"], s["basis"]))
 
 
