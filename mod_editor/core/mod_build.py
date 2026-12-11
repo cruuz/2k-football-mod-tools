@@ -4727,11 +4727,14 @@ V09_UPDATE_TRUTH = (
      "Realistic or Custom: injuries at every position, the simulated-season realism, game outcomes, simulated kicking "
      "and pass protection"),
     ("+cpu_kick_aim", "every", ("cpu_kick_aim",), "CPU kick aim with the kicking fixes"),
-    ("qb_room", "qb_room", (), "the quarterback room setting (Retail with Simulated injuries on Retail)"),
+    # qb_room and cpu_trades are receipt steps only when they write bytes (fbcedb4ac): Retail on the released v0.9
+    # changes nothing and is listed under v09_update_kept instead
+    ("qb_room", "qb_room_realistic", (), "the quarterback room setting (Realistic; Retail keeps the released rules)"),
     ("+qb_room_realistic", "qb_room_realistic", ("qb_room",), "the quarterback room rules (Realistic or Custom, or the "
                                                               "quarterback room setting on Realistic)"),
     ("+qb_floor", "qb_floor", ("qb_floor",), "the quarterback floor (Simulated injuries above zero)"),
-    ("cpu_trades", "cpu_trades", (), "the computer trades setting"),
+    ("cpu_trades", "cpu_trades_realistic", (), "the computer trades setting (Realistic; Retail keeps the released "
+                                                 "trades)"),
     ("+cpu_trades_realistic", "cpu_trades_realistic", ("cpu_trades",), "computer trades at every position"),
     ("cpu_decisions", "every", (), "CPU fourth-down and fake-kick decisions"),
     ("season_awards", "every", ("honors_page",), "the season award vote, All-Pro team and defensive credit"),
