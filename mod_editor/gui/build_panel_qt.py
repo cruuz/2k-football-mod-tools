@@ -460,6 +460,8 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
 
     if state.get("v09_standard_update"):
         return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or simulated injuries. "
+                "Every update also rewrites the franchise economy, the awards vote, player aging, practice squads and compensatory picks. "
+                "Leaving Simulated injuries unset keeps v0.9's simulation, with no computer trades (unless you choose them) and no quarterback-room rules. "
                 "Choose the changes you want. Use your retail disc for other changes or a league project.")
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("modern_practice_field") not in ("applied", "retail"):
         # b81 relrev M1: this is also every SOFTDRINK standard disc this release builds (the facility is composed with the
