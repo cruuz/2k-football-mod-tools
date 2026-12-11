@@ -201,7 +201,7 @@ class FullbackOnInjuredReserve(unittest.TestCase):
 FB17 = 0x386940                  # economy_fb17's window (revision 17), 288 bytes
 
 
-@unittest.skipUnless(HAVE_UC and retail_bytes() is not None, "Unicorn and the private retail XBE are needed")
+@unittest.skipUnless(HAVE_UC and XBE.is_file(), "Unicorn and the private retail XBE are needed")
 class FullClubFullback(unittest.TestCase):
     """Revision 17 (the r16 probe, 12/10): revision 16's need was met only below the in-season limit. The weekly fill runs
     for a club under 53 and the native signing 0x322BB0 refuses at 53, so a club at 53 whose only fullback was on IR (the
@@ -339,6 +339,7 @@ class FullClubFullback(unittest.TestCase):
 
     def test_the_new_window_is_unreferenced_retail_code(self):
         from tools.franchise_economy import dead_code
+        from tests.nfl2k5_supersim_draft_fixture import retail_bytes
         retail = retail_bytes()
         found = dead_code.references(retail, {FB17: dead_code.WINDOWS[FB17]})
         self.assertEqual(found[hex(FB17)], [])
