@@ -629,7 +629,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "29b343d77791dc0b6651163277843a4a7892c316703ec61f13be9f758898773f",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "656d7ae08833f6d906895f51c64a14bc86884e8f28df302bedb2ba514fbb64ff",
+        "mod_editor/core/mod_build.py": "d5ff43fd2e342fd7fa6e40a131098deb5f04087b365602d3c8765ef9315ecfc2",
         "mod_editor/core/nfl2k5_console_memory.py": "b368c943d3d5c406e2a69d7d662a03a1e3948a4cd3a1754f2a19df978583ffce",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "e9c0c3ee7e396ee3039ce337f0d8ee65654ed830713de79f9a6c89f6e44985a8",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -1077,7 +1077,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "1f138abcdf1c88775ca1133e20586501e09d1891c882c38e335303646cbe2a2b",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
         "mod_editor/core/nfl2k5_sportscenter_news.py": "b1728d88122c5af8e220976b6b140ed33d49a914bc6b62d55b02ce9faddf9698",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
         "mod_editor/core/nfl2k5_majestic13_xbe.py": "f9c70b3ee6b36a24a4b0aae6b4fb0d2453db61119bfbed4a9ab8f27b3d444de0",  # b82 Majestic 13: MyCareer's guard reads its call site (the per-frame update list, 0x64D86)
-        "mod_editor/core/nfl2k5_majestic13_rig.py": "f4fefb7f4454322897d13fecc44e1524b0237398ec0ffca73ac9f1f17c6e8862",  # b82 Majestic 13 (7c): Modern colour and the memory model read the venue's light rig
+        "mod_editor/core/nfl2k5_majestic13_rig.py": "39919d989dd17955340685bedea94c7b210a6dac08c4e00849dfef3f525e5eeb",  # b82 Majestic 13 (7c): Modern colour and the memory model read the venue's light rig
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "709940dd6ef1fad6bd1f6dc15657b29e41c176824434c3269c2263c949a79d33",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
         "mod_editor/core/nfl2k5_sim_rb_injuries_b81.py": "d5754bddee8481b13ee7a54af907ef494a5b6e042828a96e9d96dee6d375d40d",  # b81 economy2: frozen 2%-rotation guard for the previous state

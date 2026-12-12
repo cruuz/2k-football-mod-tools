@@ -56,6 +56,8 @@ TABLE = (
     (dict(hires_pack=True, hires_families=()), "Select at least one Hi-res family"),
     (dict(helmet_side_numbers=True, modern_numbers=True), "Helmet side numbers need Hair styles"),
     (dict(alien_prospect=True), "The alien prospect needs Rookie faces"),
+    # b82 (coordinator ruling 12/11): a default plan builds no allocator, so Majestic 13's own light rig has no room
+    (dict(majestic13=True), "Majestic 13 needs the extended executable space (the scale-out allocator)"),
 )
 
 

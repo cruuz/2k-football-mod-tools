@@ -540,7 +540,9 @@ def executable_edits(xbe, *, franchise_super_bowl=False):
     """The venue's executable edits on ``xbe`` (the build's executable at this step): nfl2k5_majestic13_xbe's sites,
     then the venue's own light rig (nfl2k5_majestic13_rig, HANDOFF_B82 7c: the release recipe's day, afternoon and
     night tables whether Modern colour is on or off). The rig is a late allocator owner: on an executable without the
-    scale-out allocator (a Basic build with the venue ticked by hand) it is left out and the receipt's ``log`` says so.
+    scale-out allocator it is left out and the receipt's ``log`` says so. The build never gets here without it: the
+    plan is refused (mod_build.MAJESTIC13_NEEDS_SCALEOUT) and the build's step asks the executable first (12/12; the
+    Basic preset does build the scale-out, at 128 and at 64 MB).
     Returns (executable, receipt). The one path the build and the tests share."""
     from . import nfl2k5_majestic13_xbe as owner, nfl2k5_majestic13_rig as rig
     executable, receipt = (owner.apply(xbe, franchise_super_bowl=True) if franchise_super_bowl else owner.apply(xbe))

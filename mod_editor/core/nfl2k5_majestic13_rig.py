@@ -35,9 +35,10 @@ equal nfl2k5_modern_color's default output byte for byte.
 
 Allocation. One late owner (``nfl2k5_xbe_space.LATE_OWNERS``), CODE_SIZE bytes of code and read-only data, appended
 after every other owner by ``extend_scaleout`` (which proves nothing moves). Only on an executable that already
-carries the scale-out allocator (``can_install``): every preset that offers Majestic 13 builds one. A plan without it
-(a Basic build with Majestic 13 ticked by hand) keeps the venue and goes without its own rig, and the step says so;
-this owner never turns the allocator on by itself (that would add the 212,992-byte scale-out to such a build). A
+carries the scale-out allocator (``can_install``): every preset builds one (Basic too, at 128 and at 64 MB; measured
+12/12). A plan without it is refused with mod_build.MAJESTIC13_NEEDS_SCALEOUT (coordinator ruling 12/11: no silently
+mis-lit venue), and the build's venue step asks the executable before it writes anything; this owner never turns the
+allocator on by itself (that would add the 212,992-byte scale-out to such a build). A
 build with Majestic 13 off never requests it, so its layout is unchanged. Companion: nfl2k5_modern_color guards the
 selector (0x641C0, 0x1D5 bytes) and accepts exactly these three hooks when this owner reads applied
 (``selector_companion``).

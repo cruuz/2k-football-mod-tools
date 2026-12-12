@@ -4735,3 +4735,4 @@ tests/mod_editor/test_b82_majestic13_user2.py
 tests/mod_editor/test_b82_majestic13_with_mycareer.py
 tests/mod_editor/test_b82_majestic13_rig.py
 tests/mod_editor/test_b82_majestic13_light_rig.py
+tests/mod_editor/test_b82_majestic13_requirement.py

@@ -65,8 +65,10 @@ class Option(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Majestic 13 must be Off or On"):
                 mod_build.build(mod_build.BuildPlan(str(xbe), str(root / "out1.xbe"), majestic13=1))
             with self.assertRaisesRegex(ValueError, "must be Off or On"):
+                # b82 12/12: with an option that builds the scale-out, so the type check is what refuses it (a bare
+                # plan meets the scale-out requirement first: test_b82_majestic13_requirement)
                 mod_build.build(mod_build.BuildPlan(str(xbe), str(root / "out2.xbe"), majestic13=True,
-                                                    majestic13_super_bowl="yes"))
+                                                    majestic13_super_bowl="yes", contract_college_guard=True))
             with self.assertRaisesRegex(ValueError, "needs Majestic 13"):
                 mod_build.build(mod_build.BuildPlan(str(xbe), str(root / "out3.xbe"), majestic13_super_bowl=True))
             self.assertEqual(mod_build.inspect(xbe)["majestic13"], "needs_image")

@@ -7599,6 +7599,54 @@ HIRES_SCOREBUG_NAME_LABEL = ("The scorebug player name label draws into the scor
 # pack by pack (no outer changes packs, as in a build without the pack); otherwise it keeps its sliding layout.
 # Steps that only append files (classic crowd, rookie faces, stock books, historic rosters) have no such rule.
 HIRES_PER_PACK_FOLLOWERS = ("season_2026", "classic_teams", "espn25_more_moments")
+# b82 (coordinator ruling 12/11, HANDOFF_B82 section 12): Majestic 13's own light rig (nfl2k5_majestic13_rig) is a late
+# allocator owner appended to the scale-out sections, and it never turns the allocator on by itself. A plan whose
+# executable has no scale-out would build the venue lit by the old open-roof light, so such a plan is refused here
+# (the Build page, Check my project and recipes, through validate_plan), in _build's first checks and, if an executable
+# still reaches the venue step without it, by the step itself: the same sentence each time. Forcing the allocator
+# instead was ruled out (it adds up to 212,992 resident bytes, and at 128 MB with the 2026 season or modern injured
+# reserve the build then installs SportsCenter news too, mod_build._apply_sportscenter_news).
+MAJESTIC13_NEEDS_SCALEOUT = (
+    "Majestic 13 needs the extended executable space (the scale-out allocator) for its own light tables, and this plan "
+    "does not turn it on, so the stadium would get the old open-roof light. Start from a preset (Basic, Advanced and "
+    "Experimental all build that space: up to 212,992 bytes more resident, and with the 2026 season at 128 MB it also "
+    "turns on SportsCenter news), or turn Majestic 13 off.")
+# Plan fields known to give the executable the scale-out: the first executable pass's scale-out set
+# (nfl2k5_throw_tuning._xbe_space_adapter; the same list as nfl2k5_memory_budget.SCALEOUT_FIELDS without its two
+# roster-document spills, which this check does not read; test_b82_majestic13_requirement keeps the two lists equal),
+# then two options whose own step applies the allocator with the scale-out on a still-retail executable
+# (nfl2k5_contract_college_guard, nfl2k5_intro_autoskip; measured alone on retail 12/12; the Basic preset has both).
+# Kept here, not imported: validate_plan works without the memory model (nfl2k5_console_memory's rule).
+MAJESTIC13_SCALEOUT_FIELDS = (
+    "camera", "franchise_autosave", "weekly_prep", "weekly_prep_cpu", "weekly_prep_remember", "coach_ai", "playbook_pair",
+    "deep_zone_facing", "deep_zone_bail", "momentum_collisions", "accelerated_clock", "coin_defer", "decided_clock",
+    "cpu_scrambles", "sim_rb_injuries", "sim_realism", "coach_carousel", "standings_records", "history_screen",
+    "franchise_history", "speed_threshold", "cpu_clock2", "cpu_runner_vision", "catch_snap_limit", "scramble_blocking",
+    "audible_legend", "team_ratings", "modern_injured_reserve", "backfield_cards",
+    "contract_college_guard", "intro_autoskip")
+
+
+def _majestic13_without_scaleout(plan) -> bool:
+    """True when Majestic 13 is ticked and nothing in the plan is known to give the executable the scale-out its light
+    rig is appended to (MAJESTIC13_SCALEOUT_FIELDS, read the way the memory model reads them, and the ownership guard
+    at 128 MB: the first pass's ownership_guard). Sufficient, not exhaustive: a plan whose only scale-out comes from
+    another owner is refused too (HANDOFF_B82 section 13), and the venue step refuses with the same sentence whatever
+    this says. Cheap: no game file is read."""
+    if getattr(plan, "majestic13", False) is not True:
+        return False
+    if getattr(plan, "console_memory", 128) == 128 and getattr(plan, "injured_reserve_guard", False):
+        return False
+    for name in MAJESTIC13_SCALEOUT_FIELDS:
+        value = getattr(plan, name, None)
+        if name == "cpu_scrambles":
+            on = value == "modern"
+        elif name == "momentum_collisions":
+            on = bool(value) and bool(getattr(plan, "momentum_collision_level", 0))
+        else:
+            on = bool(value) and value != "retail"
+        if on:
+            return False
+    return True
 
 
 def _hires_per_pack(plan) -> bool:
@@ -7701,6 +7749,8 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
     if type(plan) is BuildPlan and plan.alien_prospect and not plan.rookie_faces:     # full builds (b778-ee1)
         out.append("The alien prospect needs Rookie faces (his draft headshot joins its portrait record). Turn on "
                    "Rookie faces or turn off the alien prospect.")
+    if _majestic13_without_scaleout(plan):                # b82 (coordinator ruling 12/11)
+        out.append(MAJESTIC13_NEEDS_SCALEOUT)
     return out
 
 
@@ -9482,6 +9532,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("The franchise Super Bowl at Majestic 13 must be Off or On.")
     if plan.majestic13_super_bowl and not plan.majestic13:
         raise ValueError("The franchise Super Bowl at Majestic 13 needs Majestic 13.")
+    if _majestic13_without_scaleout(plan):                # b82 (as in _option_rule_problems)
+        raise ValueError(MAJESTIC13_NEEDS_SCALEOUT)
     if type(plan.modern_lambeau) is not bool:
         raise ValueError("Lambeau Field must be Off or On.")
     if type(plan.modern_everbank) is not bool:
@@ -12530,6 +12582,13 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             raise ValueError("the Majestic 13 step is unavailable")
         with _optional(receipt, target, progress, "majestic13"):
             progress("Majestic 13", 0, 0)
+            # b82 (coordinator ruling 12/11): never the venue without its own light rig. The plan check above is
+            # sufficient, not exhaustive, so the executable itself is asked before anything is written: a normal build
+            # leaves the venue out with this sentence as its note, a strict build stops.
+            rig = _core_module("nfl2k5_majestic13_rig")
+            current = _xbe_bytes(target)
+            if rig is None or not (rig.status(current) == "applied" or rig.can_install(current)):
+                raise ValueError(MAJESTIC13_NEEDS_SCALEOUT)
             retail = require_step_source(source if _retail_source is None else _retail_source, "Majestic 13")
             majestic_receipt = majestic.apply_to_image(target, retail_source=retail, progress=progress,
                                                        xbe=_xbe_bytes(target),
