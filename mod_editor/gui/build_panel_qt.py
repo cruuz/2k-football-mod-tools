@@ -2737,8 +2737,19 @@ class BuildPanel(QWidget):
             else:
                 box.setToolTip(box.accessibleDescription())
                 self._set_badge(key, self._static_badges.get(key, ""))
-        self.hires_pack_check.setEnabled(is_image and self._available.get("hires_pack", False))
+        # J 12/11: the pack's first check (nfl2k5_hires_pack.validate_consumer_xbe) refuses a changed common or memory
+        # consumer whatever families are chosen, so on such a disc (every Studio build: the always-on presentation
+        # allocation guard rewrites the memory window) the box is off like any other foreign row. Other foreign readings
+        # (a pilot texture or a family consumer) can still take a pack of other families, so they stay tickable.
+        hires_details = state.get("hires_pack_details")
+        hires_reason = str(hires_details.get("reason", "")) if isinstance(hires_details, Mapping) else ""
+        hires_refused = (state.get("hires_pack") == "foreign"
+                         and hires_reason.startswith(("Foreign common consumer", "Foreign memory consumer")))
+        self.hires_pack_check.setEnabled(is_image and self._available.get("hires_pack", False) and not hires_refused)
         self.hires_pack_check.setChecked(False)
+        # J review (Gemini 12/11): like gate(), start from the option's own words; a refused disc read earlier left the
+        # "Not recognized" tooltip (_word_not_recognized) on a box a retail disc enables again
+        self.hires_pack_check.setToolTip(self.hires_pack_check.accessibleDescription())
         self._set_badge("hires_pack", str(state.get("hires_pack", "requires image")))
         gate(self.catch_check, "catch_slider")
         gate(self.accel_check, "accel_ramp")
@@ -3195,7 +3206,10 @@ class BuildPanel(QWidget):
         self._sync_keep_olb(self.position_pools_check.isChecked())
         gate(self.depth_roles_check, "depth_roles", needs_image=True)
         gate(self.depth_chart_rows_check, "depth_chart_rows", needs_image=True)
-        if any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
+        # J 12/11: a foreign dependency explains why the rows cannot be ADDED (Beta 60 wiring); rows the disc already
+        # carries keep their own "Already installed" (the depth roles read foreign on every SOFTDRINK disc)
+        if state.get("depth_chart_rows") != "applied" and any(
+                state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             self.depth_chart_rows_check.setEnabled(False)
             self.depth_chart_rows_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
             self._set_badge("depth_chart_rows", NOT_RECOGNIZED_BADGE)

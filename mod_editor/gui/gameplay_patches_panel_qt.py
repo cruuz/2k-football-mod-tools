@@ -775,7 +775,10 @@ class GameplayPatchesPanel(QWidget):
             self.badges[key].setText(badge)
             self.badges[key].setVisible(bool(badge))
         row_check = self.checks.get("depth_chart_rows")
-        if row_check is not None and any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
+        # J 12/11 (as on the Build page): a foreign dependency explains why the rows cannot be ADDED; rows the disc
+        # already carries keep their own "Already installed"
+        if row_check is not None and state.get("depth_chart_rows") != "applied" and any(
+                state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             row_check.setEnabled(False)
             row_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
             self.badges["depth_chart_rows"].setText(NOT_RECOGNIZED_BADGE)

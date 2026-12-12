@@ -228,7 +228,9 @@ class _PanelCase(unittest.TestCase):
         # reason (the private marks pack missing in a hosted checkout) keeps its own tooltip too
         self.assertEqual({key: panel._boxes()[key].toolTip() for key in disabled
                           if badges.get(key) == NEUTRAL_BADGE and panel._boxes()[key].toolTip() != NEUTRAL_TIP}, {})
-        self.assertEqual(panel._badges["depth_chart_rows"].text(), NEUTRAL_BADGE)
+        # triage J 12/11: rows the disc already carries keep "Already installed" beside foreign depth roles
+        rows_installed = (panel._state or {}).get("depth_chart_rows") == "applied"
+        self.assertEqual(panel._badges["depth_chart_rows"].text(), "Already installed" if rows_installed else NEUTRAL_BADGE)
 
 
 class NeutralWording(_PanelCase):
