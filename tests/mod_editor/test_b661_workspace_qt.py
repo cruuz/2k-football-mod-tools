@@ -61,11 +61,15 @@ class WorkspaceTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def pump_until(self, predicate, timeout=5):
-        deadline = time.monotonic()+timeout
-        while not predicate() and time.monotonic() < deadline:
+        # CPU seconds, not wall time: the battery runs this at nice 19 with idle I/O beside other jobs, which
+        # stretches wall time (12/11: failed at 5 s wall, passed on rerun). The limit and the condition are unchanged.
+        # A wall cap (120 s) keeps a real failure from idling for many minutes before it reports.
+        started, cpu = time.monotonic(), time.process_time()
+        while not predicate() and time.process_time() - cpu < timeout and time.monotonic() - started < 120:
             self.app.processEvents()
             time.sleep(.002)
-        self.assertTrue(predicate(), "Qt result did not arrive")
+        self.assertTrue(predicate(), f"Qt result did not arrive ({time.process_time() - cpu:.1f} s CPU, "
+                                     f"{time.monotonic() - started:.1f} s wall)")
 
     def test_uniforms_first_cold_and_cached_without_navigation_and_no_stall(self):
         for cached in (False, True):

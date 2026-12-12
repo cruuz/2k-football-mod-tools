@@ -25,7 +25,7 @@ def app():
 def panel(app):
     panel = SharePanel()
     panel._notify = lambda *_: None
-    panel._start = lambda operation, done, failed: done(operation(lambda *_: None))
+    panel._start = lambda operation, done, failed, **_options: done(operation(lambda *_: None))   # b81: writes=
     yield panel
     panel.deleteLater()
 
@@ -98,7 +98,7 @@ def test_manual_install_paths_invalidate_checks_and_old_worker(panel, tmp_path):
     panel.source_field.setText(str(edited))
     assert panel.last_check is None and not panel.apply_button.isEnabled()
     callbacks = []
-    panel._start = lambda operation, done, failed: callbacks.append(done)
+    panel._start = lambda operation, done, failed, **_options: callbacks.append(done)
     panel.start_check()
     panel.pack_field.setText(str(second))
     assert panel._pack is None

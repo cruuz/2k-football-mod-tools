@@ -60,7 +60,7 @@ class WiringTests(unittest.TestCase):
                 archive.writestr('SAVEGAME.DAT', payload)
                 archive.writestr('EXTRA', sign_save(payload))
             panel = self.module.MyCareerPanel()
-            panel._run = lambda action, done: done(action())
+            panel._run = lambda action, done, **_options: done(action())   # b81: writes= / label=
             with patch.object(self.module.QFileDialog, 'getOpenFileName', return_value=(str(original), '')):
                 panel._choose_career_settings()
             self.assertEqual(panel.career_playcall.currentText(), 'By position')

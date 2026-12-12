@@ -130,7 +130,7 @@ from mod_editor.gui.stadium_viewer import GltfWireframeModel, StadiumViewport
 from mod_editor.gui.audio_panel_qt import AudioPanel
 from mod_editor.gui.music_panel_qt import MusicPanel
 from mod_editor.studio.music_service import MusicService
-from mod_editor.gui.bump_panel_qt import BumpPanel
+from mod_editor.gui.bump_panel_qt import BumpPanel, file_identity, remember_whole_image_digest
 from mod_editor.gui.save_panel_qt import SavePanel
 from mod_editor.gui.crib_panel_qt import CribPanel
 from mod_editor.gui.gameplay_panel_qt import GameplayPanel
@@ -138,7 +138,7 @@ from mod_editor.gui.throw_tuning_panel_qt import ThrowTuningPanel
 from mod_editor.gui.presentation_panel_qt import PresentationPanel
 from mod_editor.gui.share_panel_qt import SharePanel
 from mod_editor.gui.commentary_panel_qt import CommentaryPanel
-from mod_editor.gui.task_delivery import bound
+from mod_editor.gui.task_delivery import READ_WAIT_MS, bound, write_pools, writes_in_progress, writing
 from mod_editor.gui.workspace_runtime import install as install_workspace_runtime
 from mod_editor.gui.sounds_panel_qt import SoundsPanel
 from mod_editor.gui.build_panel_qt import BuildPanel
@@ -1625,6 +1625,14 @@ class _TaskSignals(QObject):
     finished = pyqtSignal()
 
 
+def _emit_if_alive(signal, *payload) -> None:
+    """Emit, unless the task's signal object is already gone (a read the close let go, finishing at exit)."""
+    try:
+        signal.emit(*payload)
+    except RuntimeError:
+        pass
+
+
 class _BackgroundTask(QRunnable):
     """Run one facade operation without ever blocking Qt's event loop."""
 
@@ -1645,17 +1653,17 @@ class _BackgroundTask(QRunnable):
                 now = time.monotonic()
                 if stage != last[1] or now - last[0] >= 0.1 or (total and completed == total):
                     last[:] = [now, stage]
-                    self.signals.progress.emit(stage, completed, total)
+                    _emit_if_alive(self.signals.progress, stage, completed, total)
             result = self.operation(progress)
         except BaseException as exc:  # Qt must receive failures, never lose them.
             message = plain_error(exc)
             # b791-h3: errors.log keeps the whole traceback (the dialog keeps the plain sentence)
             self.traceback_text = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
-            self.signals.error.emit(message)
+            _emit_if_alive(self.signals.error, message)
         else:
-            self.signals.result.emit(result)
+            _emit_if_alive(self.signals.result, result)
         finally:
-            self.signals.finished.emit()
+            _emit_if_alive(self.signals.finished)
 
 
 class _PngDropPreview(QFrame):
@@ -1902,6 +1910,10 @@ class StudioMainWindow(QMainWindow):
         self._senior_bowl_panel = None
         self._scorebar_panel = None
         self.thread_pool = roomy_pool(QThreadPool.globalInstance())   # b780 CI: macOS pool threads had 512 KiB
+        self._read_wait_ms = READ_WAIT_MS        # b81: total wait for reads on an accepted close or quit (tests shorten it)
+        if QApplication.instance() is not None:
+            # b81: a quit cannot be refused, so it waits for every page task (writes included).
+            QApplication.instance().aboutToQuit.connect(self._stop_page_tasks)
         self._workers: set[_BackgroundTask] = set()
         self._blocking = False
         self._embedded_audio_busy = False
@@ -5752,6 +5764,70 @@ class StudioMainWindow(QMainWindow):
         for asset_id in tuple(self._texture_master_drafts):
             self._discard_texture_master_draft(asset_id)
 
+    def _refuse_while_page_writes(self) -> bool:
+        """b81: refuse a close while a page is still writing a file (the write completes, the window stays live)."""
+
+        running = writes_in_progress(self)
+        if not running:
+            return False
+        names = [running[0]] + [name[0].lower() + name[1:] for name in running[1:]]
+        what = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        verb, them = ("is", "it") if len(names) == 1 else ("are", "them")
+        message = f"{what} {verb} still being written. Wait for {them} to finish, then close."
+        self._set_status(message)
+        QMessageBox.information(self, "Still writing", message)
+        return True
+
+    def _stop_page_tasks(self) -> None:
+        """After an accepted close no page task may outlive the window.
+
+        b81 (B3batch 12/11 segfault): the Bump page's identity check hashed the whole image on
+        a pool thread after the window had closed, and its progress signal object was destroyed
+        under it. The same exit race exists for every page that reads or writes on a pool
+        thread, only shorter. So, once a close is accepted:
+        1. Bump cancels its read-only identity check at the next 16 MiB step (it can take minutes);
+        2. every page's private pool (each is a QThreadPool child of a page, so of this window:
+           Commentary, Presentation, Sounds, Throw tuning, Save, Playbooks, Models, Animations,
+           Gameplay patches, Crib, Audio, Build, Share and Bump, whichever were built) is waited for;
+        3. the window's own pool (Qt's global pool: window workers, the Coaches engine, MyCareer,
+           the Anniversary roster catalog, Music, the update check) is waited for.
+        A close is refused while a page still writes (_refuse_while_page_writes), so at a close only
+        reads are left, and they take seconds. The quit path (aboutToQuit) cannot refuse, so there
+        a running write is waited for, never abandoned. Nothing changes while the Studio stays open."""
+
+        if self._bump_panel is not None:
+            self._bump_panel.shutdown(0)        # cancel its identity check now; the waits are below
+        if self._build_panel is not None:
+            self._build_panel.shutdown(0)       # stop its estimate timers now
+        pools: list[QThreadPool] = []
+        for pool in [*self.findChildren(QThreadPool), self.thread_pool]:
+            if not any(pool is seen for seen in pools):
+                pools.append(pool)
+        holding = self._pools_holding_writes()
+        for pool in pools:
+            if any(pool is held for held in holding):
+                pool.waitForDone()              # a write: always waited for (only the quit can get here with one)
+        deadline = time.monotonic() + self._read_wait_ms / 1000
+        for pool in pools:
+            if not any(pool is held for held in holding):
+                # Reads: one shared budget, then the close proceeds as before M (a slow read is let go).
+                pool.waitForDone(max(0, int((deadline - time.monotonic()) * 1000)))
+
+    def _pools_holding_writes(self) -> list[QThreadPool]:
+        """Pools that run a write now: counted page writes, the busy embedded owners, blocking work, recovery."""
+        pools: list[QThreadPool] = list(write_pools(self))
+        for active, panel in ((self._embedded_build_busy, self._build_panel),
+                              (self._embedded_audio_busy, self._audio_panel),
+                              (self._embedded_crib_busy, self._crib_panel)):
+            busy = active or bool(panel is not None and getattr(panel, "operation_in_progress", False))
+            pool = getattr(panel, "_pool", None)
+            if busy and isinstance(pool, QThreadPool) and not any(pool is p for p in pools):
+                pools.append(pool)
+        if (self._embedded_music_busy or self._blocking or self._recovery_save_in_flight) and \
+                not any(self.thread_pool is p for p in pools):
+            pools.append(self.thread_pool)
+        return pools
+
     def _close_texture_master_workspace(self) -> None:
         """Remove private full-resolution snapshots after an accepted close."""
 
@@ -6540,8 +6616,11 @@ class StudioMainWindow(QMainWindow):
                 "again; completed scenes are kept and resumed."
             )
 
+        # b81: the first open derives and writes the private Stadium Studio cache (ten to thirty minutes):
+        # a write, so a close is refused while it runs instead of waiting with the window frozen.
         self._start_task(
-            lambda progress: self.facade.stadium_scenes(search, progress),
+            writing(self, "The Stadium Studio cache",
+                    lambda progress: self.facade.stadium_scenes(search, progress), self.thread_pool),
             success,
             label="Loading Stadium Studio",
             blocking=False,
@@ -7517,6 +7596,9 @@ class StudioMainWindow(QMainWindow):
             self._active_source_sha256 = getattr(
                 self.facade, "source_sha256", None
             )
+            # b81: the open just hashed the whole image; the Bump page reuses that verdict for the same,
+            # unchanged file instead of reading 4.7-6.3 GB again (a changed file is hashed again).
+            remember_whole_image_digest(source, opened_identity, self._active_source_sha256)
             self._active_project_path = None
             self._active_project_identity = None
             self._workspace_dirty = False
@@ -7575,6 +7657,7 @@ class StudioMainWindow(QMainWindow):
 
             self._defer_until_blocking_task_finished(refresh_loaded_source)
 
+        opened_identity = file_identity(source)
         self._start_task(
             lambda progress: self.facade.load_source(source, progress),
             success,
@@ -9143,6 +9226,8 @@ class StudioMainWindow(QMainWindow):
             return
         if self._refuse_while_embedded_busy("update"):
             return
+        if self._refuse_while_page_writes():      # b81: never start an update over a page that is still writing
+            return
 
         self._continue_after_unsaved("Updating Mod Studio", lambda _discarded: proceed())
 
@@ -9178,7 +9263,11 @@ class StudioMainWindow(QMainWindow):
         if self._refuse_while_embedded_busy("close Mod Studio"):
             event.ignore()
             return
+        if self._refuse_while_page_writes():
+            event.ignore()
+            return
         if self._allow_close:
+            self._stop_page_tasks()
             self._close_texture_master_workspace()
             event.accept()
             return
@@ -9195,6 +9284,7 @@ class StudioMainWindow(QMainWindow):
             event.ignore()
             return
         if not self._workspace_dirty:
+            self._stop_page_tasks()
             self._close_texture_master_workspace()
             event.accept()
             return
@@ -9210,6 +9300,7 @@ class StudioMainWindow(QMainWindow):
             else:
                 self._clear_recovery_safely(only_for_active_source=True)
                 self._allow_close = True
+                self._stop_page_tasks()
                 self._close_texture_master_workspace()
                 event.accept()
         elif decision == "save":

@@ -26,7 +26,7 @@ from typing import Any
 import weakref
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -327,9 +327,13 @@ class SavePanel(QWidget):
         self,
         operation: Callable[[ProgressSink], object],
         on_success: Callable[[object], None],
+        *,
+        writes: bool = True,
     ) -> None:
         if self._busy:
             return
+        if writes:
+            operation = writing(self, "The save file", operation, self._pool)
         self._busy = True
         self.operation_state_changed.emit(True)
         self.progress_bar.setRange(0, 0)
@@ -406,7 +410,7 @@ class SavePanel(QWidget):
             self._targets = result["targets"]
             self._refresh_defaults()
 
-        self._run(work, done)
+        self._run(work, done, writes=False)
 
     def _refresh_defaults(self) -> None:
         """Fill the Game defaults table from the chosen save and the chosen default.xbe (both needed)."""
@@ -509,7 +513,7 @@ class SavePanel(QWidget):
             )
             self._refresh_defaults()
 
-        self._run(lambda progress: read_save(path), done)
+        self._run(lambda progress: read_save(path), done, writes=False)
 
     def _populate_sliders(self, info: dict[str, object]) -> None:
         sliders = info.get("sliders") or {}

@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PyQt5.QtCore import QTimer, QObject, QRunnable, Qt, QThreadPool, pyqtSignal, pyqtSlot
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import READ_WAIT_MS, roomy_pool, writes_in_progress, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -660,6 +660,23 @@ class BuildPanel(QWidget):
         self._official_marks_pack_changed()
         self.refresh_book_set()
         self._refresh()
+        app = QApplication.instance()
+        if app is not None:
+            # b81: on quit, no estimate or logos-pack task may outlive the page (a bound QObject method: held weakly).
+            app.aboutToQuit.connect(self.shutdown)
+
+    def shutdown(self, timeout_ms: int = -1) -> bool:
+        """Stop the two pending estimate timers and wait for this page's pool; True when idle.
+
+        Called on application quit. Tests that build a standalone page call it before deleting the page, so no
+        pool thread emits on a task signal object that interpreter shutdown has already destroyed."""
+        self._hires_budget_timer.stop()
+        self._memory_budget_timer.stop()
+        if writes_in_progress(self):
+            timeout_ms = -1                 # the logos pack or a build: always waited for
+        elif timeout_ms < 0:
+            timeout_ms = READ_WAIT_MS       # estimates and checks are reads: waited for briefly
+        return bool(self._pool.waitForDone(timeout_ms))
 
     #: coordinator 12/10 (reviewer 1's sweep 6 and 7): requirements the engine checks only when the build starts, said up
     #: front on the box. Each sentence is what the build's own first check tests.
@@ -5135,7 +5152,8 @@ class BuildPanel(QWidget):
         from mod_editor.core import nfl2k5_marks_store
         self.official_marks_import_button.setEnabled(False)
         self.official_marks_status.setText("Saving SOFTDRINK logos...")
-        task = _Task(lambda progress: nfl2k5_marks_store.register_pack(path))
+        task = _Task(writing(self, "The logos pack", lambda progress: nfl2k5_marks_store.register_pack(path),
+                             self._pool))
         self._marks_task = task
         task.signals.finished.connect(self._official_marks_saved)
         task.signals.failed.connect(self._official_marks_failed)
@@ -6266,7 +6284,9 @@ class BuildPanel(QWidget):
         self.copy_summary_button.setEnabled(True)
         include_session = self._include_session_project()
         softdrink_project = self.softdrink_project_field.text().strip() if self.softdrink_project_check.isChecked() else None
-        task = _Task(lambda progress: self._build_operation(plan, progress, include_session, softdrink_project))
+        task = _Task(writing(self, "The modded disc",
+                             lambda progress: self._build_operation(plan, progress, include_session, softdrink_project),
+                             self._pool))
         task.signals.progress.connect(self.progress_label.setText)
         task.signals.counts.connect(self._progress_counts)
         task.signals.finished.connect(self._done)

@@ -99,7 +99,7 @@ RC29_AUDIO_ANNOTATION_RUNTIME_PINS = {
     "mod_editor/gui/audio_panel_qt.py":
         "2093f38b38f00156977970e0e263dcd544466e93f2a260aa2b1fe8335eba4747",
     "mod_editor/gui/studio_qt.py":
-        "dd61d38ba7f87ff174ee08c3a51cba8e0ee510feb81c432c8279128f2ab5dc16",
+        "e5c199e4624f9898e166cfb967ab2e18cb2f349dab773fa4b1e3208374410e66",
     "mod_editor/studio/audio_annotations.py":
         "c45c94b011d703a24d063138f82477814495705c3b0055a9a867dbab453ba923",
     "mod_editor/studio/audio_replacement_pack.py":
@@ -115,15 +115,15 @@ RC29_AUDIO_ANNOTATION_RUNTIME_PINS = {
 B69_GAME_RUNTIME_PINS = {
     "mod_editor/core/nfl2k5_weather.py": "ec3d253e348ff0cf7fb1951b5dad2983d8aebc0802d5c6fca32c74dc80a6985b",
     "mod_editor/core/nfl2k5_weather_haze.py": "b8c58c592794312358eb1554b1d3be43a1ca41f7fdd8fd3cd498d4f345c641cc",
-    "mod_editor/gui/build_panel_qt.py": "187ff3f4f63b81426ae3fb2ef9a4d94bba95967916f3ef8c4012541ac20c1bf1",
-    "mod_editor/gui/gameplay_patches_panel_qt.py": "f168961d92da593e320fe916e9ee2356b58beb174b9801ef4ef3f700f21c5908",
-    "mod_editor/gui/my_career_panel_qt.py": "cd39ce1685ed119288122e46b0f8c1c8ba586cea611f5d5feee096a71d7ea9ac",
+    "mod_editor/gui/build_panel_qt.py": "0e9de7c6a052e08184426b09d846e2993b8e51643727517d33e7b8928bbd0c4b",
+    "mod_editor/gui/gameplay_patches_panel_qt.py": "d5b0d37b561b8160c699c850b1ca6a6403f8153f316b9e864f53b130ba83bc7f",
+    "mod_editor/gui/my_career_panel_qt.py": "a6f658566cc8e01181004b045a4bd9751f1c819666980c5bc2984c1c0282ead1",
     "mod_editor/gui/gameplay_project_ui.py": "bae9f86b212fc79d1c978d45fcf878122e6260cd44ae2c25093c5d45ef1b0256",
     "mod_editor/gui/beta62_options.py": "009c389062334a451c15c8e9b312c02e5521b1516bc706c2a48b127ecbcfa858",
     "tools/nfl2k5_weather_editor.py": "39a2847b873bbdc567712ca87657d700fa95e226c3408983acce4d714b1031de",
-    "mod_editor/gui/build_panel_qt.py": "187ff3f4f63b81426ae3fb2ef9a4d94bba95967916f3ef8c4012541ac20c1bf1",
-    "mod_editor/gui/gameplay_patches_panel_qt.py": "f168961d92da593e320fe916e9ee2356b58beb174b9801ef4ef3f700f21c5908",
-    "mod_editor/gui/my_career_panel_qt.py": "cd39ce1685ed119288122e46b0f8c1c8ba586cea611f5d5feee096a71d7ea9ac",
+    "mod_editor/gui/build_panel_qt.py": "0e9de7c6a052e08184426b09d846e2993b8e51643727517d33e7b8928bbd0c4b",
+    "mod_editor/gui/gameplay_patches_panel_qt.py": "d5b0d37b561b8160c699c850b1ca6a6403f8153f316b9e864f53b130ba83bc7f",
+    "mod_editor/gui/my_career_panel_qt.py": "a6f658566cc8e01181004b045a4bd9751f1c819666980c5bc2984c1c0282ead1",
     "mod_editor/gui/gameplay_project_ui.py": "bae9f86b212fc79d1c978d45fcf878122e6260cd44ae2c25093c5d45ef1b0256",
     "mod_editor/gui/beta62_options.py": "009c389062334a451c15c8e9b312c02e5521b1516bc706c2a48b127ecbcfa858",
     "tools/nfl2k5_weather_editor.py": "39a2847b873bbdc567712ca87657d700fa95e226c3408983acce4d714b1031de",

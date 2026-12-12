@@ -98,7 +98,9 @@ class MusicFreshRipGuiTests(unittest.TestCase):
             )
             window._show_error = captured["errors"].append
 
-            def pump(label, timeout=900):
+            # The drain budget measures this machine's disk queue, not the product: a first open of a 6.3 GB rip is one
+            # full-image hash, 16 pack extractions and one scan, which took 2010-2047 s at idle I/O on the busy 12/11 battery.
+            def pump(label, timeout=3600):
                 started = time.monotonic()
                 last_report = started
                 while time.monotonic() - started < timeout:

@@ -22,7 +22,7 @@ import os
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -314,7 +314,7 @@ class CommentaryPanel(QWidget):
             self.apply_source(path, None, False)
             self.status_label.setText(f"Could not read the disc: {message}")
 
-        self._run(operation, done, failed)
+        self._run(operation, done, failed, writes=False)
 
     def _list_streams(self) -> None:
         source = Path(self.source_field.text())
@@ -330,7 +330,7 @@ class CommentaryPanel(QWidget):
             self.apply_streams(result)
             self.status_label.setText(f"{len(result)} streams listed from {bank}. Pick one.")
 
-        self._run(operation, done, self._failed)
+        self._run(operation, done, self._failed, writes=False)
 
     def _stream_picked(self) -> None:
         items = self.stream_list.selectedItems()
@@ -385,7 +385,9 @@ class CommentaryPanel(QWidget):
         self._run(operation, self._done, self._failed)
 
     def _run(self, operation: Callable[[], object], done: Callable[[object], None],
-             failed: Callable[[str], None]) -> None:
+             failed: Callable[[str], None], *, writes: bool = True) -> None:
+        if writes:
+            operation = writing(self, "The commentary line", operation, self._pool)
         task = _Task(operation)
         task.signals.finished.connect(bound(self, done))
         task.signals.failed.connect(bound(self, failed))

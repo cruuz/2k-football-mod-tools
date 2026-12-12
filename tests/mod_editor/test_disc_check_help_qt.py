@@ -36,10 +36,14 @@ class DiscCheckHelpTests(unittest.TestCase):
         self.image = Path(self.temp.name) / "München Save Disc.xiso.iso"
 
     def wait(self, condition):
-        deadline = time.monotonic() + 8
-        while not condition() and time.monotonic() < deadline:
+        # CPU seconds, not wall time: the battery runs this at nice 19 with idle I/O beside other jobs, which
+        # stretches wall time (12/11: failed at 8 s wall, passed in 5.9 s on rerun). Limit and condition unchanged.
+        # A wall cap (120 s) keeps a real failure from idling for many minutes before it reports.
+        started, cpu = time.monotonic(), time.process_time()
+        while not condition() and time.process_time() - cpu < 8 and time.monotonic() - started < 120:
             QTest.qWait(10)
-        self.assertTrue(condition())
+        self.assertTrue(condition(), f"not reached after {time.process_time() - cpu:.1f} s CPU "
+                                     f"({time.monotonic() - started:.1f} s wall)")
 
     def test_real_menu_comparison_is_responsive_and_copies_release_and_details(self):
         self.image.write_bytes(build_xdvdfs({"default.xbe": b"XBEH" + bytes(4096), "assets.bin": b"art"}))

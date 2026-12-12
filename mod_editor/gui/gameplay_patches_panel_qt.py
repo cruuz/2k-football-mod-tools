@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -1157,7 +1157,7 @@ class GameplayPatchesPanel(QWidget):
                                       QMessageBox.Ok | QMessageBox.Cancel, QMessageBox.Cancel)
         if answer != QMessageBox.Ok:
             return
-        task = _Task(lambda progress: mod_build.build(plan, progress))
+        task = _Task(writing(self, "The Game Fixes copy", lambda progress: mod_build.build(plan, progress), self._pool))
         task.signals.progress.connect(self.status_label.setText)
         task.signals.finished.connect(self._done)
         task.signals.failed.connect(self._failed)

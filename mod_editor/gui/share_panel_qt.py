@@ -18,7 +18,7 @@ import time
 import threading
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -752,9 +752,12 @@ class SharePanel(QWidget):
             self.target_field.setText(mod_build.image_target_path(chosen))
 
     # ------------------------------------------------------------------ background work
-    def _start(self, operation: Callable[[modpack.ProgressSink], object], done: Callable[[object], None], failed: Callable[[str], None]) -> None:
+    def _start(self, operation: Callable[[modpack.ProgressSink], object], done: Callable[[object], None], failed: Callable[[str], None],
+               *, writes: bool = True) -> None:
         if self.busy:
             return
+        if writes:
+            operation = writing(self, "The Share page's file", operation, self._pool)
         self.busy = True
         self._progress_stage = None
         self.progress_bar.show()
@@ -867,7 +870,7 @@ class SharePanel(QWidget):
         def current():
             return self._pack is pack and Path(self.source_field.text()) == source
         self._start(operation, lambda report: self._check_done(report) if current() else None,
-                    lambda message: self._check_failed(message) if current() else None)
+                    lambda message: self._check_failed(message) if current() else None, writes=False)
 
     def _check_done(self, report: object) -> None:
         assert isinstance(report, dict)
