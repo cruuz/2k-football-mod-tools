@@ -68,12 +68,30 @@ def _k128_hook(payload):
     return (k128.HOOK2_VA, k128.RETAIL_HOOK2) if k128.status(payload) == "applied" else None
 
 
+def _load_guard_tail(payload):
+    """b81 L: the presentation load guard's empty-heap tail, when (and only when) the whole guard owner is installed exactly.
+
+    Every SOFTDRINK preset installs nfl2k5_resource_load_guard; its "empty_heap" site re-encodes the last 90 bytes
+    (0x48699..0x486F3) of the pinned heap initializer (0x48640). For a heap with nonzero capacity the registers, the
+    heap record, its bins and the free-block header come out byte-identical to retail (header and alignment at 0x483D0
+    are untouched); only a zero-capacity heap now keeps its bins empty instead of writing a header past its block. The
+    budget reads none of that, so the exact guard bytes are compared as the retail bytes. A partial, foreign or
+    flipped guard still refuses."""
+    from . import nfl2k5_resource_load_guard as guard
+    if guard.status(payload) != "applied":
+        return None
+    _, va, retail, _ = next(site for site in guard.SITES if site[0] == "empty_heap")
+    return va, retail
+
+
 def validate_consumer_xbe(payload, keys):
     """Refuse changed code/table bytes at the audited asset binding paths."""
     keys = tuple(a.key for a in _selection(keys))
     require(len(payload) <= 16*archive.BLOCK, "Executable exceeds 16 MiB")
     sections = nfl2k5_bump_strength._sections(payload)
     k128_hook = _k128_hook(payload)
+    load_guard = _load_guard_tail(payload)
+    accepted = tuple(owner for owner in (k128_hook, load_guard) if owner is not None)
     result = []
     for family in dict.fromkeys(("common", "memory", *(texture.BY_KEY[k].consumer for k in keys))):
         for address, size, digest in CONSUMER_RANGES[family]:
@@ -83,14 +101,15 @@ def validate_consumer_xbe(payload, keys):
             s = matches[0]
             at = s.raw_offset+address-s.virtual_address
             window = payload[at:at+size]
-            if k128_hook is not None and address <= k128_hook[0] and k128_hook[0]+len(k128_hook[1]) <= address+size:
-                cut = k128_hook[0]-address
-                window = window[:cut]+k128_hook[1]+window[cut+len(k128_hook[1]):]
+            for va, retail in accepted:
+                if address <= va and va+len(retail) <= address+size:
+                    cut = va-address
+                    window = window[:cut]+retail+window[cut+len(retail):]
             require(sha(window) == digest, f"Foreign {family} consumer at 0x{address:08x}")
             result.append(dict(family=family, address=address, offset=at, size=size, sha256=digest))
     return dict(xbe_sha256=sha(payload), ranges=result, pixel_consumer_in_audited_binders=False,
                 exhaustive_runtime_consumers_proved=False, runtime_witnessed=False,
-                k128_hook_accepted=k128_hook is not None)
+                k128_hook_accepted=k128_hook is not None, load_guard_accepted=load_guard is not None)
 
 
 def _consumer_check(disc, keys):

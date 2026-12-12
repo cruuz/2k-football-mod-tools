@@ -37,6 +37,13 @@ TABLE = (
     (dict(flatter_deep_ball=True, realistic_flight=True), "Flatter flight must be selected on its own"),
     (dict(scorebug_folder="art"), "A scorebar artwork folder needs the ESPN scorebar option"),
     (dict(team_sleeves=True, hires_pack=True, hires_families=("jerseys",)), "Team-coloured sleeves change"),
+    # b81 L2: two more owners inside a Hi-res family's pinned consumer window
+    (dict(number_kerning=True, hires_pack=True, hires_families=("numbers",)),
+     "Jersey number kerning changes the number drawing code that the Hi-res numbers family pins; turn one of the two "
+     "options off"),
+    (dict(modern_practice_field=True, modern_practice_field_team_logo=True, hires_pack=True, hires_families=("field_logos",)),
+     "The practicing team's logo at midfield changes the field logo table that the Hi-res field logos family pins; "
+     "turn one of the two options off"),
     (dict(hires_pack=True, hires_families=()), "Select at least one Hi-res family"),
     (dict(helmet_side_numbers=True, modern_numbers=True), "Helmet side numbers need Hair styles"),
     (dict(alien_prospect=True), "The alien prospect needs Rookie faces"),

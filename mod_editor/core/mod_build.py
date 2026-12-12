@@ -7527,6 +7527,14 @@ def missing_packaged_asset(plan: BuildPlan, *, fresh: bool = False) -> str:
     return ""
 
 
+# b81 L2: the number kerning owner rewrites the number binder (0x8E8D0, 0x8E910) and the practice-field team logo owner
+# the field logo binder (0x9C5DE) that the Hi-res numbers / field logos families pin as their consumers.
+HIRES_NUMBERS_KERNING = ("Jersey number kerning changes the number drawing code that the Hi-res numbers family pins; "
+                         "turn one of the two options off")
+HIRES_FIELD_LOGOS_TEAM_LOGO = ("The practicing team's logo at midfield changes the field logo table that the Hi-res "
+                               "field logos family pins; turn one of the two options off")
+
+
 def _option_rule_problems(plan: BuildPlan) -> list[str]:
     """The option-compatibility refusals of ``_build``'s first checks that depend only on the plan (and, for two, on
     whether the source is a disc image), with the same sentences, so the Build page can block on them before "Make my
@@ -7584,6 +7592,13 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
     if plan.team_sleeves and plan.hires_pack and "jerseys" in families:
         out.append("Team-coloured sleeves change the player texture binding table that the Hi-res "
                    "jerseys family pins; turn one of the two options off")
+    # b81 L2: like the sleeves, these two owners rewrite code inside a Hi-res family's pinned consumer window, so the
+    # pack's late check on the composed executable refused them after the whole build (the reader does not accept them)
+    if plan.number_kerning and plan.hires_pack and "numbers" in families:
+        out.append(HIRES_NUMBERS_KERNING)
+    if (plan.modern_practice_field_team_logo and plan.modern_practice_field and plan.hires_pack
+            and "field_logos" in families):
+        out.append(HIRES_FIELD_LOGOS_TEAM_LOGO)
     if plan.hires_pack and not families:
         out.append("Select at least one Hi-res family")
     # reached by full builds only (the in-place helmet sides edit adds set E beside an installed growth)
@@ -7718,9 +7733,12 @@ def require_build_source(source: Path | str) -> Path:
 STAGE_PREFIX = ".studio-build-"
 #: Working room a disc-image build needs beyond the copy itself (b778-bd2).
 STAGE_SPACE_MARGIN = 512 * 1024 * 1024
+#: b81 L2: the Hi-res step writes a second full copy beside the staged one (nfl2k5_hires_pack.build_image asks
+#: archive.transactional_copy for the image size plus 64 MiB on the same folder) before it replaces the first.
+HIRES_SPACE_MARGIN = 64 * 1024 * 1024
 
 
-def output_space_problem(source: Path | str, target: Path | str) -> str:
+def output_space_problem(source: Path | str, target: Path | str, *, hires_pack: bool = False) -> str:
     """Why this disc copy cannot be written safely, in one actionable sentence, or "".
 
     The build stages a complete copy in the output folder before publishing it. A full drive
@@ -7744,9 +7762,17 @@ def output_space_problem(source: Path | str, target: Path | str) -> str:
     except OSError as exc:
         return (f"The output folder cannot be checked for free space: {folder} ({exc}). "
                 "Choose another folder, then make the disc again. Nothing was written.")
+    if hires_pack:
+        required += source_size + HIRES_SPACE_MARGIN
     if free >= required:
         return ""
     shortfall = required - free
+    if hires_pack:
+        return (f"The output folder does not have enough free space for the build: {folder} has "
+                f"{free / 1024**3:.2f} GiB free; writing the disc copy and the Hi-res pack's second copy needs at "
+                f"least {required / 1024**3:.2f} GiB (the {source_size / 1024**3:.2f} GiB source twice plus "
+                f"{STAGE_SPACE_MARGIN // 1024**2} MiB of working room and {HIRES_SPACE_MARGIN // 1024**2} MiB for the "
+                f"Hi-res pack). Free another {shortfall / 1024**3:.2f} GiB or choose another folder. Nothing was written.")
     return (f"The output folder does not have enough free space for the build: {folder} has "
             f"{free / 1024**3:.2f} GiB free; writing the disc copy needs at least "
             f"{required / 1024**3:.2f} GiB (the {source_size / 1024**3:.2f} GiB source plus "
@@ -7890,7 +7916,7 @@ def _build_and_publish(plan: BuildPlan, progress: ProgressSink | None = None, *,
         problem = local_output_problem(target)
         if problem:
             raise ValueError(problem)
-        problem = output_space_problem(source, target)
+        problem = output_space_problem(source, target, hires_pack=plan.hires_pack is True)
         if problem:
             raise ValueError(problem)
         plan, coach_ai_skip = _coach_ai_decision(plan, progress)
@@ -9607,6 +9633,11 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         # context-first word is exactly what the sleeve change edits, so the two cannot both be checked.
         raise ValueError("Team-coloured sleeves change the player texture binding table that the Hi-res "
                          "jerseys family pins; turn one of the two options off")
+    if plan.number_kerning and plan.hires_pack and "numbers" in families:
+        raise ValueError(HIRES_NUMBERS_KERNING)                  # b81 L2 (as in _option_rule_problems)
+    if ((plan.modern_practice_field_team_logo and plan.modern_practice_field) or r62.get("team_logo_swap")) \
+            and plan.hires_pack and "field_logos" in families:
+        raise ValueError(HIRES_FIELD_LOGOS_TEAM_LOGO)            # also a direct caller's r62 team_logo_swap
     if plan.hires_pack and not families:
         raise ValueError("Select at least one Hi-res family")
     plan = replace(plan, hires_families=families)
