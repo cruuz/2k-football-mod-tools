@@ -179,7 +179,7 @@ class WriterTests(unittest.TestCase):
 
     def test_existing_qb_spy_flag_drives_all_four_status_dictionaries(self):
         from mod_editor.core import nfl2k5_throw_tuning as tt, mod_build
-        from tests.mod_editor.test_nfl2k5_xbe_space import image_with_xbe
+        from tests.mod_editor.test_nfl2k5_xbe_space import image_with_xbe_and_pack0 as image_with_xbe  # every real disc has pack 0
         with tempfile.TemporaryDirectory(prefix='spy-status-') as directory:
             root = Path(directory).resolve()
             for image in (False, True):

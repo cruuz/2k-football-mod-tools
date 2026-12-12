@@ -1943,22 +1943,6 @@
       "file_offset": "0xc88"
     },
     {
-      "name": "abbrev_enum_table",
-      "va": "0x4f2710",
-      "size": 4,
-      "retail_sha256": "a38e3f767600c4ce65cec0906440e7dec34a38fe5998984c036fd08bf3548730",
-      "written_sha256": "755a7c7aaa8867d65ddf1c4977868a15ba928f40cc99d9e24491e78ffdb3a88f",
-      "file_offset": "0x4e7c30"
-    },
-    {
-      "name": "abbrev_group16_table",
-      "va": "0x4f26c8",
-      "size": 4,
-      "retail_sha256": "a38e3f767600c4ce65cec0906440e7dec34a38fe5998984c036fd08bf3548730",
-      "written_sha256": "755a7c7aaa8867d65ddf1c4977868a15ba928f40cc99d9e24491e78ffdb3a88f",
-      "file_offset": "0x4e7be8"
-    },
-    {
       "name": "abbrev_hud_table",
       "va": "0x4f6928",
       "size": 4,
@@ -2176,15 +2160,15 @@
     }
   ],
   "minimal_composition": {
-    "edge_modern_pools_sha256": "891c3dd8f98444cb8e04ac68d0ee001b0603eabb87a8ac4a7c861bccd074b2d1",
-    "with_inline_mycareer_sha256": "67ce7e3d231dd09406277314ddce97ff01ed0abe8dc219bf4d115ec8f62c3a4b",
+    "edge_modern_pools_sha256": "caeed1af978d2cbea91dbc043091e8d5edb05eb9c0da6bfde0030dd12eaec843",
+    "with_inline_mycareer_sha256": "2c1dbd30ce26b829248e630d7404a14b8cc3c830621a4061a7960dd0aca682e7",
     "pool_changed_bytes": 1942,
     "pool_sections_repinned": [
       0,
       12,
       14
     ],
-    "mycareer_content_bytes": 20456
+    "mycareer_content_bytes": 20316
   },
   "lineup_exhaustion_revision": "SD2, 2026-09-28; PROVED OFFLINE; see sd/SD2_REPORT.md",
   "halfback_side_chain_revision": "2c82378d5: HB list pair and inverse list-kind mapping; minimal hashes rebuilt with current inline MyCareer mode; PROVED OFFLINE, historical FPF evidence unchanged",

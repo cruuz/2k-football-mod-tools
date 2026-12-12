@@ -27,9 +27,15 @@ FOLDERS = ("data/nfl2k5_modern_coaches", "data/nfl2k5_modern_fans", "data/nfl2k5
            "data/nfl2k5_rookie_faces",  # b778-rh1/rh2/rh3
            "data/nfl2k5_real_portraits",  # b779-pt1
            "data/nfl2k5_alien_prospect",  # b778-ee1
+           "data/nfl2k5_player_faces_b81",  # b81 stream-faces
            "data/trophy_room_logo",  # b778-pg2
            "data/nfl2k5_glyph_fixes_2026",  # b776-fn2 (int2)
-           "data/nfl2k5_scorebug_digit_glyphs.png")  # b780: one file, not a folder
+           "data/nfl2k5_relief_2026_b81u",  # b81-retail-free-art: relief differences and layout masks
+           "data/nfl2k5_glyph_fixes_2026_b81u",  # b81-retail-free-art: the b81u glyph pictures that ship
+           "data/nfl2k5_kit_rule_fill",  # b81-retail-free-art round 3: pictures the helmet rule reads (SOURCES.json)
+           "data/nfl2k5_scorebug_digit_glyphs.png",  # b780: one file, not a folder
+           # b81 integration (12/10, 36a363435): the two scorebug team logos the build reads and the release ships (one file each)
+           "data/nfl2k5_scorebug_assets/logos/jax.png", "data/nfl2k5_scorebug_assets/logos/no.png")
 
 
 class ModernArtReleaseTests(unittest.TestCase):
@@ -39,6 +45,10 @@ class ModernArtReleaseTests(unittest.TestCase):
         self.root = Path(self.temporary.name) / "stage"
         self.catalog = json.loads((ROOT / release.MODERN_ART_PNG_CATALOG).read_text(encoding="utf-8"))
         self.files = [release.MODERN_ART_PNG_CATALOG, *self.catalog["files"]]
+        # b81-retail-free-art round 3: a picture beside a SOURCES record ships with the record, and a third-party one
+        # with its NOTICE.md attribution (the release check refuses it otherwise)
+        self.files += [r for r in (*release.THIRD_PARTY_SOURCES, "NOTICE.md")
+                       if any(f.startswith(release.THIRD_PARTY_SOURCES[0].rsplit("/", 1)[0] + "/") for f in self.files)]
         for relative in self.files:
             destination = self.root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -74,8 +84,15 @@ class ModernArtReleaseTests(unittest.TestCase):
         """
         document, refused = tool.build(ROOT)
         self.assertEqual(refused, {})
-        self.assertEqual((tool.NOT_AUTHORED, tool.NOT_AUTHORED_BY_NAME), ({}, {}))
-        self.assertEqual(len(document["files"]), 939)   # b780 pillowfont: + the scorebug digit glyph layer; b780-int (rst2 dc437e4b2): + the real portrait atlas faces_04 and its palette for the 119 players the 11/03 refresh creates; b779-int1: rf3 + pt1; b779-pt1: + 8 real free-agent portrait atlases; b779-rf3: + new rookie face atlases (faces_14..16); b778 cf4: KC head.png in place of head_mask + head_overlay; b778 int2: + classic teams, 28 rookie face atlases, alien, Trophy Room; keeps fn2 four Titans 7 digits and hs1 nine hair textures
+        # b81-retail-free-art: the only refused reviews are the withdrawn retail-derived b81u glyph pictures, none shipped
+        self.assertEqual(tool.NOT_AUTHORED_BY_NAME, {})
+        self.assertTrue(all(p.startswith("data/nfl2k5_glyph_fixes_2026_b81u/") for p in tool.NOT_AUTHORED))
+        self.assertFalse(set(tool.NOT_AUTHORED) & set(document["files"]))
+        # b81 art2/gfix (12/01): +8 authored name-strip PNGs (GB_10H5, MIA_14A0/H0/H10, SF_25A0/H0, WAS_29A0/H0): 1373 + 8.
+        # b81 uniform fold-in (queue #19): fix1 returns 13 primaries' numbers to the released v0.9 fonts (181 digit
+        # PNGs withdrawn), the pass2 fold-in withdraws 18 relief PNGs, and pass2 adds 70 (Bengals and Dolphins
+        # numerals, the Seattle 26A4 digits, new relief differences): 1491 - 199 + 70.
+        self.assertEqual(len(document["files"]), 1391)   # 12/11: was 1389; 36a363435 catalogs the two scorebug logos the build reads (data/nfl2k5_scorebug_assets/logos/jax.png, no.png); was 1383; b81 stream-faces +6 Mendoza (1782) and Mahomes (0214) face textures in data/nfl2k5_player_faces_b81/; was 1373; b81 art2/gfix +8 authored name-strip PNGs; b81-roster-portraits RO3/RO8 +2 (faces_05 and faces_05_pal for 142 long-tail free agents). Prior: 1491. b81-seamen: + the 11 classic crowd pictures (data/nfl2k5_classic_teams/crowd); b81-retail-free-art round 3: + the helmet rule's three pictures (data/nfl2k5_kit_rule_fill: the league project's Ravens and 49ers logo files and the CC BY 4.0 Ravens mark); R2-G: + round 2 Broncos one face and Jets 2 pictures (data/nfl2k5_glyph_fixes_2026_b81u); b81-retail-free-art: + 146 relief difference layers (review round 3: no layout mask ships) (data/nfl2k5_relief_2026_b81u), + 387 b81u glyph pictures (data/nfl2k5_glyph_fixes_2026_b81u); b780 pillowfont: + the scorebug digit glyph layer; b780-int (rst2 dc437e4b2): + the real portrait atlas faces_04 and its palette for the 119 players the 11/03 refresh creates; b779-int1: rf3 + pt1; b779-pt1: + 8 real free-agent portrait atlases; b779-rf3: + new rookie face atlases (faces_14..16); b778 cf4: KC head.png in place of head_mask + head_overlay; b778 int2: + classic teams, 28 rookie face atlases, alien, Trophy Room; keeps fn2 four Titans 7 digits and hs1 nine hair textures
         for relative in ("data/nfl2k5_modern_coaches/portraits/7031.png",
                          "data/nfl2k5_modern_coaches/portraits/7034.png",
                          "data/nfl2k5_modern_coaches/DAL/headset.png"):

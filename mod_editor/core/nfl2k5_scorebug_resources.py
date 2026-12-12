@@ -626,12 +626,26 @@ def logo_fit_for(team, logo_fit=None):
     return fit
 
 
-def mnf_panel_span(template, team, side, *, plate_tints=None, logo_fit=None, wing_tints=None):
-    """Shared native logo TXTR with plate/wing ARGB in unused name padding."""
+def retail_team_mark(pack, team):
+    """The disc's own retail team logo as an RGBA image (pinned to the retail span; ValueError when it is not retail).
+
+    b81 W4: the shipped broadcast marks are the 2026 identities (Washington's is the Commanders W), so a kept
+    Washington takes the Redskins mark from the disc itself rather than from a repository picture.
+    """
+    from . import nfl2k5_scorebug_ingame as r
+    record = TEAM_LOGOS[team]
+    span = bytes(pack[record["pack_offset"]:record["pack_offset"] + record["span_size"]])
+    return r.texture_image(span, record)
+
+
+def mnf_panel_span(template, team, side, *, plate_tints=None, logo_fit=None, wing_tints=None, logo_image=None):
+    """Shared native logo TXTR with plate/wing ARGB in unused name padding.
+
+    ``logo_image`` replaces the team's shipped broadcast mark (see ``retail_team_mark``)."""
     from . import nfl2k5_scorebug_exact as exact
     code = "--" if team is None else TEAM_LOGOS[team]["asset_code"]
     from . import nfl2k5_scorebug_assets as assets
-    span=bytearray(assets.texture_chunk(runtime_panel_name(code, "home", 0), exact.mnf_panel(team, "home", fit=logo_fit_for(team, logo_fit)), template, colours=256, alpha_aware=True)[0])
+    span=bytearray(assets.texture_chunk(runtime_panel_name(code, "home", 0), exact.mnf_panel(team, "home", fit=logo_fit_for(team, logo_fit), logo_image=logo_image), template, colours=256, alpha_aware=True)[0])
     # The six-character name ends at body+46. These two aligned padding words
     # precede the descriptor at +56; neither changes the name or a loader field.
     plate=0xff3a3f48 if team is None else exact.plate_argb(team)
@@ -641,6 +655,36 @@ def mnf_panel_span(template, team, side, *, plate_tints=None, logo_fit=None, win
     if team in (wing_tints or {}):wing=0xff000000 | int(wing_tints[team][1:],16)
     import struct
     struct.pack_into("<II",span,32+48,plate,wing)
+    return bytes(span)
+
+
+# b81-seamen (the owner 11/25: "the scorebug shows miami dolphins, not the seamen logo"): classic teams' own panels. The
+# engine names one by the team's identity (tools/scorebug_sprite/runtime.c logo(): identity 230 -> "sbSEh0"), never by
+# art code, because the Seamen ride the Dolphins' code 14. The mark is the Seamen's traced anchor
+# (data/nfl2k5_scorebug_mnf/logos/seamen.png, tools/b77/ss2_scorebug.py). Its plate and wing words are the franchise's
+# (accents() gives a historic team its franchise's row, so the bar's colours stay the Dolphins' aqua, close to the
+# Seamen's teal).
+CLASSIC_PANELS = {"SE": {"logo": "SEAMEN", "identity": 230, "franchise": "MIA"}}
+
+
+def classic_panel_span(template, key, *, plate_tints=None, logo_fit=None, wing_tints=None):
+    """The classic team ``key``'s panel (``sb<key>h0``), as mnf_panel_span lays out a team's."""
+    from . import nfl2k5_scorebug_exact as exact
+    from . import nfl2k5_scorebug_assets as assets
+    import struct
+    row = CLASSIC_PANELS[key]
+    franchise = row["franchise"]
+    image = exact.mnf_panel(row["logo"], "home", fit=logo_fit_for(row["logo"], logo_fit))
+    if image.getchannel("A").getbbox() is None:
+        raise ValueError(f"the {row['logo'].title()} scorebug mark is missing")
+    span = bytearray(assets.texture_chunk(f"sb{key}h0", image, template, colours=256, alpha_aware=True)[0])
+    plate = exact.plate_argb(franchise)
+    if franchise in (plate_tints or {}):
+        plate = 0xff000000 | int(plate_tints[franchise][1:], 16)
+    wing = exact.wing_table()[int(TEAM_LOGOS[franchise]["asset_code"])]
+    if franchise in (wing_tints or {}):
+        wing = 0xff000000 | int(wing_tints[franchise][1:], 16)
+    struct.pack_into("<II", span, 32 + 48, plate, wing)
     return bytes(span)
 
 
@@ -655,22 +699,22 @@ def mnf_atlas_span(template):
 
 
 
-def panel_states(span, team, side):
+def panel_states(span, team, side, *, keep_washington=False):
     """Yield four source images, 0..3 actual remaining timeout dashes."""
     from . import nfl2k5_scorebug_exact as exact
     # All artwork and provenance are identical across these four variants.
     # The opaque dashes can be repainted without resampling the logo/gradient.
-    base = exact.panel(span, team, side, timeouts=0)
+    base = exact.panel(span, team, side, timeouts=0, keep_washington=keep_washington)
     for count in range(4):
         yield exact._panel_timeouts(base.copy(), side, count)
 
 
 @lru_cache(maxsize=66)
-def _compiled_panels(template, span, team, side):
+def _compiled_panels(template, span, team, side, keep_washington=False):
     """At most 1.4 MB of encoded panels; preflight and write reuse exact bytes."""
     import nfl_tset_png_import as palettes
     code = "--" if team is None else TEAM_LOGOS[team]["asset_code"]
-    images = tuple(panel_states(span, team, side))
+    images = tuple(panel_states(span, team, side, keep_washington=keep_washington))
     # A timeout changes only the dash texels. Quantizing each state separately
     # made unrelated logo/gradient pixels shimmer when the count changed.
     palette, levels, _ = palettes.quantize_levels(
@@ -809,7 +853,8 @@ def probe_sizes(probe, *, sprite_folder=None):
     return count, appendix, growth
 
 
-def compile_runtime_collection(pack, *, probe="full", sprite_folder=None, widescreen=False, watermark="auto"):
+def compile_runtime_collection(pack, *, probe="full", sprite_folder=None, widescreen=False, watermark="auto",
+                               keep_washington=False):
     """Pure bounded pack-0 compiler, retaining all unrelated bytes and entries.
 
     Insert at the end of outer 346, expand its existing index entry and pack 0,
@@ -818,7 +863,11 @@ def compile_runtime_collection(pack, *, probe="full", sprite_folder=None, widesc
     """
     if probe == "sprite":
         from .nfl2k5_scorebug_sprite import compile_collection
-        return compile_collection(pack,sprite_folder,widescreen,watermark)
+        return compile_collection(pack,sprite_folder,widescreen,watermark,keep_washington=keep_washington)
+    if keep_washington:
+        # The diagnostic probes' appendix digests are pinned to the Commanders panels; only the shipped sprite
+        # collection can carry the retail Redskins mark.
+        raise ValueError("Keep Washington Redskins is supported by the sprite scorebug only (probe 'sprite')")
     import struct
     from . import nfl2k5_scorebug_ingame as r
     import nfl_outer as outer
@@ -913,10 +962,11 @@ def compile_runtime_collection(pack, *, probe="full", sprite_folder=None, widesc
                         transport="sector insertion in pack 0; all later index offsets move equally")
 
 
-def runtime_pack_status(pack, *, probe="full", sprite_folder=None):
+def runtime_pack_status(pack, *, probe="full", sprite_folder=None, keep_washington=None):
+    """``keep_washington``: None accepts either Washington panel (inspection); a bool requires that one (sprite probe)."""
     if probe == "sprite":
         from .nfl2k5_scorebug_sprite import pack_status
-        return pack_status(pack,sprite_folder)
+        return pack_status(pack,sprite_folder,keep_washington=keep_washington)
     import struct
     from . import nfl2k5_scorebug_ingame as r
     import nfl_outer as outer

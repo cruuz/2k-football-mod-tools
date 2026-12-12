@@ -1,6 +1,9 @@
 # Hi-res texture families
 
-**EXPERIMENTAL / UNWITNESSED.** The compiler can build 2x artwork for 2,524
+**EXPERIMENTAL.** In the first emulator test (December 12, 2026), on a build
+without the 128 MB memory option and with 2x jerseys and numbers, a game with
+one club in pack kits played and games between two such clubs ran out of
+memory while loading. The compiler can build 2x artwork for 2,524
 pinned retail targets. No preset enables it. The existing Build switch works
 with these folders; the additional family checkboxes and budget display are
 specified in `WIRING.md` for integration.
@@ -74,11 +77,28 @@ still includes an appended native-size authored raster. It reduces the 2x
 allocation but does not restore retail memory use or retail artwork. An
 original-disc build with the option off is the exact retail fallback.
 
-This pass runs last, after fixed-span texture, stadium and scorebug writers.
+This pass runs after fixed-span texture, stadium and scorebug writers.
 Edits to the same selected resource conflict and require a combined authored
 input. Embedded field scenes are pinned in full except the owned descriptor
 and appended raster, so independently edited scenes refuse. Unrelated
 executable edits can compose outside the pinned consumer/allocator ranges.
+The presentation load guard that every SOFTDRINK preset turns on writes
+inside the memory consumer window; it is accepted only when the whole guard
+reads exactly as installed, and a partial or changed guard refuses.
+
+In a Studio build some steps edit the archive after this pass (alternate
+fields, captain patches, 2026 player faces, Classic teams, moment kits).
+When the 2026 Franchise season, Classic teams or the expanded Anniversary
+collection is in the plan, the pass grows each archive pack in place so no
+file changes packs. Where a 2026 uniform fix (Ravens numbers, Falcons
+swoosh, sideline player art) meets a texture this pack replaced, the user's
+texture is kept as supplied and listed in the receipt and the build notes.
+Build refuses these pairs before it starts: Hi-res jerseys with team-coloured
+sleeves, Hi-res numbers with number kerning, Hi-res created-team midfield
+logos with the practicing team's midfield logo, Hi-res stock midfield logos
+with the 2026 Franchise season, Classic teams in Quick Game or Modern playing
+surfaces, and a folder with scorebug art with the scorebug player name label.
+Its free space check asks for the Hi-res step's extra disc copies.
 The existing reference/runtime scorebug changes its binding table and
 conflicts with the Hi-res scorebug family, including an ESPN-only selection.
 The other five Hi-res families can pass that executable combination.

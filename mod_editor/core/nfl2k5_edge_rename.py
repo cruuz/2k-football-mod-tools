@@ -13,15 +13,21 @@ hosted elsewhere and the pointers repointed.
 "DE" reaches the screen through five pointer-table entries and one legend string:
 
 * ``.rdata 0x4F2710``  position-enum -> abbreviation table (accessor ``0xE5F90``; menus,
-  rosters, player cards, draft, scouting, franchise screens) — entry 16 (DE)
-* ``.rdata 0x4F26C8``  16-way variant with OLB/ILB merged into LB (accessor ``0xE5FA0``)
+  rosters, player cards, draft, scouting, franchise screens) — entry 16 (DE).  BADGE TABLE: nfl2k5_edge_badge
+* ``.rdata 0x4F26C8``  16-way variant with OLB/ILB merged into LB (accessor ``0xE5FA0``; the badge chip).  BADGE TABLE:
+  nfl2k5_edge_badge
 * ``.rdata 0x4F6928``  in-game HUD position table (``0xF9A12``: the "%s %u" position + number
   overlay), entry 12
 * ``.data 0xAAB800``   depth-chart style table (QB P K KH KR ... DE DT OLB LB FS SS DB), entry 12
 * ``.data 0xAC2698``   franchise table (``0x221F03``), entry 12
 * ``.data 0xA89938``   the play-call Package menu legend ``|CIRCLE|SWAP DE``
 
-These six are repointed to a new string hosted in the XBE header's boot-logo bitmap (never read by
+Beta 81 (stream item I24): the first two are the position badges (a box about two letters wide: League
+Leaders and Rookie Watch headers, SportsCenter Primetime Players and Season Awards), where "EDGE" printed as
+"DG"/"EDG" and ran into the jersey box ("95EDGE").  This module leaves them on the retail two-letter "DE"; the badge
+owner ``nfl2k5_edge_badge`` (Noah 12/5: "redraw") condenses four-letter labels on the badge chip and then points both
+tables at the hosted EDGE below, and the Studio always applies it right after this module.  This module repoints the
+other three tables and the legend to a new string hosted in the XBE header's boot-logo bitmap (never read by
 the game; the catch/accel/draft caves already live there): ``|CIRCLE|SWAP EDGE`` at
 ``0x10C88``, whose tail ``EDGE`` at ``0x10CA2`` is the abbreviation.
 
@@ -81,10 +87,20 @@ SLOT_RIGHT_LONG = "RIGHT EDGE RUSHER"
 # retail boot-logo bytes at file 0xC88 (VA 0x10C88), 36 of them: the host site
 RETAIL_LOGO_C88 = bytes.fromhex("d3f9330d4b0547130303491373a793070343a3c3a37313051349030b0353d3f3e3731309")
 
+# The two tables whose consumers draw the abbreviation inside a two-character badge (League Leaders and
+# Rookie Watch header, SportsCenter Primetime Players and Season Awards cards, depth-chart cards).  The badge
+# centres the text in a box about two letters wide, so four-character "EDGE" spilled out of both sides and read
+# "DG" / "EDG" (stream 12/2, item I24).  This module leaves both on the retail pointer (the retail two-letter "DE" at
+# VA 0xE69C4C); nfl2k5_edge_badge then condenses four-letter labels on the badge chip and points both at EDGE_VA
+# (stream-edge-badge, Noah 12/5 "redraw"), so a Studio build shows EDGE in the badge too.
+BADGE_LABEL = "DE"
+BADGE_TABLES: tuple[tuple[str, int, int], ...] = (
+    ("abbrev_enum_table", 0x004F2710, 0x00E69C4C),
+    ("abbrev_group16_table", 0x004F26C8, 0x00E69C4C),
+)
+
 # (label, pointer VA, retail target VA, new target VA)
 POINTER_SITES: tuple[tuple[str, int, int, int], ...] = (
-    ("abbrev_enum_table", 0x004F2710, 0x00E69C4C, EDGE_VA),
-    ("abbrev_group16_table", 0x004F26C8, 0x00E69C4C, EDGE_VA),
     ("abbrev_hud_table", 0x004F6928, 0x00E6C290, EDGE_VA),
     ("abbrev_depth_table", 0x00AAB800, 0x00E83D64, EDGE_VA),
     ("abbrev_franchise_table", 0x00AC2698, 0x00E87ED0, EDGE_VA),
@@ -123,9 +139,9 @@ SLOT_RECORD_ALTERNATIVES: Mapping[str, tuple[tuple[str, str], ...]] = {
 }
 
 # The strings this patch retires.  They stay in .string_ (nothing points at them any more) and
-# are listed so a reader can find them: "DE" x4 and "|CIRCLE|SWAP DE".
+# are listed so a reader can find them: "DE" x3 and "|CIRCLE|SWAP DE".  The badge tables still use 0xE69C4C.
 RETIRED_STRINGS: tuple[tuple[str, int], ...] = (
-    ("DE (enum/group tables)", 0x00E69C4C), ("DE (HUD)", 0x00E6C290), ("DE (depth)", 0x00E83D64),
+    ("DE (HUD)", 0x00E6C290), ("DE (depth)", 0x00E83D64),
     ("DE (franchise)", 0x00E87ED0), ("|CIRCLE|SWAP DE", 0x00E677E0),
 )
 

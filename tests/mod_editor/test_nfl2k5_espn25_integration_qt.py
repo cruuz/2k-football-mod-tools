@@ -172,10 +172,16 @@ class BuildPlanTests(unittest.TestCase):
                                   lambda message, *_: messages.append(message))
         step = next(row for row in receipt["steps"] if row["step"] == "espn25_plan")
         # b778-uf2: the 2026 nameplate fixes run after the uniform writers (and the plan) and before c2.
-        self.assertEqual([row["step"] for row in receipt["steps"][-5:]],
-                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026", "commentary_final",
-                          "menu_icon_orientation"],
-                         "c2 finalizes commentary after the plan's roster edits")
+        # b81 stream-art 12/5: the Seahawks helmet touch-up (kit_fixes_2026_b81s) is the last helmet writer, so it
+        # sits between the nameplate fixes and c2. Read from the plan to the end rather than as a fixed-length tail:
+        # a later step must not push the plan out of view (the old [-7:] slice did exactly that and read as "the plan
+        # step is missing" when it was only the eighth step from the end).
+        names = [row["step"] for row in receipt["steps"]]
+        self.assertEqual(names.count("espn25_plan"), 1, "the ESPN Anniversary plan step is in the receipt once")
+        self.assertEqual(names[names.index("espn25_plan"):],
+                         ["espn25_plan", "unc_bowl_uniforms", "nameplate_fixes_2026",   # no kit on this fixture (351ef98a6)
+                          "commentary_final", "menu_icon_orientation", "stadium_welcome", "stale_speech"],
+                         "c2 finalizes commentary after the plan's roster edits; the Seahawks touch-up follows the plan")
         self.assertFalse(step["already_applied"])
         self.assertEqual(receipt["result"]["espn25_plan"], "applied")
         self.assertEqual(receipt["plan"]["espn25_plan"], str(path))
@@ -317,9 +323,15 @@ class RostersHostTests(unittest.TestCase):
         self.assertTrue(panel.is_dirty())
         with mock.patch("mod_editor.gui.roster_editor_panel_qt.QMessageBox") as box_class:
             box = box_class.return_value
-            box.clickedButton.return_value = box.addButton.return_value   # "Keep editing"
-            self.assertFalse(panel._confirm_replace())
-            self.assertIn("ESPN Anniversary", box.setText.call_args[0][0])
+            keep, discard = object(), object()
+            for clicked, expected in ((keep, False), (None, False), (discard, True)):
+                with self.subTest(clicked=clicked):
+                    box.addButton.side_effect = (keep, discard)
+                    box.clickedButton.return_value = clicked
+                    self.assertEqual(panel._confirm_replace(), expected)
+                    box.setDefaultButton.assert_called_with(keep)
+                    box.setEscapeButton.assert_called_with(keep)
+                    self.assertIn("ESPN Anniversary", box.setText.call_args[0][0])
         self.assertTrue(self._load())
         self.assertEqual(panel.espn25_panel.pending, {})
         self.assertFalse(panel.is_dirty())
@@ -362,7 +374,7 @@ class PanelTests(unittest.TestCase):
                 panel.checks["draft_ai"].setChecked(True)
                 self.assertEqual(panel.plan().espn25_plan, "")
                 panel.apply_state({**mod_build.inspect(xbe), "container": "xiso", "espn25_plan": "foreign"})
-                self.assertEqual(panel.badges["espn25_plan"].text(), "Unrecognized source data")
+                self.assertEqual(panel.badges["espn25_plan"].text(), "Not recognized by this Studio")
             finally:
                 panel.deleteLater()
                 self.app.processEvents()
@@ -385,7 +397,7 @@ class PanelTests(unittest.TestCase):
             path, _plan = fixture.plan_file()
             panel.apply_state(mod_build.inspect(fixture.foreign_image()))
             self.assertFalse(panel.espn25_plan_check.isEnabled())
-            self.assertEqual(panel._badges["espn25_plan"].text(), "Unrecognized source data")
+            self.assertEqual(panel._badges["espn25_plan"].text(), "Not recognized by this Studio")
             panel.apply_state(mod_build.inspect(fixture.image))
             self.assertTrue(panel.espn25_plan_check.isEnabled())
             self.assertFalse(panel.espn25_plan_check.isChecked())

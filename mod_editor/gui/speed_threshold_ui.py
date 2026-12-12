@@ -68,7 +68,8 @@ def refresh(control, state, available=True):
         text = "Not available in this release"
     elif status == "foreign":
         control.setEnabled(False)
-        text = "Unrecognized source data"
+        from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE   # b81 owner pass W1
+        text = NOT_RECOGNIZED_BADGE
     elif status == "retail" and not is_image:
         control.setEnabled(False)
         text = "Full disc required"

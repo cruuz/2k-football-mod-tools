@@ -622,15 +622,24 @@ def xbe_status(payload: bytes, *, scorebug_folder=_AUTO) -> str:
 @lru_cache(maxsize=1)
 def shared_fields():
     """In-place fields another owner writes inside these guards, each recognized whole: the 2026 menu colour rows of
-    nfl2k5_team_names_2026 (job u3) in the retail team colour table that scorebar v3 reads. A row counts only when all
-    of its bytes are the pinned 2026 value, so a partial or foreign row still fails the guard. Where the names module
-    or its pinned data is absent (a bundle without them), nothing extra is recognized: the guard stays retail-only."""
+    nfl2k5_team_names_2026 (job u3) in the retail team colour table that scorebar v3 reads, and (b81 art2 SM2) the
+    classic Seamen's two five-byte hooks at the entries of the primary and secondary readers 0x68D70 / 0x68DC0 (a jump
+    to their fixed page; every other team runs the retail reader). A field counts only when all of its bytes are the
+    pinned value, so a partial or foreign field still fails the guard. Where an owner's module or its pinned data is
+    absent (a bundle without it), its fields are not recognized: the guard stays retail-only there."""
+    fields = []
     try:
         from . import nfl2k5_team_names_2026 as names
         sites = names.xbe_sites()
+        fields += [(va, before, after, label) for label, va, before, after in sites if label.startswith("menu_colours.")]
     except (ImportError, OSError, ValueError):
-        return ()
-    return tuple((va, before, after, label) for label, va, before, after in sites if label.startswith("menu_colours."))
+        pass
+    try:
+        from . import nfl2k5_classic_crowd as classic_crowd
+        fields += list(classic_crowd.shared_guard_fields())
+    except (ImportError, OSError, ValueError):
+        pass
+    return tuple(fields)
 
 
 def guard_bytes(payload, va, size):
@@ -821,8 +830,9 @@ def stage_team_panel_v8(span: bytes, team: str, *, side: str = "away") -> tuple[
                   "runtime_bound":False,"experimental":True,"witnessed":False}
 
 
-def stage_team_panel(span: bytes, team: str, *, side: str = "away") -> tuple[bytes, dict]:
-    data = exact.panel(span, team, side).tobytes()
+def stage_team_panel(span: bytes, team: str, *, side: str = "away",
+                     keep_washington: bool = False) -> tuple[bytes, dict]:
+    data = exact.panel(span, team, side, keep_washington=keep_washington).tobytes()
     return data, dict(schema="nfl2k5_scorebug_team_panel/v2", version=VERSION,
                       team=team, side=side, source=TEAM_LOGOS[team], width=128, height=32,
                       format="RGBA8", sha256=digest(data), runtime_bound=False,
@@ -901,7 +911,8 @@ def preview_data(source: Path, *, scorebug_folder=None):
     return m,image
 
 
-def runtime_image_plan(fd: int, *, with_kickoff: bool = False, extra_requests=(), probe="sprite", scorebug_folder=None, widescreen=False, watermark="auto"):
+def runtime_image_plan(fd: int, *, with_kickoff: bool = False, extra_requests=(), probe="sprite", scorebug_folder=None, widescreen=False, watermark="auto",
+                       keep_washington: bool = False):
     """Preflight both files before any write; use the generalized extent reader."""
     from . import nfl2k5_scorebug_runtime as runtime, nfl2k5_scorebug_resources as resources
     from . import nfl2k5_xbe_space as space, nfl2k5_dynamic_kickoff_relocated as kickoff
@@ -920,7 +931,9 @@ def runtime_image_plan(fd: int, *, with_kickoff: bool = False, extra_requests=()
     xs = runtime.status(xbe) if hooks else xbe_status(xbe)
     if not hooks and runtime.status(xbe) != "retail":
         xs = "foreign"
-    states = (resources.runtime_pack_status(pack, probe=probe, sprite_folder=scorebug_folder), xs)
+    # The option's keyword travels only when it is on, so a caller or test double written before it keeps its signature.
+    keep = {"keep_washington": True} if keep_washington else {}
+    states = (resources.runtime_pack_status(pack, probe=probe, sprite_folder=scorebug_folder, **keep), xs)
     if "foreign" in states or len(set(states)) != 1:
         raise ScorebugError("runtime scorebug files are mixed or foreign; rebuild from base")
     requests = (runtime.REQUESTS if hooks else ()) + (kickoff.REQUESTS if with_kickoff else ()) + tuple(extra_requests)
@@ -928,7 +941,8 @@ def runtime_image_plan(fd: int, *, with_kickoff: bool = False, extra_requests=()
     if with_kickoff:
         prepared, _ = kickoff.apply(prepared)
     new_xbe, xr = runtime.apply(prepared) if hooks else apply_xbe(prepared)
-    new_pack, pr = resources.compile_runtime_collection(pack, probe=probe, sprite_folder=scorebug_folder, widescreen=widescreen, watermark=watermark)
+    new_pack, pr = resources.compile_runtime_collection(pack, probe=probe, sprite_folder=scorebug_folder, widescreen=widescreen, watermark=watermark,
+                                                        **keep)
     return ((pack_entry, pack, new_pack), (xbe_entry, xbe, new_xbe)), dict(
         version=resources.RUNTIME_VERSION, status=states[0], experimental=True, display_aspect="16:9" if widescreen else "4:3",
         probe=probe, hooks_installed=hooks, runtime_witnessed=False,
@@ -989,7 +1003,8 @@ def runtime_image_status(path, *, probe="sprite", scorebug_folder=None):
         return "foreign"
 
 
-def runtime_apply_in_place(path, *, with_kickoff=False, extra_requests=(), probe="sprite", scorebug_folder=None, widescreen=False, watermark="auto"):
+def runtime_apply_in_place(path, *, with_kickoff=False, extra_requests=(), probe="sprite", scorebug_folder=None, widescreen=False, watermark="auto",
+                           keep_washington=False):
     """Transactional resource growth and allocator XBE transport on an output copy.
 
     Pack 0 is appended intact, then its existing XDVDFS node is switched. The
@@ -1001,7 +1016,8 @@ def runtime_apply_in_place(path, *, with_kickoff=False, extra_requests=(), probe
     from . import nfl2k5_scorebug_resources as resources
     with Path(path).open("r+b") as stream:
         fd = stream.fileno()
-        jobs, receipt = runtime_image_plan(fd, with_kickoff=with_kickoff, extra_requests=extra_requests, probe=probe, scorebug_folder=scorebug_folder, widescreen=widescreen, watermark=watermark)
+        jobs, receipt = runtime_image_plan(fd, with_kickoff=with_kickoff, extra_requests=extra_requests, probe=probe, scorebug_folder=scorebug_folder, widescreen=widescreen, watermark=watermark,
+                                           keep_washington=keep_washington)
         original_size = os.fstat(fd).st_size
         nodes = []
         for entry, before, _after in jobs:

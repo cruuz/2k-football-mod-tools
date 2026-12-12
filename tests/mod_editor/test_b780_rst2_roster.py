@@ -25,6 +25,9 @@ def entry(rank, abb="LCB", grp="Base 4-3 D"):
     return {"pos_grp": grp, "pos_abb": abb, "pos_rank": str(rank), "pos_slot": "1"}
 
 
+
+IR_KEY = "00-0000042"   # integrator round 3: the injured fixture row's gsis id (the per-player IR pick key)
+
 class ReleaseForRoomTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -115,7 +118,7 @@ class InjuredReservePolicyTests(unittest.TestCase):
         plan["teams"][0]["active"] += extra                       # 53
         injured = plan["free_agents"].pop(0)
         row = next(r for r in plan["players"] if r["index"] == injured)
-        row.update(status="RES", team="T0")
+        row.update(status="RES", team="T0", gsis_id=IR_KEY)
         if weeks is not None:
             row["ir_weeks"] = weeks
         return plan, injured
@@ -147,14 +150,16 @@ class InjuredReservePolicyTests(unittest.TestCase):
         release["room_policy"] = "release"
         out, _r = refresh.apply_body(self.body, plan)
         _doc, _p, (w20, _w24) = self.words(out, injured)
-        self.assertEqual((w20 >> 22) & 0xFF, 8)
-        self.assertEqual(refresh.long_injury_words(0, 0, 8), (0x80000000 | (8 << 22), 0x40000000))
+        # integrator round 3: the default stay is spread per player (refresh.ir_stay), at least four weeks
+        self.assertEqual((w20 >> 22) & 0xFF, max(refresh.IR_LONG_WEEKS, refresh.ir_stay(IR_KEY, refresh.IR_DEFAULT_WEEKS)))
+        # b81 stream-franchise I06: +0x20 bit 30 ("evaluated") is set with the injured bit, or the Injuries screen
+        # (0xE66F0) says "Being looked at by the training staff" for every opening-day IR player
+        self.assertEqual(refresh.long_injury_words(0, 0, 8), (0x80000000 | 0x40000000 | (8 << 22), 0x40000000))
         with self.assertRaises(rr.RosterRecordError):
             refresh.long_injury_words(0, 0, 3)                               # under four weeks is not a long injury
 
-    def test_a_body_part_names_the_game_injury_type_and_nothing_else_changes(self):
-        """b780 rst2: the row's nflverse body part becomes the type in the +0x28 halfword; the weeks and status words, the
-        depth rank and side are the same as without it (the game's weekly advance only counts the weeks down)."""
+    def test_a_documented_diagnosis_names_the_game_injury_type_and_preserves_other_fields(self):
+        """A supported diagnosis sets the type in the +0x28 halfword and preserves the duration, rank and side."""
         import struct
         plan, injured = self.full_club(weeks=8)
         plan["room_policy"] = "ir"
@@ -162,7 +167,8 @@ class InjuredReservePolicyTests(unittest.TestCase):
         for part, name, key in (("Ankle", "broken ankle", (20, 23)), ("knee", "broken kneecap", (18, 23)),
                                 ("Hamstring", "torn hamstring", (17, 13))):
             typed = copy.deepcopy(plan)
-            next(r for r in typed["players"] if r["index"] == injured)["ir_injury"] = part
+            row = next(r for r in typed["players"] if r["index"] == injured)
+            row.update(ir_injury=part, ir_diagnosis=name)
             out, receipt = refresh.apply_body(self.body, typed)
             doc, player, words = self.words(out, injured)
             _d, plain_player, plain_words = self.words(plain, injured)
@@ -172,20 +178,61 @@ class InjuredReservePolicyTests(unittest.TestCase):
             self.assertEqual(half & 0x3FF, key[0] | (key[1] << 5))
             self.assertEqual(half & 0xFC00, plain_half & 0xFC00)
             mark = receipt["injured_reserve"]["marked_to_start_on_ir"][0]
-            self.assertEqual((mark["injury"], mark["type"], mark["weeks"]), (part, name, 8))
+            self.assertEqual((mark["injury"], mark["type"], mark["weeks"]), (part, name, refresh.ir_stay(IR_KEY, 8)))
             self.assertEqual(refresh.apply_body(out, typed)[0], out)               # stable on a second run
 
-    def test_a_part_the_game_has_no_type_for_leaves_the_record_as_before(self):
+    def test_a_body_part_or_none_gets_an_out_type_and_only_the_type_bits_change(self):
+        # b81 stream-franchise I06 (replaces b780's "a part the game has no type for leaves the record as before"): an
+        # untyped IR record read "Healthy" with a blank duration on the Injuries screen. A body part gets its part's
+        # always-Out type, no part the generic one; the words, rank and side are exactly the plain refresh's.
+        import struct
         plan, injured = self.full_club(weeks=8)
         plan["room_policy"] = "ir"
         plain, _r = refresh.apply_body(self.body, plan)
-        for part in ("Concussion", "Groin", None):
+        _d, plain_player, plain_words = self.words(plain, injured)
+        (plain_half,) = struct.unpack_from("<H", plain, plain_player.offset + 0x28)
+        for part in ("Ankle", "Knee", "Hamstring", "Biceps", "Concussion", "Groin", None):
             typed = copy.deepcopy(plan)
             if part:
                 next(r for r in typed["players"] if r["index"] == injured)["ir_injury"] = part
             out, receipt = refresh.apply_body(self.body, typed)
-            self.assertEqual(out, plain)
-            self.assertNotIn("type", receipt["injured_reserve"]["marked_to_start_on_ir"][0])
+            doc, player, words = self.words(out, injured)
+            self.assertEqual(words, plain_words, part)
+            (half,) = struct.unpack_from("<H", doc.body, player.offset + 0x28)
+            # integrator round 3: the type is picked per player from the body part's family (refresh.injury_type key=)
+            weeks = receipt["injured_reserve"]["marked_to_start_on_ir"][0]["weeks"]
+            group, kind, name = refresh.injury_type(part, weeks, key=IR_KEY)
+            self.assertEqual(half & 0x3FF, group | kind << 5, part)
+            self.assertEqual(half & 0xFC00, plain_half & 0xFC00, part)
+            self.assertEqual(receipt["injured_reserve"]["marked_to_start_on_ir"][0]["type"], name, part)
+            changed = [i for i, (a, b) in enumerate(zip(out, plain)) if a != b]
+            self.assertTrue(all(player.offset + 0x28 <= i < player.offset + 0x2A for i in changed), part)
+
+    def test_a_real_injury_sets_the_real_type_and_weeks(self):
+        # integrator round 3, item 4: a player in data/nfl2k5_ir_injuries_2026.json gets his real injury's game type and
+        # his real absence instead of the spread; the receipt names the real injury and says where it came from
+        import struct
+        from unittest import mock
+        plan, injured = self.full_club(weeks=8)
+        plan["room_policy"] = "ir"
+        real = {"name": "Fixture", "team": "T0", "finding": "knee_acl", "weeks": 17, "basis": "season-ending",
+                "espn": {"type": "Knee - ACL", "detail": "Surgery"}}
+        with mock.patch.object(refresh, "_REAL_INJURIES", {IR_KEY: real}):
+            out, receipt = refresh.apply_body(self.body, plan)
+            self.assertEqual(refresh.apply_body(out, plan)[0], out)                # stable on a second run
+        doc, player, (w20, w24) = self.words(out, injured)
+        self.assertEqual((w20 >> 22) & 0xFF, 17)
+        self.assertEqual((w24 >> 28) & 7, 4)
+        (half,) = struct.unpack_from("<H", doc.body, player.offset + 0x28)
+        self.assertEqual(half & 0x3FF, 18 | 19 << 5)                               # torn ACL
+        mark = receipt["injured_reserve"]["marked_to_start_on_ir"][0]
+        self.assertEqual((mark["type"], mark["weeks"], mark["injury"], mark["source"]),
+                         ("torn ACL", 17, "Knee - ACL, Surgery", "real"))
+        with mock.patch.object(refresh, "_REAL_INJURIES", {}):
+            _out, spread = refresh.apply_body(self.body, plan)
+        self.assertEqual(spread["injured_reserve"]["marked_to_start_on_ir"][0]["source"], "spread")
+        self.assertEqual(spread["injured_reserve"]["marked_to_start_on_ir"][0]["weeks"],
+                         max(refresh.IR_LONG_WEEKS, refresh.ir_stay(IR_KEY, 8)))
 
     def test_the_default_policy_still_releases_for_room(self):
         plan, injured = self.full_club()

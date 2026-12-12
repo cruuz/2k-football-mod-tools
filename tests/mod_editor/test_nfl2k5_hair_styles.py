@@ -132,7 +132,8 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(name, hs.texture_name(style.texture))
         self.assertEqual(hs.REQUESTS, (("nfl2k5_hair_styles", "code", 768, 16),))
         # b776-ai2, b776-pa2, b776-ns1, b777-ol1 and b777-qb3 code owners follow the hair styles (int7 order; none moves this allocation)
-        self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-26:-5], (hs.OWNER, "nfl2k5_cpu_qb_reads", "nfl2k5_db_ball_play", "nfl2k5_play_art_routes", "nfl2k5_team_number_scale", "nfl2k5_run_blocking", "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led"))  # b778-fo1 last
+        # integrator round 3: + stream-franchise I18's Front Office delegation owner right after force-out
+        self.assertEqual(space.LATE_OWNERS[:space.LATE_OWNERS.index("nfl2k5_module_loader") + 1][-27:-5], (hs.OWNER, "nfl2k5_cpu_qb_reads", "nfl2k5_db_ball_play", "nfl2k5_play_art_routes", "nfl2k5_team_number_scale", "nfl2k5_run_blocking", "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out", "nfl2k5_front_office_delegation", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led"))  # b778-fo1 last
 
     def test_assignments_only_set_hair_style_and_carry_sources(self):
         document = json.loads(EDITS.read_text(encoding="utf-8"))
@@ -395,10 +396,15 @@ class ExecutableTests(unittest.TestCase):
             for style in hs.STYLES:
                 slot = hs.MESHES.index(style.mesh)
                 handle = textures[hs.texture_name(style.texture)]
-                self.assertEqual(emu.run(style.index, dreads, 0, lo, textures), [(lo - hs.K + slot, handle)])
-                self.assertEqual(emu.run(style.index, dreads, 2, hi, textures), [(hi - hs.K + slot, handle)])
+                # b81 helmet-sides: the growth adds K hair materials, then set E's N cells; a hair material is the
+                # retail count + its slot, whatever follows it
+                self.assertEqual(emu.run(style.index, dreads, 0, lo, textures),
+                                 [(hs.RETAIL[hs.LO]["materials"] + slot, handle)])
+                self.assertEqual(emu.run(style.index, dreads, 2, hi, textures),
+                                 [(hs.RETAIL[hs.HI]["materials"] + slot, handle)])
                 self.assertEqual(emu.run(style.index, dreads, 1, 90, textures), [])        # hi_body: no hair
-                self.assertEqual(emu.run(style.index, dreads, 0, lo - hs.K, textures), [])  # ungrown scene
+                self.assertEqual(emu.run(style.index, dreads, 0, lo - hs.K - hs.N, textures), [])  # ungrown scene
+                self.assertEqual(emu.run(style.index, dreads, 0, lo - hs.N, textures), [])  # b775-b80 growth (no set E)
                 self.assertEqual(emu.run(style.index, dreads, 0, lo, {}), [])             # texture missing
 
 
@@ -775,9 +781,13 @@ class TopsCatalogueTests(unittest.TestCase):
         self.assertNotIn("tops", document["scenes"][hs.LO])
         self.assertEqual(set(hs.TOP_OF_MESH.values()) | {hs.DREADS_TOP}, set(hs.TOP_KEYS))
         styles = {s.index for s in hs.STYLES if s.mesh in hs.TOP_OF_MESH}
-        self.assertEqual(styles, {2, 3, 11})       # + style 1 and style 0 with the Dreads bit (the retail dreads)
-        self.assertEqual({s.key for s in hs.STYLES if s.index in styles},
-                         {"long_locs", "short_twists", "long_locs_light"})
+        self.assertEqual(styles, {2, 3, 4, 5, 9, 10, 11, 12})  # locs/twists + long_flow/mullet (b81 I35)
+        self.assertEqual(
+            {s.key for s in hs.STYLES if s.index in styles},
+            {"long_locs", "short_twists", "long_locs_light",
+             "long_flow_blond", "long_flow_brown", "long_flow_black",
+             "mullet_brown", "mullet_blond"},
+        )
 
     def test_every_part_keeps_its_bytes(self):
         document = hs.load_geometry()
@@ -851,7 +861,9 @@ class TopsSceneTests(unittest.TestCase):
         self.assertTrue(all(top["first_vertex"] <= v < top["first_vertex"] + top["vertices"] for v in new[-1]))
 
     def test_lo_body_growth_is_unchanged(self):
-        grown, receipt = hs.grow_scene(hs.LO, scene(hs.LO))
+        # b81 helmet-sides: the hair-only growth (what b775-b80 discs carry) is byte for byte the pinned one; set E
+        # is pinned by test_b81_helmet_side_numbers_geometry
+        grown, receipt = hs.grow_scene(hs.LO, scene(hs.LO), numbers=False)
         self.assertEqual(sha(grown), LO_GROWN_SHA256)
         self.assertEqual(receipt["dreads_top_words"], 0)
 

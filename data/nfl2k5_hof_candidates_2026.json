@@ -38,21 +38,21 @@
    "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
   },
   {
-   "name": "Justin Tucker",
-   "position": "K",
-   "retired": 2024,
-   "score": 173,
-   "birth_date": "1989-11-21",
-   "retirement_confirmed": true,
-   "retirement": "confirmed: no season after 2024 in the sources",
-   "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
-  },
-  {
    "name": "Tyreek Hill",
    "position": "WR",
    "retired": 2025,
    "score": 167,
    "birth_date": "1994-03-01",
+   "retirement_confirmed": false,
+   "retirement": "INFERRED, not confirmed: last played 2025 and has no 2026 roster row in the sources; check him before relying on it",
+   "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"
+  },
+  {
+   "name": "Johnny Hekker",
+   "position": "P",
+   "retired": 2025,
+   "score": 124,
+   "birth_date": "1990-02-08",
    "retirement_confirmed": false,
    "retirement": "INFERRED, not confirmed: last played 2025 and has no 2026 roster row in the sources; check him before relying on it",
    "why_removed": "he is on the game roster (same name and birth date): he plays there, so he is not also a pending candidate"

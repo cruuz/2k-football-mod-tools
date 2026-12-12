@@ -128,7 +128,8 @@ class MyCareerCapacityCreateTests(unittest.TestCase):
 # Revision 4's class mix per 450 (Noah 10/28: deep classes, undrafted players at every position):
 #             QB   K   P  WR  CB  FS  SS  HB  FB  TE OLB ILB   C   G   T  DT  DE
 # b779 ag1: retuned on the 4,096-record arena (sim fastX1 leftovers)
-CLASS_MIX = (21, 9, 9, 37, 44, 18, 14, 25, 9, 25, 18, 18, 30, 28, 44, 49, 52)
+# b81 economy revision 10 (coordinator ruling 6, 11/25): K 9 -> 4, P 9 -> 4, two more each at WR, CB, T, DT, DE
+CLASS_MIX = (21, 4, 4, 39, 46, 18, 14, 25, 9, 25, 18, 18, 30, 28, 46, 51, 54)
 ONE_POOL_MIX = CLASS_MIX[:10] + (0, CLASS_MIX[10] + CLASS_MIX[11]) + CLASS_MIX[12:]   # no rostered OLB: OLB is LB
 
 
@@ -137,6 +138,12 @@ def _revision_three(current, retail):
     from mod_editor.core import nfl2k5_franchise_economy as economy
     from mod_editor.core.nfl2k5_bump_strength import _sections, section_digest
     from mod_editor.core.nfl2k5_cave_oracle import XbeImage
+    if getattr(economy, "REVISION", 4) >= 10:             # b81: from revision 10, first back to revision 8
+        from tests.franchise_economy_revision8_sites import as_revision
+        current = as_revision(current, retail, 8)
+        if getattr(economy, "REVISION", 4) >= 13:         # b81 economy2: and revision 13's promotion hook (0x322CD6) back
+            from tests.franchise_economy_revision12_squads import as_revision_12   # to retail with its squad windows: the
+            current = as_revision_12(current, retail)     # hook jumped into roster_q's tail, which the windows below replace
     image, source, out = XbeImage(current), XbeImage(retail), bytearray(current)
     cut = getattr(economy, "VETERAN_CUT_RELEASE", None)
     for site in economy.sites():
@@ -158,7 +165,9 @@ def _revision_three(current, retail):
         import json
         from pathlib import Path
         for site in economy.sites():
-            if site.va in economy.REVISION_7_NEW:
+            # b81: revision 8's new sites (the practice-squad fill) are retail in a revision-3 image too
+            if site.va in economy.REVISION_7_NEW or site.va in getattr(economy, "REVISION_8_NEW", ()) \
+                    or site.va in getattr(economy, "REVISION_9_NEW", ()):   # b81 team building: revision 9's window too
                 offset = image.offset(site.va, len(site.patched))
                 out[offset:offset + len(site.patched)] = source.read(site.va, len(site.patched))
         fixture = Path(__file__).resolve().parent / "fixtures" / "econ3_revision6_windows.json"
@@ -255,7 +264,7 @@ class DraftClassSupplyTests(unittest.TestCase):
 
     def test_revision_three_reads_legacy_and_upgrades_in_place(self):
         from mod_editor.core import nfl2k5_franchise_economy as economy
-        self.assertIn(economy.REVISION, (4, 5, 6, 7))   # b780 b4-economy revision 5 / hunt1 revision 6 keep every revision-4 site
+        self.assertIn(economy.REVISION, (4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17))   # b780 b4-economy revision 5 / hunt1 revision 6 keep every revision-4 site; b81: 8 to 12 too
         self.assertEqual(economy.status(self.previous), "legacy")
         upgraded, receipt = economy.apply(self.previous)
         self.assertEqual(upgraded, self.current)
@@ -265,7 +274,23 @@ class DraftClassSupplyTests(unittest.TestCase):
         self.assertEqual(sorted(int(e["va"], 16) for e in receipt["edits"]),
                          sorted(economy.REVISION_4_SITES | getattr(economy, "REVISION_5_SITES", frozenset())
                                 | getattr(economy, "REVISION_6_SITES", frozenset())
-                                | getattr(economy, "REVISION_7_SITES", frozenset())))
+                                | getattr(economy, "REVISION_7_SITES", frozenset())
+                                | getattr(economy, "REVISION_8_NEW", frozenset())   # b81: the practice-squad fill
+                                | getattr(economy, "REVISION_9_NEW", frozenset())   # b81 team building: the room routine
+                                # b81 economy r10: its new windows and two sites and the windows it rewrote (their
+                                # revision-9 digests are PREVIOUS_REVISION_9); the class window is a revision-4 site
+                                | getattr(economy, "REVISION_10_NEW", frozenset())
+                                | frozenset(getattr(economy, "PREVIOUS_REVISION_9", ()))
+                                # b81 #49: revision 12's new windows and calls (the native signing's and the wish
+                                # scan's health test), retail in every earlier revision
+                                | getattr(economy, "REVISION_12_NEW", frozenset())
+                                # b81 economy2: revision 13's new windows and hook (retail in the revision-3 image now)
+                                # and revision 14's new windows and site and the windows it rewrote
+                                | getattr(economy, "REVISION_13_NEW", frozenset())
+                                | getattr(economy, "REVISION_14_NEW", frozenset())
+                                | frozenset(getattr(economy, "PREVIOUS_REVISION_13", ()))
+                                # b81 integration round 3: revision 17's new window (economy_fb17), retail before it
+                                | getattr(economy, "REVISION_17_NEW", frozenset())))
 
     def test_a_small_pool_still_gets_a_full_draft_and_keeps_the_vacancies(self):
         # The retail roster has only 241 free agents, mostly young: retiring by age alone frees far fewer than

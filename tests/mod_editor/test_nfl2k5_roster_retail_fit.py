@@ -38,6 +38,7 @@ V09 = Path(os.environ.get("NFL2K5_B780_ROSTER_EDITS_V09",
 BASE = Path(os.environ.get("NFL2K5_B780_REFRESH_BASE", "/home/noah/2k-worktrees/.b77-scratch/i4/inputs/ro1/baseline.body"))
 RC_ROST = Path(os.environ.get("NFL2K5_B780_RC_ROST", "/media/noah/Storage/2K5-project/mem1/fixtures/rc_rost.bin"))
 BASE_SHA256 = "12701297fd05f86ff513acad4363dbe059cdb499d95d13976acb16dd87f8c98e"
+STAND_IN_SOURCE_SHA256 = "a599ec5ff8caaef5f40dd7cf680659066db908260f03d8db9b30497125235c2a"   # b81 fixtures v08/roster-edits-b779.json
 
 
 def depth_row(priority, index):
@@ -225,7 +226,23 @@ class SoftdrinkV09RetailFitTests(unittest.TestCase):
         cls.source = json.loads(cls.raw.decode("utf-8"))
         cls.base = BASE.read_bytes()
         if hashlib.sha256(cls.base).hexdigest() != BASE_SHA256:
-            raise unittest.SkipTest("the refresh base is not the pinned 12701297... body")
+            # b81 roster-1125: the pinned base (i4/inputs/ro1/baseline.body) was deleted 11/25. Without it the proof runs the
+            # way a 64 MB build does on a user's own disc: the base is this document's own pre-refresh roster from the
+            # retail dump (test_b780_m64b_console_memory.users_dump_base) and the document's base pins are dropped
+            # (nfl2k5_console_memory.fit_roster_edits does the same); the counts below must not change.
+            # the stand-in source is pinned: the v0.8 pack plan with the deleted v0.9 file's 612 records, 879 free agents and
+            # 533 depth rows (b81/env.sh NFL2K5_B780_ROSTER_EDITS_V09); another document must not pass silently
+            if hashlib.sha256(cls.raw).hexdigest() != STAND_IN_SOURCE_SHA256:
+                raise unittest.SkipTest("the refresh base is not the pinned 12701297... body and the source is not the pinned stand-in")
+            retail = Path(os.environ.get("NFL2K5_RETAIL_XISO", ""))
+            if not retail.is_file():
+                raise unittest.SkipTest("the refresh base is not the pinned 12701297... body and no retail XISO to rebuild it")
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from test_b780_m64b_console_memory import users_dump_base
+            cls.base = users_dump_base(cls.source)
+            for key in ("fa3_free_agent_depth", "free_agent_capacity"):
+                if isinstance(cls.source.get(key), dict):
+                    cls.source[key] = {k: v for k, v in cls.source[key].items() if k != "base_sha256"}
         cls.variant, cls.receipt = fit.retail_variant(cls.source, cls.base, source_sha256=hashlib.sha256(cls.raw).hexdigest())
         cls.folder = tempfile.TemporaryDirectory(prefix="retail-fit-")
         cls.path = Path(cls.folder.name) / "roster-edits-retail.json"
@@ -262,7 +279,19 @@ class SoftdrinkV09RetailFitTests(unittest.TestCase):
         s = self.report["summary"]
         self.assertEqual(s["body_bytes"], capacity.BODY_SIZE)
         self.assertEqual((s["club_players"], s["import_vacancies"], s["primary_records"]), (32 * 53, 116, 2689))
-        self.assertEqual(s["created_history"]["players_not_in_roster"], 514)
+        # The 514 was counted against the spec of the 763 players created on Oct 28. b81 stream-career (57589d50b) added a
+        # backfill tier to the same data file (333 veterans of the 11/25 roster: 1,096 names); the stand-in roster this
+        # test fits is the older v0.9 plan, so the backfill veterans it does not hold are counted too. Both numbers are
+        # derived from the same body so the pin cannot drift unnoticed: the original 763 still give 514.
+        from mod_editor.core import nfl2k5_created_history as created
+        spec = created.load_data()
+        original = dict(spec, players=spec["players"][:763])
+        body, _floor, _heal, _history = fit._writers(self.base, self.variant["roster_refresh"], None)
+        self.assertEqual(created.apply_body(body, original)[1]["players_not_in_roster"], 514)
+        self.assertEqual(len(spec["players"]), 763 + spec["backfill"]["players_added"])
+        # integrator round 3: the backfill tier grew 333 -> 356 with the ir-players veterans (2024-2026 IR starters) and
+        # Roy Robertson-Harris (hyphenated-surname match), none of whom this v0.9-based fit roster carries: 845 + 23
+        self.assertEqual(s["created_history"]["players_not_in_roster"], 868)
 
     def test_against_the_shipped_rc_disc_the_trim_adds_no_club_difference(self):
         if not self.has_disc:

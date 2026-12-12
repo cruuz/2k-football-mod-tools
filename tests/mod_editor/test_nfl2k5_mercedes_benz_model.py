@@ -185,7 +185,7 @@ class Geometry(unittest.TestCase):
         mats = {mat for m in self.model.meshes.values() for mat in m.groups}
         self.assertTrue({"mb_seat_front", "mb_seat_mid", "mb_seat_back", "crowd", "mb_roof_under", "mb_ring",
                          "LIGHT_mb_halo", "jumbo_tron", "LIGHT_mb_lights", "mb_panel", "mb_glass_out",
-                         "LIGHT_mb_skyline",
+                         "LIGHT_mb_tw_glass", "LIGHT_mb_tw_granite", "LIGHT_mb_tw_gold", "mb_skylight", "mb_frame",
                          "env_far", "env_band"} <= mats)
         self.assertTrue(mats <= set(mb.MATERIALS) | {"crowd", "jumbo_tron"}, mats - set(mb.MATERIALS))
 
@@ -688,3 +688,185 @@ class HaloOrientation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ------------------------------------------------------------------------------------------------ b81 stream-stadium
+# Noah's 2026-12-02 stream (Falcons at home): "There's the Mercedes-Benz in some horribly plain skyscraper next to it ...
+# these stadiums, they're not done" (0:23:23), the wide shot's dark gaps round the top of the bowl (0:28:50), "This
+# stadium doesn't look good enough" (0:30:34).
+
+def _triangles(model, names):
+    """[(3 x 3 points, material)] of the named meshes' strips (degenerate bridges dropped)."""
+    out = []
+    for mesh in model.meshes.values():
+        if not mesh.P or not any(mesh.name.startswith(n) for n in names):
+            continue
+        P = np.asarray(mesh.P, float)
+        for mat, strips in mesh.groups.items():
+            for st in strips:
+                for i in range(len(st) - 2):
+                    a, b, c = st[i], st[i + 1], st[i + 2]
+                    if len({a, b, c}) == 3:
+                        out.append((P[[a, b, c]], mat))
+    return out
+
+
+def _ray_hits(T, origin, dirs):
+    """Nearest hit distance along each ray (inf when none), Moller-Trumbore, two-sided."""
+    v0, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    s = origin - v0
+    q = np.cross(s, e1)
+    out = np.full(len(dirs), np.inf)
+    for k, d in enumerate(dirs):
+        p = np.cross(d, e2)
+        det = np.einsum("tk,tk->t", p, e1)
+        ok = np.abs(det) > 1e-12
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        u = np.einsum("tk,tk->t", s, p) * inv
+        v = (q @ d) * inv
+        t = np.einsum("tk,tk->t", e2, q) * inv
+        hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-3)
+        if hit.any():
+            out[k] = float(t[hit].min())
+    return out
+
+
+def _apparent_grey(material, tod):
+    """The grey level the game draws a material at (texture mean x 2 x its vertex colour / 255)."""
+    key = mb.MATERIALS[material][0]
+    name = f"{key}_n.png" if tod == "n" and key in getattr(mb, "NIGHT_ART", ()) else f"{key}.png"
+    rgba = mb._rgba(mb.ART_DIR / name).astype(float)
+    lum = rgba[..., :3] @ np.array([0.299, 0.587, 0.114])
+    vert = float(mb.light(material, np.zeros((1, 3)), np.array([[0.0, -1.0, 0.0]]), tod, "d",
+                          outside=material in mb.OUTSIDE)[0, :3].mean())
+    return float(lum.mean()) * 2.0 * vert / 255.0
+
+
+class Stream1202(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = mb.build()
+
+    def test_nothing_inside_shows_through_the_facade(self):
+        """The bowl's top concourse walls, the window to the city's glass, walk and side walls and everything else
+        inside keep inside the facade's own section at their height (the petals lean in and their chords cut inside
+        the OSM outline): the dark back wall stood on the outline and came through the metal as black slits and
+        blobs in the flyover. The roof's underside may meet the facade at the eave, no more."""
+        m = self.model
+        cx, cz = m.petal_layout()["centre"]
+        yb = mb.GRADE + mb.PARAMS["facade"]["base"] + 1.0
+        worst = {}
+        for tri, mat in _triangles(m, ("mb_bowl", "mb_roof_under", "mb_window", "mb_column", "mb_halo", "mb_lights")):
+            pts = list(tri) + [(tri[0] + tri[1]) / 2, (tri[1] + tri[2]) / 2, (tri[2] + tri[0]) / 2]
+            for p in pts:
+                if p[1] <= yb:
+                    continue
+                R = m.facade_section_radius(round(float(p[1]), 1), [math.atan2(p[2] - cz, p[0] - cx)])[0]
+                over = math.hypot(p[0] - cx, p[2] - cz) - R
+                allowed = 0.05 if mat == "mb_ring" else -0.3
+                if over > allowed:
+                    worst[mat] = max(worst.get(mat, -1e9), round(over, 2))
+        self.assertEqual(worst, {})
+
+    def test_the_bowl_is_framed_by_lit_structure_not_black(self):
+        """Above the stands, what frames the bowl (the walls behind the top rows up to the roof, the window to the
+        city's towers and side walls, the fixed roof's underside) draws as lit structure: at most 2 percent of that
+        area (by triangle area, faces over 25 m) is darker than grey 45 in any time of day, and the fixed roof's
+        underside draws at grey 80 or more. The black wall and towers read as holes on the stream (0:28:50)."""
+        tris = _triangles(self.model, ("mb_bowl", "mb_window", "mb_column", "mb_roof_under"))
+        for tod in "dan":
+            grey = {}
+            dark = total = 0.0
+            for tri, mat in tris:
+                if mat in ("crowd", "jumbo_tron") or float(tri[:, 1].mean()) < 25.0:
+                    continue
+                if mat not in grey:
+                    grey[mat] = _apparent_grey(mat, tod)
+                area = 0.5 * float(np.linalg.norm(np.cross(tri[1] - tri[0], tri[2] - tri[0])))
+                total += area
+                if grey[mat] < 45.0:
+                    dark += area
+            self.assertLess(dark / total, 0.02, (tod, round(dark / total, 3),
+                                                 sorted(k for k, v in grey.items() if v < 45.0)))
+            self.assertGreaterEqual(grey["mb_ring"], 80.0, tod)
+
+    def test_the_towers_are_buildings_not_boxes(self):
+        """Downtown's towers stand on their own OSM outlines (not every one a four-cornered box), their facades drawn
+        to scale (one texture repeat per 16 m up the wall, so the floors and windows read at their size, not one
+        window texture stretched over the whole height), in at least four facades, with a night drawing of lit
+        windows that differs from the day's."""
+        m = self.model
+        mesh = m.meshes["mb_skyline"]
+        P, UV = np.asarray(mesh.P, float), np.asarray(mesh.UV, float)
+        walls = [mat for mat in mesh.groups if mat.startswith("LIGHT_mb_tw_") and mat != "LIGHT_mb_tw_gold"]
+        self.assertGreaterEqual(len(walls), 4, sorted(mesh.groups))
+        rates = []
+        for mat in walls:
+            for st in mesh.groups[mat]:
+                for i in range(len(st) - 2):
+                    for a, b in ((st[i], st[i + 1]), (st[i + 1], st[i + 2]), (st[i], st[i + 2])):
+                        dy = P[b, 1] - P[a, 1]
+                        if abs(dy) > 5.0 and math.hypot(P[b, 0] - P[a, 0], P[b, 2] - P[a, 2]) < 1e-6:
+                            rates.append(abs((UV[b, 1] - UV[a, 1]) / dy))
+        self.assertTrue(rates)
+        self.assertTrue(np.allclose(rates, 1 / 16.0, atol=1e-6), (min(rates), max(rates)))
+        corners = [t["corners"] for t in m.skyline_towers]
+        self.assertGreaterEqual(sum(1 for c in corners if c > 4), 30, corners)
+        for key in walls:
+            day = mb._rgba(mb.ART_DIR / f"{key}.png")[..., :3].astype(float).mean()
+            night = mb._rgba(mb.ART_DIR / f"{key}_n.png")[..., :3].astype(float).mean()
+            self.assertLess(night, day * 0.8, key)
+
+    def test_the_landmarks_read_as_atlanta(self):
+        """The skyline's landmarks carry their own shapes (read from the drawn geometry): the Bank of America Plaza's
+        gold top up to 311.8 m (scaled with it into the backdrop), the Westin Peachtree Plaza's round shaft to about
+        220 m (an OSM building part the 60 m query missed), Georgia-Pacific's three steps (150, 200 and 212 m), and
+        a gold crown on Truist Plaza."""
+        mesh = self.model.meshes["mb_skyline"]
+        P = np.asarray(mesh.P, float)
+        far = mb.PARAMS["skyline"]["far"]
+
+        def near(centre, radius):
+            k = min(1.0, far / math.hypot(*centre))
+            c = np.array(centre) * k
+            return P[np.hypot(P[:, 0] - c[0], P[:, 2] - c[1]) < radius * k], k
+
+        def centre_of(way):
+            return tuple(np.mean(np.array(next(b for b in mb.footprint()["skyline"] if b["way"] == way)["points"]),
+                                 axis=0))
+        gold = np.asarray([P[i] for i in sorted({i for st in mesh.groups.get("LIGHT_mb_tw_gold", []) for i in st})])
+        self.assertGreater(len(gold), 0)
+        for way, height in ((39449840, 311.8), (41390676, 265.0)):
+            pts = np.array(next(b for b in mb.footprint()["skyline"] if b["way"] == way)["points"], float)
+            k = min(1.0, far / float(np.max(np.hypot(pts[:, 0], pts[:, 1]))))   # the model's own pull-in
+            c = np.array(centre_of(way)) * k
+            top = gold[np.hypot(gold[:, 0] - c[0], gold[:, 2] - c[1]) < 50.0 * k]
+            self.assertGreater(len(top), 0, way)
+            self.assertAlmostEqual(float(top[:, 1].max()) - mb.GRADE, height * k, delta=0.5)
+        westin, _k = near((232.4, 1198.3), 24.0)
+        self.assertAlmostEqual(float(westin[:, 1].max()) - mb.GRADE, 220.4, delta=0.5)
+        ring = {(round(x, 1), round(z, 1)) for x, y, z in westin if abs(y - mb.GRADE) < 1e-6}
+        self.assertGreaterEqual(len(ring), 12)
+        gp, _k = near((-6.5, 1290.0), 45.0)
+        levels = {round(float(y) - mb.GRADE, 1) for y in gp[:, 1]}
+        self.assertTrue({150.0, 200.0, 212.0} <= levels, sorted(levels))
+
+    def test_the_first_exterior_shot_sees_the_stadium(self):
+        """Camera 1 (outside, Centennial Olympic Park's side) sees the building along its whole move: no tower stands
+        between its eye and the facade's points facing it (it stood in the Gulch, behind Centennial Yards' two
+        19-storey towers, which filled half its frame)."""
+        m = self.model
+        T = np.array([tri for tri, _mat in _triangles(m, ("mb_skyline",))])
+        shot = mb.mb_shots()[0]
+        r = shot.get("rates", {})
+        targets = [np.array([0.0, 30.0, 0.0])] + [np.array([c["base"][0], 30.0, c["base"][1]])
+                                                  for c in m.petal_layout()["corners"]]
+        for t in range(0, 9, 2):
+            eye = np.array(shot["eye"], float) + np.array([r.get("x", 0), r.get("y", 0), r.get("z", 0)]) * t
+            seen = [p for p in targets if float(np.dot(p - eye, np.array(shot["target"]) - eye)) > 0]
+            dirs = [(p - eye) / np.linalg.norm(p - eye) for p in seen]
+            dist = [float(np.linalg.norm(p - eye)) for p in seen]
+            hits = _ray_hits(T, eye, dirs)
+            blocked = [i for i, (h, d) in enumerate(zip(hits, dist)) if h < d - 60.0]
+            self.assertLessEqual(len(blocked), 1, (t, blocked))
+            self.assertTrue(np.isinf(hits[0]) or hits[0] > dist[0] - 60.0, t)

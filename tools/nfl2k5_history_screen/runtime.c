@@ -44,6 +44,7 @@ typedef unsigned char u8;
 #define TEXT_DRAW  ((void (FC *)(void *, const u16 *))0x000F1C70)
 #define FONT_GET   ((u32 (FC *)(u32))0x000EF850)
 #define RECT       ((void (FC *)(u32, u32, float, float, float, float, float))0x0006BBE0)
+#define SUBBAR_DRAW ((void (FC *)(const u16 *, u32, float, float, float, float, u32, u32, u32, u32))0x0006BC30)
 /* league */
 #define TEAM_AT    ((u32 (FC *)(u32))0x000C4C50)
 #define TEAM_INDEX ((u32 (FC *)(u32))0x000C4CA0)
@@ -55,12 +56,14 @@ typedef unsigned char u8;
 #define PAD_PRESSED ((u32 (FC *)(u32, u32))0x00070A10)
 #define PAD_REPEAT  ((u32 (FC *)(u32, u32))0x00070A30)
 #define PAD_CONSUME ((void (FC *)(u32, u32, u32))0x00070A50)
-#define CURSOR_SOUND ((void (*)(void))0x0014D390)
+#define PLAY_SOUND  ((void (FC *)(const u16 *))0x0014D390)
+#define MENU_MOVE   ((const u16 *)0x00EB3C54u)
 #define SCREEN_PUSH ((void (FC *)(u32, u32))0x0006E390)
 
 #define CARD_YEAR_IMM 0x003204ADu   /* the card's year base: mov ecx, base_year + 11 */
 #define SEASONS 0x00E576B8u         /* seasons elapsed in this franchise */
 #define LEAGUE_MODE 0x00E576A0u     /* 2 = Franchise */
+#define LEAGUE_STAGE 0x00E576A4u    /* stage 7 is the preseason */
 #define FOCUS_TEAM 0x00E3C0A0u      /* the club the franchise menus follow (0x13EC80) */
 #define HUMAN 0x00E5775Cu           /* nonzero per club index: user controlled (0xC4D50) */
 #define GRID 0x00E57C40u            /* 22 rows x 17 cells x 8 bytes: state, home, away, month, day, year-2000, h, m */
@@ -173,7 +176,7 @@ static u16 *put_ordinal(u16 *out, u32 n) {
 /* ---- drawing ------------------------------------------------------------------------------------------------ */
 #define ROWS 10u
 #define ROW_Y(r) (88.0f + 30.0f * (float)(r))
-#define TEXT_Y(r) (ROW_Y(r) + 3.0f)
+#define TEXT_Y(r) (ROW_Y(r) + 5.0f)
 
 static void text_at(const u16 *text, float x, float y, u32 font, u32 align, u32 colour) {
     u32 ctx[32];
@@ -190,36 +193,25 @@ static void text_at(const u16 *text, float x, float y, u32 font, u32 align, u32 
     TEXT_DRAW(ctx, text);
 }
 
-/* The largest of the game's menu fonts (the standings font 4, then 3, then 8) whose width (the game's own measure)
-   fits `room` pixels; the narrowest when none does; font 4 when room is 0 (no limit). Absent fonts are skipped. */
-static const u8 fit_fonts[3] = {4, 3, 8};
+/* Uniform table font (I09): font 3 (15 px tall, narrowest crisp menu font) fits inside every 25 px row bar and
+   keeps headers, numbers, and names uniform instead of mixing giant font 4 (30 px) with font 3. */
+#define TABLE_FONT 3u
 
-static u32 fit_font(const u16 *text, u32 room) {
-    u32 ctx[32], best = 4;
-    i32 narrow = 0x7FFFFFFF;
-    if (!room)
-        return 4;
-    for (u32 k = 0; k < 3; k++) {
-        u32 handle = FONT_GET(fit_fonts[k]);
-        if (!handle)
-            continue;
-        TEXT_INIT(ctx);
-        TEXT_FONT(ctx, handle);
-        i32 w = TEXT_WIDTH(ctx, text);
-        if (w <= (i32)room)
-            return fit_fonts[k];
-        if (w < narrow) {
-            narrow = w;
-            best = fit_fonts[k];
-        }
-    }
-    return best;
+/* nonzero when font 3 draws `text` within `room` pixels */
+static u32 fits_some_font(const u16 *text, u32 room) {
+    u32 ctx[32], handle = FONT_GET(TABLE_FONT);
+    if (!handle)
+        return 0;
+    TEXT_INIT(ctx);
+    TEXT_FONT(ctx, handle);
+    return TEXT_WIDTH(ctx, text) <= (i32)room;
 }
 
-/* one table cell in row r at x, at most `room` pixels wide (0 = no limit) */
+/* one table cell in row r at x, drawn in uniform TABLE_FONT */
 static void cellw(u32 row, float x, u32 room, u32 align, const u16 *text, u32 colour) {
+    (void)room;
     if (text && *text)
-        text_at(text, x, TEXT_Y(row), fit_font(text, room), align, colour);
+        text_at(text, x, TEXT_Y(row), TABLE_FONT, align, colour);
 }
 
 static void cell(u32 row, float x, u32 align, const u16 *text, u32 colour) {
@@ -241,9 +233,12 @@ static void bars(u32 head) {
         RECT(r < head ? HEAD_BAR : BAR, 0, 40.0f, ROW_Y(r), 31.0f, 564.0f, 25.0f);
 }
 
-/* the sub-bar between the layout's L and R arrows (Team Standings draws its conference there) */
-static void subtitle(const u16 *text) {
-    text_at(text, 320.0f, 64.0f, 3, 3, BLACK);
+/* the sub-bar with retail L/R arrows via 0x6BC30 (Team Standings 0x35553E: x=320, y=73, z=1, min_w=224, auto_w=1,
+   vertically centered inside the silver metallic strip of league_news_common). */
+static void subtitle(const u16 *text, u32 arrows) {
+    if (!text || !*text)
+        return;
+    SUBBAR_DRAW(text, arrows ? 1u : 0u, 320.0f, 73.0f, 1.0f, 224.0f, 1u, 0u, FONT_GET(3), BLACK);
 }
 
 static void legend(const char *line) {
@@ -469,9 +464,10 @@ static const char *const award_name[AWARDS_N] = {"MOST VALUABLE PLAYER", "OFFENS
 /* the footer's record categories (j23 RECORD_CATEGORIES); the leaders use the first ten without completions and
    forced fumbles (LEADER_CAT below maps them) */
 #define CATS 12
-static const char *const category_name[CATS] = {"PASS YARDS", "PASS TD", "COMPLETIONS", "RUSH YARDS", "RUSH TD",
+#define BOOK_CATS 14       /* points and field goals are seed records, outside the footer layout */
+static const char *const category_name[BOOK_CATS] = {"PASS YARDS", "PASS TD", "COMPLETIONS", "RUSH YARDS", "RUSH TD",
                                                 "RECEPTIONS", "REC. YARDS", "REC. TD", "SACKS", "INTERCEPTIONS",
-                                                "TACKLES", "FORCED FUMBLES"};
+                                                "TACKLES", "FORCED FUMBLES", "POINTS", "FIELD GOALS"};
 #define C_SACKS 8
 #define LEADER_CATS 10
 static const u8 leader_category[LEADER_CATS] = {0, 1, 3, 4, 5, 6, 7, 8, 9, 10};
@@ -528,7 +524,7 @@ static void draw_season_line(u32 row, u32 year, u32 w, u32 l, u32 t, u32 place, 
                              u32 colour) {
     u16 text[40];
     put_uint(text, year);
-    cell(row, 60.0f, 1, text, colour);
+    cellw(row, 60.0f, 58, 1, text, colour);
     put_record(text, w, l, t);
     cellw(row, 190.0f, 70, 2, text, colour);
     if (place >= 1 && place <= 8) {
@@ -549,7 +545,7 @@ static void page_seasons(u32 index) {
         if (seed_first + seed_count > RO_FIELD(RO_SEASON_COUNT))
             seed_count = 0;
     }
-    while (seed_count && RO_U16(RO_FIELD(RO_SEASONS) + 10 * seed_first) >= base_year()) {   /* newest first */
+    while (seed_count && RO_U16(RO_FIELD(RO_SEASONS) + 8 * seed_first) >= base_year()) {   /* newest first */
         seed_first++;
         seed_count--;
     }
@@ -570,15 +566,18 @@ static void page_seasons(u32 index) {
         out = put_uint(out, c[7]);
         out = put_ascii(out, "   SUPER BOWLS ");
         put_uint(out, c[9]);
+    } else if (G(SEASONS)) {
+        out = put_uint(out, G(SEASONS));
+        put_ascii(out, G(SEASONS) == 1 ? " SEASON COMPLETED" : " SEASONS COMPLETED");
     } else {
         put_ascii(out, "NO SEASONS PLAYED YET");
     }
     cellw(0, 60.0f, 540, 1, text, YELLOW);
-    cell_ascii(1, 60.0f, 1, "YEAR", GREY);
-    cell_ascii(1, 190.0f, 2, "W-L-T", GREY);
-    cell_ascii(1, 210.0f, 1, "DIV", GREY);
-    cell_ascii(1, 265.0f, 1, "PLAYOFFS", GREY);
-    cell_ascii(1, 445.0f, 1, "HEAD COACH", GREY);
+    cellw_ascii(1, 60.0f, 58, 1, "YEAR", GREY);
+    cellw_ascii(1, 190.0f, 68, 2, "W-L-T", GREY);
+    cellw_ascii(1, 210.0f, 49, 1, "DIV", GREY);
+    cellw_ascii(1, 265.0f, 174, 1, "PLAYOFFS", GREY);
+    cellw_ascii(1, 445.0f, 155, 1, "HEAD COACH", GREY);
     List l;
     list_start(&l, franchise + seed_count, 2);
     if (!l.count) {
@@ -602,7 +601,7 @@ static void page_seasons(u32 index) {
             draw_season_line(l.top + r, *(const u16 *)s, line[0], line[1], line[2], ((outcome >> 5) & 3) + 1,
                              outcome & 7, coach, YELLOW);
         } else {
-            u32 at = RO_FIELD(RO_SEASONS) + 10 * (seed_first + k - franchise);
+            u32 at = RO_FIELD(RO_SEASONS) + 8 * (seed_first + k - franchise);
             put_seed_name(coach, RO_U16(at + 6));
             draw_season_line(l.top + r, RO_U16(at), RO_U8(at + 2), RO_U8(at + 3), RO_U8(at + 4), RO_U8(at + 5) & 15,
                              RO_U8(at + 5) >> 4, coach, GREY);
@@ -692,8 +691,11 @@ static void draw_mark(u32 row, u32 category, u32 kind, const Mark *m, u32 with_c
         out = put_ascii(out, " (");
         out = put_club_abbr(out, m->club);
         put_ascii(out, ")");
+        if (!fits_some_font(text, 146))                 /* a long name keeps its own column: the club goes */
+            put_text(text, m->name, 20);
     }
     cellw(row, 380.0f, 146, 1, text, colour);
+    text[0] = 0;                                        /* a career record has no year: an empty cell */
     out = text;
     if (m->fresh)
         out = put_ascii(out, m->year ? "NEW " : "NEW");
@@ -703,10 +705,10 @@ static void draw_mark(u32 row, u32 category, u32 kind, const Mark *m, u32 with_c
 }
 
 static void page_records(u32 index) {
-    cell_ascii(0, 60.0f, 1, "CLUB RECORDS", GREY);
-    cell_ascii(0, 370.0f, 2, "VALUE", GREY);
-    cell_ascii(0, 380.0f, 1, "HOLDER", GREY);
-    cell_ascii(0, 600.0f, 2, "YEAR", GREY);
+    cellw_ascii(0, 60.0f, 210, 1, "CLUB RECORDS", GREY);
+    cellw_ascii(0, 370.0f, 90, 2, "VALUE", GREY);
+    cellw_ascii(0, 380.0f, 140, 1, "HOLDER", GREY);
+    cellw_ascii(0, 600.0f, 74, 2, "YEAR", GREY);
     u32 have[CATS * 2], count = 0;
     Mark m;
     for (u32 k = 0; k < CATS * 2; k++)
@@ -748,51 +750,64 @@ static u32 x_career_leader(u32 category, Mark *m) {
     return 0;
 }
 
-static u32 book_entry(u32 k, u32 *category, u32 *kind, Mark *m) {
+static u32 book_entry(u32 k, u32 *category, u32 *kind, Mark *m, u32 display) {
     u32 base = RO_FIELD(RO_BOOK), count = RO_FIELD(RO_BOOK_COUNT);
     if (!base || k >= count || base + 12 * (k + 1) > RO_FIELD(RO_SIZE))
         return 0;
     u32 at = base + 12 * k;
-    *category = RO_U8(at) < CATS ? RO_U8(at) : 0;
-    *kind = RO_U8(at + 1) < 3 ? RO_U8(at + 1) : 0;
+    *category = RO_U8(at);
+    u32 flags = RO_U8(at + 1);
+    *kind = flags & 0x7F;
+    if (*category >= BOOK_CATS || *kind > 2)
+        return 0;
     m->value = RO_U32(at + 4);
     m->year = RO_U16(at + 8);
-    m->club = RO_U8(at + 10) < 32 ? game_club_of_seed(RO_U8(at + 10)) : 0xFF;
-    m->pos = RO_U8(at + 11);
-    m->fresh = 0;
-    m->name[0] = 0;
-    put_seed_name(m->name, RO_U16(at + 2));
     if (*kind == 2 ? !seed_whole() : m->year >= base_year())
         m->value = 0;                                   /* set after this franchise began: not this franchise's past */
     Mark x;
     const u8 *b = x_block(X_RECORDS, RECORDS_SIZE);
-    if (*kind < 2 && b && x_mark(b + LEAGUE_RECORDS_AT + 12 * (*category * 2 + *kind), &x) && x.value > m->value)
+    u32 have = *kind == 2 ? x_career_leader(*category, &x) :
+               *category < CATS && b && x_mark(b + LEAGUE_RECORDS_AT + 12 * (*category * 2 + *kind), &x);
+    if (have && x.value > m->value) {
+        if (flags & 0x80)                               /* a new franchise record replaces all tied seed holders once */
+            return 0;
         *m = x;
-    if (*kind == 2 && x_career_leader(*category, &x) && x.value > m->value)
-        *m = x;
+    } else if (display && m->value) {
+        m->club = RO_U8(at + 10) < 32 ? game_club_of_seed(RO_U8(at + 10)) : 0xFF;
+        m->pos = RO_U8(at + 11);
+        m->fresh = 0;
+        m->name[0] = 0;
+        put_seed_name(m->name, RO_U16(at + 2));
+    }
     return m->value != 0;
 }
 
 static void page_book(void) {
-    cell_ascii(0, 60.0f, 1, "NFL RECORDS", GREY);
-    cell_ascii(0, 370.0f, 2, "VALUE", GREY);
-    cell_ascii(0, 380.0f, 1, "HOLDER", GREY);
-    cell_ascii(0, 600.0f, 2, "YEAR", GREY);
-    u8 have[64];
-    u32 count = 0, category, kind;
+    cellw_ascii(0, 60.0f, 210, 1, "NFL RECORDS", GREY);
+    cellw_ascii(0, 370.0f, 90, 2, "VALUE", GREY);
+    cellw_ascii(0, 380.0f, 140, 1, "HOLDER", GREY);
+    cellw_ascii(0, 600.0f, 74, 2, "YEAR", GREY);
+    u32 entries = ro_ok() ? RO_FIELD(RO_BOOK_COUNT) : 0, count = 0, category, kind;
+    u32 base = RO_FIELD(RO_BOOK), size = RO_FIELD(RO_SIZE);
+    if (base >= size || entries > (size - base) / 12)
+        entries = 0;
     Mark m;
-    for (u32 k = 0; ro_ok() && k < RO_FIELD(RO_BOOK_COUNT) && count < 64; k++)
-        if (book_entry(k, &category, &kind, &m))
-            have[count++] = (u8)k;
+    for (u32 k = 0; k < entries; k++)
+        if (book_entry(k, &category, &kind, &m, 0))
+            count++;
     List l;
     list_start(&l, count, 1);
     if (!count) {
         cell_ascii(1, 60.0f, 1, "NO RECORDS IN THIS BUILD", GREY);
         return;
     }
-    for (u32 r = 0; r < l.rows && l.first + r < count; r++)
-        if (book_entry(have[l.first + r], &category, &kind, &m))
-            draw_mark(l.top + r, category, kind, &m, 1);
+    for (u32 k = 0, line = 0; k < entries && line < l.first + l.rows; k++) {
+        if (!book_entry(k, &category, &kind, &m, line >= l.first))
+            continue;
+        if (line >= l.first)
+            draw_mark(l.top + line - l.first, category, kind, &m, 1);
+        line++;
+    }
 }
 
 /* ---- LEADERS: the club's all-time top three per category --------------------------------------------------- */
@@ -896,9 +911,9 @@ static u32 leaders_of(const u8 *b, u32 index, u32 seed, u32 category, u8 *pick) 
 }
 
 static void page_leaders(u32 index) {
-    cell_ascii(0, 60.0f, 1, "ALL-TIME LEADERS", GREY);
-    cell_ascii(0, 370.0f, 2, "TOTAL", GREY);
-    cell_ascii(0, 380.0f, 1, "PLAYER", GREY);
+    cellw_ascii(0, 60.0f, 212, 1, "ALL-TIME LEADERS", GREY);
+    cellw_ascii(0, 370.0f, 92, 2, "TOTAL", GREY);
+    cellw_ascii(0, 380.0f, 220, 1, "PLAYER", GREY);
     const u8 *b = x_block(X_LEADERS, LEADERS_SIZE);
     u8 pick[LEADER_CATS * 3], line[LEADER_CATS * 3];
     u32 count = 0, seed = seed_of(index);
@@ -934,7 +949,7 @@ static void page_leaders(u32 index) {
     }
 }
 
-/* ---- AWARDS: one award (L/R), one line per season newest first: the footer's seasons, then the seeded ones -------- */
+/* ---- AWARDS: one award (L/R), newest first: the footer seasons, then all seeded winners, including shared awards -------- */
 static void page_awards(u32 award) {
     const u8 *ring = x_block(X_SEASONS, 16 + SEASON_RECORD * SEASON_RING);
     u32 franchise = x_season_count(ring), seed_first = 0, seed_count = 0;
@@ -946,10 +961,10 @@ static void page_awards(u32 award) {
             seed_count--;
         }
     }
-    cell_ascii(0, 60.0f, 1, "YEAR", GREY);
-    cell_ascii(0, 140.0f, 1, award == 6 ? "COACH" : "PLAYER", GREY);
-    cell_ascii(0, 420.0f, 1, award == 6 ? "" : "POS", GREY);
-    cell_ascii(0, 500.0f, 1, "CLUB", GREY);
+    cellw_ascii(0, 60.0f, 74, 1, "YEAR", GREY);
+    cellw_ascii(0, 140.0f, 270, 1, award == 6 ? "COACH" : "PLAYER", GREY);
+    cellw_ascii(0, 420.0f, 74, 1, award == 6 ? "" : "POS", GREY);
+    cellw_ascii(0, 500.0f, 100, 1, "CLUB", GREY);
     List l;
     list_start(&l, franchise + seed_count, 1);
     if (!l.count) {
@@ -1059,10 +1074,10 @@ static void page_hof(u32 filter) {
     const u8 *b = x_block(X_HALL, HALL_SIZE);
     u8 order[HALL_SLOTS];
     u32 franchise = hall_order(b, filter, newest, order);
-    cell_ascii(0, 60.0f, 1, "CLASS", GREY);
-    cell_ascii(0, 140.0f, 1, "MEMBER", GREY);
-    cell_ascii(0, 420.0f, 1, "POS", GREY);
-    cell_ascii(0, 500.0f, 1, "CLUB", GREY);
+    cellw_ascii(0, 60.0f, 74, 1, "CLASS", GREY);
+    cellw_ascii(0, 140.0f, 270, 1, "MEMBER", GREY);
+    cellw_ascii(0, 420.0f, 74, 1, "POS", GREY);
+    cellw_ascii(0, 500.0f, 100, 1, "CLUB", GREY);
     List l;
     list_start(&l, franchise + seed_count, 1);
     if (!l.count) {
@@ -1166,12 +1181,12 @@ static u32 read_pads(u32 manager, u32 (*act)(u32, u32)) {
 
 void FC hist_input(u32 manager) {
     if (read_pads(manager, hist_buttons))
-        CURSOR_SOUND();
+        PLAY_SOUND(MENU_MOVE);
 }
 
 static void page_strip(void) {
-    /* the page names in a row under the table, the current page in yellow */
-    static const float x[PAGES] = {78.0f, 168.0f, 252.0f, 352.0f, 448.0f, 540.0f};
+    /* the page names in a row under the table, evenly spaced across x 44..600 in font 3 (~10 px between tabs) */
+    static const float x[PAGES] = {80.0f, 163.0f, 244.0f, 344.0f, 444.0f, 545.0f};
     u32 page = hist_state[S_PAGE] % PAGES;
     for (u32 p = 0; p < PAGES; p++) {
         u16 text[16];
@@ -1202,7 +1217,7 @@ void FC hist_draw(u32 manager) {
     } else {
         put_club_name(text, index, 1);
     }
-    subtitle(text);
+    subtitle(text, page != P_BOOK);
     if (page == P_SEASONS)
         page_seasons(index);
     else if (page == P_RECORDS)
@@ -1383,7 +1398,7 @@ static u32 box_buttons(u32 pressed, u32 repeat) {
 
 void FC box_input(u32 manager) {
     if (read_pads(manager, box_buttons))
-        CURSOR_SOUND();
+        PLAY_SOUND(MENU_MOVE);
 }
 
 static void line_score_row(u32 row, u32 index, const u8 *quarters, u32 total, u32 colour, u32 ot) {
@@ -1391,7 +1406,7 @@ static void line_score_row(u32 row, u32 index, const u8 *quarters, u32 total, u3
     put_club_abbr(text, index);
     cell(row, 60.0f, 1, text, colour);
     for (u32 q = 0; q < 5; q++) {
-        if (q == 4 && !ot)                              /* the OT column when either club scored in overtime */
+        if (q == 4 && !ot)
             continue;
         put_uint(text, quarters[q]);
         cell(row, 260.0f + 50.0f * (float)q, 2, text, colour);
@@ -1430,18 +1445,19 @@ void FC box_draw(u32 manager) {
     out = put_club_name(out, c[1], 0);
     *out++ = ' ';
     put_int(out, home);
-    subtitle(text);
+    subtitle(text, 0);
     cell_ascii(0, 60.0f, 1, "FINAL", GREY);
     for (u32 k = 0; k < 4; k++) {
         out = put_ascii(text, "Q");
         put_uint(out, k + 1);
         cell(0, 260.0f + 50.0f * (float)k, 2, text, GREY);
     }
-    if (q[4] || q[9])
+    u32 ot = q[4] || q[9] || (home == away && row < B(WEEKS_BYTE) && G(LEAGUE_STAGE) != 7);
+    if (ot)
         cell_ascii(0, 460.0f, 2, "OT", GREY);
     cell_ascii(0, 560.0f, 2, "T", GREY);
-    line_score_row(1, c[2], q + 5, (u32)away, away > home ? WHITE : GREY, q[4] || q[9]);
-    line_score_row(2, c[1], q, (u32)home, home > away ? WHITE : GREY, q[4] || q[9]);
+    line_score_row(1, c[2], q + 5, (u32)away, away > home ? WHITE : GREY, ot);
+    line_score_row(2, c[1], q, (u32)home, home > away ? WHITE : GREY, ot);
     const u8 *e = x_box(row, slot);
     u32 top = 3, first = hist_state[S_BOX_SCROLL];
     if (!e) {
@@ -1555,7 +1571,7 @@ u32 FC hist_schedule_x(u32 manager, u32 port) {
     hist_state[S_BOX_SLOT] = slot;
     hist_state[S_BOX_SCROLL] = 0;
     SCREEN_PUSH(manager, (u32)(hist_ro + RO_FIELD(RO_BOX_DESCRIPTOR)));
-    CURSOR_SOUND();
+    PLAY_SOUND(MENU_MOVE);
     return 1;
 }
 
@@ -1720,4 +1736,108 @@ u32 hist_card_bio(void) {
     put_ascii(text, "YOUR TEAM'S GAMES ARE KEPT");
     text_at(text, 198.0f, 154.0f, 8, 1, DIM);
     return 1;
+}
+
+/* ---- Comeback Player of the Year vote (W5, retail 0x115A30 -> AWARDS + 0x57F8) ------------------------------ */
+#define CPOY_STAT      ((i32 (FC *)(u32, u32))0x0014EE40)
+#define CPOY_AGO       ((i32 (FC *)(u32, u32, u32))0x0014EF20)
+#define CPOY_CLASS_SET ((void (FC *)(u32))0x0014EDB0)
+#define CPOY_FIRST     ((u32 (FC *)(u32))0x000C3E70)
+#define CPOY_NEXT      ((u32 (FC *)(u32, u32))0x000C3E80)
+#define CPOY_IR_COUNT  ((u32 (FC *)(u32))0x00246E50)
+#define CPOY_IR_GET    ((u32 (FC *)(u32, u32))0x00246EC0)
+#define CPOY_WINS      ((u32 (FC *)(u32))0x000C7720)
+#define CPOY_LOSSES    ((u32 (FC *)(u32))0x000C7750)
+#define CPOY_TIES      ((u32 (FC *)(u32))0x000C7780)
+#define CPOY_CLASS     0x00BD7F98u
+#define CPOY_AWARDS    0x00E5A2F0u
+
+static i32 cpoy_rd(u32 p, u32 f, u32 ago) {
+    return ago ? CPOY_AGO(p, f, ago) : CPOY_STAT(p, f);
+}
+
+/* Normalized 0..1000+ award score for current (ago=0) or previous (ago=1) season, matching nfl2k5_awards scales. */
+static u32 cpoy_score_season(u32 p, u32 pos, u32 ago) {
+    /* position refs: QB K P WR CB FS SS HB FB TE OLB ILB C G T DT DE (offense in pts, defense in tenths of def_pts) */
+    static const u16 ref[17] = {460, 0, 0, 315, 65, 70, 70, 355, 250, 310, 75, 75, 0, 0, 0, 110, 184};
+    u32 r = pos < 17 ? ref[pos] : 0;
+    if (!r)
+        return 0;
+    i32 pts;
+    if ((0x0389u >> pos) & 1u) {
+        pts = cpoy_rd(p, 8, ago) * 4 + cpoy_rd(p, 9, ago) * 400 - cpoy_rd(p, 10, ago) * 200
+            + cpoy_rd(p, 2, ago) * 10 + cpoy_rd(p, 3, ago) * 600
+            + cpoy_rd(p, 13, ago) * 10 + cpoy_rd(p, 12, ago) * 50 + cpoy_rd(p, 14, ago) * 600;
+    } else {
+        pts = cpoy_rd(p, 19, ago) * 50 + cpoy_rd(p, 107, ago) * 20 + cpoy_rd(p, 20, ago) * 200
+            + cpoy_rd(p, 21, ago) * 60 + cpoy_rd(p, 18, ago) * 3;
+    }
+    return pts > 0 ? (u32)pts * 10u / r : 0;
+}
+
+void cpoy_vote(void) {
+    u32 saved = G(CPOY_CLASS), teams = team_count();
+    u32 best_sc = 0, best_p = 0, best_t = 0;
+    u32 fb_sc = 0, fb_p = 0, fb_t = 0;
+    CPOY_CLASS_SET(0);
+    for (u32 i = 0; i < teams && i < 32; i++) {
+        u32 team = TEAM_AT(i);
+        if (!team)
+            continue;
+        u32 w = CPOY_WINS(team), l = CPOY_LOSSES(team), t = CPOY_TIES(team), g = w + l + t;
+        u32 pct = g ? (2u * w + t) * 500u / g : 500u;
+        u32 tf = 80u + 20u * (pct > 750u ? 750u : pct) / 750u;
+        u32 ir_n = TEAM_INDEX(team) < 32 ? CPOY_IR_COUNT(team) : 0;
+        for (u32 active = CPOY_FIRST(team), j = 0; active || j < ir_n;
+             active ? (active = CPOY_NEXT(team, active)) : j++) {
+            u32 p = active ? active : CPOY_IR_GET(team, j);
+            if (!p)
+                continue;
+            u32 yp = (G(p + 0x24) >> 8) & 31u;
+            u32 pos = B(p + 0x35);
+            if (yp < 2 || pos >= 17 || !((0x18FF9u >> pos) & 1u))
+                continue;
+            i32 g_now = CPOY_STAT(p, 0);
+            if (g_now <= 0)
+                continue;
+            u32 now = cpoy_score_season(p, pos, 0);
+            u32 prev = cpoy_score_season(p, pos, 1);
+            u32 fb = now > prev ? now - prev : now;
+            if (fb > fb_sc) {
+                fb_sc = fb;
+                fb_p = p;
+                fb_t = team;
+            }
+            if (g_now < 10 || now <= prev)
+                continue;
+            u32 min_now = ((0x0389u >> pos) & 1u) ? 400u : 450u;
+            if (now < min_now)
+                continue;
+            i32 g_prev = CPOY_AGO(p, 0, 1);
+            if (g_prev < 0)
+                g_prev = 0;
+            u32 mult;
+            if (g_prev <= 6)
+                mult = yp >= 3 ? 150u : 110u;
+            else if (g_prev <= 10)
+                mult = yp >= 3 ? 130u : 105u;
+            else if (prev * 2u <= now)
+                mult = 100u;
+            else
+                continue;
+            u32 sc = (now - prev) * mult / 100u * tf / 100u;
+            if (sc > best_sc) {
+                best_sc = sc;
+                best_p = p;
+                best_t = team;
+            }
+        }
+    }
+    CPOY_CLASS_SET(saved);
+    if (!best_p) {
+        best_p = fb_p;
+        best_t = fb_t;
+    }
+    G(CPOY_AWARDS + 0x57F8) = best_p;
+    G(CPOY_AWARDS + 0x57FC) = best_t;
 }

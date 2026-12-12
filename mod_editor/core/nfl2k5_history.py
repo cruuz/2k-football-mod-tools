@@ -1,7 +1,7 @@
 """Franchise history capture (b780 J3, job j23-footer). EXPERIMENTAL.
 
-Noah's players asked for it in #2k5-ideas (SWeaR 10/03, 10/10, 11/01; LePromisedPrince 9/06; adon 10/06; CER 10/07): a
-team history, records, the Hall of Fame, past box scores. The game throws a finished game's box score away and keeps no
+Players asked for it in the community's ideas channel (autumn 2026): a team history, records, the Hall of Fame, past
+box scores. The game throws a finished game's box score away and keeps no
 season results or records, so this owner copies them, at the two moments the game still has them, into the blocks of
 the franchise extension footer (``nfl2k5_franchise_extension``; the footer host ``nfl2k5_franchise_footer`` saves and
 loads them with the franchise and gives this owner the body).
@@ -101,14 +101,14 @@ def _rel32(source_end: int, target: int) -> bytes:
     return struct.pack("<i", target - source_end)
 
 
-def labels(code_va: int) -> dict[str, int]:
-    return {name: code_va + offset for name, offset in runtime.LABELS.items()}
+def labels(code_va: int, *, template=runtime) -> dict[str, int]:
+    return {name: code_va + offset for name, offset in template.LABELS.items()}
 
 
-def seed_offset() -> int:
+def seed_offset(*, template=runtime) -> int:
     """Where a build's Hall of Fame seeds sit in the code allocation (after the code, 16-byte aligned)."""
 
-    return (len(runtime.CODE) + 15) & ~15
+    return (len(template.CODE) + 15) & ~15
 
 
 def real_retiree_seeds(path: Path | str = SEEDS_DATA) -> list[bytes]:
@@ -122,19 +122,20 @@ def real_retiree_seeds(path: Path | str = SEEDS_DATA) -> list[bytes]:
     return entries
 
 
-def code_for(code_va: int, config: Mapping[str, int], seeds: Sequence[bytes] = ()) -> bytes:
+def code_for(code_va: int, config: Mapping[str, int], seeds: Sequence[bytes] = (), *, template=runtime) -> bytes:
     """The installed blob: code, relocations, CONFIG; the seeds (if any) after the code, CONFIG pointing at them."""
 
     seeds = [bytes(e) for e in seeds]
     _require(all(len(e) == SEED_ENTRY for e in seeds) and len(seeds) <= 64, "bad Hall of Fame seeds")
     config = dict(config)
+    s_off = seed_offset(template=template)
     if seeds:
-        config.update(seeds=code_va + seed_offset(), seed_count=len(seeds),
+        config.update(seeds=code_va + s_off, seed_count=len(seeds),
                       seed_year=config.get("seed_year") or 1 + max(struct.unpack_from("<H", e, 8)[0] for e in seeds))
     else:
         config.update(seeds=0, seed_count=0, seed_year=0)
-    result = bytearray(runtime.CODE)
-    for offset, kind, symbol, value in runtime.RELOCATIONS:
+    result = bytearray(template.CODE)
+    for offset, kind, symbol, value in template.RELOCATIONS:
         _require(symbol == "code", "unexpected history relocation")
         target = code_va + value + struct.unpack_from("<i", result, offset)[0]
         if kind == 2:
@@ -143,38 +144,41 @@ def code_for(code_va: int, config: Mapping[str, int], seeds: Sequence[bytes] = (
     values = {"magic": CONFIG_MAGIC, "version": CONFIG_VERSION, "hall_bar": HALL_RULE["bar"],
               "hall_wait": HALL_RULE["wait"], "hall_window": HALL_RULE["window"],
               "hall_class": HALL_RULE["class_size"], "flags": ALL_PARTS, **dict(config)}
+    cfg_at = template.LABELS["hst_config"]
     for index, name in enumerate(CONFIG_FIELDS):
-        struct.pack_into("<I", result, CONFIG_AT + 4 * index, int(values.get(name, 0)) & 0xFFFFFFFF)
+        struct.pack_into("<I", result, cfg_at + 4 * index, int(values.get(name, 0)) & 0xFFFFFFFF)
     _require(len(result) <= CODE_SIZE, "the history runtime exceeds its fixed budget")
     if seeds:
-        result = result.ljust(seed_offset(), b"\xcc") + b"".join(seeds)
+        result = result.ljust(s_off, b"\xcc") + b"".join(seeds)
         _require(len(result) <= CODE_SIZE, "the Hall of Fame seeds do not fit the history allocation")
     return bytes(result).ljust(CODE_SIZE, b"\xcc")
 
 
-def seeds_of(blob: bytes, code_va: int) -> list[bytes]:
+def seeds_of(blob: bytes, code_va: int, *, template=runtime) -> list[bytes]:
     """The seeds an installed blob carries (CONFIG seeds / seed_count), [] without seeds."""
 
-    config = read_config(blob) or {}
+    config = read_config(blob, template=template) or {}
     count, at = config.get("seed_count", 0), config.get("seeds", 0)
     if not count or not at:
         return []
     start = at - code_va
-    _require(start == seed_offset() and count <= 64 and start + count * SEED_ENTRY <= len(blob), "foreign seeds")
+    _require(start == seed_offset(template=template) and count <= 64 and start + count * SEED_ENTRY <= len(blob),
+             "foreign seeds")
     return [blob[start + k * SEED_ENTRY:start + (k + 1) * SEED_ENTRY] for k in range(count)]
 
 
-def read_config(blob: bytes) -> dict[str, int] | None:
-    if len(blob) < CONFIG_AT + 64:
+def read_config(blob: bytes, *, template=runtime) -> dict[str, int] | None:
+    cfg_at = template.LABELS["hst_config"]
+    if len(blob) < cfg_at + 64:
         return None
-    values = {name: struct.unpack_from("<I", blob, CONFIG_AT + 4 * i)[0] for i, name in enumerate(CONFIG_FIELDS)}
+    values = {name: struct.unpack_from("<I", blob, cfg_at + 4 * i)[0] for i, name in enumerate(CONFIG_FIELDS)}
     if values["magic"] != CONFIG_MAGIC or values["version"] != CONFIG_VERSION:
         return None
     return values
 
 
-def sites(code_va: int, chain_close: int = RETAIL_CLOSE) -> list[tuple[str, int, bytes, bytes]]:
-    at = labels(code_va)
+def sites(code_va: int, chain_close: int = RETAIL_CLOSE, *, template=runtime) -> list[tuple[str, int, bytes, bytes]]:
+    at = labels(code_va, template=template)
     rows = []
     for label, va, before, entry, opcode, length in SITE_TABLE:
         if label == "season_close" and chain_close != RETAIL_CLOSE:
@@ -197,6 +201,14 @@ def _guard_digest(image: XbeImage, va: int, size: int) -> str:
     for _label, address, before, *_rest in SITE_TABLE:
         if va <= address and address + len(before) <= va + size:
             content[address - va:address - va + len(before)] = before
+    # b81 def-credit: the award owner's defensive credit calls its page from 0x1356F4, inside the "simulated commit tail"
+    # pin; while that owner reads exactly applied its call is masked back to retail (the call still enters 0x135310)
+    from . import nfl2k5_awards as awards
+    if not va <= awards.CREDIT_SITE < va + size:
+        return hashlib.sha256(content).hexdigest()
+    for address, before, after in awards.credit_site_edit(image.data):
+        if va <= address and address + len(before) <= va + size and content[address - va:address - va + len(after)] == after:
+            content[address - va:address - va + len(before)] = before
     return hashlib.sha256(content).hexdigest()
 
 
@@ -210,7 +222,19 @@ def _check_guards(image: XbeImage) -> None:
         _require(_guard_digest(image, va, size) == digest, f"foreign history dependency: {name} ({va:#x})")
 
 
-def _recognize(payload: bytes):
+def _matches_template(blob: bytes, code_va: int, template) -> dict[str, int] | None:
+    config = read_config(blob, template=template)
+    if config is None:
+        return None
+    try:
+        found_seeds = seeds_of(blob, code_va, template=template)
+        expected = code_for(code_va, config, found_seeds, template=template)
+    except HistoryError:
+        return None
+    return config if blob == expected else None
+
+
+def _recognize_with_template(payload: bytes):
     _require(space.status(payload) != "foreign", "foreign XBE geometry, owner seal or section digest")
     image = XbeImage(payload)
     found = allocations(payload)
@@ -220,23 +244,32 @@ def _recognize(payload: bytes):
             _require(raw == before or (label == "season_close" and raw[:1] == b"\xe8"),
                      f"history site {label} changed without an allocation")
         _check_guards(image)
-        return "retail", None, None
+        return "retail", None, None, None
     code_va = found["code"]["va"]
     blob = image.read(code_va, CODE_SIZE)
     if blob == b"\xcc" * CODE_SIZE:
         _check_guards(image)
-        return "retail", found, None
-    config = read_config(blob)
-    _require(config is not None, "foreign history code (no CONFIG)")
-    _require(blob == code_for(code_va, config, seeds_of(blob, code_va)), "foreign history code")
-    for label, va, _before, after in sites(code_va, config["chain_close"]):
+        return "retail", found, None, None
+    template, state = runtime, "applied"
+    config = _matches_template(blob, code_va, runtime)
+    if config is None:
+        from . import nfl2k5_history_code_b780 as b780
+        config = _matches_template(blob, code_va, b780)
+        _require(config is not None, "foreign history code")
+        template, state = b780, "previous"
+    for label, va, _before, after in sites(code_va, config["chain_close"], template=template):
         _require(image.read(va, len(after)) == after, f"history site {label} is not this owner's")
     from . import nfl2k5_franchise_footer as footer
     _require(footer.status(payload) == "applied" and config["body_fn"] == footer.body_function_va(payload),
              "the franchise footer host this owner reads is missing or foreign")
     _require(config["chain_close"] == RETAIL_CLOSE, "the season-close site chains a foreign target")
     _check_guards(image)
-    return "applied", found, config
+    return state, found, config, template
+
+
+def _recognize(payload: bytes):
+    state, found, config, _template = _recognize_with_template(payload)
+    return state, found, config
 
 
 def owned_state(payload: bytes):
@@ -251,13 +284,15 @@ def status(payload: bytes) -> str:
 
 
 def installed_sites(payload: bytes) -> list[tuple[str, int, bytes, bytes]]:
-    """(label, VA, displaced bytes, installed bytes) of an exact install; empty otherwise (companion guards)."""
+    """(label, VA, displaced bytes, installed bytes) of an exact install (or previous); empty otherwise."""
 
     try:
-        state, found, config = _recognize(payload)
+        state, found, config, template = _recognize_with_template(payload)
     except _ERRORS:
         return []
-    return sites(found["code"]["va"], config["chain_close"]) if state == "applied" else []
+    if state in ("applied", "previous") and template is not None:
+        return sites(found["code"]["va"], config["chain_close"], template=template)
+    return []
 
 
 def reservations(payload: bytes) -> list[dict]:
@@ -268,35 +303,56 @@ def reservations(payload: bytes) -> list[dict]:
                         basis="pinned live " + label + "; not a cave") for label, va, before, _after in edits]
 
 
-def apply(payload: bytes, *, parts: int = ALL_PARTS, hall_rule: Mapping[str, int] | None = None,
-          seeds: Sequence[bytes] = ()) -> tuple[bytes, Mapping[str, object]]:
-    """Install the capture. The franchise footer host must already be installed (it owns the body). ``seeds``: Hall of
-    Fame candidate entries the first season close admits (``real_retiree_seeds()`` on a 2026-season build)."""
+def apply(payload: bytes, *, parts: int | None = None, hall_rule: Mapping[str, int] | None = None,
+          seeds: Sequence[bytes] | None = None) -> tuple[bytes, Mapping[str, object]]:
+    """Install or upgrade the capture in place. The franchise footer host must already be installed (it owns the body).
+    ``seeds``: Hall of Fame candidate entries the first season close admits (``real_retiree_seeds()`` on a 2026-season
+    build). When upgrading a ``previous`` (b780) install, omitted ``parts``/``hall_rule``/``seeds`` preserve its own."""
 
-    _require(type(parts) is int and 0 <= parts <= ALL_PARTS, "parts is a mask of the four history parts")
-    state, found, _config = _recognize(payload)
+    if parts is not None:
+        _require(type(parts) is int and 0 <= parts <= ALL_PARTS, "parts is a mask of the four history parts")
+    state, found, prev_config, prev_template = _recognize_with_template(payload)
     common = {"owner": OWNER, "experimental": True, "code_bytes": len(runtime.CODE), "owner_bytes": CODE_SIZE}
     if state == "applied":
         return payload, {**common, "status": "already_applied", "changed_bytes": 0}
     from . import nfl2k5_franchise_footer as footer
     _require(footer.status(payload) == "applied", "install the franchise footer host first")
     image = XbeImage(payload)
-    for label, va, before, *_rest in SITE_TABLE:
-        _require(image.read(va, len(before)) == before, f"the history site {label} is already hooked by another owner")
+    if state != "previous":
+        for label, va, before, *_rest in SITE_TABLE:
+            _require(image.read(va, len(before)) == before, f"the history site {label} is already hooked by another owner")
     _check_guards(image)
     before = payload
-    if not found:
-        _require(space.is_scaleout(payload), "the history capture needs the scale-out allocator")
-        payload, allocation_receipt = space.extend_scaleout(payload, REQUESTS)
-        found = allocations(payload)
-    else:
+    prev_blob = None
+    if state == "previous":
+        code_va = found["code"]["va"]
+        prev_blob = image.read(code_va, CODE_SIZE)
+        parts = prev_config["flags"] if parts is None else parts
+        if seeds is None:
+            seeds = seeds_of(prev_blob, code_va, template=prev_template)
+        prev_rule = {"bar": prev_config["hall_bar"], "wait": prev_config["hall_wait"],
+                     "window": prev_config["hall_window"], "class_size": prev_config["hall_class"]}
+        rule = {**HALL_RULE, **prev_rule, **dict(hall_rule or {})}
+        seed_year = prev_config["seed_year"] if seeds and prev_config.get("seed_year") else 0
         allocation_receipt = {}
+    else:
+        parts = ALL_PARTS if parts is None else parts
+        seeds = () if seeds is None else seeds
+        rule = {**HALL_RULE, **dict(hall_rule or {})}
+        seed_year = 0
+        if not found:
+            _require(space.is_scaleout(payload), "the history capture needs the scale-out allocator")
+            payload, allocation_receipt = space.extend_scaleout(payload, REQUESTS)
+            found = allocations(payload)
+        else:
+            allocation_receipt = {}
     code_va = found["code"]["va"]
-    rule = {**HALL_RULE, **dict(hall_rule or {})}
     config = {"body_fn": footer.body_function_va(payload), "chain_close": RETAIL_CLOSE, "flags": parts,
               "hall_bar": rule["bar"], "hall_wait": rule["wait"], "hall_window": rule["window"],
               "hall_class": rule["class_size"]}
-    payload, code_receipt = space.install_code(payload, OWNER, code_for(code_va, config, seeds))
+    if seed_year:
+        config["seed_year"] = seed_year
+    payload, code_receipt = space.install_code(payload, OWNER, code_for(code_va, config, seeds), previous=prev_blob)
     buf = bytearray(payload)
     image = XbeImage(payload)
     for _label, va, _b, after in sites(code_va):
@@ -306,7 +362,8 @@ def apply(payload: bytes, *, parts: int = ALL_PARTS, hall_rule: Mapping[str, int
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
     result = bytes(buf)
     _require(status(result) == "applied", "history postcondition failed")
-    return result, {**common, "status": "applied", "code_va": hex(code_va), "parts": parts, "hall_rule": rule,
+    extra = {"upgraded_from": "previous"} if state == "previous" else {}
+    return result, {**common, **extra, "status": "applied", "code_va": hex(code_va), "parts": parts, "hall_rule": rule,
                     "hall_seeds": len(seeds),
                     "allocation": allocation_receipt, "code_install": code_receipt,
                     "before_sha256": hashlib.sha256(before).hexdigest(),

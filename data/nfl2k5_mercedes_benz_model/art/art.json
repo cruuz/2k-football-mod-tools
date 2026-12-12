@@ -64,12 +64,19 @@
    ],
    "sha256": "dc5c07990a2d41f4a05db8cfca4269f2fe92e702e126aefa8f662c8f423fea0e"
   },
-  "mb_dark": {
+  "mb_skylight": {
    "size": [
-    32,
-    32
+    64,
+    64
    ],
-   "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f"
+   "sha256": "d827d3c35e9cfb13e919e4a59803bdbb81f2a1405cba28babf350cfd9292b174"
+  },
+  "mb_frame": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "7129783332f1036b22096ad9d1152d06fd21c7179d3e30fbc6c0378fc79e10c4"
   },
   "mb_black": {
    "size": [
@@ -90,7 +97,7 @@
     64,
     64
    ],
-   "sha256": "5e80dfaed80072299170ed9a3f8f51a0477c097356a4ea93a932a5fad47280d1"
+   "sha256": "63d7b8158cd49c52750aa20d19ebfecad1564bf171ec42a196912ec630355890"
   },
   "mb_roof_top": {
    "size": [
@@ -176,13 +183,6 @@
    ],
    "sha256": "c72ae9471227c04fc499ef39bb8f07ad43c82cb2e20ac925559681e5e6b448a8"
   },
-  "LIGHT_mb_skyline": {
-   "size": [
-    64,
-    64
-   ],
-   "sha256": "736fe4512a1a3d2a044de69a0893c33846010151c49c3a4c5da5bb371c1fedac"
-  },
   "mb_sky_d": {
    "size": [
     128,
@@ -217,6 +217,83 @@
     64
    ],
    "sha256": "9cb59c1556b8f802083d0131403d2bc697e8edcf3322fb58f945b4efaa9667d2"
+  },
+  "LIGHT_mb_tw_glass": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "a027784dbec45882332d364831f5770eefe049ec308fec4961b0788dcb0d5db1"
+  },
+  "LIGHT_mb_tw_glass_n": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "000fda195ae30b1fce7befc2b722bf4c90132ece3f94bbf02fac29f5b4e610a8"
+  },
+  "LIGHT_mb_tw_bronze": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "4dfb1c4cd7365775ea0b47e8eebc3ec3814988c63a1d2bc2b1fa55fbe4d63c15"
+  },
+  "LIGHT_mb_tw_bronze_n": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "4b5f6f8c93df6e09dbbff286ba992bab2f8ee2d523aa0daf6940a3b34ced2c1e"
+  },
+  "LIGHT_mb_tw_stone": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "d6da21251ca055cb17b44046b3bf517559ac62e689dc987ef8a3660b3de1eb3b"
+  },
+  "LIGHT_mb_tw_stone_n": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "862f4c07d21358526f2cba8131345b290948a2bd6af7ae05412d8c676c1fbea5"
+  },
+  "LIGHT_mb_tw_granite": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "14f2007ee67ce7adb42ac46a326a5dd5ef03ba61d6dc7e55545f96162dc5bee3"
+  },
+  "LIGHT_mb_tw_granite_n": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "552e43aec1d0a517d5b86aa50309cafdc4dcdbf394097390a3652c44600bd9a1"
+  },
+  "LIGHT_mb_tw_resi": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "125e0fec47076ccb13d0c6687d520732b26fb8b3640525701c678815b6ace6b4"
+  },
+  "LIGHT_mb_tw_resi_n": {
+   "size": [
+    64,
+    64
+   ],
+   "sha256": "b91b1c8faff6b7d044c6f94f5ede03874b9194e8fe7fb4c5d091296a516e42c6"
+  },
+  "LIGHT_mb_tw_gold": {
+   "size": [
+    16,
+    16
+   ],
+   "sha256": "221ff0ebc3182306bd79317d64d9c0684a46faa5d487040ff3d5d3babf560ca9"
   },
   "field/mb_grass": {
    "size": [

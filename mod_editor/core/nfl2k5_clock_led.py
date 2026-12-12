@@ -63,17 +63,27 @@ def _asm():
     return _Asm
 
 
+def _emit_spread(a):
+    """Spread low 7 bits of eax into even bit positions (0,2,4,6,8,10,12); clobbers edx."""
+    for shift, mask in ((4, "0f0f0000"), (2, "33330000"), (1, "55550000")):
+        a.b("89c2")                              # mov edx, eax
+        a.b(f"c1e2{shift:02x}")                  # shl edx, shift
+        a.b("09d0")                              # or eax, edx
+        a.b("25" + mask)                         # and eax, mask
+
+
 def code_for(code_va):
-    """The stadium-loader cave: clear the atlas, draw 42 LED tiles, rebuild the mips, retint the ten palettes."""
+    """The stadium-loader cave: clear the swizzled P8 atlas, draw 42 Morton-swizzled LED tiles, rebuild the four
+    swizzled mip levels, and retint the ten palettes."""
     a = _asm()(code_va)
     imm = lambda va: struct.pack("<I", va).hex()  # noqa: E731
     a.b("895c240c")                              # re-run the hook's original mov [esp+0xc], ebx
     a.b("9c60")                                  # pushfd; pushad
-    a.b("83ec10")                                # local gy/gx/cx/cy
+    a.b("83ec14")                                # locals: [0]=gy, [4]=gx, [8]=x0, [c]=y, [10]=body
     a.b("8b35" + imm(ARRAY))
     a.b("85f6")
     a.j32("0f84", "done")
-    a.b("8b5e04")                                # ebx = first clock-font texture's pixels
+    a.b("8b5e04")                                # ebx = first clock-font texture's pixels (swizzled P8)
     a.b("85db")
     a.j32("0f84", "done")
     a.b("89df")                                  # clear atlas (base and mips) to 0xAA
@@ -86,30 +96,37 @@ def code_for(code_va):
     a.label("gx")
     a.b("8b442404")                              # eax = gx
     a.b("0fb680" + struct.pack("<I", code_va + TABLE_OFF + len(BODY)).hex())
-    a.b("89442408")                              # cx
+    a.b("83e807")                                # x0 = cx - 7
+    a.b("89442408")
     a.b("8b0424")                                # eax = gy
     a.b("0fb680" + struct.pack("<I", code_va + TABLE_OFF + len(BODY) + len(CX)).hex())
-    a.b("8944240c")                              # cy
+    a.b("83e807")                                # y = cy - 7
+    a.b("8944240c")
     a.b("8b0424")                                # i = gy*6 + gx
     a.b("6bc006")
     a.b("03442404")
-    a.b("0fb688" + struct.pack("<I", code_va + TABLE_OFF).hex())   # body = BODY[i]
-    a.b("8b54240c")                              # edx = cy
-    a.b("83ea07")
-    a.b("c1e207")
-    a.b("8b442408")                              # eax = cx
-    a.b("83e807")
-    a.b("01d0")
-    a.b("01d8")
-    a.b("89c7")                                  # edi = atlas + (cy-7)*128 + (cx-7)
-    a.b("89c8")                                  # eax = body
+    a.b("0fb680" + struct.pack("<I", code_va + TABLE_OFF).hex())   # body = BODY[i]
+    a.b("89442410")
     a.b("bd0f000000")                            # 15 rows
     a.label("fillrow")
-    a.b("b90f000000")
-    a.b("f3aa")                                  # 15 bytes of body
-    a.b("83c771")                                # add edi, 0x71
-    a.b("4d")
-    a.j8("75", "fillrow")
+    a.b("8b44240c")                              # eax = y
+    _emit_spread(a)
+    a.b("01c0")                                  # sy = spread(y) << 1
+    a.b("89c6")                                  # esi = sy
+    a.b("8b7c2408")                              # edi = x0
+    a.b("b90f000000")                            # 15 columns
+    a.label("fillcol")
+    a.b("89f8")                                  # eax = x
+    _emit_spread(a)                              # eax = spread(x)
+    a.b("09f0")                                  # eax = morton(x, y)
+    a.b("8a542410")                              # dl = body
+    a.b("881403")                                # atlas[morton(x, y)] = body
+    a.b("47")                                    # inc edi (x++)
+    a.b("49")                                    # dec ecx
+    a.j8("75", "fillcol")
+    a.b("ff44240c")                              # y++
+    a.b("4d")                                    # dec ebp
+    a.j32("0f85", "fillrow")
     a.b("ff442404")
     a.b("837c240406")
     a.j32("0f8c", "gx")
@@ -117,23 +134,18 @@ def code_for(code_va):
     a.b("ff0424")
     a.b("833c2407")
     a.j32("0f8c", "gy")
-    for k, (src_off, dst_off, size) in enumerate(((0, 0x4000, 64), (0x4000, 0x5000, 32),
-                                                  (0x5000, 0x5400, 16), (0x5400, 0x5500, 8))):
-        a.b("8db3" + struct.pack("<I", src_off).hex())
-        a.b("8dbb" + struct.pack("<I", dst_off).hex())
-        a.b("ba" + struct.pack("<I", size).hex())
-        a.label(f"mrow{k}")
-        a.b("b9" + struct.pack("<I", size).hex())
-        a.label(f"mcol{k}")
-        a.b("8a06")
-        a.b("8807")
-        a.b("83c602")
-        a.b("47")
-        a.b("49")
-        a.j8("75", f"mcol{k}")
-        a.b("81c6" + struct.pack("<I", size * 2).hex())
-        a.b("4a")
-        a.j8("75", f"mrow{k}")
+    # Morton-swizzled mipmaps: morton(2x, 2y) == 4 * morton(x, y), so every 4th byte of level k gives level k+1
+    # across all four mip levels (64, 32, 16, 8 -> 0x1000 + 0x400 + 0x100 + 0x40 = 0x1540 bytes) in one pass.
+    a.b("89de")                                  # mov esi, ebx
+    a.b("8dbb00400000")                          # lea edi, [ebx + 0x4000]
+    a.b("b940150000")                            # mov ecx, 0x1540
+    a.label("miploop")
+    a.b("8a06")                                  # mov al, [esi]
+    a.b("8807")                                  # mov [edi], al
+    a.b("83c604")                                # add esi, 4
+    a.b("47")                                    # inc edi
+    a.b("49")                                    # dec ecx
+    a.j8("75", "miploop")
     a.b("31ed")                                  # ebp = 0
     a.label("pal")
     a.b("8b04ad" + imm(ARRAY))
@@ -180,7 +192,7 @@ def code_for(code_va):
     a.b("83fd0a")
     a.j8("7c", "pal")
     a.label("done")
-    a.b("83c410")
+    a.b("83c414")
     a.b("61")
     a.b("9d")
     a.jmp_abs(RESUME)
@@ -202,6 +214,129 @@ def allocation(payload):
     return rows[0]
 
 
+def _legacy_linear_code_for(code_va):
+    """Previous b778/v0.8/v0.9 linear-layout cave (wrote unswizzled rows/mips into the swizzled P8 atlas).
+    Recognized so in-place upgrades of v0.8/v0.9/preview executables can replace the cave cleanly."""
+    a = _asm()(code_va)
+    imm = lambda va: struct.pack("<I", va).hex()  # noqa: E731
+    a.b("895c240c")
+    a.b("9c60")
+    a.b("83ec10")
+    a.b("8b35" + imm(ARRAY))
+    a.b("85f6")
+    a.j32("0f84", "done")
+    a.b("8b5e04")
+    a.b("85db")
+    a.j32("0f84", "done")
+    a.b("89df")
+    a.b("b940550000")
+    a.b("b0aa")
+    a.b("f3aa")
+    a.b("c7042400000000")
+    a.b("c744240400000000")
+    a.label("gy")
+    a.label("gx")
+    a.b("8b442404")
+    a.b("0fb680" + struct.pack("<I", code_va + TABLE_OFF + len(BODY)).hex())
+    a.b("89442408")
+    a.b("8b0424")
+    a.b("0fb680" + struct.pack("<I", code_va + TABLE_OFF + len(BODY) + len(CX)).hex())
+    a.b("8944240c")
+    a.b("8b0424")
+    a.b("6bc006")
+    a.b("03442404")
+    a.b("0fb688" + struct.pack("<I", code_va + TABLE_OFF).hex())
+    a.b("8b54240c")
+    a.b("83ea07")
+    a.b("c1e207")
+    a.b("8b442408")
+    a.b("83e807")
+    a.b("01d0")
+    a.b("01d8")
+    a.b("89c7")
+    a.b("89c8")
+    a.b("bd0f000000")
+    a.label("fillrow")
+    a.b("b90f000000")
+    a.b("f3aa")
+    a.b("83c771")
+    a.b("4d")
+    a.j8("75", "fillrow")
+    a.b("ff442404")
+    a.b("837c240406")
+    a.j32("0f8c", "gx")
+    a.b("c744240400000000")
+    a.b("ff0424")
+    a.b("833c2407")
+    a.j32("0f8c", "gy")
+    for k, (src_off, dst_off, size) in enumerate(((0, 0x4000, 64), (0x4000, 0x5000, 32),
+                                                  (0x5000, 0x5400, 16), (0x5400, 0x5500, 8))):
+        a.b("8db3" + struct.pack("<I", src_off).hex())
+        a.b("8dbb" + struct.pack("<I", dst_off).hex())
+        a.b("ba" + struct.pack("<I", size).hex())
+        a.label(f"mrow{k}")
+        a.b("b9" + struct.pack("<I", size).hex())
+        a.label(f"mcol{k}")
+        a.b("8a06")
+        a.b("8807")
+        a.b("83c602")
+        a.b("47")
+        a.b("49")
+        a.j8("75", f"mcol{k}")
+        a.b("81c6" + struct.pack("<I", size * 2).hex())
+        a.b("4a")
+        a.j8("75", f"mrow{k}")
+    a.b("31ed")
+    a.label("pal")
+    a.b("8b04ad" + imm(ARRAY))
+    a.b("85c0")
+    a.j8("74", "palnext")
+    a.b("8b7808")
+    a.b("85ff")
+    a.j8("74", "palnext")
+    a.b("b900010000")
+    a.label("entry")
+    a.b("8b07")
+    a.b("89c2")
+    a.b("c1ea18")
+    a.b("85d2")
+    a.j8("74", "black")
+    a.b("89c2")
+    a.b("81e2ffffff00")
+    a.b("85d2")
+    a.j8("74", "black")
+    a.b("0fb6f2")
+    a.b("89c3")
+    a.b("c1eb08")
+    a.b("0fb6db")
+    a.b("01de")
+    a.b("89c3")
+    a.b("c1eb10")
+    a.b("0fb6db")
+    a.b("01de")
+    a.b("83fe3c")
+    a.j8("76", "black")
+    a.b("c707e8f8ffff")
+    a.j8("eb", "entrynext")
+    a.label("black")
+    a.b("c707000000ff")
+    a.label("entrynext")
+    a.b("83c704")
+    a.b("49")
+    a.j8("75", "entry")
+    a.label("palnext")
+    a.b("45")
+    a.b("83fd0a")
+    a.j8("7c", "pal")
+    a.label("done")
+    a.b("83c410")
+    a.b("61")
+    a.b("9d")
+    a.jmp_abs(RESUME)
+    body = a.assemble()
+    return (body.ljust(TABLE_OFF, b"\xcc") + BODY + CX + CY).ljust(CODE_SIZE, b"\xcc")
+
+
 def _recognize(payload):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_cave_oracle import XbeImage
@@ -209,21 +344,33 @@ def _recognize(payload):
     present = any(r["owner"] == OWNER for r in space.layout(payload)["allocations"])
     owned = allocation(payload) if present else None
     edits = sites(owned["va"] if owned else 0)
-    states = set()
+    site_states = set()
     for _name, va, before, after in edits:
         raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
+        site_states.add("retail" if raw == before else "applied" if owned and raw == after else "foreign")
     if owned:
         raw = image.read(owned["va"], CODE_SIZE)
-        states.add("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"]) else "foreign")
-    require(states in ({"retail"}, {"applied"}), "Foreign or mixed clock LED site/code")
+        code_state = ("retail" if raw == b"\xcc" * CODE_SIZE
+                      else "applied" if raw == code_for(owned["va"])
+                      else "legacy" if raw == _legacy_linear_code_for(owned["va"])
+                      else "foreign")
+    else:
+        code_state = "retail"
+    if site_states == {"retail"} and code_state == "retail":
+        state = "retail"
+    elif site_states == {"applied"} and code_state == "applied":
+        state = "applied"
+    elif site_states == {"applied"} and code_state == "legacy":
+        state = "legacy"
+    else:
+        raise ClockLedError("Foreign or mixed clock LED site/code")
     va, size, digest = GUARD
     content = bytearray(image.read(va, size))
     for _name, at, before, _after in edits:
         if va <= at and at + len(before) <= va + size:
             content[at - va:at - va + len(before)] = before
     require(hashlib.sha256(content).hexdigest() == digest, "Foreign clock LED prerequisite")
-    return next(iter(states))
+    return state
 
 
 def status(payload):
@@ -234,7 +381,7 @@ def status(payload):
 
 
 def apply(payload):
-    """Install, or replay an identical installation."""
+    """Install, upgrade a legacy linear clock-LED cave in place, or replay an identical installation."""
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
     from .nfl2k5_cave_oracle import XbeImage
@@ -254,14 +401,16 @@ def apply(payload):
             require(space.is_scaleout(payload), "Modern clock digits need the scale-out allocator")
             payload, allocation_receipt = space.extend_scaleout(payload, REQUESTS)
     code_va = allocation(payload)["va"]
-    payload, _ = space.install_code(payload, OWNER, code_for(code_va))
+    prev_code = _legacy_linear_code_for(code_va) if state == "legacy" else None
+    payload, _ = space.install_code(payload, OWNER, code_for(code_va), previous=prev_code)
     edits = sites(code_va)
     image = XbeImage(payload)
     buf = bytearray(payload)
-    for _, va, old, new in edits:
-        off = image.offset(va, len(old))
-        require(bytes(buf[off:off + len(old)]) == old, f"clock LED site {va:#x} is not retail")
-        buf[off:off + len(old)] = new
+    if state != "legacy":
+        for _, va, old, new in edits:
+            off = image.offset(va, len(old))
+            require(bytes(buf[off:off + len(old)]) == old, f"clock LED site {va:#x} is not retail")
+            buf[off:off + len(old)] = new
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
     result = bytes(buf)

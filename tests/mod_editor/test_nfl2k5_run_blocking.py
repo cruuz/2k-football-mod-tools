@@ -125,7 +125,8 @@ class B776Tests(unittest.TestCase):
         self.assertIn(rb.OWNER, space.LATE_OWNERS)
         # fx1 (review pr68 nit): qb_accuracy is the last late owner, directly after run blocking
         # b780-c6: anchored at run blocking, so owners appended at the end keep this check exact
-        self.assertEqual(space.LATE_OWNERS[space.LATE_OWNERS.index(rb.OWNER):][:16], (rb.OWNER, "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led"))  # b778-fo1 last
+        # integrator round 3: + stream-franchise I18's Front Office delegation owner right after force-out
+        self.assertEqual(space.LATE_OWNERS[space.LATE_OWNERS.index(rb.OWNER):][:17], (rb.OWNER, "nfl2k5_qb_accuracy", "nfl2k5_formation_art_spacing", "nfl2k5_force_out", "nfl2k5_front_office_delegation", "nfl2k5_practice_injuries", "nfl2k5_ball_carrier_ai", "nfl2k5_star_retention", "nfl2k5_star_career", "nfl2k5_cpu_money_downs_late", "nfl2k5_cpu_money_downs_late_state", "nfl2k5_draft_clock", "nfl2k5_weekly_progression", "nfl2k5_player_progress_screen", "nfl2k5_contract_college_guard", "nfl2k5_sim_cb_tackles", "nfl2k5_clock_led"))  # b778-fo1 last
 
 
 class PlanTests(unittest.TestCase):

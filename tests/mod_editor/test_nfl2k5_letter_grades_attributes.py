@@ -192,16 +192,33 @@ class AttributeGradesTests(unittest.TestCase):
         def wtext(blob,label):
             at=labels[label]-0x14e4850
             return blob[at:at+256].decode('utf-16le','replace').split('\0')[0]
-        self.assertEqual(wtext(b,'m3_upgrade_format'),attr.CAREER_NUMERIC)
-        self.assertEqual([wtext(b,f'm3_prospect_{i}') for i in range(1,5)],
-                         ['Prospect: 1st Day (74)','Prospect: 2nd Day (70)','Prospect: 3rd Day (64)','Prospect: Undrafted (59)'])
+        # b81 I27c (eba400864, 12/03): this release's Upgrades table keeps the bottom line numeric as
+        # "value/cap, cost, points left"; the released runtimes (beta 79, beta 80) keep attr.CAREER_NUMERIC.
+        # Same five arguments in the same order (m3_draw_upgrade: name, value, cap, cost, balance).
+        b81_numeric='%s %u/%u. %u XP. %u XP left.'
+        self.assertEqual(wtext(b,'m3_upgrade_format'),b81_numeric)
+        prospects=['Prospect: 1st Day (74)','Prospect: 2nd Day (70)','Prospect: 3rd Day (64)','Prospect: Undrafted (59)']
+        self.assertEqual([wtext(b,f'm3_prospect_{i}') for i in range(1,5)],prospects)
+        for previous in (True,'beta-80'):
+            pb,plabels=mode.code_for(0x14e4850,0x14f0000,previous=previous)
+            pa,plabels2=mode.code_for(0x14e4850,0x14f0000,previous=previous,letter_grades=True,grade_bands=lg.DEFAULT_BANDS)
+            self.assertEqual(plabels,plabels2)
+            self.assertEqual(pa,pb)
+            def ptext(label):
+                at=plabels[label]-0x14e4850
+                return pb[at:at+256].decode('utf-16le','replace').split('\0')[0]
+            self.assertEqual(ptext('m3_upgrade_format'),attr.CAREER_NUMERIC,previous)
+            self.assertEqual([ptext(f'm3_prospect_{i}') for i in range(1,5)],prospects,previous)
         m=Machine(self.patched,trace_writes=False)
         fmt,dest,arg,name=[m.ARENA+0x1000*i for i in range(1,5)]
-        m.uc.mem_write(fmt,(attr.CAREER_NUMERIC+'\0').encode('utf-16le'))
         m.uc.mem_write(name,'Speed\0'.encode('utf-16le'))
         m.uc.mem_write(arg,struct.pack('<5I',name,94,99,20,123))
-        m.call(0x4a400,ecx=dest,edx=fmt,args=(arg,))
-        self.assertEqual(text_at(m,dest),'Speed: 94. Cap 99. Cost 20 XP. Balance 123 XP.')
+        for line,shown in ((b81_numeric,'Speed 94/99. 20 XP. 123 XP left.'),
+                           (attr.CAREER_NUMERIC,'Speed: 94. Cap 99. Cost 20 XP. Balance 123 XP.')):
+            m.uc.mem_write(dest,bytes(512))
+            m.uc.mem_write(fmt,(line+'\0').encode('utf-16le'))
+            m.call(0x4a400,ecx=dest,edx=fmt,args=(arg,))
+            self.assertEqual(text_at(m,dest),shown)
 
     def test_low_trade_guidelines_have_no_numeric_rating_cutoff(self):
         image=XbeImage(self.patched)

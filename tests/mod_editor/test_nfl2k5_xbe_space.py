@@ -69,6 +69,49 @@ def image_with_xbe(payload):
     return bytes(image)
 
 
+def retail_text_pack0(shift=0):
+    """A stand-in for pack 0 (``vc_53450030/0``): the game's archive table with the two entries the always-on text fit works
+    in (the text entry and FRANCHISE_SHOW.IFF, at retail's places moved ``shift`` bytes later as a modded disc moves them)
+    and retail's text at the five sites inside them, built from that module's own constants; zeros elsewhere, no game data.
+    Every real disc carries this entry, so a synthetic disc the Studio builds from needs it too (integration round 3)."""
+    from mod_editor.core import nfl2k5_b81_text_fit as fit
+    text_id, text_size, text_at = fit.TEXT_ENTRY
+    scene_id, scene_size, scene_at = fit.SCENE_ENTRY
+    text_at, scene_at = text_at + shift, scene_at + shift
+    pack = bytearray((text_at + text_size + 0x7FF) // 0x800 * 0x800)
+    struct.pack_into("<III", pack, 0, 2, 0, 1)
+    struct.pack_into("<I", pack, 12, len(pack) // 0x800)
+    struct.pack_into("<3I", pack, fit.OUTER_FIXED, scene_id, scene_size, scene_at // 0x800)
+    struct.pack_into("<3I", pack, fit.OUTER_FIXED + 12, text_id, text_size, text_at // 0x800)
+    for _label, offset, _allocation, _sha, old, _new in fit.PACK0_SITES:
+        raw = old.encode("utf-16le") + b"\0\0"
+        pack[offset + shift:offset + shift + len(raw)] = raw
+    for label, record_at, width_at in fit.SCENE_WIDTH_SITES:
+        struct.pack_into("<I", pack, record_at + shift, int(label.rsplit("_", 1)[1], 16))
+        struct.pack_into("<f", pack, width_at + shift, fit.SCENE_WIDTH_RETAIL)
+    return bytes(pack)
+
+
+def image_with_xbe_and_pack0(payload, shift=0):
+    """``image_with_xbe`` plus the ``vc_53450030/0`` entry every real disc has (see ``retail_text_pack0``)."""
+    from nfl2k5_xiso_fixture import dir_node, xiso
+    pack = retail_text_pack0(shift)
+    pack_sector = 64 + (len(payload) + 2047) // 2048
+    neighbour = pack_sector + len(pack) // 2048
+    subdir = dir_node([(pack_sector, len(pack), 0x80, "0")])
+    root = dir_node([(64, len(payload), 0x80, "default.xbe"), (34, len(subdir), 0x10, "vc_53450030"),
+                     (neighbour, 8, 0x80, "neighbour")])
+    image = bytearray((neighbour + 1) * 2048)
+    image[0x10000:0x10014] = image[0x107EC:0x10800] = xiso.XDVDFS_MAGIC
+    struct.pack_into("<II", image, 0x10014, 33, len(root))
+    image[33 * 2048:33 * 2048 + len(root)] = root
+    image[34 * 2048:34 * 2048 + len(subdir)] = subdir
+    image[64 * 2048:64 * 2048 + len(payload)] = payload
+    image[pack_sector * 2048:pack_sector * 2048 + len(pack)] = pack
+    image[neighbour * 2048:neighbour * 2048 + 8] = b"KEEPTHIS"
+    return bytes(image)
+
+
 class PublicTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

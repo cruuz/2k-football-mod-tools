@@ -219,6 +219,13 @@ def _xemu_note(base: int | None) -> str:
             f"the first 0x{base:X} bytes off the copy (xdvdfs pack, or {cut}).")
 
 
+def released_headline(release: str) -> str:
+    """b81 owner pass (coordinator 11/28): the headline for a Studio-built disc whose default.xbe is a released one. Only
+    the executable is hashed here (identification stays cheap), so it says only that the game file matches; the Build
+    page's label (mod_build.released_disc_name) names a release only when the whole image is that release."""
+    return f"{STUDIO_BUILT}; its game file (default.xbe) matches the released {release}"
+
+
 def _released_name(xbe_sha256: str) -> str:
     """The released SOFTDRINK disc whose default.xbe has this hash ("SOFTDRINK 2K28 v0.8"), or "".
 
@@ -276,7 +283,7 @@ def _studio_built_identity(xc, descriptor: int, size: int, base: int, found: Map
     resized = [path for path in wrong_size if path not in OPTIONAL_FILES]
     others = len(resized) - 1
     which = RETAIL_XBE_PATH + (f" and {others} other game file{'s' if others != 1 else ''}" if others > 0 else "")
-    headline = f"{release} (a released disc)" if release else STUDIO_BUILT
+    headline = released_headline(release) if release else STUDIO_BUILT
     detail = (f"Read as {_container(base)}. {which} {'is' if others <= 0 else 'are'} not the retail size because 2K5 Mod "
               "Studio wrote its changes into " + ("it" if others <= 0 else "them") + ", so this is not an original game "
               "dump. The boxes below show what is already on it. Building again from a dump of your own retail disc is the "
@@ -441,7 +448,11 @@ def identify(image: Path | str, *, pack0: bytes | None = None, deep: bool = Fals
 
     path = Path(image).expanduser()
     try:
-        stat = os.lstat(path)
+        # os.stat, not lstat: a symlinked image is identified as the image it points to (CI fixer 12/10: lstat gave the
+        # link's own size, so a linked retail dump read "unknown image"); a dangling link is "file not found"
+        stat = os.stat(path)
+    except FileNotFoundError as exc:
+        raise DiscIdentityError(f"cannot read {path}: file not found") from exc
     except OSError as exc:
         raise DiscIdentityError(f"cannot read {path}: {exc}") from exc
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))

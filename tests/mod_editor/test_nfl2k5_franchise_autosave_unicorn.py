@@ -112,6 +112,65 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(m.get(m.state+4), 1)
             self.assertEqual(m.uc.mem_read(0xE57C40, 1)[0] & 3, 3)
 
+    def test_a_simulated_week_saves_before_the_next_scene(self):
+        """I19: after week N's native simulation returns, Auto Save writes the league at once (before
+        SportsCenter). The retail write buffer is bounded in this fixture, so the payload is covered
+        by the save/load tests and the emulator witness; here the native save transaction must run for
+        the simulated week instead of waiting for a Coach's Desk return."""
+        with Machine(self.payload) as m:
+            m.native_save_services()
+            m.ready()
+            m.put(m.state+4, 0)
+            m.put(0xBDBDA4, m.MANAGER)
+            m.put(0xE576A0, 2)
+            m.stub(0xC5220, lambda: m.ret(0x2207000, pop=20))
+
+            def simulate():
+                m.events.append("simulated")
+                m.ret(1, pop=4)
+            m.stub(0x10B9C0, simulate)
+            m.call(0xC7B25, stop=0xC7B66, ebx=0xE57C40, ebp=0x2208000, esi=0, edi=0)
+            self.assertEqual(m.events[:1], ["simulated"])
+            self.assertIn("write", m.events)
+            self.assertEqual(m.get(m.state+24), 1)
+            self.assertIsNotNone(m.saved)
+            self.assertGreater(len(m.saved), 0)
+
+    def test_a_simulated_week_save_reloads_the_same_payload_after_a_crash(self):
+        """I19: the buffer the simulated week writes is the buffer a fresh boot loads. A crash between
+        SportsCenter and the next desk event must not lose week N; this executes the installed native
+        save and load routing and compares the payload byte for byte."""
+        with Machine(self.payload) as m:
+            m.native_save_services()
+            m.ready()
+            m.put(m.state+4, 0)
+            m.put(0xBDBDA4, m.MANAGER)
+            m.put(0xE576A0, 2)
+            m.stub(0xC5220, lambda: m.ret(0x2207000, pop=20))
+
+            def simulate():
+                m.events.append("simulated")
+                m.ret(1, pop=4)
+            m.stub(0x10B9C0, simulate)
+            m.call(0xC7B25, stop=0xC7B66, ebx=0xE57C40, ebp=0x2208000, esi=0, edi=0)
+            saved = m.saved
+            self.assertIsNotNone(saved)
+            digest = hashlib.sha256(saved).hexdigest()
+
+        # Fresh boot after the crash: native load copies the saved buffer back.
+        with Machine(self.payload) as r:
+            r.native_save_services()
+            r.put(r.state+12, 1)
+            r.put(0xE576A0, 0)
+            r.uc.mem_write(r.BUFFER, saved)
+            r.stub(0x16C880, lambda: r.ret(1, pop=12))
+            r.stub(0x16A3D0, lambda: r.ret(1, pop=4))
+            r.stub(0xC5800, lambda: (r.events.append("season_loaded"), r.put(0xE576A0, 2), r.ret()))
+            r.stub(0x2D0CE0, lambda: (r.events.append("front_office_loaded"), r.ret()))
+            r.call(0x16E540, ecx=0, edx=0)
+            self.assertIn("season_loaded", r.events)
+            self.assertEqual(hashlib.sha256(bytes(r.uc.mem_read(r.BUFFER, len(saved)))).hexdigest(), digest)
+
     def test_live_desk_event_and_native_update_save_after_two_quiet_ticks(self):
         for payload in (self.payload, self.practice_payload):
             with Machine(payload) as m:
@@ -161,7 +220,7 @@ class NativeTests(unittest.TestCase):
                 self.assertEqual(m.events[-1], "close")
                 self.assertEqual(m.get(0xBDBDA4), 0)
                 if failure == "allocation":
-                    self.assertIn(("notice", "Auto Save failed. Save Franchise manually."), m.events)
+                    self.assertIn(("notice", "Auto Save failed. Save MyNFL manually."), m.events)
                 else:
                     self.assertEqual(m.events.count("native_failure"), 1)
                     self.assertEqual(m.dialogs[-1], 0x16BAB0)

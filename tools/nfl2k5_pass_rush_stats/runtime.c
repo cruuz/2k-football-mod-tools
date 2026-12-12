@@ -46,6 +46,7 @@ enum { S_PRS, S_QBH, S_PA, S_HA, S_SA };
 #define STAGE      ((u32 (*)(void))0x000C4BB0)
 #define CLASS_SET  ((void (FC *)(u32))0x0014EDB0)
 #define HIST_GET   ((i32 (FC *)(u32, u32))0x0014EE40)      /* current season slot value */
+#define HIST_FIND  ((const volatile u32 *(FC *)(u32, u32, u32))0x0014EE20) /* first live word of (field, slot) */
 #define HIST_SET   ((void (FC *)(u32, u32, u32))0x0014F430)
 #define HIST_AGO   ((i32 (FC *)(u32, u32, u32))0x0014EF20) /* value N seasons ago */
 #define CLASS 0x00BD7F98u                                   /* history class: 0 regular season, 1 postseason */
@@ -73,16 +74,23 @@ typedef struct {
     u8 beaten[NCODE];
     u16 tag[NCODE];
     u16 text[8];                         /* b780 b5-sim: the Player Card cell text (one cell, drawn before the next) */
+    u32 view_key;                        /* qualifying linemen: the view whose busiest lineman is cached */
+    u32 view_games;                      /* completed grid games (low 16) and his games (high 16) */
+    u32 ol_desc;                         /* League Leaders OL shortlist direction: 0 lowest 40, 1 highest 40 */
 } State;
 
 extern volatile State prs_state;
 
-static void bump(u32 code, u32 stat) {
+/* b81 integration (stream-career + stream-history merged past the 4,096-byte page): a diagnostics counter is bumped
+   with one read-modify-write "inc dword [abs]" (6 bytes) instead of the volatile load / inc / store (11 bytes). */
+#define INC(x) __asm__ volatile("incl %0" : "+m"(x))
+
+static __attribute__((noinline)) void FC bump(u32 code, u32 stat) {
     if (code < NCODE && prs_state.cnt[code][stat] < 255)
         prs_state.cnt[code][stat]++;
 }
 
-static u32 actor_code(u32 actor) {
+static u32 FC actor_code(u32 actor) {
     if (!actor)
         return 0;
     u32 rec = G(actor + 0x3C);
@@ -93,7 +101,7 @@ static u32 actor_code(u32 actor) {
 }
 
 /* the blocker this rusher beat on the current play, or 0 */
-static u32 beaten_by(u32 rusher) {
+static __attribute__((noinline)) u32 FC beaten_by(u32 rusher) {
     if (!rusher || rusher >= NCODE)
         return 0;
     u32 b = prs_state.beaten[rusher];
@@ -117,14 +125,14 @@ void FC prs_on_shed(u32 a, u32 b) {
         return;
     prs_state.beaten[rc] = (u8)bc;
     prs_state.tag[rc] = (u16)G(PLAY_COUNT);
-    prs_state.sheds++;
+    INC(prs_state.sheds);
     prs_state.live = 1;
 }
 
 /* 0x2DB2CA: the passer (actor) releases the ball. */
 void FC prs_on_throw(u32 passer) {
     prs_state.live = 1;
-    prs_state.throws++;
+    INC(prs_state.throws);
     if (!passer)
         return;
     u32 t = G(passer + 0x18);
@@ -163,14 +171,12 @@ void FC prs_on_throw(u32 passer) {
             if (hit)
                 bump(bc, S_HA);
         }
-        prs_state.credits++;
+        INC(prs_state.credits);
     }
     prs_state.last_defenders = seen;
     /* integer square root of the nearest squared distance, for the diagnostics */
     u32 v = best > 4.0e9f ? 0xFFFFFFFFu : (u32)best, root = 0, bit = 1u << 30;
-    while (bit > v)
-        bit >>= 2;
-    while (bit) {
+    while (bit) {             /* while bit > v this step leaves root 0 (no pre-scan needed) */
         if (v >= root + bit) {
             v -= root + bit;
             root = (root >> 1) + bit;
@@ -185,7 +191,7 @@ void FC prs_on_throw(u32 passer) {
 /* 0xCE32A / 0xCE2A4: a sack entry; rec = the sacker's live record. */
 void FC prs_on_sack(u32 rec) {
     prs_state.live = 1;
-    prs_state.sacks++;
+    INC(prs_state.sacks);
     if (!rec)
         return;
     u32 rc = LIVE_CODE(rec) & 0xFF;
@@ -218,18 +224,19 @@ static u32 next(void) {
     prs_state.rng = x;
     return x;
 }
-static u32 chance(float p) {             /* true with probability p (0..1) */
+static __attribute__((noinline)) u32 FC chance(const volatile float *pp) {   /* true with probability *pp (0..1) */
+    float p = *pp;
     if (p <= 0.0f)
         return 0;
     if (p >= 1.0f)
         return 1;
     return (next() >> 8) < (u32)(p * 16777216.0f);
 }
-static u32 binomial(u32 n, float mean) {
-    float p = mean / (float)n;
+static __attribute__((noinline)) u32 FC binomial(u32 n, float mean) {
+    volatile float p = mean / (float)n;
     u32 k = 0;
     for (u32 i = 0; i < n; i++)
-        k += chance(p);
+        k += chance(&p);
     return k;
 }
 
@@ -240,8 +247,8 @@ static u32 binomial(u32 n, float mean) {
    100, 2024 Garrett and Hendrickson 83, Greenard 80, Verse 77, tenth about 63) through prs_rush_share, and raised the
    interior line (PFF's best interior rushers reach 60-70 a season) from 0.15 + 1.80 to 0.20 + 2.40. Index by position
    code 0..16. */
-static const float rush_base[17] = {0, 0, 0, 0, 0.02f, 0.05f, 0.06f, 0, 0, 0, 0.25f, 0.10f, 0, 0, 0, 0.20f, 0.25f};
-static const float rush_scale[17] = {0, 0, 0, 0, 0.15f, 0.35f, 0.45f, 0, 0, 0, 2.80f, 1.10f, 0, 0, 0, 2.40f, 2.80f};
+static const u8 rush_base_100[17] = {0, 0, 0, 0, 2, 5, 6, 0, 0, 0, 25, 10, 0, 0, 0, 20, 25};
+static const u8 rush_scale_20[17] = {0, 0, 0, 0, 3, 7, 9, 0, 0, 0, 56, 22, 0, 0, 0, 48, 56};
 extern volatile float prs_rush_share, prs_hit_share, prs_ol_per_game, prs_ol_hit_share, prs_ol_sack_share;
 
 static float rush_curve(u32 rating) {
@@ -262,7 +269,7 @@ static u32 depth_rank(u32 player) {
 }
 
 /* the stats object of a live record ([[live+0x30]], the one FUN_001334B0 merges), or 0 */
-static u32 stats_of(u32 live) {
+static __attribute__((noinline)) u32 FC stats_of(u32 live) {
     u32 p = live ? G(live + 0x30) : 0;
     return p ? G(p) : 0;
 }
@@ -284,7 +291,7 @@ static u32 game_sacked(u32 live) {
     return GB(G(s + 8) + 0x23);
 }
 
-static void add(u32 player, u32 stat, u32 value) {
+static void FC add(u32 player, u32 stat, u32 value) {
     if (!value)
         return;
     i32 cur = HIST_GET(player, FIELD0 + stat);
@@ -322,7 +329,7 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
                     add(player, s, prs_state.cnt[code][s]);
                     prs_state.cnt[code][s] = 0;
                 }
-                prs_state.commits++;
+                INC(prs_state.commits);
             }
             continue;
         }
@@ -335,10 +342,9 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
         if (pos >= 12 && pos <= 14) {           /* C, G, T: share the line's charge below */
             if (ol_n < MAXOL) {
                 u32 pbk = GB(player + 0x46);
-                u32 w = pbk >= 115 ? 1 : 115 - pbk;
-                w = w * w / 16 + 1;           /* (115 - pbk)^2 / 16: weaker blockers are charged more */
+                u32 w = pbk >= 125 ? 1 : 125 - pbk;
                 w = w * (pos == 14 ? 27u : pos == 13 ? 19u : 16u) / 20;   /* tackles face the edges (PFF: T > G > C) */
-                u32 starter = depth_rank(player) <= 1;
+                u32 starter = depth_rank(player) < (pos == 12 ? 1u : 2u);
                 if (!starter)
                     w = w / 5 + 1;
                 else {
@@ -352,56 +358,54 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
             }
             continue;
         }
-        if (rush_scale[pos] == 0.0f)
+        if (!rush_scale_20[pos])
             continue;
-        float e = rush_base[pos] + rush_scale[pos] * rush_curve(GB(player + 0x48));
+        float e = (float)rush_base_100[pos] * 0.01f + (float)rush_scale_20[pos] * 0.05f * rush_curve(GB(player + 0x48));
         if (depth_rank(player) >= 2)
             e *= 0.45f;
         u32 sacks = (game_half_sacks(rec) + 1) / 2;   /* whole sacks credited by the engine this game */
         u32 extra = binomial(12, e * prs_rush_share);
         u32 hits = 0;
         for (u32 k = 0; k < extra; k++)
-            hits += chance(prs_hit_share);
+            hits += chance(&prs_hit_share);
         add(player, S_PRS, sacks + extra);
         add(player, S_QBH, sacks + hits);
-        prs_state.commits++;
+        INC(prs_state.commits);
     }
     if (!live && ol_n && ol_total) {
         /* the line's charged pressures this game, scaled by the starters' average Pass Blocking */
         float f = 1.0f;
         if (ol_starters) {
-            f = 1.0f + (70.0f - (float)(ol_pbk / ol_starters)) / 25.0f;
-            if (f < 0.5f)
-                f = 0.5f;
-            if (f > 1.6f)
-                f = 1.6f;
+            f = 1.0f + (73.0f - (float)(ol_pbk / ol_starters)) / 35.0f;
+            if (f < 0.65f)
+                f = 0.65f;
+            if (f > 1.45f)
+                f = 1.45f;
         }
-        u32 pa[MAXOL], ha[MAXOL], sa[MAXOL];
-        for (u32 i = 0; i < ol_n; i++)
-            pa[i] = ha[i] = sa[i] = 0;
-        u32 charged = binomial(16, prs_ol_per_game * f);
+        u8 ol_cnt[MAXOL][3];
+        for (u32 i = 0; i < ol_n * 3; i++)
+            ((u8 *)ol_cnt)[i] = 0;
+        u32 charged = binomial(24, prs_ol_per_game * f);
         u32 sacks_charged = 0;
         for (u32 k = 0; k < team_sacked && k < 16; k++)
-            sacks_charged += chance(prs_ol_sack_share);
+            sacks_charged += chance(&prs_ol_sack_share);
         for (u32 k = 0; k < charged + sacks_charged; k++) {
             u32 r = next() % ol_total, i = 0;
             while (i + 1 < ol_n && r >= ol_weight[i]) {
                 r -= ol_weight[i];
                 i++;
             }
-            pa[i]++;
+            ol_cnt[i][0]++;
             if (k >= charged) {
-                ha[i]++;
-                sa[i]++;
-            } else if (chance(prs_ol_hit_share)) {
-                ha[i]++;
+                ol_cnt[i][1]++;
+                ol_cnt[i][2]++;
+            } else if (chance(&prs_ol_hit_share)) {
+                ol_cnt[i][1]++;
             }
         }
-        for (u32 i = 0; i < ol_n; i++) {
-            add(ol_player[i], S_PA, pa[i]);
-            add(ol_player[i], S_HA, ha[i]);
-            add(ol_player[i], S_SA, sa[i]);
-        }
+        for (u32 i = 0; i < ol_n; i++)
+            for (u32 s = 0; s < 3; s++)
+                add(ol_player[i], S_PA + s, ol_cnt[i][s]);
     }
     CLASS_SET(0);
     if (side)
@@ -410,18 +414,31 @@ void FC prs_on_commit(u32 team, u32 club, u32 side) {
 
 /* ---- read a field for a native stat bank: 8/9 career, 10/11 the current season, 12..26 that many seasons ago (the
    native bank numbering of 0xCB240; live-game banks 0..7 read 0, the counters are committed after the game) -------- */
-static i32 bank_int(u32 player, u32 field, u32 bank) {
+static __attribute__((noinline)) i32 FC bank_int(u32 player, u32 field, u32 bank) {
     i32 v = 0;
     if (!player)
         return 0;
     if (bank == 8 || bank == 9) {
-        /* career: every live word of this field in the current class (the native search 0x14E800's filter) */
+        /* career: every live word of this field in the current class (the native search 0x14E800's filter).
+           Special pseudo-field 0xFE: returns 1 iff player has any live field-0 word before first_slot or FOLDED. */
         const volatile u32 *w = (const volatile u32 *)G(player + 0x2C);
-        u32 cls = G(CLASS);
+        u32 cls = G(CLASS), years_pro = (G(player + 0x24) >> 8) & 31;
+        u32 elapsed = G(SEASONS);
+        u32 pre_check = field == 0xFE;
+        u32 want_field = pre_check ? 0 : field;
+        /* Games played qualifies zero-allowed linemen only in seasons tracked by this franchise. */
+        u32 first_slot = want_field == 0 && years_pro > elapsed ? years_pro - elapsed : 0;
         for (u32 n = 0; w && n < 50000; n++, w++) {
             u32 word = *w;
-            if (((word >> 16) & 0x7F) == field && ((word >> 29) & 1) == cls && !(word & 0x10000000))
-                v += (i32)(short)(word & 0xFFFF);
+            if (((word >> 16) & 0x7F) == want_field && ((word >> 29) & 1) == cls && !(word & 0x10000000)) {
+                u32 slot = (word >> 23) & 31;
+                if (pre_check) {
+                    if (slot < first_slot || (word & 0x40000000))
+                        return 1;
+                } else if (slot >= first_slot) {
+                    v += (i32)(short)(word & 0xFFFF);
+                }
+            }
             if (word & 0x80000000)
                 break;
         }
@@ -450,10 +467,26 @@ static float bank_value(u32 player, u32 field, u32 bank) {
 #define FORMAT_D 0x00E83A84u
 static const u16 empty_text[1] = {0};
 const u16 *FC prs_card_text(u32 row, u32 field) {
+    u32 player = G(CARD_PLAYER);
     u32 bank = G(CARD_BANKS + 4 * row);
     u32 f = field == 0x38 ? 50 : field;
-    i32 v = (f == 50 || (f >= FIELD0 && f < FIELD0 + NSTAT)) ? bank_int(G(CARD_PLAYER), f, bank) : 0;
-    if (!v && bank >= 12 && bank <= 26 && bank - 11 > G(SEASONS))
+    i32 v = (f == 50 || (f >= FIELD0 && f < FIELD0 + NSTAT)) ? bank_int(player, f, bank) : 0;
+    u32 elapsed = G(SEASONS);
+    u32 yp = player ? ((G(player + 0x24) >> 8) & 31) : 0;
+    u32 veteran = yp > elapsed + 1;
+    if (bank >= 12 && bank <= 26) {
+        u32 depth = bank - 11;
+        if (!v && depth > elapsed)
+            return empty_text;
+        if (veteran && yp >= depth) {
+            const volatile u32 *g = HIST_FIND(player, 0, yp - depth);
+            if (g && (*g & 0x40000000))
+                return empty_text;
+        }
+    } else if (bank == 9 && veteran && bank_int(player, 0xFE, 9)) {
+        return empty_text;
+    }
+    if (f == 50 && v < bank_int(player, 12, bank))
         return empty_text;
     SWPRINTF(prs_state.text, FORMAT_D, &v);
     return (const u16 *)prs_state.text;
@@ -466,4 +499,124 @@ const u16 *FC prs_card_text(u32 row, u32 field) {
    106..110, which have no history field and read 0. */
 float FC prs_leader_value(u32 player, u32 field, u32 bank) {
     return bank_value(player, field, bank);
+}
+
+/* The League Leaders builder keeps the largest 40 keys before the spreadsheet can sort its rows.
+   For allowed stats a smaller number is better. The actual column getter still returns the number shown. */
+#define SHEET_HAS_STAT ((float (FC *)(u32, u32, u32))0x003216A0)
+#define SHEET_SORT_KEY ((float (FC *)(u32, u32, u32))0x003216C0)
+float FC prs_shortlist_value(u32 player, u32 field, u32 bank) {
+    if (field >= FIELD0 + S_PA && field <= FIELD0 + S_SA) {
+        i32 v = bank_int(player, field, bank);
+        return prs_state.ol_desc ? (float)v : -(float)v;
+    }
+    return SHEET_SORT_KEY(player, field, bank);
+}
+
+/* Qualifying linemen. The save keeps one opportunity count for a lineman: games played (history field 0); there
+   are no snaps. A lineman qualifies with at least half of the games he could have played in the view, at least one:
+   * this season (banks 10, 11): his club's completed games in the shown class, counted on the schedule grid
+     (regular-season rows for the season, the later rows for the playoffs);
+   * a past season or the career (banks 8, 9, 12..26), or a lineman with no club: the most games any lineman has
+     in that view (the grid of that season is gone). Computed once per view and kept while no game completes. */
+#define TEAM_AT    ((u32 (FC *)(u32))0x000C4C50)
+#define LEAGUE_TEAMS ((u32 (*)(void))0x000C7D40)       /* the count the League Leaders builder walks */
+#define GRID 0x00E57C40u                           /* 22 rows x 17 cells x 8 bytes: state, home, away, ... */
+#define WEEKS_BYTE 0x005151C4u                     /* regular-season weeks (rows) of this image */
+#define GRID_PLAYED 3u
+
+static u32 is_lineman(u32 player) {
+    return player && GB(player + 0x35) >= 12 && GB(player + 0x35) <= 14;
+}
+
+/* the league index of the club whose list holds this player (the native membership test 0xC4060), or 0xFF */
+static u32 clubs(void) {
+    u32 n = LEAGUE_TEAMS();
+    return n < 32 ? n : 32;
+}
+
+static __attribute__((noinline)) u32 FC club_of(u32 player) {
+    for (u32 i = 0, n = clubs(); i < n; i++) {
+        u32 team = TEAM_AT(i);
+        for (u32 j = 0; team && j < GB(team + 0x11C); j++)
+            if (G(team + 4 * j) == player)
+                return i;
+    }
+    return 0xFF;
+}
+
+/* completed games of a club (any club with club == 0xFF) in the class's rows */
+static __attribute__((noinline)) u32 FC grid_games(u32 club, u32 playoffs) {
+    const volatile u8 *cell = (const volatile u8 *)GRID;
+    u32 weeks = GB(WEEKS_BYTE), n = 0;
+    for (u32 row = 0; row < 22; row++)
+        for (u32 k = 0; k < 17; k++, cell += 8)
+            if (cell[0] == GRID_PLAYED && (club == 0xFF || cell[1] == club || cell[2] == club)
+                && (row >= weeks) == playoffs)
+                n++;
+    return n;
+}
+
+static u32 most_lineman_games(u32 bank) {
+    u32 cls = G(CLASS) & 1;
+    u32 key = (bank & 31) | cls << 5 | (STAGE() & 255) << 8 | (G(SEASONS) & 0xFFFF) << 16;
+    u32 done = grid_games(0xFF, 0) + grid_games(0xFF, 1);
+    if (prs_state.view_key == key && (prs_state.view_games & 0xFFFF) == done)
+        return prs_state.view_games >> 16;
+    u32 most = 0;
+    for (u32 i = 0, n = clubs(); i < n; i++) {
+        u32 team = TEAM_AT(i);
+        for (u32 j = 0; team && j < GB(team + 0x11C); j++) {
+            u32 p = G(team + 4 * j);
+            if (is_lineman(p)) {
+                i32 g = bank_int(p, 0, bank);
+                if (g > (i32)most)
+                    most = (u32)g;
+            }
+        }
+    }
+    prs_state.view_key = key;
+    prs_state.view_games = done | (most > 0xFFFF ? 0xFFFF : most) << 16;
+    return most;
+}
+
+static u32 games_floor(u32 player, u32 bank) {
+    u32 possible;
+    if (bank == 10 || bank == 11) {
+        u32 club = club_of(player);
+        possible = club < 32 ? grid_games(club, G(CLASS) & 1) : most_lineman_games(bank);
+    } else {
+        possible = most_lineman_games(bank);
+    }
+    return possible > 1 ? (possible * 4 + 4) / 5 : 1;
+}
+
+float FC prs_shortlist_eligible(u32 player, u32 field, u32 bank) {
+    if (field < FIELD0 + S_PA || field > FIELD0 + S_SA)
+        return SHEET_HAS_STAT(player, field, bank);
+    if (!is_lineman(player))
+        return 0;
+    /* A lineman can play without allowing a pressure, hit or sack. Field 0 is games played.
+       Imported seasons before the franchise began do not contain the tracked blocking stats. */
+    if (bank >= 12 && bank <= 26 && bank - 11 > G(SEASONS))
+        return 0;
+    i32 games = bank_int(player, 0, bank);
+    return games > 0 && (u32)games >= games_floor(player, bank);
+}
+
+/* The retail button toggles an already-selected sort, but defaults each new column to descending.
+   A new allowed-stat selection starts with the lowest displayed counts; on League Leaders (tab+0x30 == 0x322250),
+   rebuild the 40-player shortlist in the requested direction before sorting so descending shows the 40 highest. */
+#define SORT_COLUMN ((void (FC *)(u32, u32, u32))0x00170320)
+#define REFRESH_SHEET ((void (FC *)(u32))0x00174C70)
+void FC prs_sort_allowed(u32 sheet) {
+    u32 selected = G(sheet + 0xC0);
+    u32 dir = selected == G(sheet + 0xD4) ? (G(sheet + 0xD8) == 0u ? 1u : 0u) : 0u;
+    u32 tab_slot = G(sheet + 0x5C);
+    if (tab_slot && G(tab_slot) && G(G(tab_slot) + 0x30) == 0x00322250u) {
+        prs_state.ol_desc = dir;
+        REFRESH_SHEET(sheet);
+        prs_state.ol_desc = 0;
+    }
+    SORT_COLUMN(sheet, selected, dir);
 }

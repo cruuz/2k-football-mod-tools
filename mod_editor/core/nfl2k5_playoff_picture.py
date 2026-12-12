@@ -224,6 +224,9 @@ def sites() -> tuple[Site, ...]:
         _text("recap_only_bye", 0xE87D9C, "Home Field Adv.", "#1 Seed / Bye"),
         _text("afc_seeds", 0xEB9054, "AFC Wild Card", "AFC: 7 Seeds"),
         _text("nfc_seeds", 0xEB90FC, "NFC Wild Card", "NFC: 7 Seeds"),
+        # b81 I24: "Better Luck Next Year" clips to "Better Luck Next Y" in the status row. The only UTF-16
+        # occurrence is this fixed cell, so use a label that fits the same allocation on every screen.
+        _text("bubble_status_label", 0xE87E18, "Better Luck Next Year", "Missed Playoffs"),
     )
 
 
@@ -288,13 +291,22 @@ def _state(xbe: bytes, site: Site, sections) -> str:
     return "foreign"
 
 
+# b81 I24 (59ccc3602) added the bubble status label; every install before it (the released v0.9, the beta 81 previews)
+# has all the other sites applied and this one retail. That install reads "previous" and apply() writes the label.
+PREVIOUS_RETAIL_SITES = ("bubble_status_label",)
+
+
 def status(xbe: bytes) -> str:
-    """Retail/applied/foreign; a partial presentation patch fails closed."""
+    """Retail/applied/previous/foreign; any other partial presentation patch fails closed."""
     try:
         sections = _sections(xbe)
-        states = {_state(xbe, site, sections) for site in active_sites(xbe)}
+        rows = {site.label: _state(xbe, site, sections) for site in active_sites(xbe)}
+        states = set(rows.values())
         result = states.pop() if len(states) == 1 else "foreign"
-        if result == "applied" and season.group_status(xbe, "playoffs_14") != "applied":
+        if result == "foreign" and all(rows[label] == "retail" for label in PREVIOUS_RETAIL_SITES) and all(
+                state == "applied" for label, state in rows.items() if label not in PREVIOUS_RETAIL_SITES):
+            result = "previous"
+        if result in ("applied", "previous") and season.group_status(xbe, "playoffs_14") != "applied":
             return "foreign"
         return result
     except (ValueError, IndexError, struct.error):  # PlayoffPictureError is a ValueError
@@ -313,6 +325,8 @@ def apply(xbe: bytes) -> tuple[bytes, dict[str, object]]:
         "sections_repinned": [], "runtime_verified": False, "audio_modified": False}
     if state == "applied":
         return bytes(xbe), receipt
+    if state == "previous":
+        receipt["upgraded_from"] = "previous (before the bubble status label)"
     sections = _sections(xbe)
     out = bytearray(xbe)
     touched = set()

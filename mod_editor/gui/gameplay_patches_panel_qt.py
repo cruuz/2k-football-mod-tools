@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -32,7 +32,8 @@ from mod_editor.gui import beta62_options as r62_ui
 from mod_editor.core import mod_build
 from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core import nfl2k5_depth_chart_rows as _special_rows
-from mod_editor.gui.ux_text import NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
+from mod_editor.gui.ux_text import NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY, NOT_RECOGNIZED_TIP  # b81 owner pass W1
+from mod_editor.gui.ux_text import KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, XEMU_LINE, Details, plain_failure, show_operation_error, source_captions, suggest_copy_name, tab_title, write_caption
 
 SOURCE_FILTER = "NFL 2K5 default.xbe or disc image (default.xbe *.xbe *.xiso *.iso *.img);;All files (*)"
 
@@ -58,6 +59,11 @@ PATCHES = (
      "Washington Commanders) and every team's 2026 menu colours; the game's team lookups are patched to keep "
      "finding every team, and playbook files and team art keep their names. Existing saves keep their names. "
      "EXPERIMENTAL / UNWITNESSED."),
+    ("keep_washington_redskins", "Keep Washington Redskins",
+     "Retail: a SOFTDRINK build renames Washington to the Commanders on the team-select and history screens, the "
+     "menu colours, the field and stadium boards, the crowd, the menu helmet card, the scorebug and the booth and PA "
+     "lines. Patch: this box leaves all of that at retail, so the disc keeps Washington's Redskins name, colours, "
+     "logos, stadium art and commentary while every other change still applies. Needs a full disc image."),
     ("coverage_slider", "Coverage slider response (experimental)", tt.coverage_slider_patch.HELP_TEXT),
     ("scramble_tuning", "Slow-QB acceleration (experimental)", tt.scramble_tuning_patch.HELP_TEXT),
     ("chop_block_toggle", "Repair Chop Block toggle (experimental)", tt.penalties_patch.CHOP_BLOCK_HELP),
@@ -118,15 +124,19 @@ PATCHES = (
      "field-goal tables top out near 60 yards for a 99 kicker on a perfect meter. Patch: kickoff spot 35, "
      "touchback 35 (2026 rule), PAT snapped from the 15 (two-point tries stay at the 2), and the meter and kicker "
      "curves re-spaced as a scale so a 99 leg reaches 65-69 yards while mid-power kickers gain 2-3. "
-     "Kickoff and return formations follow the ball; onside and safety kicks are untouched; the CPU keeps "
-     "its retail field-goal range for fourth-down decisions."),
+     "Kickoff and return formations follow the ball; onside and safety kicks are untouched. In games you play, "
+     "the CPU reads its kicker's real range for fourth-down decisions (up to about 60 yards) and tries long field "
+     "goals instead of punting from 50 to 61 yards. CPU kickers aim with two thirds of their original "
+     "error, so they make modern extra points and mid-range field goals about as often as NFL kickers; your own "
+     "kicks are unchanged. With Simulated season realism, simulated games use the same kickoff spot, touchback "
+     "and extra point spot."),
     ("dynamic_kickoff", "Dynamic kickoff: nobody moves until the ball comes down, landing zone, CPU kicks and touchbacks (disc images only, experimental)",
      "Retail: on a kickoff everyone sprints at the kick, the ball is kicked wherever the CPU meter lands and a returner brings "
      "most kicks out. Patch: the 2024/2025 rule. The ten coverage men and nine setup blockers hold still until the ball touches the "
      "ground or a player (the kicker and the two returners are free); first contact in the landing zone (goal line to the 20) then "
      "downed in the end zone puts the ball on the 20, a kick straight into the end zone is a touchback to the 35 (30 for the 2024 "
-     "spot), short of the landing zone or out of bounds is the 40; the CPU kicker aims for the landing zone 90 % of the time and the "
-     "CPU returner takes the touchback 90 % of the time. Your own kicks and returns stay in your hands; onside and safety kicks are "
+     "spot), short of the landing zone or out of bounds is the 40; the CPU kicker aims for the landing zone 72 % of the time and the "
+     "CPU returner takes the touchback 65 % of the time (the 2025 NFL's rates). Your own kicks and returns stay in your hands; onside and safety kicks are "
      "untouched. Switches on the modern kick spots and the dynamic line-up with it. Held players keep an idle "
      "pose facing the kick and release on contact, a ball fielded inside the landing zone is never a touchback, and the "
      "return blockers take close assignments (drive blocks in the setup zone, a lead block from the deep non-carrier). "
@@ -176,13 +186,11 @@ PATCHES = (
      "kickoffs and scrimmage carries are not), then turns the ball 180 degrees about its own long axis with "
      "the game's quaternion product, so the laces face the posts through the hold and the kick. A fake field "
      "goal carries the rolled ball for that play only. Unwitnessed in game."),
-    ("punter_holder", "Punter holds on field goals and PATs",
-     "Retail: the Field Goal formation has a holder slot (kind H) that the depth-chart builder fills from a "
-     "hidden team-record byte, usually the second quarterback; the depth chart has no holder row and nothing "
-     "keeps that byte up to date. Patch: a hook in that builder and a 47-byte cave in a dead routine make the "
-     "depth chart's first punter the holder on every field goal and PAT, for user and CPU teams in every mode; "
-     "the old rule runs only when a team has no punter (or the kicker would fill both slots). A fake field goal "
-     "run or throw is now the punter's. Unwitnessed in game."),
+    ("punter_holder", "Use the punter as the default holder",
+     "Retail reads the club's saved holder for field goals, extra points and fakes. This option fills empty "
+     "or inherited assignments with the first punter when building a disc roster. A player chosen in "
+     "Special Teams keeps the job and appears in the build summary. Patching an older executable restores "
+     "the saved holder rule. A complete disc is needed to set roster defaults."),
     ("prospect_names", "Modern draft-prospect names (disc images only)",
      "Retail: rookies and free agents are named from the 1990 US Census lists (James, Harold, Walter... Smith, "
      "Garcia, Martinez), drawn independently, so a fifth of every draft class carries a Hispanic-origin name and no "
@@ -225,7 +233,9 @@ PATCHES = (
     ("practice_squad", "Reserve save compatibility: 53 active + 12 existing reserves",
      "Retail: franchise rosters have no practice-squad phase. Patch: preserves existing reserves, contracts and save "
      "storage, with reserve moves available in Studio's save tools. Final cuts release players to free agency. "
-     "Modern eligibility and CPU practice-squad signings are unavailable. Gameplay awaits Noah."),
+     "This is the save layer under the practice squads: 12 reserves on the game's own roster size, 16 plus an "
+     "eligible international 17th on the SOFTDRINK roster capacity (128 MB). The computer's squads are filled by "
+     "the 2026 franchise economy; your club's squad is never filled for you. Gameplay awaits Noah."),
     ("xbe_space", "Extra patch space (experimental, unwitnessed)",
      "Retail: patches have no spare room for larger changes. Patch: adds room for "
      "experimental features. Needs a disc boot check before regular use."),
@@ -277,7 +287,8 @@ PATCHES = (
 # never pass a Boolean through the BuildPlan (the field is a plan path chosen on Rosters / Build).
 from mod_editor.core import nfl2k5_weather as weather
 from mod_editor.core import nfl2k5_weather_haze as haze
-PATCHES += (("weather_plan", weather.BUILD_CAPTION, weather.HELP_TEXT),
+PATCHES += (("load_user_team_guard", tt.load_user_team_guard_patch.BUILD_CAPTION, tt.load_user_team_guard_patch.HELP_TEXT),
+            ("weather_plan", weather.BUILD_CAPTION, weather.HELP_TEXT),
             ("weather_haze", haze.BUILD_CAPTION, haze.HELP_TEXT),
             ("cpu_scrambles", tt.cpu_scrambles_patch.BUILD_CAPTION, tt.cpu_scrambles_patch.HELP_TEXT))
 INFORMATIONAL = {"espn25_plan", "weather_plan", "cpu_scrambles"}
@@ -341,7 +352,7 @@ LABELS: dict[str, tuple[str, str, str]] = {
         "Choice form only here. Build also offers a fixed rule. Preview art shows era only.",
         "Reported not working; bounded checks pass / UNWITNESSED"),
     "kick_laces": ("Laces face the posts on kicks", "On field goals and PATs the held ball is turned so the laces face the posts.", NOT_TESTED),
-    "punter_holder": ("Punter holds on field goals and PATs", "The first punter on the depth chart holds, as in the modern NFL.", NOT_TESTED),
+    "punter_holder": ("Use the punter as the default holder", "Fills empty and inherited assignments in the disc roster. The player you choose in Special Teams holds the ball.", ""),
     "prospect_names": ("Modern draft-prospect names", "New franchises only; some new surnames are announced by number.", "New franchises only"),
     "franchise_practice": ("Practice below Schedule in Franchise", r62_ui.PRACTICE_HELP, NOT_TESTED),
     "seven_on_seven": ("7-on-7 practice (experimental)", "Retail line positions with passing sets and a delayed end rush. UNWITNESSED.", NOT_TESTED),
@@ -349,7 +360,7 @@ LABELS: dict[str, tuple[str, str, str]] = {
     "depth_roles": ("X / Z / SLWR receivers and nickel / dime corners", "Changes who lines up in every playbook, not how they play.", NOT_TESTED),
     "depth_chart_rows": ("SPECIAL: 13 rows and complete player names (experimental)",
                          "All 13 SPECIAL roles on one screen, with complete player names; offense and defense keep eleven rows.", NOT_TESTED),
-    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.", ""),
+    "edge_rename": ("Call defensive ends EDGE", "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.", ""),
     "scheme_labels": ("Use scheme-specific depth-chart names", "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.", ""),
     "weather_plan": (weather.BUILD_CAPTION, weather.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
     "weather_haze": (haze.BUILD_CAPTION, haze.HELP_TEXT, "EXPERIMENTAL / UNWITNESSED"),
@@ -366,6 +377,7 @@ NEEDS_IMAGE = {"camera", "seven_on_seven", "music_shuffle", "practice_squad_scre
 PATCHES = (*PATCHES, *r62_ui.OPTIONS)
 NEEDS_IMAGE.update(r62_ui.KEYS)
 NEEDS_IMAGE.add("position_pools")
+NEEDS_IMAGE.add("keep_washington_redskins")  # b81 W4: the keep-Redskins box reads team names and XBE pointers from the image
 NEEDS_IMAGE.update(("espn25_plan", "weather_plan", "cpu_scrambles"))
 NEEDS_IMAGE.add("espn25_rosters")
 
@@ -682,18 +694,31 @@ class GameplayPatchesPanel(QWidget):
             needs_image = key in NEEDS_IMAGE and not is_image
             if key in INFORMATIONAL:
                 # no toggle here: the badge says whether this source can take the saved plan at all
-                badge = ("Full disc required" if needs_image else "Unrecognized source data" if value == "foreign"
+                badge = ("Full disc required" if needs_image else NOT_RECOGNIZED_BADGE if value == "foreign"
                          else self._static_badges.get(key, ""))
                 self.badges[key].setText(badge)
                 self.badges[key].setVisible(bool(badge))
                 continue
             check = self.checks[key]
+            if key == "keep_washington_redskins":
+                # b81 W4: like the Build tab's box, a disc that already keeps the Redskins shows it ticked and locked.
+                enabled = value == "retail"
+                check.setEnabled(enabled)
+                check.setChecked(value == "applied")
+                check.setToolTip("This disc already keeps Washington as the Redskins; a rebuild from it keeps them."
+                                 if value == "applied" else
+                                 (check.accessibleDescription() if enabled else
+                                  NOT_RECOGNIZED_TIP if value != "foreign" else KEEP_REDSKINS_FOREIGN_TIP))
+                self.badges[key].setText("Already installed" if value == "applied"
+                                         else NOT_RECOGNIZED_BADGE if not enabled else "")
+                self.badges[key].setVisible(value != "retail")
+                continue
             if key == "weather_haze":
                 enabled = value in ("retail", "applied")
                 check.setEnabled(enabled)
                 check.setChecked(value == "applied")
                 check.setToolTip(haze.HELP_TEXT if enabled else "Haze reader unavailable; choose a supported USA source")
-                self.badges[key].setText("EXPERIMENTAL / UNWITNESSED" if enabled else "Unrecognized source data")
+                self.badges[key].setText("EXPERIMENTAL / UNWITNESSED" if enabled else NOT_RECOGNIZED_BADGE)
                 continue
             if key == "helmet_finish":
                 enabled = value in ("retail", "applied")
@@ -701,29 +726,29 @@ class GameplayPatchesPanel(QWidget):
                 self.helmet_finish_combo.setEnabled(enabled)
                 check.setChecked(value == "applied")
                 self.helmet_finish_combo.setCurrentIndex(1 if value == "applied" else 0)
-                check.setToolTip(check.accessibleDescription() if enabled else "Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                                 "(changed by another tool), so it can't be added here.")
-                self.badges[key].setText("ADVANCED / UNWITNESSED" if enabled else "Unrecognized source data")
+                check.setToolTip(check.accessibleDescription() if enabled else NOT_RECOGNIZED_TIP)
+                self.badges[key].setText("ADVANCED / UNWITNESSED" if enabled else NOT_RECOGNIZED_BADGE)
                 self.badges[key].setVisible(True)
                 continue
             upgrade = key == "position_pools" and value == "needs_fix"
             # b780 studio1: the Build tab's Needs update treatment, which this page lacked: on the released v0.8 disc these
             # read "Unknown state." or, for a legacy draft AI, a tooltip about the beta 58-60 star, and no badge.
             from mod_editor.gui.build_panel_qt import (
-                LEGACY_UPGRADE_KEYS, PREVIOUS_REBUILD_KEYS, PREVIOUS_UPGRADE_KEYS, rebuild_only_reason)
-            locked_on = key in ("honors_page", "k128_memory")      # Build keeps these ticked and greyed out; so does this page
+                KEPT_PREVIOUS, LEGACY_UPGRADE_KEYS, PREVIOUS_REBUILD_KEYS, PREVIOUS_MULTIPLE_RELEASES,
+                PREVIOUS_UPGRADE_KEYS, rebuild_only_reason)
+            locked_on = key in KEPT_PREVIOUS
             update = ((value == "previous" and key in PREVIOUS_UPGRADE_KEYS)
                       or (value == "legacy" and (key in LEGACY_UPGRADE_KEYS or key in ("draft_ai", "depth_locks"))))
+            previous_label = "Earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "Beta 79"
             rebuild = value == "previous" and key in PREVIOUS_REBUILD_KEYS
             # b780 studio1 (Q69): on a disc this release cannot build on, an in-place update is not an offer (same rule as Build)
             declined_reason = rebuild_only_reason(state) if (update or upgrade) else ""
             check.setEnabled((value == "retail" or (not declined_reason and (upgrade or (update and not locked_on))))
                              and not needs_image and key not in r62_ui.UNAVAILABLE)
-            check.setChecked(False)
+            check.setChecked(locked_on and value == "previous")
             tip = {"applied": "Already installed on this source.",
                    "needs_fix": "Position pools are installed, but the CPU lineup exhaustion repair is missing. Select to upgrade.",
-                   "foreign": "Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                              "(changed by another tool), so it can't be added here.",
+                   "foreign": NOT_RECOGNIZED_TIP,
                    "partial": "Only one half of this change is on the source (executable or name pool), so it can't be added here.",
                    "legacy": "An earlier version of this change is on the source (beta 58-60, which never drew the star); build from the retail disc to upgrade it.",
                    "retail": ""}.get(value, "Unknown state.")
@@ -731,38 +756,41 @@ class GameplayPatchesPanel(QWidget):
             # carry a playbook patch, so inspect says n/a) should say what the user needs instead
             full_disc = needs_image and value not in ("applied", "foreign", "partial", "previous", "legacy")
             if declined_reason:
-                tip = "An older revision of this change is installed (beta 79 or earlier). " + declined_reason
+                tip = "An older revision of this change is installed. " + declined_reason
             elif update:
-                tip = ("An older revision of this change is installed (beta 79 or earlier). "
+                tip = ("An older revision of this change is installed. "
                        + ("This build brings it up to date in place, so it stays ticked." if locked_on else
                           "Select to update it to this release's revision (in place)."))
             elif rebuild:
-                tip = ("The beta 79 version of this change is installed. This release cannot update it in place; build from "
+                tip = (f"The {previous_label.lower()} version of this change is installed. This release cannot update it in place; build from "
                        "your retail game to get this release's version.")
             check.setToolTip("Full disc required (not a bare default.xbe)." if full_disc else tip)
             badge = ("Full disc required" if full_disc else
                      "Older revision: rebuild from retail" if declined_reason else
                      "Needs update" if update else
-                     "Beta 79 version: rebuild from retail" if rebuild else
-                     {"applied": "Already installed", "foreign": "Unrecognized source data",
+                     previous_label + " version: rebuild from retail" if rebuild else
+                     {"applied": "Already installed", "foreign": NOT_RECOGNIZED_BADGE,
                       "needs_fix": "Needs CPU lineup fix",
-                      "partial": "Unrecognized source data"}.get(value, self._static_badges.get(key, "")))
+                      "partial": "Half installed"}.get(value, self._static_badges.get(key, "")))
             self.badges[key].setText(badge)
             self.badges[key].setVisible(bool(badge))
         row_check = self.checks.get("depth_chart_rows")
-        if row_check is not None and any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
+        # J 12/11 (as on the Build page): a foreign dependency explains why the rows cannot be ADDED; rows the disc
+        # already carries keep their own "Already installed"
+        if row_check is not None and state.get("depth_chart_rows") != "applied" and any(
+                state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             row_check.setEnabled(False)
-            row_check.setToolTip("Not recognised: something these rows depend on (position groups, scheme names or playbook roles) "
-                                 "is neither retail nor this patch, so they can't be added here.")
-            self.badges["depth_chart_rows"].setText("Unrecognized source data")
+            row_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
+            self.badges["depth_chart_rows"].setText(NOT_RECOGNIZED_BADGE)
             self.badges["depth_chart_rows"].setVisible(True)
-        applied = [LABELS.get(k, (k, "", ""))[0] for k, _l, _e in self._patches if state.get(k) == "applied"]
-        foreign = [LABELS.get(k, (k, "", ""))[0] for k, _l, _e in self._patches if state.get(k) in ("foreign", "partial")]
-        text = ("Already on this source: " + ", ".join(applied) + "." if applied
-                else "No recognized changes found; everything listed is original.")
-        if foreign:
-            text += " Not recognized (changed by another tool): " + ", ".join(foreign) + "."
-        self.source_status.setText(text)
+        descriptions = []
+        for states, prefix in ((("applied",), "Installed changes include "),
+                               (("previous", "legacy", "needs_fix"), "Earlier revisions are installed for "),
+                               (("foreign", "partial"), NOT_RECOGNIZED_SUMMARY)):
+            names = [label for key, label, _help in self._patches if state.get(key) in states]
+            if names:
+                descriptions.append(prefix + ", ".join(names) + ".")
+        self.source_status.setText(" ".join(descriptions) or "No installed changes were identified on this source.")
         self.source_status.setToolTip("Read: " + "; ".join(f"{k}: {state.get(k)}" for k, _l, _e in self._patches))
         self.suggest_target()
         self._refresh()
@@ -1009,7 +1037,8 @@ class GameplayPatchesPanel(QWidget):
             self.guardian_everyone_practice_check.setEnabled(on and self.checks["guardian_overlay"].isEnabled())
             if on and "guardian_cap" in self.checks:
                 self.checks["guardian_cap"].setChecked(False)
-        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page"):
+        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page",
+                    "keep_washington_redskins"):
             if key in self.checks and (self._state or {}).get(key) == "applied":
                 box = self.checks[key]
                 box.blockSignals(True)
@@ -1022,13 +1051,13 @@ class GameplayPatchesPanel(QWidget):
             cutoff = installed.get("settings") or {}
             for widget, key in ((self.decided_clock_margin, "margin"),
                                 (self.decided_clock_seconds, "seconds")):
-                if installed.get("status") == "applied":
+                if installed.get("status") in ("applied", "previous"):
                     widget.blockSignals(True)
                     widget.setCurrentIndex(widget.findData(cutoff[key]))
                     widget.blockSignals(False)
                 widget.setEnabled(self.checks["decided_clock"].isEnabled()
                                   and self.checks["decided_clock"].isChecked()
-                                  and installed.get("status") != "applied")
+                                  and installed.get("status") not in ("applied", "previous"))
         if hasattr(self, "cpu_scrambles_level"):
             mode = state.get("cpu_scrambles", "unknown")
             if mode == "applied":
@@ -1128,7 +1157,7 @@ class GameplayPatchesPanel(QWidget):
                                       QMessageBox.Ok | QMessageBox.Cancel, QMessageBox.Cancel)
         if answer != QMessageBox.Ok:
             return
-        task = _Task(lambda progress: mod_build.build(plan, progress))
+        task = _Task(writing(self, "The Game Fixes copy", lambda progress: mod_build.build(plan, progress), self._pool))
         task.signals.progress.connect(self.status_label.setText)
         task.signals.finished.connect(self._done)
         task.signals.failed.connect(self._failed)

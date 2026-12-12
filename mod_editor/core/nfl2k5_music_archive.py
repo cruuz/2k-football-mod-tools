@@ -311,7 +311,35 @@ def pack_sizes(current, end, *, spill=False, reference=None):
     return head + [final]
 
 
-def layout(disc, sizes, *, spill=False, reference=None):
+def _pack_span(packs, start, size):
+    """Ordinals of the packs holding an outer's first and last byte (its aligned extent)."""
+    last = start + align_up(size) - 1
+    first = next(i for i, p in enumerate(packs) if p["virtual_start"] <= start < p["virtual_start"] + p["size"])
+    final = next(i for i, p in enumerate(packs) if p["virtual_start"] <= last < p["virtual_start"] + p["size"])
+    return first, final
+
+
+def per_pack_sizes(disc, sizes):
+    """b81 L3: new pack sizes when every pack grows by the growth of the outers whose last byte it holds.
+
+    The form historic_styles.rewrite_plan uses for every release build: no outer changes the packs it lies in, so an
+    outer a later single-pack writer edits stays whole in its pack, and an outer that already crossed a boundary
+    crosses the same one by the same amount. Opt-in for the Hi-res step only (layout(per_pack=True))."""
+    packs = [dict(virtual_start=p.virtual_start, size=p.size) for p in disc.packs]
+    growth = [0] * len(packs)
+    for old in disc.archive_entries:
+        size = sizes.get(old.table_index, old.size)
+        delta = align_up(size) - align_up(old.size)
+        if delta:
+            growth[_pack_span(packs, old.virtual_offset, old.size)[1]] += delta
+    result = [p["size"] + g for p, g in zip(packs, growth)]
+    require(all(0 < size <= 0xFFFFFFFF and size % 2048 == 0 for size in result), "per-pack sizes")
+    return result
+
+
+def layout(disc, sizes, *, spill=False, reference=None, per_pack=False):
+    """``per_pack`` (b81 L3, the Hi-res step only): grow each pack by its own outers instead of sliding every later
+    outer into the packs after it; refused with spill or reference. Without it nothing here changes."""
     at = align_up(HEADER_SIZE + ENTRY_SIZE * len(disc.archive_entries))
     entries, moved = [], []
     for old in disc.archive_entries:
@@ -324,7 +352,12 @@ def layout(disc, sizes, *, spill=False, reference=None):
         end = at + size
         at = align_up(end)
     require(end == at, "final outer must end on a pack boundary")
-    new_sizes = pack_sizes([pack.size for pack in disc.packs], end, spill=spill, reference=reference)
+    if per_pack:
+        require(not spill and reference is None, "the per-pack layout takes no spill or reference")
+        new_sizes = per_pack_sizes(disc, sizes)
+        require(sum(new_sizes) == end, "per-pack sizes do not cover the archive")
+    else:
+        new_sizes = pack_sizes([pack.size for pack in disc.packs], end, spill=spill, reference=reference)
     packs, image_size, virtual = [], disc.image_size, 0
     for pack, size in zip(disc.packs, new_sizes):
         node, sector, _ = disc.nodes[pack.name]
@@ -343,6 +376,12 @@ def layout(disc, sizes, *, spill=False, reference=None):
     resized = [p["name"] for p in packs[:-1] if p["delta"]]
     if resized:
         result["resized_packs"] = resized
+    if per_pack:
+        before = [dict(virtual_start=p.virtual_start, size=p.size) for p in disc.packs]
+        for old, item in zip(disc.archive_entries, entries):
+            require(_pack_span(before, old.virtual_offset, old.size) == _pack_span(packs, item["offset"], item["size"]),
+                    f"the per-pack layout would move outer {old.table_index} to other packs")
+        result["layout_form"] = "per_pack"
     return result
 
 

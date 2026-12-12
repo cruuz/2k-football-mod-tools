@@ -10,7 +10,7 @@
   "players_with_birth_date": 2707,
   "reference_year": 2026
  },
- "retirees_checked": 123,
+ "retirees_checked": 122,
  "counts": {
   "on_roster": 26,
   "name_only": 0,
@@ -137,6 +137,13 @@
    "gsis_id": "00-0033156"
   },
   {
+   "name": "Johnny Hekker",
+   "position": "P",
+   "retired": 2025,
+   "birth_date": "1990-02-08",
+   "gsis_id": "00-0028872"
+  },
+  {
    "name": "Jordan Poyer",
    "position": "CB",
    "retired": 2025,
@@ -177,13 +184,6 @@
    "retired": 2025,
    "birth_date": "1993-01-22",
    "gsis_id": "00-0031608"
-  },
-  {
-   "name": "Tre'Davious White",
-   "position": "CB",
-   "retired": 2025,
-   "birth_date": "1995-01-16",
-   "gsis_id": "00-0033884"
   },
   {
    "name": "Tyler Lockett",

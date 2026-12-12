@@ -90,6 +90,41 @@ class ApplyTests(unittest.TestCase):
         with self.assertRaises(prs.PassRushStatsError):
             prs.apply(bytes(buf))
 
+    def test_a_beta80_install_is_recognized_and_a_mixed_install_is_foreign(self):
+        from mod_editor.core import nfl2k5_pass_rush_stats_b780 as old, nfl2k5_rdata_sites as rdata
+        from mod_editor.core import nfl2k5_xbe_space as space
+        payload, _ = space.apply(self.retail, old.REQUESTS, scaleout=True)
+        alloc = old.allocations(payload)
+        cv, rv, dv = [alloc[k]["va"] for k in ("code", "read_only", "data")]
+        ro = old.read_only_bytes(XbeImage(payload), cv, rv, old.source_lists(payload))
+        payload, _ = space.install_read_only(payload, old.OWNER, ro)
+        payload, _ = space.install_code(payload, old.OWNER, old.code_for(cv, dv, rv))
+        payload, _ = rdata.apply(payload, old.sites(cv) + old.data_edits(cv, rv), old.OWNER)
+        self.assertEqual(prs.status(payload), "previous")
+        self.assertFalse(prs.can_upgrade_in_place(payload))
+        with self.assertRaisesRegex(ValueError, "retail game"):
+            prs.apply(payload)
+        damaged = bytearray(payload)
+        damaged[XbeImage(payload).offset(cv)+256] ^= 1
+        self.assertEqual(prs.status(bytes(damaged)), "foreign")
+
+    def test_b81_preview_revision_upgrades_in_place_to_exact_fresh_install(self):
+        from mod_editor.core import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        payload, _ = space.apply(self.retail, prs.REQUESTS, scaleout=True)
+        alloc = prs.allocations(payload)
+        cv, rv, dv = [alloc[k]["va"] for k in ("code", "read_only", "data")]
+        ro = prs.read_only_bytes(XbeImage(payload), cv, rv, prs.source_lists(payload), b81prev)
+        payload, _ = space.install_read_only(payload, prs.OWNER, ro)
+        payload, _ = space.install_code(payload, prs.OWNER, prs.code_for(cv, dv, rv, b81prev))
+        payload, _ = rdata.apply(payload, prs.sites(cv, b81prev) + prs.data_edits(cv, rv, b81prev), prs.OWNER)
+        self.assertEqual(prs.status(payload), "previous")
+        self.assertTrue(prs.can_upgrade_in_place(payload))
+        upgraded, rec = prs.apply(payload)
+        self.assertEqual(prs.status(upgraded), "applied")
+        self.assertEqual(rec.get("upgraded_from"), "b81prev")
+        self.assertEqual(upgraded, prs.apply(self.retail)[0])
+
     def test_changed_dependency_is_refused(self):
         image = XbeImage(self.retail)
         buf = bytearray(self.retail)
@@ -371,8 +406,8 @@ class CommitTests(unittest.TestCase):
         self.assertGreater(elite, 3.0 * weak)
         self.assertLess(totals["elite"][1], totals["elite"][0])   # QB hits stay a third of the non-sack pressures
         self.assertGreater(totals["elite"][1], 0.2 * totals["elite"][0])
-        self.assertGreater(ol[0] / games, 3.5)             # charged non-sack + sack pressures a game (6.3 x f + half the sacks)
-        self.assertLess(ol[0] / games, 9.0)
+        self.assertGreater(ol[0] / games, 7.0)             # I10: PFF-calibrated OL pressures/game (~10.0 x f + half the sacks)
+        self.assertLess(ol[0] / games, 14.0)
         self.assertGreater(ol[2], 0)
 
     def test_draws_are_deterministic_and_skip_players_who_did_not_play(self):
@@ -464,6 +499,106 @@ class CardTests(unittest.TestCase):
         self.assertEqual(text(12, 50 + 0x80, seasons=0), "")             # not a column of this owner: blank before
         del p
 
+    def test_pre_history_veterans_blank_folded_and_total_while_rookies_show_all_rows_and_console_stack(self):
+        # b81 stream-career fail-first: old b81prev displays partial 1-year TGT (201) next to career REC (689) on a
+        # veteran's folded "pre 2026" row and Total: (555 < 979), and partial PRS/QBH/PA/HA/SA for veteran DEF/OL.
+        # Fixed runtime blanks folded/Total for pre-franchise veterans, never displays TGT < REC, preserves full display
+        # for 2026+ rookies (yp <= seasons + 1), and works on an Xbox console 0xD00xxxxx stack.
+        from mod_editor.core import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        from mod_editor.core import nfl2k5_rdata_sites as rdata, nfl2k5_xbe_space as space
+        FOLDED = 0x40000000
+        END = 0x80000000
+
+        def mkword(field, slot, val, *, folded=False, end=False):
+            return ((FOLDED if folded else 0) | (END if end else 0)
+                    | ((slot & 31) << 23) | ((field & 127) << 16) | (val & 0xFFFF))
+
+        def run_text(g, player_words, yp, bank, sid, seasons, *, hi_stack=False):
+            m = g.m
+            p = m.HEAP + 0x48000
+            stream = m.HEAP + 0x48100
+            m.uc.mem_write(p, bytes(0x54))
+            m.put(p + 0x24, (yp & 31) << 8)
+            m.put(p + 0x2C, stream)
+            ws = list(player_words)
+            ws[-1] |= END
+            m.uc.mem_write(stream, struct.pack(f"<{len(ws)}I", *ws))
+            m.put(0x00C90248, p)
+            m.put(0x00C90254, bank)
+            m.put(0x00E576B8, seasons)
+            trampoline, res = m.HEAP + 0x47000, m.HEAP + 0x47100
+            m.uc.mem_write(trampoline, b"\xe8" + struct.pack("<i", g.at["prs_card_text"] - (trampoline + 5))
+                           + b"\xa3" + struct.pack("<I", res) + b"\xc3")
+            if hi_stack:
+                from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_ECX, UC_X86_REG_EDX
+                hi = 0xD0020000
+                try:
+                    m.uc.mem_map(hi, 0x10000)
+                except Exception:
+                    pass
+                esp = hi + 0xF000
+                m.uc.mem_write(esp, struct.pack("<I", m.STOP))
+                m.uc.reg_write(UC_X86_REG_ESP, esp)
+                m.uc.reg_write(UC_X86_REG_ECX, 0)
+                m.uc.reg_write(UC_X86_REG_EDX, sid)
+                m.uc.emu_start(trampoline, m.STOP)
+            else:
+                m.call(trampoline, ecx=0, edx=sid)
+            return m.wide(m.get(res))
+
+        # Veteran WR (Ja'Marr Chase shape in 2028, yp=7, seasons=2): 2028 (slot 7), 2027 (slot 6), folded pre 2026 (slot 5)
+        chase_words = [
+            mkword(0, 7, 17), mkword(12, 7, 150), mkword(50, 7, 180),
+            mkword(0, 6, 14), mkword(12, 6, 140), mkword(50, 6, 174),
+            mkword(0, 5, 95, folded=True), mkword(12, 5, 689, folded=True), mkword(50, 5, 201, folded=True),
+        ]
+        # Fail-first on old b81prev: shows TGT 201 < REC 689 on pre 2026 and TGT 555 < REC 979 on Total:
+        old_img, _ = space.apply(retail(), prs.REQUESTS, scaleout=True)
+        oa = prs.allocations(old_img)
+        ocv, orv, odv = [oa[k]["va"] for k in ("code", "read_only", "data")]
+        old_img, _ = space.install_read_only(old_img, prs.OWNER,
+                                             prs.read_only_bytes(XbeImage(old_img), ocv, orv, prs.source_lists(old_img), b81prev))
+        old_img, _ = space.install_code(old_img, prs.OWNER, prs.code_for(ocv, odv, orv, b81prev))
+        old_img, _ = rdata.apply(old_img, prs.sites(ocv, b81prev) + prs.data_edits(ocv, orv, b81prev), prs.OWNER)
+        old_g = Game(old_img)
+        old_g.at = prs.labels(ocv, b81prev)
+        self.assertEqual(run_text(old_g, chase_words, 7, 13, prs.TARGETS_SELECTOR, 2), "201")
+        self.assertEqual(run_text(old_g, chase_words, 7, 9, prs.TARGETS_SELECTOR, 2), "555")
+
+        # Fixed runtime: veteran WR blanks folded pre 2026 and Total:, shows franchise seasons 2028 and 2027
+        self.assertEqual(run_text(self.g, chase_words, 7, 11, prs.TARGETS_SELECTOR, 2), "180")
+        self.assertEqual(run_text(self.g, chase_words, 7, 12, prs.TARGETS_SELECTOR, 2), "174")
+        self.assertEqual(run_text(self.g, chase_words, 7, 13, prs.TARGETS_SELECTOR, 2, hi_stack=True), "")
+        self.assertEqual(run_text(self.g, chase_words, 7, 9, prs.TARGETS_SELECTOR, 2, hi_stack=True), "")
+
+        # Veteran DEF (PRS/QBH) and OL (PA/HA/SA) blank folded pre-row and Total:, show franchise seasons
+        vet_def = [mkword(0, 7, 17), mkword(106, 7, 65), mkword(107, 7, 22),
+                   mkword(0, 5, 110, folded=True), mkword(106, 5, 40, folded=True), mkword(107, 5, 12, folded=True)]
+        self.assertEqual(run_text(self.g, vet_def, 7, 11, 106, 2), "65")
+        self.assertEqual(run_text(self.g, vet_def, 7, 13, 106, 2), "")
+        self.assertEqual(run_text(self.g, vet_def, 7, 9, 106, 2), "")
+        self.assertEqual(run_text(self.g, vet_def, 7, 9, 107, 2), "")
+
+        vet_ol = [mkword(0, 7, 17), mkword(108, 7, 9), mkword(109, 7, 5), mkword(110, 7, 2),
+                  mkword(0, 5, 140, folded=True), mkword(108, 5, 11, folded=True)]
+        self.assertEqual(run_text(self.g, vet_ol, 7, 11, 108, 2), "9")
+        self.assertEqual(run_text(self.g, vet_ol, 7, 13, 108, 2), "")
+        self.assertEqual(run_text(self.g, vet_ol, 7, 9, 108, 2), "")
+
+        # 2026 rookie (yp == seasons + 1) keeps ALL rows including folded pre YYYY and Total:
+        rookie_wr = [
+            mkword(0, 5, 17), mkword(12, 5, 80), mkword(50, 5, 115),
+            mkword(0, 4, 17), mkword(12, 4, 75), mkword(50, 4, 110),
+            mkword(0, 3, 45, folded=True), mkword(12, 3, 180, folded=True), mkword(50, 3, 260, folded=True),
+        ]
+        self.assertEqual(run_text(self.g, rookie_wr, 5, 11, prs.TARGETS_SELECTOR, 4), "115")
+        self.assertEqual(run_text(self.g, rookie_wr, 5, 13, prs.TARGETS_SELECTOR, 4), "260")
+        self.assertEqual(run_text(self.g, rookie_wr, 5, 9, prs.TARGETS_SELECTOR, 4), "485")
+
+        # Belt-and-suspenders: TGT < REC on any individual row is always blanked
+        corrupt_row = [mkword(0, 3, 17), mkword(12, 3, 90), mkword(50, 3, 40)]
+        self.assertEqual(run_text(self.g, corrupt_row, 3, 11, prs.TARGETS_SELECTOR, 2), "")
+
     def test_card_columns_are_text_columns_through_the_owner(self):
         image = XbeImage(self.data)
         for key, *_rest in prs.COLUMNS:
@@ -510,7 +645,8 @@ class LeadersTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<I", d, 0x08)[0], prs.labels(prs.allocations(self.data)["code"]["va"])["prs_leader_value"])
             self.assertEqual(struct.unpack_from("<I", d, 0xA0)[0], field)
             self.assertEqual(image.read(struct.unpack_from("<I", d, 0x70)[0], 2 * len(abbr)).decode("utf-16-le"), abbr)
-            same = [i for i in range(0, 0xB0, 4) if i not in (0x08, 0x70, 0x88, 0xA0)]
+            changed = {0x08, 0x70, 0x88, 0xA0} | ({0x20, 0x38} if key == "sa" else set())
+            same = [i for i in range(0, 0xB0, 4) if i not in changed]
             self.assertEqual([d[i:i + 4] for i in same], [fbk[i:i + 4] for i in same])
 
     def test_getter_reads_season_years_ago_and_career(self):
@@ -553,9 +689,9 @@ class LeaderRankingTests(unittest.TestCase):
 
     def test_the_league_leaders_builder_uses_the_hooked_getters(self):
         image = XbeImage(self.data)
-        self.assertEqual(image.read(0x321DE6, 5), b"\xe8" + struct.pack("<i", 0x3216C0 - 0x321DEB))   # sort value
-        self.assertEqual(image.read(0x321CEC, 5), b"\xe8" + struct.pack("<i", 0x3216A0 - 0x321CF1))   # row filter
         at = prs.labels(prs.allocations(self.data)["code"]["va"])
+        for va, fn in ((0x321DE6, "prs_shortlist_value"), (0x321CEC, "prs_shortlist_eligible")):
+            self.assertEqual(image.read(va, 5), b"\xe8" + struct.pack("<i", at[fn] - (va + 5)))
         for va, entry in ((0x3216A0, "prs_leader_a"), (0x3216C0, "prs_leader_c")):
             raw = image.read(va, 6)
             self.assertEqual(raw[0], 0xE9)
@@ -601,6 +737,156 @@ class LeaderRankingTests(unittest.TestCase):
         self.assertEqual(self._value(m, 0x3216A0, p, 0xEA + 50, 11), 0.0)   # 0x3216A0 still answers 0 above 0xE9
         self.assertEqual(len(native), count)
 
+    def test_native_shortlist_keeps_the_lowest_40_for_each_selected_blocking_stat(self):
+        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+        m = Machine(self.data)
+        values = [(i, (i * 17) % 80, 79 - i) for i in range(80)] + [(0, 0, 0)] * 2
+        players = m.roster([(3, [word(0, 3, int(i != 80)), *(word(108 + k, 3, v) for k, v in enumerate(vals))])
+                            for i, vals in enumerate(values)])
+        for i, p in enumerate(players):
+            m.put8(p + 0x35, 12 + i % 3 if i != 81 else 16)
+        teams = (m.TEAMS, m.TEAMS + 0x200)
+        for i, batch in enumerate((players[:41], players[41:])):
+            for j, player in enumerate(batch):
+                m.put(teams[i] + 4 * j, player)
+            m.put8(teams[i] + 0x11C, len(batch))
+        m.hook(0xC7D40, lambda mm: len(teams))
+        m.hook(0xC4C50, lambda mm: teams[mm.reg("ECX")])
+        obj, ids = m.HEAP + 0x70000, m.HEAP + 0x71000
+        m.uc.mem_write(ids, struct.pack("<6I", 0, 0, 0, 108, 109, 110))
+        for off, value in ((0, 3), (0x44, ids), (0x60, 11), (0x64, 6), (0xA0, 6)):
+            m.put(obj + off, value)
+        for k in range(3):
+            with self.subTest(field=108+k):
+                m.put(obj + 0xC0, 3 + k)
+                m.call(0x321D40, stack=(obj,))
+                rows = [m.get(0xC902DC + 4 * r) for r in range(m.get(0xC902D8))]
+                expected = sorted(range(80), key=lambda i: values[i][k])[:40]
+                self.assertEqual(set(rows), {players[i] for i in expected})
+                getter = prs.labels(prs.allocations(self.data)["code"]["va"])["prs_leader_value"]
+                self.assertEqual(sorted(self._value(m, getter, p, 108+k, 11) for p in rows), list(range(40)))
+
+    def test_qualifying_linemen_need_half_of_their_clubs_games(self):
+        """Full-season starters and one-game fill-ins at weeks 1, 9 and 18 and in the playoffs. The save keeps games
+        played (field 0) as a lineman's only opportunity count; the floor is half his club's completed games."""
+        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+        GRID, WEEKS_BYTE, CLASS = 0xE57C40, 0x5151C4, 0xBD7F98
+
+        def grid(m, regular, playoffs):
+            cells = bytearray(22 * 17 * 8)
+            for club, games in enumerate(regular):            # club 0 against club 1, then against club 2
+                for row in range(games):
+                    cell = (row * 17 + 1 + club) * 8
+                    cells[cell:cell + 3] = bytes((3, club, 2 + club))
+            for club, games in enumerate(playoffs):
+                for row in range(games):
+                    cell = ((18 + row) * 17 + 1 + club) * 8
+                    cells[cell:cell + 3] = bytes((3, club, 2 + club))
+            m.uc.mem_write(GRID, bytes(cells))
+
+        scenarios = (("week 1", (1, 1), (0, 0), False, {0: 1, 1: 1}),
+                     ("week 9", (9, 8), (0, 0), False, {0: 8, 1: 7}),
+                     ("week 18", (17, 17), (0, 0), False, {0: 14, 1: 14}),
+                     ("playoffs", (17, 17), (3, 1), True, {0: 3, 1: 1}))
+        for label, regular, playoffs, post, floor in scenarios:
+            with self.subTest(label):
+                m = Machine(self.data)
+                m.put8(WEEKS_BYTE, 18)
+                m.put(CLASS, int(post))
+                grid(m, regular, playoffs)
+                specs = []                                   # (club, games, sacks allowed, role)
+                for club in (0, 1):
+                    full = (playoffs if post else regular)[club]
+                    specs += [(club, full, 1 + i, "starter") for i in range(5)]
+                    specs += [(club, 1, 0, "fill-in") for _ in range(3)]
+                    specs += [(club, floor[club], 2, "at the floor"), (club, floor[club] - 1, 0, "below the floor")]
+                players = m.roster([(3, [word(0, 3, g, post=post), word(110, 3, sa, post=post)])
+                                    for _club, g, sa, _role in specs])
+                teams = (m.TEAMS, m.TEAMS + 0x1F4)
+                for club in (0, 1):
+                    mine = [p for p, spec in zip(players, specs) if spec[0] == club]
+                    for j, p in enumerate(mine):
+                        m.put(teams[club] + 4 * j, p)
+                        m.put8(p + 0x35, 12 + j % 3)
+                    m.put8(teams[club] + 0x11C, len(mine))
+                m.hook(0xC7D40, lambda mm: 2)
+                m.hook(0xC4C50, lambda mm: teams[mm.reg("ECX")] if mm.reg("ECX") < 2 else 0)
+                obj, ids = m.HEAP + 0x70000, m.HEAP + 0x71000
+                m.uc.mem_write(ids, struct.pack("<6I", 0, 0, 0, 108, 109, 110))
+                for off, value in ((0, 3), (0x44, ids), (0x60, 11), (0x64, 6), (0xA0, 6), (0xC0, 5)):
+                    m.put(obj + off, value)
+                m.call(0x321D40, stack=(obj,))
+                rows = {m.get(0xC902DC + 4 * r) for r in range(m.get(0xC902D8))}
+                expected = {p for p, (club, games, _sa, _role) in zip(players, specs)
+                            if games >= 1 and games >= floor[club]}
+                self.assertEqual(rows, expected)
+                roles = {role for p, (_c, _g, _s, role) in zip(players, specs) if p in rows}
+                self.assertIn("starter", roles)
+                self.assertEqual("fill-in" in roles, label == "week 1" or post)
+                if label == "week 18":
+                    # the career view: half the games of the busiest lineman (17), the same linemen qualify
+                    m.put(obj + 0x60, 9)
+                    m.call(0x321D40, stack=(obj,))
+                    self.assertEqual({m.get(0xC902DC + 4 * r) for r in range(m.get(0xC902D8))}, expected)
+
+    def test_native_sort_shows_fewest_first_when_selecting_an_allowed_column_and_toggles(self):
+        from tests.mod_editor.test_nfl2k5_honors import Machine
+        m = Machine(self.data)
+        obj, row_ptrs, row_ids, cells = (m.HEAP+n for n in (0x70000, 0x71000, 0x72000, 0x73000))
+        for off, value in ((0x3C, row_ptrs), (0x40, row_ids), (0xA0, 6), (0xA4, 3), (0xC0, 5), (0xD4, 3)):
+            m.put(obj + off, value)
+        for i, value in enumerate((7.0, 0.0, 3.0)):
+            row = cells + 0x200*i
+            m.put(row_ptrs + 4*i, row)
+            m.put(row_ids + 4*i, i)
+            cell = row + 5*0x2C
+            m.put(cell + 0x24, 0x16F850)                 # retail numeric column comparator installed at 0x173ACC
+            m.uc.mem_write(cell+0xC, struct.pack("<f", value))
+        event = m.get(self.lay["ld_sa"] + 0x20)
+        for expected in ([1, 2, 0], [0, 2, 1], [1, 2, 0]):
+            m.call(event, ecx=obj)
+            self.assertEqual([m.get(row_ids + 4*i) for i in range(3)], expected)
+        for tab in ("tab_ol", "tab_player_ol", "tab_rookie_ol"):
+            self.assertEqual(m.get(self.lay[tab] + prs.TAB_SORT_DIRECTION), 0)
+
+    def test_player_stats_and_rookie_watch_use_their_native_team_and_rookie_filters(self):
+        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+        m = Machine(self.data)
+        # Played rookie with zero allowed, played veteran, unplayed rookie, played rookie defender,
+        # and a veteran with only imported games before this franchise.
+        seasons = [1, 3, 1, 1, 4]
+        players = m.roster([(n, [word(0, n if i != 4 else 1, int(i != 2)), word(110, n, int(i == 1))])
+                            for i, n in enumerate(seasons)])
+        for i, p in enumerate(players):
+            m.put8(p + 0x35, 16 if i == 3 else 14)
+            m.put(m.TEAMS + 4 * i, p)
+        m.put8(m.TEAMS + 0x11C, len(players))
+        m.put(0xE576B8, 1)
+        m.hook(0xC7D40, lambda mm: 1)                       # the league: this one club (the qualifier walks it)
+        m.hook(0xC4C50, lambda mm: m.TEAMS if mm.reg("ECX") == 0 else 0)
+        obj, ids = m.HEAP + 0x70000, m.HEAP + 0x71000
+        m.put(obj + 0x44, ids)
+        m.put(obj + 0x68, m.TEAMS)
+        image = XbeImage(self.data)
+        for key, tabs, _template in prs.OL_STATS_TABS:
+            with self.subTest(view=key):
+                tab = struct.unpack("<I", image.read(tabs + 28, 4))[0]
+                self.assertEqual(tab, self.lay["tab_" + key + "_ol"])
+                self.assertEqual(image.read(tabs + 32, 4), bytes(4))
+                self.assertEqual(m.wide(m.get(tab + prs.TAB_TITLE_OFF)), "Offensive Line")
+                cols = struct.unpack("<6I", image.read(tab + prs.TAB_HEADER, 24))
+                self.assertEqual(cols, (prs.JERSEY, prs.NAME_COLUMN, self.lay["ld_pa"], self.lay["ld_ha"],
+                                        self.lay["ld_sa"], 0))
+                stat_ids = [m.get(col + 0xA0) for col in cols[:-1]]
+                m.uc.mem_write(ids, struct.pack("<5I", *stat_ids))
+                m.put(obj + 0xA0, len(stat_ids))
+                count, get = m.get(tab + 0x30), m.get(tab + 0x48)
+                expected = players[:2] if key == "player" else players[:1]
+                for bank in (11, 9):
+                    self.assertEqual(m.call(count, ecx=obj, edx=bank), len(expected))
+                    self.assertEqual([m.call(get, ecx=obj, edx=i, stack=(bank,)) for i in range(len(expected))], expected)
+                self.assertEqual(m.call(count, ecx=obj, edx=14), 0)
+
     def test_league_leaders_gets_a_defense_copy_and_an_offensive_line_tab(self):
         before, after = XbeImage(self.retail), XbeImage(self.data)
         lay = self.lay
@@ -619,7 +905,9 @@ class LeaderRankingTests(unittest.TestCase):
         header = bytearray(before.read(prs.SPECIAL_TEAMS_TAB, prs.TAB_HEADER))
         self.assertEqual(struct.unpack_from("<I", header, prs.TAB_FILTER_OFF)[0], 6)   # any player with a value
         struct.pack_into("<I", header, prs.TAB_TITLE_OFF, lay["t_ol"])
-        struct.pack_into("<I", header, prs.TAB_SORT_OFF, lay["sort_ol"])
+        struct.pack_into("<II", header, 0x64, 0, 0)
+        struct.pack_into("<II", header, 0x7C, 0, 0)
+        struct.pack_into("<II", header, prs.TAB_SORT_OFF, lay["sort_ol"], 0)
         self.assertEqual(o[:prs.TAB_HEADER], bytes(header))
         self.assertEqual(struct.unpack("<7I", o[prs.TAB_HEADER:]),
                          (prs.JERSEY, prs.NAME_COLUMN, prs.TEAM_NAME, lay["ld_pa"], lay["ld_ha"], lay["ld_sa"], 0))
@@ -632,8 +920,171 @@ class LeaderRankingTests(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<I", col, 0x08)[0], getter)
             self.assertEqual(struct.unpack_from("<I", col, 0xA0)[0], field)
             self.assertEqual(after.read(struct.unpack_from("<I", col, 0x70)[0], 2 * len(abbr)).decode("utf-16-le"), abbr)
-            same = [i for i in range(0, 0xB0, 4) if i not in (0x08, 0x70, 0x88, 0xA0)]
+            for event in (0x20, 0x38):
+                self.assertEqual(struct.unpack_from("<I", col, event)[0],
+                                 prs.labels(prs.allocations(self.data)["code"]["va"])["prs_sort_allowed"])
+            same = [i for i in range(0, 0xB0, 4) if i not in (0x08, 0x20, 0x38, 0x70, 0x88, 0xA0)]
             self.assertEqual([col[i:i + 4] for i in same], [fbk[i:i + 4] for i in same])
+
+    def test_rookie_watch_passing_drops_shared_2pt_column_so_zero_attempt_rbs_are_excluded(self):
+        """I14: Rookie Watch Passing (0x547918) and Player Stats Passing (0x548B58) ended with shared 2PT (0x544848,
+        selector 82 -> field 72), admitting rookie RBs who scored a rushing 2PT with 0 pass attempts."""
+        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+        image = XbeImage(self.data)
+        self.assertEqual(struct.unpack("<I", image.read(0x5479E4, 4))[0], 0)
+        self.assertEqual(struct.unpack("<I", image.read(0x548C24, 4))[0], 0)
+        m = Machine(self.data)
+        # Rookie QB (years_pro=1) with 6 comp / 10 att / 80 yds; rookie RB (years_pro=1) with 0 passing + 1 rushing 2PT
+        qb, rb = m.roster([
+            (1, [word(0, 1, 5), word(6, 1, 10), word(7, 1, 6), word(8, 1, 80)]),
+            (1, [word(0, 1, 5), word(72, 1, 1)]),
+        ])
+        m.put8(qb + 0x35, 0)
+        m.put8(rb + 0x35, 7)
+        for j, p in enumerate((qb, rb)):
+            m.put(m.TEAMS + 4 * j, p)
+        m.put8(m.TEAMS + 0x11C, 2)
+        m.hook(0xC7D40, lambda mm: 1)
+        m.hook(0xC4C50, lambda mm: m.TEAMS if mm.reg("ECX") == 0 else 0)
+        obj, ids = m.HEAP + 0x70000, m.HEAP + 0x71000
+        # Read the actual column descriptors from Rookie Watch Passing (0x547918) until null terminator
+        cols = []
+        for i in range(15):
+            c = struct.unpack("<I", image.read(0x547918 + prs.TAB_HEADER + 4 * i, 4))[0]
+            if not c:
+                break
+            cols.append(c)
+        stat_ids = [m.get(c + 0xA0) for c in cols]
+        self.assertNotIn(82, stat_ids)
+        m.uc.mem_write(ids, struct.pack(f"<{len(stat_ids)}I", *stat_ids))
+        m.put(obj + 0x44, ids)
+        m.put(obj + 0x68, m.TEAMS)
+        m.put(obj + 0xA0, len(stat_ids))
+        count_fn = m.get(0x547918 + 0x30)
+        get_fn = m.get(0x547918 + 0x48)
+        self.assertEqual(m.call(count_fn, ecx=obj, edx=11), 1)
+        self.assertEqual(m.call(get_fn, ecx=obj, edx=0, stack=(11,)), qb)
+
+    def test_ol_shortlist_rebuilds_highest_40_on_descending_toggle_and_switches_columns(self):
+        """I10 defect 1: toggling descending on League Leaders OL must rebuild the 40-row shortlist with the 40 HIGHEST
+        allowed totals, and switching to SA must rebuild for SA rather than re-sorting the 40 lowest-PA linemen."""
+        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+        image = XbeImage(self.data)
+        # tab_ol must not run the premature retail pre-click rebuild (0x321820) before prs_sort_allowed
+        self.assertEqual(struct.unpack("<I", image.read(self.lay["tab_ol"] + 0x64, 4))[0], 0)
+        self.assertEqual(struct.unpack("<I", image.read(self.lay["tab_ol"] + 0x7C, 4))[0], 0)
+        m = Machine(self.data)
+        values = [(i, (i * 17) % 80, 79 - i) for i in range(80)]
+        players = m.roster([(3, [word(0, 3, 17), *(word(108 + k, 3, v) for k, v in enumerate(vals))])
+                            for vals in values])
+        for i, p in enumerate(players):
+            m.put8(p + 0x35, 12 + i % 3)
+        teams = (m.TEAMS, m.TEAMS + 0x200)
+        for i, batch in enumerate((players[:40], players[40:])):
+            for j, player in enumerate(batch):
+                m.put(teams[i] + 4 * j, player)
+            m.put8(teams[i] + 0x11C, len(batch))
+        m.hook(0xC7D40, lambda mm: len(teams))
+        m.hook(0xC4C50, lambda mm: teams[mm.reg("ECX")])
+        obj, ids, tab_slot = m.HEAP + 0x70000, m.HEAP + 0x71000, m.HEAP + 0x72000
+        m.put(tab_slot, self.lay["tab_ol"])
+        m.uc.mem_write(ids, struct.pack("<6I", 0, 0, 0, 108, 109, 110))
+        for off, value in ((0, 3), (0x44, ids), (0x5C, tab_slot), (0x60, 11), (0x64, 6), (0xA0, 6),
+                           (0xC0, 3), (0xD4, 3), (0xD8, 0)):
+            m.put(obj + off, value)
+        # Hook 0x174C70 (REFRESH_SHEET) to run the real shortlist builder 0x321D40, and 0x170320 to record (col, dir)
+        rebuilt = []
+        sorted_calls = []
+
+        def fake_refresh(mm):
+            sheet = mm.reg("ECX")
+            # Call 0x321D40 in a nested manner by recording that ol_desc is set properly, then running 0x321D40
+            rebuilt.append((mm.get(sheet + 0xC0), mm.get(prs.allocations(self.data)["data"]["va"] + 1148)))
+
+        def fake_sort(mm):
+            sheet = mm.reg("ECX")
+            col = mm.reg("EDX")
+            direction = mm.get(mm.reg("ESP") + 4)
+            mm.put(sheet + 0xD4, col)
+            mm.put(sheet + 0xD8, direction)
+            sorted_calls.append((col, direction))
+
+        m.hook(0x174C70, fake_refresh)
+        m.hook(0x170320, fake_sort, pop=4)
+        sort_fn = prs.labels(prs.allocations(self.data)["code"]["va"])["prs_sort_allowed"]
+        # 1) Toggle PA from ascending (0) to descending (1): REFRESH_SHEET runs with ol_desc=1, then sorts (3, 1)
+        m.call(sort_fn, ecx=obj)
+        self.assertEqual(rebuilt[-1], (3, 1))
+        self.assertEqual(sorted_calls[-1], (3, 1))
+        # Verify 0x321D40 with ol_desc=1 actually picks the 40 HIGHEST PA (40..79)
+        ol_desc_va = prs.allocations(self.data)["data"]["va"] + 1148
+        m.put(ol_desc_va, 1)
+        m.call(0x321D40, stack=(obj,))
+        rows = [m.get(0xC902DC + 4 * r) for r in range(m.get(0xC902D8))]
+        self.assertEqual(set(rows), {players[i] for i in range(40, 80)})
+        # 2) Toggle PA back to ascending (0): REFRESH_SHEET runs with ol_desc=0, picks 0..39
+        m.call(sort_fn, ecx=obj)
+        self.assertEqual(rebuilt[-1], (3, 0))
+        self.assertEqual(sorted_calls[-1], (3, 0))
+        # 3) Switch to SA (col 5): starts ascending (dir=0), then toggles descending (dir=1)
+        m.put(obj + 0xC0, 5)
+        m.call(sort_fn, ecx=obj)
+        self.assertEqual(rebuilt[-1], (5, 0))
+        self.assertEqual(sorted_calls[-1], (5, 0))
+        m.call(sort_fn, ecx=obj)
+        self.assertEqual(rebuilt[-1], (5, 1))
+        self.assertEqual(sorted_calls[-1], (5, 1))
+        m.put(ol_desc_va, 1)
+        m.call(0x321D40, stack=(obj,))
+        rows = [m.get(0xC902DC + 4 * r) for r in range(m.get(0xC902D8))]
+        # Highest SA are players 0..39 (SA = 79..40)
+        self.assertEqual(set(rows), {players[i] for i in range(0, 40)})
+
+    def test_ol_floor_excludes_half_season_backups_and_starters_reach_pff_range(self):
+        """I10 defects 2 & 3: 17-game floor is 14 games (80%, not 9), backup C (pos 12 rank 1) gets backup weight,
+        and starter PA totals average PFF-level (~25-45/season) rather than ~14/season."""
+        from tests.mod_editor.test_nfl2k5_honors import Machine, word
+        m = Machine(self.data)
+        m.put8(0x5151C4, 18)
+        m.put(0xBD7F98, 0)
+        cells = bytearray(22 * 17 * 8)
+        for row in range(17):
+            cell = (row * 17 + 1) * 8
+            cells[cell:cell + 3] = bytes((3, 0, 1))
+        m.uc.mem_write(0xE57C40, bytes(cells))
+        # 17g starter, 14g starter, 13g injured/backup, 9g backup
+        players = m.roster([(3, [word(0, 3, g), word(108, 3, 10)]) for g in (17, 14, 13, 9)])
+        for j, p in enumerate(players):
+            m.put8(p + 0x35, 14)
+            m.put(m.TEAMS + 4 * j, p)
+        m.put8(m.TEAMS + 0x11C, 4)
+        m.hook(0xC7D40, lambda mm: 1)
+        m.hook(0xC4C50, lambda mm: m.TEAMS if mm.reg("ECX") == 0 else 0)
+        obj, ids = m.HEAP + 0x70000, m.HEAP + 0x71000
+        m.uc.mem_write(ids, struct.pack("<6I", 0, 0, 0, 108, 109, 110))
+        for off, value in ((0, 3), (0x44, ids), (0x60, 11), (0x64, 6), (0xA0, 6), (0xC0, 3)):
+            m.put(obj + off, value)
+        m.call(0x321D40, stack=(obj,))
+        rows = {m.get(0xC902DC + 4 * r) for r in range(m.get(0xC902D8))}
+        self.assertEqual(rows, {players[0], players[1]})
+        # Also verify 17-game simulated starter PA totals across a 5-starter + backup-C line
+        pa_totals = [0] * 6
+        for week in range(17):
+            g = Game(self.data)
+            g.m.uc.mem_write(0xE576B4, bytes([week]))
+            c = Commit(g, [12, 13, 13, 14, 14, 12, 0], ratings={
+                0: {"pass_block": 75, "rank": 0}, 1: {"pass_block": 73, "rank": 0}, 2: {"pass_block": 72, "rank": 1},
+                3: {"pass_block": 80, "rank": 0}, 4: {"pass_block": 68, "rank": 1},
+                5: {"pass_block": 75, "rank": 1},  # backup center!
+                6: {"sacked": 2},
+            })
+            res = c.run()
+            for i in range(6):
+                pa_totals[i] += res[i][2]
+        mean_starter_pa = sum(pa_totals[:5]) / 5.0
+        self.assertGreaterEqual(mean_starter_pa, 25.0, f"starter PA too low: {pa_totals}")
+        self.assertLessEqual(mean_starter_pa, 50.0, f"starter PA too high: {pa_totals}")
+        self.assertLess(pa_totals[5], pa_totals[0] * 0.6, f"backup center got starter weight: {pa_totals}")
 
 
 if __name__ == "__main__":

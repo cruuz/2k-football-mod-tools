@@ -76,6 +76,44 @@ class PatchTests(unittest.TestCase):
         with self.assertRaisesRegex(dk.DynamicKickoffError, "different settings"):
             dk.apply(out)
 
+    def test_retune_cpu_rewrites_only_the_two_settings_bytes(self):
+        """b81 sim kickoff: a disc built with 90/90 reaches other CPU settings in place: exactly the two immediates and
+        the section digest change, the result equals a fresh install with those settings, and the way back is exact."""
+        old, _ = dk.apply(self.payload, cpu_landing_probability=90, cpu_touchback_probability=90)
+        new, receipt = dk.retune_cpu(old, cpu_landing_probability=72, cpu_touchback_probability=65)
+        fresh, _ = dk.apply(self.payload, cpu_landing_probability=72, cpu_touchback_probability=65)
+        self.assertEqual(new, fresh)
+        self.assertEqual(dk.read_settings(new)["cpu_landing_probability"], 72)
+        self.assertEqual(dk.read_settings(new)["cpu_touchback_probability"], 65)
+        labels = dk.cave_labels()
+        allowed = {labels["config_aim_prob"] - 0x10000, labels["config_tb_prob"] - 0x10000} | set(range(0x200 + 36, 0x200 + 56))
+        self.assertTrue(all(i in allowed for i, (a, b) in enumerate(zip(old, new)) if a != b))
+        self.assertEqual(receipt["retuned_from"], {"cpu_landing_probability": 90, "cpu_touchback_probability": 90})
+        back, _ = dk.retune_cpu(new, cpu_landing_probability=90, cpu_touchback_probability=90)
+        self.assertEqual(back, old)
+        same, again = dk.retune_cpu(new, cpu_landing_probability=72, cpu_touchback_probability=65)
+        self.assertEqual((same, again["changed_bytes"]), (new, 0))
+        with self.assertRaises(dk.DynamicKickoffError):
+            dk.retune_cpu(self.payload, cpu_landing_probability=72, cpu_touchback_probability=65)   # not installed
+
+    def test_the_cpu_defaults_are_the_2025_decision_rates(self):
+        """b81 sim kickoff: aim at the landing zone 2031 / 2830, take the touchback 520 / 799 (nflverse 2025 kickoffs from
+        the 35); the Studio's build plan and the in-place routes use the same values."""
+        self.assertEqual((dk.CPU_LANDING_PROBABILITY, dk.CPU_TOUCHBACK_PROBABILITY), (round(100 * 2031 / 2830),
+                                                                                      round(100 * 520 / 799)))
+        self.assertEqual({k: v for k, v in dk._settings().items() if k.startswith("cpu_") and k != "cpu_target_yards"},
+                         {"cpu_landing_probability": 72, "cpu_touchback_probability": 65})
+        from mod_editor.core import mod_build
+        plan = mod_build.BuildPlan("in.iso", "out.iso").dynamic_kickoff_settings
+        self.assertEqual((plan["cpu_landing_probability"], plan["cpu_touchback_probability"]), (72, 65))
+        old, _ = dk.apply(self.payload, cpu_landing_probability=90, cpu_touchback_probability=90)
+        current, receipt = mod_build._dynamic_kickoff_cpu_current(old)
+        self.assertEqual(current, dk.apply(self.payload)[0])
+        self.assertEqual(receipt["retuned_from"], {"cpu_landing_probability": 90, "cpu_touchback_probability": 90})
+        custom, _ = dk.apply(self.payload, cpu_landing_probability=80, cpu_touchback_probability=50)
+        self.assertEqual(mod_build._dynamic_kickoff_cpu_current(custom), (custom, None))      # a disc's own values stay
+        self.assertEqual(mod_build._dynamic_kickoff_cpu_current(current), (current, None))
+
     def test_corruption_partial_application_and_read_only_storage_refused(self):
         out, _ = dk.apply(self.payload)
         for va, original in dk.HOOKS.values():
@@ -670,7 +708,8 @@ class RetailExecutionTests(unittest.TestCase):
             m.run(dk.HOOKS["plan"][0], ecx=m.RETURNER)
             self.assertEqual(m.get(dk.PLAY_STATE), 0x12)
             self.assertAlmostEqual(50 - abs(m.readf(m.CTX + 0x38)) / 91.44, 40, places=4)
-        for roll, downed in ((89, True), (90, False), (99, False)):
+        tb = dk.CPU_TOUCHBACK_PROBABILITY          # b81 sim kickoff: the default touchback choice (was 90)
+        for roll, downed in ((tb - 1, True), (tb, False), (99, False)):
             m = self.machine(rolls=(roll, 0, 0))
             m.position(0, 4800, m.RETURNER)
             m.event("touch")
@@ -720,7 +759,8 @@ class RetailExecutionTests(unittest.TestCase):
                         self.assertEqual(m.get(m.STACK + 0x14), 0x1800 if human else 0x2000)
                         self.assertEqual(m.get(m.STACK + 0x18), 0x1111 if human else 0x8000 if direction < 0 else 0)
                         self.assertEqual(m.uc.reg_read(x86.UC_X86_REG_ESP), m.STACK - 4)
-        for roll, changed in ((89, True), (90, False), (99, False)):
+        aim = dk.CPU_LANDING_PROBABILITY           # b81 sim kickoff: the default landing-zone aim (was 90)
+        for roll, changed in ((aim - 1, True), (aim, False), (99, False)):
             m = self.machine(rolls=(0, roll, 10))
             m.f32(m.STACK + 0x38, 7777)
             va, original = dk.HOOKS["aim"]
@@ -837,6 +877,26 @@ class RetailExecutionTests(unittest.TestCase):
                   args=tuple(struct.unpack("<2I", struct.pack("<2f", 300, direction * 1000))))
             self.assertEqual(m.readf(transform + 0x30), 300)
             self.assertEqual(m.readf(transform + 0x38), direction * 1000)
+
+    def test_retune_cpu_relocated_with_and_without_retired_legacy_cave(self):
+        """b81 round2-fixes: retune_cpu updates the relocated copy AND, when the retired legacy cave holds the old
+        kickoff code (legacy -> relocated build order), updates its two immediates too so relocated._installed stays valid."""
+        from mod_editor.core import nfl2k5_dynamic_kickoff_relocated as relocated, nfl2k5_xbe_space as space
+        # Case 1: relocated directly over retail cave (legacy cave stays retail untouched)
+        alloc_retail, _ = space.apply(self.retail, relocated.REQUESTS)
+        rel_90, _ = relocated.apply(alloc_retail, cpu_landing_probability=90, cpu_touchback_probability=90)
+        rel_72, _ = relocated.apply(alloc_retail, cpu_landing_probability=72, cpu_touchback_probability=65)
+        retuned_retail, _ = dk.retune_cpu(rel_90, cpu_landing_probability=72, cpu_touchback_probability=65)
+        self.assertEqual(retuned_retail, rel_72)
+        self.assertEqual(dk.retune_cpu(retuned_retail, cpu_landing_probability=90, cpu_touchback_probability=90)[0], rel_90)
+        # Case 2: legacy cave applied first, then relocated (retired legacy cave carries the old settings)
+        leg_90, _ = dk.apply(self.retail, cpu_landing_probability=90, cpu_touchback_probability=90)
+        both_90, _ = relocated.apply(space.apply(leg_90, relocated.REQUESTS)[0])
+        leg_72, _ = dk.apply(self.retail, cpu_landing_probability=72, cpu_touchback_probability=65)
+        both_72, _ = relocated.apply(space.apply(leg_72, relocated.REQUESTS)[0])
+        retuned_both, _ = dk.retune_cpu(both_90, cpu_landing_probability=72, cpu_touchback_probability=65)
+        self.assertEqual(retuned_both, both_72)
+        self.assertEqual(dk.retune_cpu(retuned_both, cpu_landing_probability=90, cpu_touchback_probability=90)[0], both_90)
 
 
 if __name__ == "__main__":
