@@ -629,7 +629,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "f43099d9d9dfd9eadf9b9de046236177e077e84c607650e543767f3d21334fa6",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "460a274b8207c3508e91d214007362390c044e6b3e5fb5c61914c6eaa40bd773",
+        "mod_editor/core/mod_build.py": "9f8e90e437d05d14f6de619d1f254cae9e7401be7bc100c47c096b60eb6d85ca",
         "mod_editor/core/nfl2k5_console_memory.py": "562c848563f6a80c510ecd2f55b17c8e2e5bb3de644394248cebd3d3d7a0cd41",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "e9c0c3ee7e396ee3039ce337f0d8ee65654ed830713de79f9a6c89f6e44985a8",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -946,7 +946,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_moment_scans.py": "99445768a0d0ff24576aab37c5cae3d9ffcb2816034f447cd93d3092d18c616c",
         "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
         "mod_editor/core/nfl2k5_nyg_numbers.py": "812f042c6293db1e66567d940228af53acf0955ab9eeec0ff936f64bc243587b",
-        "mod_editor/core/nfl2k5_kit_fixes_2026.py": "69be0acdb97a9d7a1293d56d21349e9bb41ad53f09b140f03622e3c574e6674a",
+        "mod_editor/core/nfl2k5_kit_fixes_2026.py": "5d11b957fca49954320d65fdbb54fc1937a8d2de60b26d8a23702308b413b361",
         "mod_editor/core/nfl2k5_keep_redskins.py": "f58b3dbc826f4dbca43e0a9d0a7b012dfbdb1f1859ff7ff9b822693fd70bc6a8",
         "mod_editor/core/nfl2k5_kit_rule_emblem.py": "5950b7fabb434f2aeaa59c7495db380593c600a1aa0d2c89af319a2903f268c8",
         "mod_editor/core/nfl2k5_kit_rule_fill.py": "cc53076d5a2f8015bf0503ba39b995226eac848a95afbc334a523827b40ffe5a",

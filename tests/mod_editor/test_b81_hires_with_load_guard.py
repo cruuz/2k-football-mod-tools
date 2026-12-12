@@ -29,6 +29,7 @@ from mod_editor.core import nfl2k5_hires_texture as texture
 from mod_editor.core import nfl2k5_k128 as k128
 from mod_editor.core import nfl2k5_rdata_sites as rdata
 from mod_editor.core import nfl2k5_resource_load_guard as guard
+sha = texture.sha
 
 RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE",
     "/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe"))
@@ -206,6 +207,12 @@ class HiresOwnerRules(unittest.TestCase):
         (dict(season_2026=True), "stock_fields",
          "The 2026 Franchise season repaints the playoff logos in the stadium field scenes that the Hi-res stock "
          "midfield logos family replaces; turn one of the two options off"),
+        (dict(classic_teams=True, historic_teams_quick_game=True), "stock_fields",
+         "Classic teams paint the Seamen's field into the stadium field scenes that the Hi-res stock midfield logos "
+         "family replaces; turn one of the two options off"),
+        (dict(modern_surfaces=True), "stock_fields",
+         "Modern playing surfaces repaint the stadium field scenes that the Hi-res stock midfield logos family "
+         "replaces; turn one of the two options off"),
     )
 
     @classmethod
@@ -626,6 +633,106 @@ class UniformFixesWithHiresArt(unittest.TestCase):
             images.append((module.apply_to_image(image), texture.sha(image.read_bytes())))
         self.assertEqual(images[0], images[1])
         self.assertNotIn("skipped_hires", images[1][0])
+
+
+class ScorebugNameLabelWithHires(unittest.TestCase):
+    """b81 L5: the scorebug player name label needs the scorebug scene the Hi-res scorebug replaces. Refused in the
+    checks before the build with the same folder condition as the ESPN scorebar conflict (a folder with scorebug art);
+    a folder without scorebug art is not refused for it."""
+
+    def run_build(self, assets):
+        import shutil
+        from contextlib import ExitStack
+        from mod_editor.core import mod_build
+        from mod_editor.core import nfl2k5_throw_tuning as tt
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            source, target = Path(directory) / "source.iso", Path(directory) / "output.iso"
+            source.write_bytes(b"source")
+            stack.enter_context(patch.object(tt, "is_disc_image", return_value=True))
+            stack.enter_context(patch.object(pack, "preflight_budget", return_value={"whole_game_fit_proved": False}))
+            stack.enter_context(patch.object(pack, "inspect_image", return_value={"assets": assets}))
+            stack.enter_context(patch.object(shutil, "copyfile", side_effect=AssertionError("copied before preflight")))
+            plan = mod_build.BuildPlan(str(source), str(target), hires_pack=True, hires_folder="art",
+                                       indicator_names_style="scorebug",
+                                       indicator_names_folder=str(ROOT / "data/nfl2k5_indicator_names"))
+            with self.assertRaises(Exception) as caught:
+                mod_build.build(plan)
+            self.assertFalse(target.exists())
+            return str(caught.exception)
+
+    def test_a_folder_with_scorebug_art_is_refused_before_any_disc_work(self):
+        from mod_editor.core import mod_build
+        got = self.run_build([{"key": "scorebug", "family": "scorebug"}])
+        self.assertIn(mod_build.HIRES_SCOREBUG_NAME_LABEL, got)
+
+    def test_a_folder_without_scorebug_art_is_not_refused_for_it(self):
+        from mod_editor.core import mod_build
+        got = self.run_build([{"key": "helmet", "family": "helmets"}])
+        self.assertNotIn(mod_build.HIRES_SCOREBUG_NAME_LABEL, got)
+
+
+@unittest.skipUnless(_RETAIL_XISO.is_file(), "retail XISO absent (NFL2K5_RETAIL_XISO)")
+class SidelineWithHiresJersey(unittest.TestCase):
+    """b81 L5: the 2026 sideline atlas repair measures native boxes on the kit's field textures. A jersey00 the Hi-res
+    jerseys family made 1024x512 was cropped with 512x256 coordinates; now any field texture not at its native size
+    returns the existing clean "field_differs" for that kit. The real 06H0 package; its jersey made 2x by the Hi-res
+    compiler; the row's audited colours set to the measured ones so only the size decides."""
+
+    def plan(self, module, hires):
+        from PIL import Image
+        from mod_editor.core import nfl2k5_historic_styles as hs
+        from mod_editor.core import nfl2k5_music_archive as archive
+        row = dict(next(r for r in module._sideline_rows(None) if r["selector"] == "06H0" and "field" in r))
+        row.pop("field_sha256", None)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="b81-sideline-")))
+        with archive.Disc(_RETAIL_XISO, descriptors=()) as disc:
+            by_name = {e.name_id: e for e in disc.archive_entries}
+
+            def outer(selector):
+                e = by_name[hs.name_id(selector + ".IFF")]
+                return e, disc.read_entry_range(e, 0, e.size)
+            entry, raw = outer("06H0")
+            if hires:
+                key = next(a.key for a in pack.ASSETS if (a.kit or "").lower() == "06h0" and a.chunk == 1)
+                a = texture.BY_KEY[key]
+                art = root / "art"
+                art.mkdir()
+                for mud in ("", ".mud"):
+                    Image.new("RGBA", (a.native * 2, a.height * 2), (120, 20, 30, 255)).save(art / (key + mud + ".png"))
+                sources = pack.load_folder(art)
+                spans, _ = pack._read(disc, sources)
+                raw = pack._rewrite(disc, pack._compile(spans, sources, 2, "xemu-64")[0])[entry.table_index]
+            chunks = {c.index: c for c in module.parse_chunks(raw)}
+            textures = module._sideline_field_textures(raw, chunks, "06H0", row["parts"])
+            row["field"] = {p: [int(v) for v in module._sideline_field_mode(textures[p], p)] for p in row["parts"]}
+            splayer = raw[chunks[51].offset:chunks[51].end_offset]
+            alt = module._sideline_rgba(splayer, "txtr", "splayer")
+            try:
+                result = module._sideline_measured_plan(row, entry, raw, chunks, splayer, alt, outer)
+            except Exception as exc:          # the pre-L5 path on 2x art may raise instead of repainting
+                return ("raised", type(exc).__name__)
+        return (result[2]["state"], result[2].get("size_differs", False), [(at, sha(span)) for at, span in result[1]])
+
+    def test_a_2x_jersey_leaves_the_atlas_as_it_is(self):
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        self.assertEqual(self.plan(kf, hires=True), ("field_differs", True, []))
+
+    def test_native_textures_plan_exactly_as_before(self):
+        import subprocess
+        import types
+        from mod_editor.core import nfl2k5_kit_fixes_2026 as kf
+        src = subprocess.run(["git", "-C", str(ROOT), "show", "9a0f7fb2f:mod_editor/core/nfl2k5_kit_fixes_2026.py"],
+                             capture_output=True, text=True)
+        if src.returncode:
+            self.skipTest("the pre-L5 module is not readable from git here")
+        old = types.ModuleType("mod_editor.core._kf_before_l5")
+        old.__package__ = "mod_editor.core"
+        old.__file__ = kf.__file__
+        sys.modules[old.__name__] = old
+        self.addCleanup(sys.modules.pop, old.__name__, None)
+        exec(compile(src.stdout, kf.__file__, "exec"), old.__dict__)
+        self.assertEqual(self.plan(old, hires=False), self.plan(kf, hires=False))
+        self.assertNotEqual(self.plan(old, hires=True), ("field_differs", True, []))
 
 
 RETAIL_ISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"))

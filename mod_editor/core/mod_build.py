@@ -7537,6 +7537,13 @@ HIRES_FIELD_LOGOS_TEAM_LOGO = ("The practicing team's logo at midfield changes t
 # the same scenes the Hi-res stock fields family rewrites with almost no spare room.
 HIRES_STOCK_FIELDS_SEASON = ("The 2026 Franchise season repaints the playoff logos in the stadium field scenes that the "
                              "Hi-res stock midfield logos family replaces; turn one of the two options off")
+# b81 L5: two more writers of the same field scenes after the Hi-res step, and the player name label in the scorebug
+HIRES_STOCK_FIELDS_CLASSIC = ("Classic teams paint the Seamen's field into the stadium field scenes that the Hi-res stock "
+                              "midfield logos family replaces; turn one of the two options off")
+HIRES_STOCK_FIELDS_SURFACES = ("Modern playing surfaces repaint the stadium field scenes that the Hi-res stock midfield "
+                               "logos family replaces; turn one of the two options off")
+HIRES_SCOREBUG_NAME_LABEL = ("The scorebug player name label draws into the scorebug scene that the Hi-res scorebug "
+                             "replaces; turn one of the two options off")
 # b81 L3: options whose step runs after the Hi-res step and edits outers through historic_styles.rewrite_archive, whose
 # plan requires every edited outer to lie inside one pack (season_2026: alternate fields, captain patches, 2026 player
 # faces; classic_teams; espn25_more_moments: the moment kits). With one of them the Hi-res step lays the archive out
@@ -7632,6 +7639,10 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
         out.append(HIRES_FIELD_LOGOS_TEAM_LOGO)
     if plan.season_2026 is True and plan.hires_pack and "stock_fields" in families:
         out.append(HIRES_STOCK_FIELDS_SEASON)
+    if plan.classic_teams is True and plan.historic_teams_quick_game is True and plan.hires_pack and "stock_fields" in families:
+        out.append(HIRES_STOCK_FIELDS_CLASSIC)
+    if plan.modern_surfaces is True and plan.hires_pack and "stock_fields" in families:
+        out.append(HIRES_STOCK_FIELDS_SURFACES)
     if plan.hires_pack and not families:
         out.append("Select at least one Hi-res family")
     # reached by full builds only (the in-place helmet sides edit adds set E beside an installed growth)
@@ -9699,6 +9710,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError(HIRES_FIELD_LOGOS_TEAM_LOGO)            # also a direct caller's r62 team_logo_swap
     if plan.season_2026 is True and plan.hires_pack and "stock_fields" in families:
         raise ValueError(HIRES_STOCK_FIELDS_SEASON)              # b81 L4 (as in _option_rule_problems)
+    if plan.classic_teams is True and plan.historic_teams_quick_game is True and plan.hires_pack and "stock_fields" in families:
+        raise ValueError(HIRES_STOCK_FIELDS_CLASSIC)             # b81 L5 (as in _option_rule_problems)
+    if plan.modern_surfaces is True and plan.hires_pack and "stock_fields" in families:
+        raise ValueError(HIRES_STOCK_FIELDS_SURFACES)            # b81 L5
     if plan.hires_pack and not families:
         raise ValueError("Select at least one Hi-res family")
     plan = replace(plan, hires_families=families)
@@ -9886,6 +9901,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                       families=plan.hires_families)
         if any(row["family"] == "scorebug" for row in preview["assets"]) and (plan.scorebug or plan.scorebug_runtime):
             raise ValueError("The Hi-res scorebug conflicts with the ESPN scorebar or scorebug effects; select one")
+        if any(row["family"] == "scorebug" for row in preview["assets"]) and plan.indicator_names_style == "scorebug":
+            raise ValueError(HIRES_SCOREBUG_NAME_LABEL)          # b81 L5: same folder condition as the line above
         receipt["hires_preflight"] = preview
     if plan.scorebug and not plan.scorebug_runtime and tt.is_disc_image(source):
         # beta 62: check every template PNG, its palette, the fixed-span fit and the source identity

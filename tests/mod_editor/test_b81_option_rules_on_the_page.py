@@ -47,6 +47,12 @@ TABLE = (
     (dict(season_2026=True, hires_pack=True, hires_families=("stock_fields",)),
      "The 2026 Franchise season repaints the playoff logos in the stadium field scenes that the Hi-res stock midfield "
      "logos family replaces; turn one of the two options off"),
+    (dict(classic_teams=True, historic_teams_quick_game=True, hires_pack=True, hires_families=("stock_fields",)),
+     "Classic teams paint the Seamen's field into the stadium field scenes that the Hi-res stock midfield logos family "
+     "replaces; turn one of the two options off"),
+    (dict(modern_surfaces=True, hires_pack=True, hires_families=("stock_fields",)),
+     "Modern playing surfaces repaint the stadium field scenes that the Hi-res stock midfield logos family replaces; "
+     "turn one of the two options off"),
     (dict(hires_pack=True, hires_families=()), "Select at least one Hi-res family"),
     (dict(helmet_side_numbers=True, modern_numbers=True), "Helmet side numbers need Hair styles"),
     (dict(alien_prospect=True), "The alien prospect needs Rookie faces"),

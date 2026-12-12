@@ -2602,6 +2602,11 @@ def _sideline_measured_plan(row, entry, raw, chunks, splayer, alt, package):
             # the finished field texture is not the pinned one (a user's own kit art): the atlas stays as it is
             return (entry, [], dict(selector=selector, state="field_differs"))
     textures = _sideline_field_textures(raw, chunks, selector, row["parts"])
+    native = {**SIDELINE_TEXTURE_SIZE, "helmet": (256, 256)}
+    if any(part in native and (textures[part].shape[1], textures[part].shape[0]) != native[part] for part in textures):
+        # b81 L5: a field texture not at its native size (a Hi-res pack's own art): the measured boxes are native
+        # coordinates, so the atlas stays as it is
+        return (entry, [], dict(selector=selector, state="field_differs", size_differs=True))
     field = {part: _sideline_field_mode(textures[part], part) for part in row["parts"]}
     drift = {part: int(np.abs(field[part] - np.asarray(row["field"][part])).max()) for part in row["parts"]}
     if max(drift.values()) > SIDELINE_FIELD_TOLERANCE:
