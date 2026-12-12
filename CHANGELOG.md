@@ -11,7 +11,7 @@ versions (`v1.0-RC36`, `0.1.0-alpha.39`) and only change when their code does.
 
 ---
 
-## beta-81: 2026-12-11
+## beta-81: 2026-12-12
 
 2K5 is **v1.0-RC116** and APF is **0.1.0-alpha.112**. The pack is
 **SOFTDRINK 2K28 v0.10**, for the 128 MB standard edition only; 64 MB players stay on the published v0.9 64 MB pack. The [complete 2K5 changelog](docs/mod_editor/2k5_mod_studio_changelog.md)

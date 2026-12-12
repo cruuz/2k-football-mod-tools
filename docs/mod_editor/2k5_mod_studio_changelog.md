@@ -1,6 +1,6 @@
 # 2K5 Mod Studio: Product Changelog
 
-## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-11)
+## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-12)
 
 Prepared by Claude on Noah's behalf.
 

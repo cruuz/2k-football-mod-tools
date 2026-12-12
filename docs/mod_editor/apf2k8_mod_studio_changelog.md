@@ -1,6 +1,6 @@
 # APF 2K8 Mod Studio Changelog
 
-## 0.1.0-alpha.112: beta 81 (2026-12-11)
+## 0.1.0-alpha.112: beta 81 (2026-12-12)
 
 The portable Linux archive supports `./APF-2K8-Mod-Studio.sh --setup`, and the macOS Finder launcher prepares its own Python environment and opens from folders whose names contain accents or non-Latin letters. The first window fits a 1366x768 screen on the monitor under the pointer, and returning players keep their saved layout.
 

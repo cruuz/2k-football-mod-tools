@@ -152,7 +152,8 @@ class DiscCheckTests(unittest.TestCase):
             "SOFTDRINK 2K28 v0.9",
             "SOFTDRINK 2K28 v0.9 (64 MB experimental)",
             # b81 owner pass (review re-check): the 11/18 build's "SOFTDRINK 2K28 v0.10" entry is gone; the v0.10 release
-            # step adds the final release's entry here
+            # step added the final release's entry (--make-entry on the release disc)
+            "SOFTDRINK 2K28 v0.10",
         ]
         by_name = {record["name"]: record for record in catalog}
         self.assertNotIn("SOFTDRINK 2K28 v0.10 (64 MB experimental)", by_name)
