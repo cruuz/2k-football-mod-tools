@@ -105,6 +105,22 @@ PRESET_CAPTIONS = {
                                "Includes changes not yet tested in-game."),
 }
 BRIEF_CHANGES = 6   # changes named on the first screen of the Make my disc confirmation
+# b81 P 12/12: the Hi-res pack's first in-game test (headless xemu, double-size flat-colour art). Shared with the tests.
+HIRES_GAME_TESTED = ("Experimental. Tested once in the game (December 12, 2026): with 2x jerseys and numbers, a game with "
+                     "one such club played, and a game between two such clubs ran out of memory and went to a black screen "
+                     "while loading.")
+HIRES_GAME_MEMORY_WARNING = ("Hi-res jerseys and numbers at 2x detail use more game memory. In our test a game between two "
+                             "clubs that both had them went to a black screen while loading; a game with one such club played.")
+HIRES_GAME_TESTED_FAMILIES = ("helmets", "field_logos", "numbers", "jerseys")   # the families that test carried
+HIRES_GAME_MEMORY_FAMILIES = ("jerseys", "numbers")
+
+
+def hires_game_memory_warning_applies(plan) -> bool:
+    """The Make my disc confirmation warns when the plan builds Hi-res jerseys or numbers at 2x detail."""
+    families = plan.hires_families if isinstance(plan.hires_families, (tuple, list)) else ()
+    return bool(plan.hires_pack and plan.hires_scale == 2 and any(f in families for f in HIRES_GAME_MEMORY_FAMILIES))
+
+
 PRESET_NOTE = "Review the selected changes below. Unavailable or already-installed changes are listed here."
 # Discord, 10/16 (tinpanalley): the Modern preset "doesn't produce a disc with any mods installed".
 # These presets are gameplay and franchise options, which are easy to miss in play.
@@ -1866,7 +1882,7 @@ class BuildPanel(QWidget):
         from mod_editor.core import nfl2k5_guardian_cap as cap
         self.hires_pack_check = self._option(pl, "hires_pack", "Hi-res pack (experimental)",
             "Retail: textures keep their original sizes. Patch: selected artwork in your "
-            "Hi-res folder can use 2x detail. Experimental and unwitnessed in game. "
+            "Hi-res folder can use 2x detail. " + HIRES_GAME_TESTED + " "
             "xemu rendering scale is set separately.", badge="EXPERIMENTAL", needs_image=True)
         hires_row = QHBoxLayout()
         self.hires_folder_field = QLineEdit()
@@ -1899,7 +1915,9 @@ class BuildPanel(QWidget):
         pl.addWidget(self.hires_receipt_label)
         self._hires_family_checks = {}
         for family, caption in r62_ui.HIRES_FAMILIES:
-            help_text = "Retail: original texture sizes. Patch: selected artwork uses 2x detail. Experimental and unwitnessed. Memory fit is unproved."
+            tested = ("Experimental. Tested once in the game (December 12, 2026)." if family in HIRES_GAME_TESTED_FAMILIES
+                      else "Experimental and unwitnessed.")
+            help_text = f"Retail: original texture sizes. Patch: selected artwork uses 2x detail. {tested} Memory fit is unproved."
             if family == "jerseys":
                 help_text += " Supply both the clean image and its .mud image."
             if family == "stock_fields":
@@ -6046,6 +6064,8 @@ class BuildPanel(QWidget):
                 lines.append(console_memory.alternate_kit_warning(prediction))
             if console_memory.roster_fit_applies(plan) and not console_memory.roster_fit_problem(plan):
                 lines.append(console_memory.ROSTER_FIT_NOTE)
+        if hires_game_memory_warning_applies(plan):  # b81 P 12/12: on the first screen too, never only under Show Details
+            lines += ["", HIRES_GAME_MEMORY_WARNING]
         lines += ["", "Takes a few minutes. " + XEMU_LINE]
         return "\n".join(lines)
 
