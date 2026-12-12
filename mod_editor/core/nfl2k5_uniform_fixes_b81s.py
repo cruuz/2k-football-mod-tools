@@ -327,6 +327,7 @@ def apply_to_image(
 
     written: list[str] = []
     attempted: list[tuple[int, bytes]] = []
+    skipped_hires: list[str] = []  # b81 L4: textures a Hi-res pack replaced (not their native size) stay as supplied
     try:
         entries = {e.name_id: e for e in archive.entries}
         plan: list[tuple[int, bytes, bytes, str]] = []
@@ -349,6 +350,9 @@ def apply_to_image(
                 s_span = raw[s_ch.offset:s_ch.end_offset]
                 j_rgba = kf.texture_rgba(j_span)
                 s_rgba = kf.texture_rgba(s_span)
+                if j_rgba.shape[:2] != (256, 512) or s_rgba.shape[:2] != (128, 128):
+                    skipped_hires.append(f"{sel}:jersey00")
+                    continue
                 if falcons_needs_swoosh_fix(s_rgba, j_rgba, sw_hex, fd_hex):
                     nj, ns = apply_falcons_swoosh_rgba(
                         j_rgba, s_rgba, donor_10h0, swoosh_hex=sw_hex, field_hex=fd_hex, clear_mode=mode
@@ -374,6 +378,9 @@ def apply_to_image(
                 c0 = tx.parse_chunks(span)[0]
                 d0, _ = tx.decode_chunk(span, c0)
                 t0 = tx.parse_texture(d0, c0)
+                if (t0.width, t0.height) != (64, 64):
+                    skipped_hires.append(f"{sel}:{t0.name}")
+                    continue
                 cur = np.frombuffer(tx.texture_to_rgba(d0, c0, t0), np.uint8).reshape(t0.height, t0.width, 4)
                 # Smooth only if still jagged (differs materially from 8x SDF smooth rebuild)
                 if ravens_needs_smooth(cur, is_home=is_home):
@@ -399,4 +406,7 @@ def apply_to_image(
         archive_cm.__exit__(None, None, None)
 
     # "applied" only when a texture was written; nothing to fix reads "unchanged" (CI fixer 12/10)
-    return dict(schema=SCHEMA, state="applied" if written else "unchanged", written=len(written), slots=written)
+    result = dict(schema=SCHEMA, state="applied" if written else "unchanged", written=len(written), slots=written)
+    if skipped_hires:
+        result["skipped_hires"] = skipped_hires
+    return result

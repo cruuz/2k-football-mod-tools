@@ -44,6 +44,9 @@ TABLE = (
     (dict(modern_practice_field=True, modern_practice_field_team_logo=True, hires_pack=True, hires_families=("field_logos",)),
      "The practicing team's logo at midfield changes the field logo table that the Hi-res field logos family pins; "
      "turn one of the two options off"),
+    (dict(season_2026=True, hires_pack=True, hires_families=("stock_fields",)),
+     "The 2026 Franchise season repaints the playoff logos in the stadium field scenes that the Hi-res stock midfield "
+     "logos family replaces; turn one of the two options off"),
     (dict(hires_pack=True, hires_families=()), "Select at least one Hi-res family"),
     (dict(helmet_side_numbers=True, modern_numbers=True), "Helmet side numbers need Hair styles"),
     (dict(alien_prospect=True), "The alien prospect needs Rookie faces"),

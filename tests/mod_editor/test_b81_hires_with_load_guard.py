@@ -203,6 +203,9 @@ class HiresOwnerRules(unittest.TestCase):
         (dict(modern_practice_field=True, modern_practice_field_team_logo=True), "field_logos",
          "The practicing team's logo at midfield changes the field logo table that the Hi-res field logos family pins; "
          "turn one of the two options off"),
+        (dict(season_2026=True), "stock_fields",
+         "The 2026 Franchise season repaints the playoff logos in the stadium field scenes that the Hi-res stock "
+         "midfield logos family replaces; turn one of the two options off"),
     )
 
     @classmethod
@@ -232,8 +235,8 @@ class HiresOwnerRules(unittest.TestCase):
                     self.assertEqual(str(caught.exception), sentence)
 
     def test_the_rules_fire_only_with_the_pack_the_family_and_the_owner(self):
-        others = {"numbers": tuple(f for f in pack.FAMILIES if f not in ("numbers", "jerseys")),
-                  "field_logos": tuple(f for f in pack.FAMILIES if f not in ("field_logos", "jerseys"))}
+        others = {family: tuple(f for f in pack.FAMILIES if f not in (family, "jerseys"))
+                  for family in ("numbers", "field_logos", "stock_fields")}
         for owner, family, sentence in self.RULES:
             with self.subTest(owner=owner):
                 for plan in (self.plan(**owner),                                                  # no pack
@@ -320,6 +323,57 @@ class HiresSpaceCheck(unittest.TestCase):
                     f"{(plain - free) / 1024**3:.2f} GiB or choose another folder. Nothing was written.")
                 self.assertEqual(got, expected)
 
+    def test_the_per_pack_form_also_asks_for_its_moved_packs(self):
+        plain = self.size + self.mod_build.STAGE_SPACE_MARGIN
+        sliding = plain + self.size + 64 * 1024**2
+        per_pack = sliding + self.size
+        self.assertEqual(self.problem(per_pack, hires_pack=True, hires_per_pack=True), "")
+        got = self.problem(sliding, hires_pack=True, hires_per_pack=True)
+        self.assertEqual(got, (
+            f"The output folder does not have enough free space for the build: {self.target.parent} has "
+            f"{sliding / 1024**3:.2f} GiB free; writing the disc copy and the Hi-res pack's second copy with its moved "
+            f"archive packs needs at least {per_pack / 1024**3:.2f} GiB (the {self.size / 1024**3:.2f} GiB source three "
+            f"times plus 512 MiB of working room and 64 MiB for the Hi-res pack). Free another "
+            f"{(per_pack - sliding) / 1024**3:.2f} GiB or choose another folder. Nothing was written."))
+        # without the pack the per-pack flag changes nothing; the sliding form keeps its own sentence
+        for free in (0, plain - 1, plain):
+            self.assertEqual(self.problem(free, hires_per_pack=True), self.problem(free))
+        self.assertEqual(self.problem(sliding - 1, hires_pack=True, hires_per_pack=False),
+                         self.problem(sliding - 1, hires_pack=True))
+
+    def test_a_later_full_copy_step_asks_for_one_more_source(self):
+        # b81 L4: roster arena growth, the Crib cut, the intro trim and the custom intro copy the uncompacted image again
+        three = 3 * self.size + self.mod_build.STAGE_SPACE_MARGIN + 64 * 1024**2
+        four = three + self.size
+        self.assertEqual(self.problem(four, hires_pack=True, hires_per_pack=True, later_full_copy=True), "")
+        got = self.problem(three, hires_pack=True, hires_per_pack=True, later_full_copy=True)
+        self.assertIn(f"needs at least {four / 1024**3:.2f} GiB (the {self.size / 1024**3:.2f} GiB source four times plus "
+                      "512 MiB of working room and 64 MiB for the Hi-res pack)", got)
+        # only with the per-pack form, and never without the pack
+        self.assertEqual(self.problem(three - 1, hires_pack=True, hires_per_pack=True, later_full_copy=False),
+                         self.problem(three - 1, hires_pack=True, hires_per_pack=True))
+        self.assertEqual(self.problem(0, later_full_copy=True), self.problem(0))
+        plan = self.mod_build.BuildPlan(str(self.source), str(self.target), hires_pack=True, hires_folder="art",
+                                        classic_teams=True, crib_reclaim=True)
+        self.assertTrue(self.mod_build._hires_later_full_copy(plan))
+        with patch.object(self.mod_build.platform_compat, "available_bytes", return_value=three):
+            with self.assertRaisesRegex(ValueError, "source four times"):
+                self.mod_build.build(plan)
+        for field in ("reserves_16", "trim_intro_videos"):
+            self.assertTrue(self.mod_build._hires_later_full_copy(replace(plan, crib_reclaim=False, **{field: True})))
+        self.assertTrue(self.mod_build._hires_later_full_copy(replace(plan, crib_reclaim=False, created_teams_extra=2)))
+        self.assertTrue(self.mod_build._hires_later_full_copy(replace(plan, crib_reclaim=False, custom_intro="x.xmv")))
+        self.assertFalse(self.mod_build._hires_later_full_copy(replace(plan, crib_reclaim=False)))
+
+    def test_build_asks_for_the_per_pack_space_only_with_a_follower(self):
+        sliding = self.size + self.mod_build.STAGE_SPACE_MARGIN + self.size + 64 * 1024**2
+        plan = self.mod_build.BuildPlan(str(self.source), str(self.target), hires_pack=True, hires_folder="art",
+                                        classic_teams=True)
+        with patch.object(self.mod_build.platform_compat, "available_bytes", return_value=sliding):
+            with self.assertRaisesRegex(ValueError, "second copy with its moved archive packs needs at least"):
+                self.mod_build.build(plan)
+        self.assertEqual(list(self.target.parent.iterdir()), [])
+
     def test_build_stops_before_any_work_when_the_second_copy_does_not_fit(self):
         plain = self.size + self.mod_build.STAGE_SPACE_MARGIN
         plan = self.mod_build.BuildPlan(str(self.source), str(self.target), hires_pack=True, hires_folder="art")
@@ -327,6 +381,251 @@ class HiresSpaceCheck(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "the Hi-res pack's second copy needs at least"):
                 self.mod_build.build(plan)
         self.assertEqual(list(self.target.parent.iterdir()), [])     # no stage folder, nothing written
+
+
+def _single_pack(geometry, index):
+    """historic_styles.rewrite_plan's rule on a computed geometry: the outer lies inside the pack of its first byte."""
+    from tools.nfl_outer import align_up
+    e = geometry["entries"][index]
+    p = next(p for p in geometry["packs"] if p["virtual_start"] <= e["offset"] < p["virtual_start"] + p["size"])
+    return e["offset"] + align_up(e["size"]) <= p["virtual_start"] + p["size"]
+
+
+def _crossing(geometry):
+    from tools.nfl_outer import align_up
+    bounds = [p["virtual_start"] for p in geometry["packs"][1:]]
+    return sorted({e["index"] for e in geometry["entries"] for b in bounds
+                   if e["offset"] < b < e["offset"] + align_up(e["size"])})
+
+
+class PerPackLayoutSynthetic(unittest.TestCase):
+    """b81 L3: an earlier outer grows by one sector; the sliding layout pushes the next pack's neighbour across the
+    boundary, and the later single-pack writer (historic_styles.rewrite_plan) refuses it; the per-pack layout grows the
+    pack instead, so the outer stays whole in its pack and the writer accepts it. The written image re-reads outer for
+    outer."""
+
+    def build(self, per_pack):
+        import os
+        import shutil
+        from mod_editor.core import nfl2k5_music_archive as archive
+        from mod_editor.core import nfl2k5_music_banks as transport
+        sys.path[:0] = [str(ROOT / "tests")]
+        from nfl2k5_xiso_fixture import SyntheticXiso
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="b81-per-pack-")))
+        payloads = [bytes([1]) * 0x800, bytes([2]) * 0x2000, bytes([3]) * 0x1000, bytes([4]) * 0x100]
+        fixture = SyntheticXiso(root, list(zip((101, 102, 103, 104), payloads)), pack_sizes=(0x4000,) * 16,
+                                pack_sectors=tuple(64 + 16 * i for i in range(16)))
+        grown = bytes([9]) * 0x1000                      # outer 0 grows by one sector
+        staged = root / "staged.iso"
+        shutil.copyfile(fixture.path, staged)
+        with archive.Disc(fixture.path, descriptors=()) as disc:
+            before = [disc.read_entry_range(e, 0, e.size) for e in disc.archive_entries]
+            geometry = archive.layout(disc, {0: len(grown)}, **({"per_pack": True} if per_pack else {}))
+            fd = os.open(staged, os.O_RDWR | getattr(os, "O_BINARY", 0))
+            try:
+                transport._write_archive(fd, disc, geometry, {0: grown}, {}, lambda *_: None)
+            finally:
+                os.close(fd)
+        return archive, staged, geometry, [grown] + before[1:]
+
+    def test_the_sliding_form_puts_the_neighbour_across_and_the_later_writer_refuses(self):
+        from mod_editor.core import nfl2k5_historic_styles as hs
+        archive, staged, geometry, expected = self.build(per_pack=False)
+        self.assertNotIn("layout_form", geometry)
+        self.assertFalse(_single_pack(geometry, 2))
+        with archive.Disc(staged, descriptors=()) as disc:
+            self.assertEqual([disc.read_entry_range(e, 0, e.size) for e in disc.archive_entries], expected)
+            with self.assertRaisesRegex(ValueError, "^outer 2 crosses its pack or is emptied$"):
+                hs.rewrite_plan(disc, {2: bytes([7]) * 0x1000}, ())
+
+    def test_the_per_pack_form_keeps_it_whole_and_the_later_writer_accepts_it(self):
+        from mod_editor.core import nfl2k5_historic_styles as hs
+        archive, staged, geometry, expected = self.build(per_pack=True)
+        self.assertEqual(geometry["layout_form"], "per_pack")
+        self.assertEqual([p["size"] for p in geometry["packs"]], [0x4800] + [0x4000] * 15)
+        self.assertTrue(_single_pack(geometry, 2))
+        with archive.Disc(staged, descriptors=()) as disc:
+            self.assertEqual([(p.virtual_start, p.size) for p in disc.packs][:2], [(0, 0x4800), (0x4800, 0x4000)])
+            self.assertEqual([disc.read_entry_range(e, 0, e.size) for e in disc.archive_entries], expected)
+            plan = hs.rewrite_plan(disc, {2: bytes([7]) * 0x1000}, ())
+            self.assertEqual(plan["edits"], [2])
+
+    def test_the_per_pack_form_refuses_spill_and_reference(self):
+        from mod_editor.core import nfl2k5_music_archive as archive
+        sys.path[:0] = [str(ROOT / "tests")]
+        from nfl2k5_xiso_fixture import SyntheticXiso
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="b81-per-pack-")))
+        fixture = SyntheticXiso(root, [(101, bytes(0x800)), (102, bytes(0x100))], pack_sizes=(0x4000,) * 16,
+                                pack_sectors=tuple(64 + 16 * i for i in range(16)))
+        with archive.Disc(fixture.path, descriptors=()) as disc:
+            for kwargs in (dict(spill=True), dict(reference=[0x4000] * 16)):
+                with self.subTest(**{k: str(v) for k, v in kwargs.items()}):
+                    with self.assertRaisesRegex(ValueError, "per-pack layout takes no spill or reference"):
+                        archive.layout(disc, {0: 0x1000}, per_pack=True, **kwargs)
+
+
+@unittest.skipUnless(Path(os.environ.get("NFL2K5_RETAIL_XISO", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso")).is_file(),
+                     "retail XISO absent (NFL2K5_RETAIL_XISO)")
+class PerPackLayoutRetail(unittest.TestCase):
+    """Computed only (no disc write): growth of an earlier outer (a field logo container, outer 400) lands inside the
+    window that puts 19H7.IFF (outer 3777) or 19A7.IFF (outer 4094) across its pack boundary."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mod_editor.core import nfl2k5_music_archive as archive
+        cls.archive = archive
+        cls.disc = archive.Disc(os.environ.get("NFL2K5_RETAIL_XISO",
+                                               "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"),
+                                descriptors=())
+        cls.disc.__enter__()
+        cls.addClassCleanup(cls.disc.__exit__, None, None, None)
+        cls.retail = cls.archive.layout(cls.disc, {})
+
+    def windows(self, index):
+        from tools.nfl_outer import align_up
+        e = self.disc.archive_entries[index]
+        boundary = next(p.virtual_start + p.size for p in self.disc.packs
+                        if p.virtual_start <= e.virtual_offset < p.virtual_start + p.size)
+        end = e.virtual_offset + align_up(e.size)
+        return boundary - end, boundary - e.virtual_offset          # straddles for growth strictly inside
+
+    def test_retail_has_its_thirteen_crossing_outers(self):
+        self.assertEqual(_crossing(self.retail), [581, 966, 2779, 3105, 3123, 3130, 3190, 3625, 3832, 4136, 4290, 4304, 4321])
+        self.assertNotIn("layout_form", self.retail)
+
+    def test_growth_inside_each_window(self):
+        donor = self.disc.archive_entries[400]
+        for name, index in (("19H7.IFF", 3777), ("19A7.IFF", 4094)):
+            low, high = self.windows(index)
+            for growth in (low + 0x800, (low + high) // 2 // 0x800 * 0x800, high - 0x800):
+                with self.subTest(outer=name, growth=growth):
+                    self.assertTrue(low < growth < high)
+                    sizes = {400: donor.size + growth}
+                    sliding = self.archive.layout(self.disc, sizes)
+                    self.assertFalse(_single_pack(sliding, index))
+                    self.assertEqual([p["size"] for p in sliding["packs"][:-1]],
+                                     [p.size for p in self.disc.packs[:-1]])          # 0..E keep their sizes
+                    per_pack = self.archive.layout(self.disc, sizes, per_pack=True)
+                    self.assertTrue(_single_pack(per_pack, index))
+                    self.assertEqual(_crossing(per_pack), _crossing(self.retail))
+                    self.assertEqual(sum(p["size"] for p in per_pack["packs"]), per_pack["virtual_size"])
+                    self.assertEqual(per_pack["packs"][0]["size"], self.disc.packs[0].size + growth)
+
+
+class HiresPerPackDecision(unittest.TestCase):
+    """mod_build passes the per-pack keyword to the Hi-res writer only with a later single-pack step."""
+
+    def setUp(self):
+        from mod_editor.core import mod_build
+        self.mod_build = mod_build
+
+    def call(self, plan):
+        calls = []
+
+        class Hires:
+            @staticmethod
+            def build_image(*args, **kwargs):
+                calls.append(kwargs)
+                return {"verification": {"status": "verified"}}
+        rec, form = self.mod_build._hires_build_image(Hires, plan, Path("t.iso"), Path("d.iso"), lambda *_: None)
+        self.assertEqual(len(calls), 1)
+        return calls[0], form
+
+    def test_followers_pass_it_and_other_plans_do_not(self):
+        base = self.mod_build.BuildPlan("in.iso", "out.iso", hires_pack=True, hires_folder="art")
+        for name in self.mod_build.HIRES_PER_PACK_FOLLOWERS:
+            with self.subTest(follower=name):
+                kwargs, form = self.call(replace(base, **{name: True}))
+                self.assertIs(kwargs.get("per_pack"), True)
+                self.assertEqual(form, "per_pack")
+        for label, plan in (("bare", base), ("basic", self.mod_build.apply_preset(base, "softdrink_basic")),
+                            ("append-only steps", replace(base, classic_crowd=True, rookie_faces=True,
+                                                          historic_stock_books=True, historic_rosters_2026=True))):
+            with self.subTest(plan=label):
+                kwargs, form = self.call(replace(plan, hires_pack=True, hires_folder="art"))
+                self.assertNotIn("per_pack", kwargs)
+                self.assertEqual(form, "slide")
+        for preset in ("softdrink_advanced", "softdrink_experimental"):
+            with self.subTest(preset=preset):
+                plan = replace(self.mod_build.apply_preset(base, preset), hires_pack=True, hires_folder="art")
+                self.assertIs(self.call(plan)[0].get("per_pack"), True)
+
+    def test_without_the_pack_the_followers_change_nothing(self):
+        plan = self.mod_build.BuildPlan("in.iso", "out.iso", season_2026=True, classic_teams=True)
+        self.assertFalse(self.mod_build._hires_per_pack(plan))
+
+
+_RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"))
+
+
+@unittest.skipUnless(_RETAIL_XISO.is_file(), "retail XISO absent (NFL2K5_RETAIL_XISO)")
+class UniformFixesWithHiresArt(unittest.TestCase):
+    """b81 L4: the 2026 Falcons swoosh / Ravens smooth digits step runs after the Hi-res step on every 2026 season build.
+    A Ravens digit the numbers family made 128x128 raised "expected 64x64 P8 digit" (late); a 1024x512 Falcons jersey was
+    repainted with 512x256 coordinates. Now a texture that is not its native size is kept as supplied and listed under
+    skipped_hires; native textures are fixed exactly as before. The real outers of the retail disc (10H0 donor, 01H0,
+    02H0), the 2x ones made by the Hi-res compiler itself, in a small disc."""
+
+    @staticmethod
+    def fixture(root, hires):
+        from PIL import Image
+        from mod_editor.core import nfl2k5_music_archive as archive
+        from mod_editor.core import nfl2k5_historic_styles as hs
+        sys.path[:0] = [str(ROOT / "tests")]
+        from nfl2k5_xiso_fixture import SyntheticXiso
+        keys = [next(a.key for a in pack.ASSETS if (a.kit or "").lower() == kit and a.chunk == chunk)
+                for kit, chunk in (("02h0", 13), ("01h0", 1))] if hires else []
+        art = root / "art"
+        art.mkdir()
+        for key in keys:
+            a = texture.BY_KEY[key]
+            for mud in ((False, True) if a.kind == "TSET" else (False,)):
+                Image.new("RGBA", (a.native * 2, a.height * 2), (200, 40, 40, 255)).save(
+                    art / (key + (".mud" if mud else "") + ".png"))
+        with archive.Disc(_RETAIL_XISO, descriptors=()) as disc:
+            containers = {}
+            if keys:
+                sources = pack.load_folder(art)
+                spans, _ = pack._read(disc, sources)
+                containers = pack._rewrite(disc, pack._compile(spans, sources, 2, "xemu-64")[0])
+            outers = []
+            for name in ("10H0.IFF", "01H0.IFF", "02H0.IFF"):
+                e = next(x for x in disc.archive_entries if x.name_id == hs.name_id(name))
+                outers.append((e.name_id, containers.get(e.table_index) or disc.read_entry_range(e, 0, e.size)))
+        return SyntheticXiso(root, outers + [(0x1234, bytes(2048))], pack_sizes=(1024 * 1024,) * 16,
+                             pack_sectors=tuple(64 + 512 * i for i in range(16))).path
+
+    def test_hires_textures_are_kept_and_listed(self):
+        from mod_editor.core import nfl2k5_uniform_fixes_b81s as uf
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="b81-uf-hires-")))
+        image = self.fixture(root, hires=True)
+        result = uf.apply_to_image(image)
+        self.assertEqual(result["skipped_hires"], ["01H0:jersey00", "02H0:48"])
+        self.assertNotIn("01H0:jersey00", result["slots"])
+        self.assertNotIn("02H0:48", result["slots"])
+        self.assertGreater(result["written"], 0)          # the native digits of the same kit are still smoothed
+
+    def test_native_textures_are_fixed_exactly_as_before(self):
+        import subprocess
+        import types
+        from mod_editor.core import nfl2k5_uniform_fixes_b81s as uf
+        src = subprocess.run(["git", "-C", str(ROOT), "show", "9a0f7fb2f:mod_editor/core/nfl2k5_uniform_fixes_b81s.py"],
+                             capture_output=True, text=True)
+        if src.returncode:
+            self.skipTest("the pre-L4 module is not readable from git here")
+        old = types.ModuleType("mod_editor.core._uf_before_l4")
+        old.__package__ = "mod_editor.core"
+        old.__file__ = uf.__file__
+        sys.modules[old.__name__] = old
+        self.addCleanup(sys.modules.pop, old.__name__, None)
+        exec(compile(src.stdout, uf.__file__, "exec"), old.__dict__)
+        images = []
+        for module in (old, uf):
+            root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="b81-uf-native-")))
+            image = self.fixture(root, hires=False)
+            images.append((module.apply_to_image(image), texture.sha(image.read_bytes())))
+        self.assertEqual(images[0], images[1])
+        self.assertNotIn("skipped_hires", images[1][0])
 
 
 RETAIL_ISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"))

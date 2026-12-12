@@ -7533,6 +7533,37 @@ HIRES_NUMBERS_KERNING = ("Jersey number kerning changes the number drawing code 
                          "turn one of the two options off")
 HIRES_FIELD_LOGOS_TEAM_LOGO = ("The practicing team's logo at midfield changes the field logo table that the Hi-res "
                                "field logos family pins; turn one of the two options off")
+# b81 L4: the 2026 season repaints the playoff logos inside every home stadium's field scene (nfl2k5_playoff_field_art),
+# the same scenes the Hi-res stock fields family rewrites with almost no spare room.
+HIRES_STOCK_FIELDS_SEASON = ("The 2026 Franchise season repaints the playoff logos in the stadium field scenes that the "
+                             "Hi-res stock midfield logos family replaces; turn one of the two options off")
+# b81 L3: options whose step runs after the Hi-res step and edits outers through historic_styles.rewrite_archive, whose
+# plan requires every edited outer to lie inside one pack (season_2026: alternate fields, captain patches, 2026 player
+# faces; classic_teams; espn25_more_moments: the moment kits). With one of them the Hi-res step lays the archive out
+# pack by pack (no outer changes packs, as in a build without the pack); otherwise it keeps its sliding layout.
+# Steps that only append files (classic crowd, rookie faces, stock books, historic rosters) have no such rule.
+HIRES_PER_PACK_FOLLOWERS = ("season_2026", "classic_teams", "espn25_more_moments")
+
+
+def _hires_per_pack(plan) -> bool:
+    return bool(getattr(plan, "hires_pack", False) is True
+                and any(getattr(plan, name, False) is True for name in HIRES_PER_PACK_FOLLOWERS))
+
+
+def _hires_later_full_copy(plan) -> bool:
+    """b81 L4: a step after the Hi-res step that writes a whole second copy of the image (archive.transactional_copy):
+    roster arena growth, the Crib cut, the intro trim, the custom intro."""
+    return bool(plan.reserves_16 or plan.created_teams_extra or plan.crib_reclaim or plan.trim_intro_videos
+                or plan.custom_intro or _roster_capacity_records(plan))
+
+
+def _hires_build_image(hires, plan, target, destination, progress):
+    """The Hi-res step's writer call: the per-pack keyword only with a later single-pack step (b81 L3)."""
+    per_pack = _hires_per_pack(plan)
+    rec = hires.build_image(target, destination, plan.hires_folder,
+                            scale=plan.hires_scale, target=plan.hires_target, families=plan.hires_families, progress=progress,
+                            **({"per_pack": True} if per_pack else {}))
+    return rec, ("per_pack" if per_pack else "slide")
 
 
 def _option_rule_problems(plan: BuildPlan) -> list[str]:
@@ -7599,6 +7630,8 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
     if (plan.modern_practice_field_team_logo and plan.modern_practice_field and plan.hires_pack
             and "field_logos" in families):
         out.append(HIRES_FIELD_LOGOS_TEAM_LOGO)
+    if plan.season_2026 is True and plan.hires_pack and "stock_fields" in families:
+        out.append(HIRES_STOCK_FIELDS_SEASON)
     if plan.hires_pack and not families:
         out.append("Select at least one Hi-res family")
     # reached by full builds only (the in-place helmet sides edit adds set E beside an installed growth)
@@ -7738,7 +7771,8 @@ STAGE_SPACE_MARGIN = 512 * 1024 * 1024
 HIRES_SPACE_MARGIN = 64 * 1024 * 1024
 
 
-def output_space_problem(source: Path | str, target: Path | str, *, hires_pack: bool = False) -> str:
+def output_space_problem(source: Path | str, target: Path | str, *, hires_pack: bool = False,
+                         hires_per_pack: bool = False, later_full_copy: bool = False) -> str:
     """Why this disc copy cannot be written safely, in one actionable sentence, or "".
 
     The build stages a complete copy in the output folder before publishing it. A full drive
@@ -7764,9 +7798,23 @@ def output_space_problem(source: Path | str, target: Path | str, *, hires_pack: 
                 "Choose another folder, then make the disc again. Nothing was written.")
     if hires_pack:
         required += source_size + HIRES_SPACE_MARGIN
+        if hires_per_pack:
+            # b81 L3: the per-pack layout rewrites each grown pack at the end of the second copy (its old extent is
+            # dead space until compaction); the packs are files of the source, so at most one more source size
+            required += source_size
+            if later_full_copy:
+                # b81 L4: a later step that copies the whole (still uncompacted) image once more
+                required += source_size
     if free >= required:
         return ""
     shortfall = required - free
+    if hires_pack and hires_per_pack:
+        return (f"The output folder does not have enough free space for the build: {folder} has "
+                f"{free / 1024**3:.2f} GiB free; writing the disc copy and the Hi-res pack's second copy with its moved "
+                f"archive packs needs at least {required / 1024**3:.2f} GiB (the {source_size / 1024**3:.2f} GiB source "
+                f"{'four' if later_full_copy else 'three'} times plus {STAGE_SPACE_MARGIN // 1024**2} MiB of working room and "
+                f"{HIRES_SPACE_MARGIN // 1024**2} MiB for the Hi-res pack). Free another {shortfall / 1024**3:.2f} GiB "
+                f"or choose another folder. Nothing was written.")
     if hires_pack:
         return (f"The output folder does not have enough free space for the build: {folder} has "
                 f"{free / 1024**3:.2f} GiB free; writing the disc copy and the Hi-res pack's second copy needs at "
@@ -7916,7 +7964,9 @@ def _build_and_publish(plan: BuildPlan, progress: ProgressSink | None = None, *,
         problem = local_output_problem(target)
         if problem:
             raise ValueError(problem)
-        problem = output_space_problem(source, target, hires_pack=plan.hires_pack is True)
+        problem = output_space_problem(source, target, hires_pack=plan.hires_pack is True,
+                                       hires_per_pack=_hires_per_pack(plan),
+                                       later_full_copy=_hires_per_pack(plan) and _hires_later_full_copy(plan))
         if problem:
             raise ValueError(problem)
         plan, coach_ai_skip = _coach_ai_decision(plan, progress)
@@ -8891,6 +8941,15 @@ def _apply_uniform_fixes_b81s(plan, target, receipt, progress):
     if uf_receipt.get("written") or uf_receipt.get("state") == "applied":
         receipt["steps"].append({"step": "uniform_fixes_b81s", **uf_receipt})
         receipt["result"]["uniform_fixes_b81s"] = uf_receipt.get("state", "applied")
+    if uf_receipt.get("skipped_hires"):
+        # b81 L4: the Hi-res pack's own art for these textures is kept as supplied
+        skipped = uf_receipt["skipped_hires"]
+        if not any(step.get("step") == "uniform_fixes_b81s" for step in receipt["steps"]):
+            receipt["steps"].append({"step": "uniform_fixes_b81s", **uf_receipt})
+        note = (f"Falcons swoosh / Ravens numbers: {len(skipped)} texture(s) from the Hi-res pack kept as supplied "
+                f"({', '.join(skipped)}).")
+        receipt.setdefault("user_notes", []).append(note)
+        progress(note, 0, 0)
 
 
 @_core_step("menu_helmet_fixes")
@@ -9638,6 +9697,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if ((plan.modern_practice_field_team_logo and plan.modern_practice_field) or r62.get("team_logo_swap")) \
             and plan.hires_pack and "field_logos" in families:
         raise ValueError(HIRES_FIELD_LOGOS_TEAM_LOGO)            # also a direct caller's r62 team_logo_swap
+    if plan.season_2026 is True and plan.hires_pack and "stock_fields" in families:
+        raise ValueError(HIRES_STOCK_FIELDS_SEASON)              # b81 L4 (as in _option_rule_problems)
     if plan.hires_pack and not families:
         raise ValueError("Select at least one Hi-res family")
     plan = replace(plan, hires_families=families)
@@ -11202,10 +11263,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         hires = _core_module("nfl2k5_hires_pack")
         with tempfile.TemporaryDirectory(prefix=".hires-", dir=target.parent) as folder:
             destination = Path(folder).resolve() / "image.iso"
-            rec = hires.build_image(target, destination, plan.hires_folder,
-                                    scale=plan.hires_scale, target=plan.hires_target, families=plan.hires_families, progress=progress)
+            rec, layout_form = _hires_build_image(hires, plan, target, destination, progress)
             os.replace(destination, target)
-        receipt["steps"].append({"step": "hires_pack", **rec})
+        receipt["steps"].append({"step": "hires_pack", "layout_form": layout_form, **rec})
         receipt["result"] = {"path": str(target), "container": "xiso",
                              "hires_pack": rec["verification"]["status"], "hires_pack_details": rec,
                              "image_size": target.stat().st_size,

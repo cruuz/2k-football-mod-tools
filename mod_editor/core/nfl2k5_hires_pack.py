@@ -389,6 +389,15 @@ def _verify(source, output, geometry, containers, expected, progress):
             require((extent.byte_offset, extent.size) == (p["offset"], p["size"]), "Pack extent differs")
             nodes.append(dict(pack=p["name"], offset=p["node"], before=old.read(8, p["node"]).hex(),
                               after=new.read(8, p["node"]).hex()))
+        if geometry.get("layout_form") == "per_pack":
+            # b81 L3: the packs' new virtual starts, and every outer still lying in the packs it lay in on the source
+            require([(q.name, q.virtual_start, q.size) for q in new.packs] ==
+                    [(p["name"], p["virtual_start"], p["size"]) for p in geometry["packs"]], "Pack layout differs")
+
+            def spans(disc):
+                packs = [dict(virtual_start=q.virtual_start, size=q.size) for q in disc.packs]
+                return [archive._pack_span(packs, e.virtual_offset, e.size) for e in disc.archive_entries]
+            require(spans(old) == spans(new), "An outer changed packs")
         require(set(old.entries) == set(new.entries), "Named files changed")
         unrelated = 0
         for name, e in old.entries.items():
@@ -407,8 +416,12 @@ def _verify(source, output, geometry, containers, expected, progress):
                     output_sha256=archive.digest(new.read, new.image_size))
 
 
-def build_image(source, output, folder, *, scale=2, target="xemu-64", families=None, overwrite=False, progress=None):
-    """Compile first, then reuse the music grow/shrink writer and publication transaction."""
+def build_image(source, output, folder, *, scale=2, target="xemu-64", families=None, overwrite=False, progress=None,
+                per_pack=False):
+    """Compile first, then reuse the music grow/shrink writer and publication transaction.
+
+    ``per_pack`` (b81 L3): lay the archive out pack by pack (music_archive.layout(per_pack=True)) so no outer changes
+    packs; mod_build passes it only when a later step rewrites outers that must lie inside one pack."""
     start = time.monotonic()
     progress = progress or (lambda *_: None)
     source = Path(source).resolve()
@@ -419,7 +432,7 @@ def build_image(source, output, folder, *, scale=2, target="xemu-64", families=N
         consumers = _consumer_check(disc, tuple(sources))
         replacements, receipt = _compile(spans, sources, scale, target)
         containers = _rewrite(disc, replacements)
-        geometry = archive.layout(disc, {i: len(b) for i, b in containers.items()})
+        geometry = archive.layout(disc, {i: len(b) for i, b in containers.items()}, per_pack=per_pack)
         source_hash = archive.digest(disc.read, disc.image_size)
         require(archive.identity(source) == before_identity, "Source changed while compiling")
         receipt.update(source_sha256=source_hash, source_size=disc.image_size, before_locations=positions,
@@ -437,7 +450,8 @@ def build_image(source, output, folder, *, scale=2, target="xemu-64", families=N
                     for detail in input_details), "Artwork changed before write")
         with archive.Disc(source, descriptors=()) as disc:
             current, _ = _read(disc, sources)
-            require(current == spans and archive.layout(disc, {i: len(b) for i, b in containers.items()}) == geometry,
+            require(current == spans and archive.layout(disc, {i: len(b) for i, b in containers.items()},
+                                                        per_pack=per_pack) == geometry,
                     "Source resources or geometry changed before write")
             fd = os.open(staged, os.O_RDWR | getattr(os, "O_BINARY", 0))
             try:
