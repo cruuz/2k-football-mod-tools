@@ -2787,7 +2787,10 @@ def _apply_team_building(plan: "BuildPlan", target: Path, receipt: dict, progres
     pace page (one fixed late page, nfl2k5_team_building_pace) when the executable has none. b81 triage T: where team
     building is not installed, the economy's rank memo (_economy_rank_memo) takes its place."""
     if not plan.team_building:
-        _apply_economy_rank_memo(target, receipt, progress)
+        # only a build that installs the economy (the plan, or the v0.9 update's economy upgrade just before this step)
+        # has ratings to memoize; any other build goes on without reading the disc here, as it did before triage T
+        if getattr(plan, "franchise_economy", False) or receipt.get("result", {}).get("franchise_economy") == "applied":
+            _apply_economy_rank_memo(target, receipt, progress)
         return
     if getattr(plan, "console_memory", None) == 64:   # b81 #45 F1, as helmet side numbers and the crowd (#43 ruling 2)
         raise ValueError(TEAM_BUILDING_NEEDS_128)
