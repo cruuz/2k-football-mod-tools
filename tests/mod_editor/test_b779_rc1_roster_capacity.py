@@ -427,6 +427,14 @@ class ReleasedRosterClassTests(unittest.TestCase):
         self.assertEqual((positions.count(0), positions.count(1), positions.count(2)), (4, 0, 0))
 
 
+# b81 triage Q (12/12): the stage 3 -> 4 advance runs the 45 free-agency days in one call. From economy revision 10 every
+# price ranks the player among his whole position group (rank_twice); only team building's pace page (#45, economy
+# revision 11's rank_any) memoizes those ratings, and this image carries the economy alone. Measured at 1fe34e4ca on the
+# released v0.7 fixtures (00defe0b / 5dc99429): 20.2e9 instructions in year 1 and 21.9e9 in year 2 (revision 7 at
+# 15b1be5b8: the whole test ran in 541 s), against 2e10 for every call before. Every other call keeps 2e10.
+FREE_AGENCY_ADVANCE_BUDGET = int(4e10)
+
+
 def _drafts(payload, body, drafts=2):
     """Native franchise seasons with the regular-season games skipped (stage 8 week counter set to its end; the
     playoffs, rollover, offseason stages, draft and class generator all run natively, CPU clubs throughout).
@@ -469,7 +477,8 @@ def _drafts(payload, body, drafts=2):
             m.put(0xE576B4, end)
         elif stage == 9 and week >= end:
             m.call(0xC4D30, ecx=m.team_base, edx=1)       # the native exit needs one user club
-        m.call(0x247D40 if stage in (7, 9) and week < end else 0x2480B0, ecx=menu, budget=int(2e10))
+        m.call(0x247D40 if stage in (7, 9) and week < end else 0x2480B0, ecx=menu,
+               budget=FREE_AGENCY_ADVANCE_BUDGET if stage == 3 else int(2e10))
         if m.get(0xE576B8) != year:
             for t in range(32):
                 if m.call(0x13EC30, ecx=m.team_base + 500 * t):

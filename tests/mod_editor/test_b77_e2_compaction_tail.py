@@ -493,7 +493,13 @@ class TheWholeBuildNeverGoesQuietAfterTheLastMove(unittest.TestCase):
         self.assertEqual(events[last_move][1], events[last_move][2])
         self.assertEqual(labels[last_move + 1], xc.LABEL_FLUSH,
                          "after the last counted unit the very next report names what the drive is doing")
-        self.assertEqual(labels[last_move + 2], xc.LABEL_VERIFY)
+        # An fsync longer than xc.PULSE_SECONDS repeats the flush report by design (_pulse); on a busy drive the battery
+        # saw that. What must follow the flush, however many pulses it took, is the verify step.
+        after = last_move + 1
+        while labels[after] == xc.LABEL_FLUSH:
+            after += 1
+        self.assertTrue(all(events[i] == (xc.LABEL_FLUSH, 0, 0) for i in range(last_move + 1, after)))
+        self.assertEqual(labels[after], xc.LABEL_VERIFY)
 
 
 if __name__ == "__main__":

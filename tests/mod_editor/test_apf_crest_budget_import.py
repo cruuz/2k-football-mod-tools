@@ -189,6 +189,11 @@ class DialogTests(unittest.TestCase):
             results = []
             thread = threading.Thread(target=lambda: results.append(task(lambda *_: None)))
             thread.start(); thread.join()
+            # The worker's progress/finished signals are queued to this thread. Deliver them while `parent` (and the
+            # progress dialog it owns) is still referenced here: left queued, conftest's session-end processEvents ran
+            # them after `parent` became cyclic garbage, and a collection inside QProgressDialog.setValue freed the
+            # dialog under Qt (segfault at session end, triage-1211 R).
+            QApplication.processEvents()
             self.assertEqual(calls, ['measured'])
             with patch.object(qt.Ps3BundleMappingDialog, 'exec_', return_value=QDialog.Rejected) as review:
                 completed(results[0])
