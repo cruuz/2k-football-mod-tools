@@ -42,7 +42,18 @@ OCTOBER17_XBE_SHA256 = "0708249cd549e8feebf33ae0724cad6f74488a67babf594ed5705328
 OCTOBER17_DISC_SHA256 = "1fb13c220a2df7240a932274a46c817dc9db1039c5b5189f46b02fe7d1ca2704"
 BETA80_XBE_SHA256 = "4939def556918bb24ebe2d9075b284fac17c53db9fb8791b759ec2c3206b1b8f"
 BETA80_DISC_SHA256 = "9adcb4ef06f0fa7e2c9a9b538dda35ca630ff13c35c3d17a9938260f87803703"
-REPAIRED_XBE_SHA256 = "9f2d7b6b5b5f8327f0ca95446d324af9382767350956f0cb20dbf78f52317610"
+# b81 re-pin (12/12, at 8595b30ac): the MyCareer owner changed on purpose in beta 81's stream UI text fixes (a5398030c
+# and the merge 346522a08: Super Sim score order, career HUD line, menu team, Upgrades table and cap mask, save label),
+# so the 11/18 output 9f2d7b6b went stale. Derived with build() on the pinned base, every postcondition holding: 71
+# spans, 19,395 changed bytes, nothing outside the declared scope, all 72 other reservations unchanged, seals and
+# directory intact, Studio-equal owner, replay 0 bytes; the October 17, beta 80 and 11/18 outputs all rebuild to the
+# same executable and the beta 80 projection still gives BETA80_XBE_SHA256. No disc `predict` (the 10-13 disc is gone).
+REPAIRED_XBE_SHA256 = "a9fbe5ac728767c4c47ea9facb50af4b319ae1586bbf57ac9f9c9c02ae53e44e"
+# Exact outputs of earlier versions of this tool, still recognized as inputs (and on a disc, through the same beta 80
+# projection as the current output): the 11/18 restore (b59a968d3 / a67723fc8).
+PREVIOUS_MC2_REPAIRS = frozenset((
+    "9f2d7b6b5b5f8327f0ca95446d324af9382767350956f0cb20dbf78f52317610",
+))
 DISC_SIZE, XBE_OFFSET, XBE_SIZE = 6004408320, 2398208, 12300288
 
 
@@ -56,7 +67,8 @@ def studio_owner(payload: bytes, code: dict, state: dict, *, previous=False) -> 
 
 def repair(payload: bytes) -> tuple[bytes, dict]:
     digest = sha(payload)
-    if digest not in (BASE_XBE_SHA256, OCTOBER17_XBE_SHA256, BETA80_XBE_SHA256, REPAIRED_XBE_SHA256):
+    if digest not in (BASE_XBE_SHA256, OCTOBER17_XBE_SHA256, BETA80_XBE_SHA256, REPAIRED_XBE_SHA256) \
+            and digest not in PREVIOUS_MC2_REPAIRS:
         raise ValueError(f"unrecognized mc2 executable: {digest}")
     result, receipt = build(payload)
     if sha(result) != REPAIRED_XBE_SHA256:
@@ -146,7 +158,8 @@ def verify_disc_input(stream, raw, before):
     elif native_hash == BETA80_XBE_SHA256:
         require(before == BETA80_DISC_SHA256, "unknown complete input disc hash")
     else:
-        require(native_hash == REPAIRED_XBE_SHA256, "unrecognized mc2 executable")
+        require(native_hash == REPAIRED_XBE_SHA256 or native_hash in PREVIOUS_MC2_REPAIRS,
+                "unrecognized mc2 executable")
         historical, _ = build(raw, previous="beta-80")
         require(sha(historical) == BETA80_XBE_SHA256, "historical executable identity mismatch")
         require(projected_disc_hash(stream, historical) == BETA80_DISC_SHA256, "unknown complete input disc hash")

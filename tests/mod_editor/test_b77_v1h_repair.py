@@ -66,7 +66,9 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(repair.sha(result), repair.REPAIRED_SHA256)
         # b780 int2: the spare before the tag follows the current generated MyCareer runtime (as in test_nfl2k5_my_career_mcs);
         # 87 at the beta-77.1 pin, 41 at this v0.6 allocation with the beta-80 runtime (b8 + j23 + n1 + n2)
-        self.assertEqual(receipt["code_padding"], 31)   # The integrated beta 81 Settings note occupies 12 additional bytes.
+        # The integrated beta 81 Settings note occupied 12 additional bytes (31); the beta 81 Upgrades table stores its
+        # caps as a 100-byte mask instead of the 425-byte table, net of its new strings and save-label hook: 155.
+        self.assertEqual(receipt["code_padding"], 155)
         self.assertTrue(receipt["scope"]["outside_scope_identical"])
         honors = [r for r in receipt["preserved_reservations"] if r["owner"] == "nfl2k5_honors"]
         self.assertEqual({r["kind"] for r in honors}, {"code", "data"})
@@ -78,6 +80,25 @@ class NativeTests(unittest.TestCase):
         damaged[receipt["code"]["raw"]] ^= 1
         with self.assertRaisesRegex(ValueError, "unrecognized"):
             repair.repair(bytes(damaged))
+
+
+class PreviousOutputTests(unittest.TestCase):
+    def test_outputs_of_earlier_tool_versions_upgrade_to_the_current_owner(self):
+        paths = [Path(p) for p in os.environ.get("NFL2K5_V1H_PREVIOUS_XBES", "").split(os.pathsep) if p]
+        if not paths or not all(path.is_file() for path in paths):
+            self.skipTest("NFL2K5_V1H_PREVIOUS_XBES must name executables written by earlier versions of this tool")
+        for path in paths:
+            raw = path.read_bytes()
+            with self.subTest(path=path.name):
+                self.assertIn(repair.sha(raw), repair.PREVIOUS_V06_REPAIRS)
+                fixed, receipt = repair.repair(raw)
+                self.assertEqual(repair.sha(fixed), repair.REPAIRED_SHA256)
+                self.assertTrue(receipt["scope"]["outside_scope_identical"])
+
+    def test_the_previous_pin_is_kept_as_an_accepted_input(self):
+        self.assertNotIn(repair.REPAIRED_SHA256, repair.PREVIOUS_V06_REPAIRS)
+        for value in (repair.V06_SHA256, repair.REPAIRED_SHA256, *repair.PREVIOUS_V06_REPAIRS):
+            self.assertRegex(value, r"^[0-9a-f]{64}$")
 
 
 if __name__ == "__main__":

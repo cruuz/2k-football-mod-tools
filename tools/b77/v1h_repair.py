@@ -31,11 +31,17 @@ V06_SHA256 = "f67e6fc1cb76c9ea1f1ad504e4a6491ff126483d66a9da8ddb92950bbaf740ba"
 # derivation, 69 spans, 19,342 changed bytes, every postcondition holding.
 # The integrated beta 81 Settings footer leaves 31 padding bytes. The exact outputs
 # of the earlier beta 80 and beta 81 tools can also upgrade from their recognized templates.
+# b81 re-pin 2 (12/12, at 8595b30ac): beta 81's stream UI text fixes changed the MyCareer owner on purpose (a5398030c
+# and the merge 346522a08: Super Sim score order, career HUD line, menu team, Upgrades table with a compact cap mask,
+# and the new save-label hook), so c06b264e went stale. The same derivation: 71 spans, 19,349 changed bytes, nothing
+# outside the scope, all 70 other reservations unchanged, seals and directory intact, idempotent; the cap mask frees
+# 124 bytes, so the code padding is 155. The 11/18 output c06b264e rebuilds to the same executable.
 PREVIOUS_V06_REPAIRS = frozenset((
     "2b22a68bb8c6173f50276c67800fc0f4dc8ae34a22aa6b1688e74d10a0414da8",
     "3271e27fd949b940b277646a1889929598b67824023aeb3da27ab1a4e2979546",
+    "c06b264e2b1a08bfa468e219e2657bed4c836b4e73c156cb870d3dbc0754ca4d",
 ))
-REPAIRED_SHA256 = "c06b264e2b1a08bfa468e219e2657bed4c836b4e73c156cb870d3dbc0754ca4d"
+REPAIRED_SHA256 = "22ca4130e81205af5089f769c617c029587c5739904b64a4d7316fe45229dd32"
 
 
 def repair(payload: bytes, *, reference: bytes | None = None) -> tuple[bytes, dict]:

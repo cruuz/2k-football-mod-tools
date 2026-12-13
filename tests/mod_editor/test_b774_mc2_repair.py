@@ -17,11 +17,13 @@ DISC_1013 = Path(os.environ.get("NFL2K5_IC1_BASE", "/media/noah/Storage/2K5 Disc
 def base_xbe():
     """The pinned v0.6.1 (2026-10-13) default.xbe, or None. NFL2K5_V061_XBE names it when it is that file; that variable
     is shared with the sim tests, which take the later (10-20) executable, so any other file there is not used. The
-    disc itself (read only; the same variable name mc3 uses for it) is the fallback."""
+    disc itself (read only; the same variable name mc3 uses for it) is the fallback. B773_SP2_BASE_XBE (the sp2 tests'
+    base) names the same 10-13 executable, so it is accepted too; every candidate is checked against the pin."""
     candidates = []
-    named = os.environ.get("NFL2K5_V061_XBE")
-    if named and Path(named).is_file():
-        candidates.append(Path(named).read_bytes())
+    for variable in ("NFL2K5_V061_XBE", "B773_SP2_BASE_XBE"):
+        named = os.environ.get(variable)
+        if named and Path(named).is_file():
+            candidates.append(Path(named).read_bytes())
     if DISC_1013.is_file():
         with open(DISC_1013, "rb") as stream:
             candidates.append(repair.disc_xbe(stream))
@@ -40,8 +42,10 @@ class RefusalTests(unittest.TestCase):
     def test_pins_are_complete(self):
         for value in (repair.BASE_XBE_SHA256, repair.REPAIRED_XBE_SHA256, repair.BETA80_XBE_SHA256,
                       repair.OCTOBER17_XBE_SHA256, repair.BASE_DISC_SHA256, repair.BETA80_DISC_SHA256,
-                      repair.OCTOBER17_DISC_SHA256):
+                      repair.OCTOBER17_DISC_SHA256, *repair.PREVIOUS_MC2_REPAIRS):
             self.assertRegex(value, r"^[0-9a-f]{64}$")
+        self.assertTrue(repair.PREVIOUS_MC2_REPAIRS)
+        self.assertNotIn(repair.REPAIRED_XBE_SHA256, repair.PREVIOUS_MC2_REPAIRS)
 
     def test_replay_authenticates_the_bytes_on_both_sides_of_the_executable(self):
         previous, current = b"old owner", b"new owner"
@@ -56,6 +60,22 @@ class RefusalTests(unittest.TestCase):
             for changed in (b"!" + genuine[1:], genuine[:-1] + b"!", genuine + b"!"):
                 with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "complete input disc|disc size"):
                     repair.verify_disc_input(io.BytesIO(changed), current, repair.sha(changed))
+
+    def test_a_disc_repaired_by_an_earlier_tool_version_authenticates_the_same_way(self):
+        previous, earlier = b"old owner", b"mid owner"   # same length: the projection replaces the executable in place
+        prefix, suffix = b"header", b"other files"
+        disc = prefix + earlier + suffix
+        historical = prefix + previous + suffix
+        with patch.multiple(repair, XBE_OFFSET=len(prefix), PREVIOUS_MC2_REPAIRS=frozenset((repair.sha(earlier),)),
+                            BETA80_XBE_SHA256=repair.sha(previous), BETA80_DISC_SHA256=repair.sha(historical)), \
+                patch.object(repair, "build", return_value=(previous, {})), \
+                patch.object(sp1_repair, "DISC_SIZE", len(disc)):
+            repair.verify_disc_input(io.BytesIO(disc), earlier, repair.sha(disc))
+            with self.assertRaisesRegex(ValueError, "complete input disc"):
+                changed = disc[:-1] + b"!"
+                repair.verify_disc_input(io.BytesIO(changed), earlier, repair.sha(changed))
+            with self.assertRaisesRegex(ValueError, "unrecognized"):
+                repair.verify_disc_input(io.BytesIO(disc), b"foreign owner", repair.sha(disc))
 
 
 @unittest.skipUnless(SOURCE is not None, "the private v0.6.1 (2026-10-13) default.xbe is needed (NFL2K5_V061_XBE or the disc, NFL2K5_IC1_BASE)")
@@ -106,6 +126,22 @@ class October17Tests(unittest.TestCase):
         repair.verify_disc_input(io.BytesIO(), raw, repair.OCTOBER17_DISC_SHA256)
         with self.assertRaisesRegex(ValueError, "complete input disc"):
             repair.verify_disc_input(io.BytesIO(), raw, repair.BASE_DISC_SHA256)
+
+
+class PreviousOutputTests(unittest.TestCase):
+    def test_outputs_of_earlier_tool_versions_upgrade_to_the_current_owner(self):
+        paths = [Path(p) for p in os.environ.get("B774_MC2_PREVIOUS_XBES", "").split(os.pathsep) if p]
+        if not paths or not all(path.is_file() for path in paths):
+            self.skipTest("B774_MC2_PREVIOUS_XBES must name executables written by earlier versions of this tool")
+        for path in paths:
+            raw = path.read_bytes()
+            with self.subTest(path=path.name):
+                self.assertIn(repair.sha(raw), repair.PREVIOUS_MC2_REPAIRS)
+                fixed, receipt = repair.repair(raw)
+                self.assertEqual(repair.sha(fixed), repair.REPAIRED_XBE_SHA256)
+                self.assertTrue(receipt["scope"]["outside_scope_identical"])
+                historical, _ = repair.build(raw, previous="beta-80")
+                self.assertEqual(repair.sha(historical), repair.BETA80_XBE_SHA256)
 
 
 if __name__ == "__main__":
