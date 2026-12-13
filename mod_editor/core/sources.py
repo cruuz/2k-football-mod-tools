@@ -6,6 +6,8 @@ from dataclasses import dataclass
 import hashlib
 import os
 from pathlib import Path
+import re
+import stat
 import struct
 import sys
 from typing import Callable, Iterable
@@ -478,3 +480,247 @@ class SourceInspector:
         if name == "0a":
             return "apf-volume-0a"
         return "unknown-file"
+
+
+
+# --------------------------------------------------------------- stray scorebug folder in the source cache
+# Since beta 59 the scorebug art writers (nfl2k5_scorebug_source_art: preview_mockup, resolve_art,
+# remember_retail_scne, cache marker) keep their files in <cache root>/<pinned retail SHA-256>/derived/scorebug
+# whatever disc they read, creating that folder when it is missing. Before the retail image has been indexed
+# that leaves a folder with no cache.json, and indexing the retail image then stops with "The cache folder
+# contains unrecognized files ... Move that folder aside and open the disc again." The index callers go through
+# ``index_healing``, which does that for the user, and only when (1) the disc being indexed IS the pinned retail
+# image (exact size, then its SHA-256), (2) the folder is exactly what those writers leave, so index() would refuse.
+# Otherwise it only reads. It uses no-replace renames and rmdir of emptied folders; it never deletes a file.
+_SCOREBUG_FILES = frozenset((
+    "cache.json",                 # the art cache marker (inside derived/scorebug, not the index marker)
+    "score_bug_retail.scne",      # remember_retail_scne
+    "preview_espn.png",           # the beta 59/60 mockup
+    "score_buga_modern.png", "shield_espn_modern.png", "digital_font_modern.png",   # resolve_art
+))
+_SCOREBUG_PATTERNS = tuple(re.compile(pattern) for pattern in (
+    r"preview_[A-Za-z0-9_.-]{1,64}\.png",            # preview_reference_v7.png (beta 61), preview_<VERSION>.png (62+)
+    r"\.reference-[A-Za-z0-9_]{1,32}\.png",          # preview_mockup's mkstemp staging file (61+)
+    r"\.[0-9a-f]{12}(?:\.tmp|\.png)",                # platform_compat.temporary_sibling staging files (61+)
+    r"\.partial-[0-9]{1,10}-[A-Za-z0-9_.-]{1,64}",   # the beta 59/60 staging files
+))
+_ASIDE_INFIX = ".scorebug-aside-"
+
+
+def _scorebug_file_name(name: str) -> bool:
+    return name in _SCOREBUG_FILES or any(pattern.fullmatch(name) for pattern in _SCOREBUG_PATTERNS)
+
+
+def _lstat(path: Path) -> os.stat_result | None:
+    try:
+        return os.lstat(path)
+    except OSError:
+        return None
+
+
+def _real_directory(path: Path) -> bool:
+    """One lstat: a directory that is not a symlink, junction or other reparse point."""
+    from . import platform_compat
+    info = _lstat(path)
+    return info is not None and stat.S_ISDIR(info.st_mode) and not platform_compat._is_link_or_reparse(info)
+
+
+def _real_file(path: Path) -> bool:
+    """One lstat: a regular file that is not a symlink or (Windows) any reparse point."""
+    from . import platform_compat
+    info = _lstat(path)
+    return info is not None and stat.S_ISREG(info.st_mode) and not platform_compat._is_link_or_reparse(info)
+
+
+def stray_scorebug_files(folder: Path) -> list[Path] | None:
+    """The files of ``folder`` when it is exactly a folder the scorebug writers left, else ``None``.
+
+    Read only. ``folder`` must be a real directory (no link or junction) holding nothing but ``derived``, which
+    holds nothing but ``scorebug``, which holds only regular files with the writers' names. The writers' own
+    folder chain before any file (``folder``, ``folder/derived`` or ``folder/derived/scorebug`` empty) gives ``[]``.
+    An indexed entry (it has cache.json at its top) and anything else give ``None``.
+    """
+
+    try:
+        level = folder
+        for only in ("derived", "scorebug"):
+            if not _real_directory(level):
+                return None
+            names = os.listdir(level)
+            if not names:
+                return []
+            if names != [only]:
+                return None
+            level = level / only
+        if not _real_directory(level):
+            return None
+        files = []
+        for name in sorted(os.listdir(level)):
+            if not _scorebug_file_name(name) or not _real_file(level / name):
+                return None
+            files.append(level / name)
+        return files
+    except OSError:
+        return None
+
+
+def _indexed_entry(folder: Path) -> bool:
+    return _real_directory(folder) and _real_file(folder / "cache.json")
+
+
+def _remove_empty(folder: Path) -> None:
+    """rmdir the recognised levels of an emptied set-aside folder; a missing level is skipped."""
+    for level in (folder / "derived" / "scorebug", folder / "derived", folder):
+        try:
+            os.rmdir(level)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return
+
+
+def _merge_scorebug_files(aside: Path, entry: Path) -> None:
+    """Move a set-aside folder's files into ``entry``/derived/scorebug (only free names), then rmdir what is empty.
+
+    Nothing happens to ``aside`` unless it is still exactly a stray scorebug folder.
+    """
+    from . import platform_compat
+    files = stray_scorebug_files(aside)
+    if files is None:
+        return
+    pending = [path for path in files if not os.path.lexists(entry / "derived" / "scorebug" / path.name)]
+    if pending:
+        level = entry
+        for part in ("derived", "scorebug"):
+            level = level / part
+            if not os.path.lexists(level):
+                try:
+                    platform_compat.create_private_directory(level, exist_ok=True)
+                except OSError:
+                    return
+            if not _real_directory(level):
+                return
+            platform_compat.harden_private_directory(level)
+        for path in pending:
+            target = entry / "derived" / "scorebug" / path.name
+            if os.path.lexists(target):
+                continue
+            try:
+                platform_compat.publish_no_replace(path, target)
+            except (OSError, platform_compat.NoReplacePublishUnavailable):
+                continue
+    _remove_empty(aside)
+
+
+def _put_back(aside: Path, final: Path) -> None:
+    from . import platform_compat
+    try:
+        if not _real_directory(final.parent):
+            return
+        if _indexed_entry(final) or stray_scorebug_files(final) is not None:
+            _merge_scorebug_files(aside, final)
+        elif not os.path.lexists(final):
+            try:
+                platform_compat.publish_no_replace(aside, final, is_directory=True)
+            except (OSError, platform_compat.NoReplacePublishUnavailable):
+                # Something took the name meanwhile (an index, a scorebug writer): join it if it is one of ours.
+                if _indexed_entry(final) or stray_scorebug_files(final) is not None:
+                    _merge_scorebug_files(aside, final)
+        # Anything else at that name: the set-aside folder stays where it is, untouched (adopted later, see below).
+    except Exception:  # noqa: BLE001 - never turn a finished (or failed) index into a different error
+        pass
+
+
+def _is_pinned_retail(source: Path, progress) -> bool:
+    """Whether ``source`` is the pinned retail image: exact size first (one stat), then its SHA-256 (a full read)."""
+    from .nfl2k5_source_cache import SOURCE_SHA256, SOURCE_SIZE
+    try:
+        info = os.stat(Path(source).expanduser())
+    except OSError:
+        return False
+    if not stat.S_ISREG(info.st_mode) or info.st_size != SOURCE_SIZE:
+        return False
+    hashed = (lambda done, total: progress("Checking your game file", done, total)) if progress else None
+    try:
+        digest, _size = sha256_file(Path(source).expanduser(), hashed)
+    except (OSError, ValidationError):
+        return False
+    return digest == SOURCE_SHA256
+
+
+def _set_aside(cache_root: Path, source: Path, progress=None) -> tuple[Path, Path] | None:
+    """Rename a stray scorebug folder aside, only for an index of the pinned retail image that it would block."""
+    from . import platform_compat
+    from .nfl2k5_source_cache import SOURCE_SHA256
+    if not _real_directory(cache_root):
+        return None
+    final = cache_root / SOURCE_SHA256
+    if stray_scorebug_files(final) is None:
+        return None                         # nothing at the name, an indexed entry, or not ours: read only
+    if not _is_pinned_retail(source, progress):
+        return None                         # another disc indexes under its own name: the folder cannot block it
+    if not _real_directory(cache_root) or stray_scorebug_files(final) is None:
+        return None                         # it changed during the full-disc hash (another window indexed): leave it
+    import uuid
+    aside = cache_root / f".{SOURCE_SHA256[:12]}{_ASIDE_INFIX}{uuid.uuid4().hex[:8]}"
+    try:
+        platform_compat.publish_no_replace(final, aside, is_directory=True)
+    except (OSError, platform_compat.NoReplacePublishUnavailable):
+        return None             # an open file inside (Windows), a race, a volume without no-replace: do nothing
+    if stray_scorebug_files(aside) is None:
+        # It changed between the check and the rename: only ever put the whole folder back at a free name.
+        try:
+            platform_compat.publish_no_replace(aside, final, is_directory=True)
+        except Exception:  # noqa: BLE001 - it stays aside, untouched
+            pass
+        return None
+    return aside, final
+
+
+def _adopt_leftovers(cache_root: Path) -> None:
+    """After the pinned entry is indexed: merge set-aside folders a crashed heal left behind (only exact strays)."""
+    from .nfl2k5_source_cache import SOURCE_SHA256
+    final = cache_root / SOURCE_SHA256
+    if not _real_directory(cache_root) or not _indexed_entry(final):
+        return
+    leftover = re.compile(re.escape(f".{SOURCE_SHA256[:12]}{_ASIDE_INFIX}") + r"[0-9a-f]{8}")
+    try:
+        names = [name for name in os.listdir(cache_root) if leftover.fullmatch(name)]
+    except OSError:
+        return
+    for name in names:
+        _merge_scorebug_files(cache_root / name, final)
+
+
+def index_healing(source_cache, source, progress=None):
+    """``source_cache.index(source, progress)``, healing a stray scorebug folder that would refuse the retail image.
+
+    Read only unless the disc is the pinned retail image and the folder at its name is exactly a stray scorebug
+    folder. Per open that costs one lstat of the cache root and of the pinned name when nothing is there; a few
+    lstat/listdir calls when an entry or a folder is there; one stat of the disc when a stray folder is there; and
+    one full read of the disc (SHA-256) only when the disc also has the retail image's exact size. Afterwards the
+    files go into the new entry's derived/scorebug (only free names) and the emptied set-aside folders are removed
+    with rmdir; when no entry was made the folder goes back under its own name. The index's own result or
+    exception is returned or raised unchanged.
+    """
+
+    root = getattr(source_cache, "cache_root", None)
+    moved = None
+    if root is not None:
+        try:
+            moved = _set_aside(Path(root), Path(source), progress)
+        except Exception as exc:  # noqa: BLE001 - any doubt: leave the folder and let index() say what it says
+            if any(cls.__name__ == "BuildCancelled" for cls in type(exc).__mro__):
+                raise                       # Cancel pressed during the disc check is control flow (build_steps.py)
+            moved = None
+    try:
+        result = source_cache.index(source, progress)
+    finally:
+        if moved is not None:
+            _put_back(*moved)
+    if root is not None:
+        try:
+            _adopt_leftovers(Path(root))
+        except Exception:  # noqa: BLE001
+            pass
+    return result

@@ -370,7 +370,8 @@ def build_project(plan, project, progress):
         # the project builder (it refuses an empty edit list). The gameplay build still runs.
         progress("Keep Washington Redskins: every edit of this artwork recipe is Washington's, so none is written", 0, 0)
         return mod_build.build(plan, progress, require_change=True)
-    cache = Nfl2k5SourceCache().index(Path(plan.source), progress=progress)
+    from .sources import index_healing   # a stray scorebug folder would refuse the retail disc
+    cache = index_healing(Nfl2k5SourceCache(), Path(plan.source), progress)
     def project_progress(event):
         progress(getattr(event, "message", str(event)), getattr(event, "completed", 0), getattr(event, "total", 0))
     return mod_build.build(

@@ -47,6 +47,7 @@ from mod_editor.core.nfl2k5_build_service import (
     Nfl2k5BuildService,
 )
 from mod_editor.core.nfl2k5_source_cache import Nfl2k5SourceCache, SourceCache
+from mod_editor.core.sources import index_healing
 from mod_editor.core.nfl2k5_universal_asset_index import (
     Nfl2k5UniversalAssetIndex,
     UniversalAssetRecord,
@@ -1378,7 +1379,9 @@ class Nfl2k5StudioFacade:
 
     def load_source(self, source_xiso: Path, progress: ProgressSink) -> object:
         try:
-            cache = self.source_cache.index(source_xiso, progress)
+            # A scorebug preview drawn before the retail disc was ever indexed leaves a folder that would make
+            # index() refuse the retail disc; for that disc it is set aside and its files put back afterwards.
+            cache = index_healing(self.source_cache, source_xiso, progress)
         except OSError as exc:
             if _is_disk_full(exc):
                 raise ValidationError(_disk_full_message(

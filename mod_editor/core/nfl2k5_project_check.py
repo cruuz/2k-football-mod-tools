@@ -1323,7 +1323,8 @@ def doctor(project, source, settings=None, *, progress: Callable[..., None] | No
                 if index is None:
                     say("Reading your disc into Studio's private cache (the first time takes a few minutes)", 0, 0)
                     from .nfl2k5_source_cache import Nfl2k5SourceCache
-                    index = Nfl2k5SourceCache(source_cache).index(Path(source)).pack0
+                    from .sources import index_healing   # see facade.load_source
+                    index = index_healing(Nfl2k5SourceCache(source_cache), Path(source)).pack0
                 paths = inputs.stage(needed, folder)
             # the disc preflights are their own section (below): a preflight that crashes must not hide these findings
             quick = check(plan, asset_ids=inputs.asset_ids, document=inputs.document, fit_rows=inputs.fit_rows,
