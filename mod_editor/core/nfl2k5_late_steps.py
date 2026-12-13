@@ -132,40 +132,56 @@ def _name_failure(exc, task):
         build_steps.name_failure(exc, first)
 
 
-def _initialize_from_file(path, initializer):
+def _initialize_from_file(path, expected, initializer):
     """Pool worker initializer (top level, so it pickles under spawn): the shared input comes from a private file.
 
     Windows starts each worker by writing the pickled process object (initializer and arguments included) into a
     pipe whose read end the parent keeps open; a worker that dies before reading it left the parent blocked in that
-    write for ever, with the pool not broken. Only this file's name travels there now.
+    write for ever, with the pool not broken. Only this file's name and the SHA-256 of its bytes travel there now;
+    the bytes are checked before they are unpickled.
     """
+    import hashlib
     import pickle
     with open(path, "rb") as stream:
-        initargs = pickle.load(stream)
-    initializer(*initargs)
+        raw = stream.read()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise RuntimeError(f"The worker's shared input file changed after it was written, so it was not read: {path}")
+    initializer(*pickle.loads(raw))
 
 
 def _initargs_file(initargs):
-    """Write ``initargs`` to a private temporary file; its path, or None when it cannot be written."""
+    """Write ``initargs`` to a private temporary file: (path, SHA-256 of its bytes), or None when it cannot be."""
+    import hashlib
     import pickle
     import tempfile
+    try:
+        raw = pickle.dumps(tuple(initargs), protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception:  # noqa: BLE001 - not picklable here: the old way (the pipe) fails or works exactly as before
+        return None
     try:
         handle, path = tempfile.mkstemp(prefix="nfl2k5-late-initargs-", suffix=".pickle")
     except OSError:
         return None
     try:
-        with os.fdopen(handle, "wb") as stream:
-            pickle.dump(tuple(initargs), stream, protocol=pickle.HIGHEST_PROTOCOL)
-    except Exception:  # noqa: BLE001 - not written: the arguments go the old way (the pipe), as before
-        _remove_initargs_file(path)
-        return None
-    return path
-
-
-def _remove_initargs_file(path):
-    if path is not None:
         try:
-            os.unlink(path)
+            stream = os.fdopen(handle, "wb")
+        except BaseException:
+            os.close(handle)
+            raise
+        with stream:
+            stream.write(raw)
+    except BaseException as exc:
+        _remove_initargs_file((path, None))
+        if not isinstance(exc, Exception):
+            raise                   # Ctrl-C and the like: no file is left behind, and the interruption goes on
+        return None                 # not written: the arguments go the old way (the pipe), as before
+    return path, hashlib.sha256(raw).hexdigest()
+
+
+def _remove_initargs_file(handoff):
+    if handoff is not None:
+        try:
+            os.unlink(handoff[0])
         except OSError:
             pass
 
@@ -202,13 +218,15 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
     # pipe stays tiny whatever the caller passes (see _initialize_from_file). The in-process paths below still call
     # initializer(*initargs) directly.
     handoff = _initargs_file(initargs) if initializer is not None and initargs else None
-    pool_initializer, pool_initargs = ((_initialize_from_file, (handoff, initializer)) if handoff is not None
+    pool_initializer, pool_initargs = ((_initialize_from_file, (*handoff, initializer)) if handoff is not None
                                        else (initializer, initargs))
     try:
         pool = ProcessPoolExecutor(max_workers=min(workers, len(tasks)), initializer=pool_initializer,
                                    initargs=pool_initargs)
-    except (OSError, ValueError, NotImplementedError):
+    except BaseException as exc:
         _remove_initargs_file(handoff)
+        if not isinstance(exc, (OSError, ValueError, NotImplementedError)):
+            raise
         if initializer is not None:
             initializer(*initargs)
         for task in tasks:
@@ -253,6 +271,8 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
                     raise
             if broken:
                 pool.shutdown(wait=True, cancel_futures=True)
+                _remove_initargs_file(handoff)      # no worker can start any more: the file is not needed
+                handoff = None
                 if initializer is not None:
                     initializer(*initargs)
                 for task in tasks[delivered:]:
@@ -268,10 +288,14 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
                 # fx1 (r2-build MINOR 2): callers take exactly one result per task and never exhaust the generator,
                 # so end the idle workers before handing over the last result, not when the caller's frame dies.
                 pool.shutdown(wait=True)
+                _remove_initargs_file(handoff)      # callers often never exhaust the generator (see above)
+                handoff = None
             yield result
     finally:
-        pool.shutdown(wait=True, cancel_futures=True)
-        _remove_initargs_file(handoff)
+        try:
+            pool.shutdown(wait=True, cancel_futures=True)
+        finally:
+            _remove_initargs_file(handoff)
 
 
 # -- content digests -------------------------------------------------------------------------------------------

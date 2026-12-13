@@ -149,13 +149,71 @@ class NoWmiTests(unittest.TestCase):
         self.assertEqual(keys[0], keys[1])
         self.assertIsNotNone(keys[0])
 
+    def kernel32(self, answer):
+        """A fake ctypes.windll whose GetNativeSystemInfo writes ``answer`` (None: writes nothing)."""
+        import ctypes
+        calls = []
+
+        def native(pointer):
+            calls.append("GetNativeSystemInfo")
+            if isinstance(answer, BaseException):
+                raise answer
+            if answer is not None:
+                pointer._obj.wProcessorArchitecture = answer
+        fake = types.SimpleNamespace(kernel32=types.SimpleNamespace(GetNativeSystemInfo=native))
+        return patch.object(ctypes, "windll", fake, create=True), calls
+
+    def test_a_subprocess_without_processor_variables_still_reports_amd64(self):
+        # The build service runs the visual project compile with five variables only, none of them PROCESSOR_*.
+        bare = {k: v for k, v in os.environ.items() if not k.startswith("PROCESSOR_")}
+        native, native_calls = self.kernel32(9)
+        module, calls = fresh_platform()
+        with patch.dict(os.environ, bare, clear=True), patch.object(sys, "platform", "win32"), \
+                patch.object(sys, "getwindowsversion", lambda: _WinVer(WINVER_TUPLE), create=True), native:
+            core._no_wmi_platform_queries(module)
+            machine = module.machine()
+            uname = module.uname()
+        self.assertEqual((machine, uname.machine), ("AMD64", "AMD64"))
+        self.assertEqual(calls, [])
+        self.assertIn("GetNativeSystemInfo", native_calls)
+
+    def test_kernel32_answers_map_like_platform_and_failures_fall_back_to_the_environment(self):
+        for answer, environ, want in ((9, {}, "AMD64"), (12, {}, "ARM64"), (0, {}, "x86"),
+                                      (None, {"PROCESSOR_ARCHITECTURE": "AMD64"}, "AMD64"),   # wrote nothing
+                                      (4, {"PROCESSOR_ARCHITECTURE": "AMD64"}, "AMD64"),      # no name in the table
+                                      (OSError("no such call"), {"PROCESSOR_ARCHITEW6432": "AMD64",
+                                                                 "PROCESSOR_ARCHITECTURE": "x86"}, "AMD64"),
+                                      (OSError("no such call"), {}, "")):
+            with self.subTest(answer=answer, environ=environ):
+                native, _calls = self.kernel32(answer)
+                with native:
+                    self.assertEqual(core._native_machine(environ), want)
+        # No windll at all (another OS): the environment answers.
+        import ctypes
+        if not hasattr(ctypes, "windll"):
+            self.assertEqual(core._native_machine({"PROCESSOR_ARCHITECTURE": "AMD64"}), "AMD64")
+
+    def test_the_fallbacks_are_installed_before_wmi_is_switched_off(self):
+        order = []
+
+        class Recording(types.ModuleType):
+            def __setattr__(self, name, value):
+                order.append(name)
+                super().__setattr__(name, value)
+        module = Recording("platform")
+        for name in ("_wmi_query", "_syscmd_ver", "_get_machine_win32"):
+            types.ModuleType.__setattr__(module, name, lambda *a: None)
+        fake_sys = types.SimpleNamespace(platform="win32", getwindowsversion=lambda: _WinVer(WINVER_TUPLE))
+        core._no_wmi_platform_queries(module, fake_sys)
+        self.assertEqual(order, ["_syscmd_ver", "_get_machine_win32", "_wmi_query"])
+
     def test_linux_and_macos_are_untouched(self):
         for name in ("linux", "darwin"):
             module, calls = fresh_platform()
-            original = (module._wmi_query, module._syscmd_ver)
+            original = (module._wmi_query, module._syscmd_ver, module._get_machine_win32)
             with patch.object(sys, "platform", name):
                 core._no_wmi_platform_queries(module)
-            self.assertEqual((module._wmi_query, module._syscmd_ver), original, name)
+            self.assertEqual((module._wmi_query, module._syscmd_ver, module._get_machine_win32), original, name)
 
     def test_another_python_without_these_attributes_is_left_alone(self):
         module = types.ModuleType("platform")

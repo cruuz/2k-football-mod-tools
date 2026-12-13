@@ -73,8 +73,8 @@ class InitargsFile(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def assert_gone(self):
-        self.assertTrue(self.files and all(path is not None for path in self.files), self.files)
-        for path in self.files:
+        self.assertTrue(self.files and all(handoff is not None for handoff in self.files), self.files)
+        for path, _digest in self.files:
             self.assertFalse(os.path.exists(path), path)
 
     def test_the_process_object_stays_tiny_with_a_13_mb_argument(self):
@@ -147,16 +147,111 @@ class InitargsFile(unittest.TestCase):
         self.assertEqual(self.files, [])
 
     def test_the_file_is_private_and_holds_exactly_the_arguments(self):
-        path = late._initargs_file((BIG, "tag"))
+        handoff = late._initargs_file((BIG, "tag"))
+        path, digest = handoff
         try:
             if os.name != "nt":
                 self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             with open(path, "rb") as stream:
-                self.assertEqual(pickle.load(stream), (BIG, "tag"))
+                raw = stream.read()
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
+            self.assertEqual(pickle.loads(raw), (BIG, "tag"))
         finally:
-            late._remove_initargs_file(path)
+            late._remove_initargs_file(handoff)
         self.assertFalse(os.path.exists(path))
-        self.files.append(path)
+        self.files.append(handoff)
+
+    # -- review of 12/13, items 3 to 5 ---------------------------------------------------------------------------
+    def test_3_a_worker_refuses_a_file_whose_bytes_changed(self):
+        handoff = late._initargs_file((BIG, "tag"))
+        self.files.append(handoff)
+        path, digest = handoff
+        with open(path, "r+b") as stream:
+            stream.seek(100)
+            stream.write(b"X")
+        _SHARED.clear()
+        with self.assertRaisesRegex(RuntimeError, "changed after it was written"):
+            late._initialize_from_file(path, digest, keep)
+        self.assertEqual(_SHARED, [])                                     # the initializer never ran
+        late._remove_initargs_file(handoff)
+
+    def test_3_a_changed_file_breaks_the_pool_and_the_map_still_finishes_correctly(self):
+        real = late._initargs_file
+
+        def tampered(initargs):
+            handoff = real(initargs)
+            with open(handoff[0], "r+b") as stream:
+                stream.seek(100)
+                stream.write(b"X")
+            self.files.append(handoff)
+            return handoff
+        with patch.object(late, "_initargs_file", side_effect=tampered):
+            got = list(late.ordered_map(describe, [1, 2, 3], 2, initializer=keep, initargs=(BIG, "tag")))
+        self.assertEqual(got, [(t, *EXPECTED) for t in (1, 2, 3)])     # finished in this process
+        self.assert_gone()
+
+    def test_4_an_interrupted_write_leaves_no_file(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(tempfile, "tempdir", folder):
+            class Interrupting:
+                def __init__(self, *args, **kwargs):
+                    pass
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+                def write(self, data):
+                    raise KeyboardInterrupt()
+            with patch.object(late.os, "fdopen", Interrupting):
+                with self.assertRaises(KeyboardInterrupt):
+                    late._initargs_file((BIG, "tag"))
+            self.assertEqual(os.listdir(folder), [])
+            with patch.object(late.os, "fdopen", side_effect=KeyboardInterrupt()):
+                with self.assertRaises(KeyboardInterrupt):
+                    late._initargs_file((BIG, "tag"))
+            self.assertEqual(os.listdir(folder), [])
+            with patch.object(late.os, "fdopen", side_effect=OSError(28, "No space left")):
+                self.assertIsNone(late._initargs_file((BIG, "tag")))
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_4_a_constructor_that_raises_leaves_no_file(self):
+        for error in (TypeError("initializer must be a callable"), KeyboardInterrupt()):
+            with self.subTest(type(error).__name__):
+                with patch("concurrent.futures.ProcessPoolExecutor", side_effect=error), \
+                        self.assertRaises(type(error)):
+                    list(late.ordered_map(describe, [1, 2], 4, initializer=keep, initargs=(BIG, "tag")))
+                self.assert_gone()
+
+    def test_5_a_broken_pool_removes_the_file_before_the_fallback_runs(self):
+        from concurrent.futures.process import BrokenProcessPool
+        seen = []
+
+        def keep_and_look(data, tag):
+            seen.append([os.path.exists(path) for path, _digest in self.files])
+            keep(data, tag)
+
+        class Broken:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def submit(self, *args):
+                raise BrokenProcessPool("lost")
+
+            def shutdown(self, **kwargs):
+                pass
+        with patch("concurrent.futures.ProcessPoolExecutor", Broken):
+            got = list(late.ordered_map(describe, [1, 2, 3], 4, initializer=keep_and_look, initargs=(BIG, "tag")))
+        self.assertEqual(got, [(t, *EXPECTED) for t in (1, 2, 3)])
+        self.assertEqual(seen, [[False]])                                  # already gone when the fallback started
+
+    def test_5_the_file_is_gone_once_the_last_result_is_handed_over_without_exhausting(self):
+        results = late.ordered_map(describe, list(range(5)), 2, initializer=keep, initargs=(BIG, "tag"))
+        taken = [next(results) for _ in range(5)]                         # as require_safe_many takes them
+        self.assertEqual(taken, [(t, *EXPECTED) for t in range(5)])
+        self.assert_gone()
+        results.close()
 
     def test_the_new_worker_initializer_pickles_by_reference(self):
         self.assertIs(pickle.loads(pickle.dumps(late._initialize_from_file)), late._initialize_from_file)
