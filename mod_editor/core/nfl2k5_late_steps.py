@@ -132,6 +132,44 @@ def _name_failure(exc, task):
         build_steps.name_failure(exc, first)
 
 
+def _initialize_from_file(path, initializer):
+    """Pool worker initializer (top level, so it pickles under spawn): the shared input comes from a private file.
+
+    Windows starts each worker by writing the pickled process object (initializer and arguments included) into a
+    pipe whose read end the parent keeps open; a worker that dies before reading it left the parent blocked in that
+    write for ever, with the pool not broken. Only this file's name travels there now.
+    """
+    import pickle
+    with open(path, "rb") as stream:
+        initargs = pickle.load(stream)
+    initializer(*initargs)
+
+
+def _initargs_file(initargs):
+    """Write ``initargs`` to a private temporary file; its path, or None when it cannot be written."""
+    import pickle
+    import tempfile
+    try:
+        handle, path = tempfile.mkstemp(prefix="nfl2k5-late-initargs-", suffix=".pickle")
+    except OSError:
+        return None
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            pickle.dump(tuple(initargs), stream, protocol=pickle.HIGHEST_PROTOCOL)
+    except Exception:  # noqa: BLE001 - not written: the arguments go the old way (the pipe), as before
+        _remove_initargs_file(path)
+        return None
+    return path
+
+
+def _remove_initargs_file(path):
+    if path is not None:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
 def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(), cost=None):
     """Yield ``function(task)`` for each task, in task order.
 
@@ -160,9 +198,17 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
     from concurrent.futures.process import BrokenProcessPool
     from . import nfl2k5_official_marks as official
     marks_root = official.selected_root()
+    # The pool's workers read initargs from a private file, so the process object written into each worker's start
+    # pipe stays tiny whatever the caller passes (see _initialize_from_file). The in-process paths below still call
+    # initializer(*initargs) directly.
+    handoff = _initargs_file(initargs) if initializer is not None and initargs else None
+    pool_initializer, pool_initargs = ((_initialize_from_file, (handoff, initializer)) if handoff is not None
+                                       else (initializer, initargs))
     try:
-        pool = ProcessPoolExecutor(max_workers=min(workers, len(tasks)), initializer=initializer, initargs=initargs)
+        pool = ProcessPoolExecutor(max_workers=min(workers, len(tasks)), initializer=pool_initializer,
+                                   initargs=pool_initargs)
     except (OSError, ValueError, NotImplementedError):
+        _remove_initargs_file(handoff)
         if initializer is not None:
             initializer(*initargs)
         for task in tasks:
@@ -225,6 +271,7 @@ def ordered_map(function, tasks, workers: int, *, initializer=None, initargs=(),
             yield result
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
+        _remove_initargs_file(handoff)
 
 
 # -- content digests -------------------------------------------------------------------------------------------
