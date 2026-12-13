@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from PyQt5.QtCore import QObject, QPointF, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QColor, QPainter, QPen, QPolygonF
 from PyQt5.QtWidgets import (
     QAbstractItemView,
@@ -620,7 +620,7 @@ class ThrowTuningPanel(QWidget):
             self._quiet_failure = False
             self.apply_report(result)
 
-        self._run(lambda progress: flight.read_any(source), done)
+        self._run(lambda progress: flight.read_any(source), done, writes=False)
 
     def apply_report(self, report: dict[str, object]) -> None:
         """Populate the panel from a ``read_any`` report (also used by tests)."""
@@ -894,9 +894,11 @@ class ThrowTuningPanel(QWidget):
 
     # ------------------------------------------------------------ plumbing
     def _run(self, operation: Callable[[ProgressSink], object],
-             on_success: Callable[[object], None]) -> None:
+             on_success: Callable[[object], None], *, writes: bool = True) -> None:
         if self._busy:
             return
+        if writes:
+            operation = writing(self, "The throw tuning copy", operation, self._pool)
         self._busy = True
         self.operation_state_changed.emit(True)
         self.progress_bar.setRange(0, 0)

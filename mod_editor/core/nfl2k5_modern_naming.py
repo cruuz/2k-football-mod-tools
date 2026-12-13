@@ -303,6 +303,8 @@ def _open(path, *, writable=False):
 
 def _read_image(archive, data: dict, include_xbe: bool) -> tuple[dict[str, bytes], dict[str, int]]:
     pin = data["resource"]
+    # a pack 0 whose archive table is shorter than the game's reads foreign (ValueError), never IndexError
+    _require(len(archive.entries) > pin["outer_index"], f"the archive has no outer entry {pin['outer_index']}")
     entry = archive.entries[pin["outer_index"]]
     _require(entry.name_id == int(pin["outer_id"], 0) and entry.size == pin["outer_size"],
              "Foreign Crib archive directory entry")

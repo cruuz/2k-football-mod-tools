@@ -27,8 +27,26 @@ def _relative(filename: str) -> str | None:
     return relative.as_posix()
 
 
+# b81 (coordinator 11/29): sys.addaudithook cannot be undone, so the hook is installed once and does nothing unless a
+# trace() call is running. trace() used to add a fresh hook each call and leave it on for the rest of the process: after
+# any traced late step, every open() in a later test ran _relative's pathlib.Path(...).resolve(), and a test that sets
+# os.name to "nt" (test_xdvdfs_compact's Windows replace test) got NotImplementedError out of its own read_bytes().
+_OPEN_COLLECTORS: list = []     # the running trace() calls' open() collectors (innermost last)
+_HOOK_INSTALLED = False
+
+
+def _audit(event, arguments):
+    if not _OPEN_COLLECTORS or event != "open":
+        return
+    try:
+        _OPEN_COLLECTORS[-1](arguments)
+    except Exception:  # noqa: BLE001 -- an audit hook must never break the program it watches
+        pass
+
+
 def trace(function, *args, **kwargs):
     """(result, {"code": sorted files whose functions ran, "data": sorted files or data/ folders it opened})."""
+    global _HOOK_INSTALLED
     files: set[str] = set()
     data: set[str] = set()
     seen: dict[str, str | None] = {}
@@ -41,24 +59,31 @@ def trace(function, *args, **kwargs):
             return
         name = code.co_filename
         if name not in seen:
-            seen[name] = _relative(name)
+            try:
+                seen[name] = _relative(name)
+            except Exception:  # noqa: BLE001 -- a profile hook must never break the function it traces
+                seen[name] = None
         if seen[name]:
             files.add(seen[name])
 
-    def audit(event, arguments):
-        if event == "open" and arguments and isinstance(arguments[0], str | Path):
+    def opened(arguments):
+        if arguments and isinstance(arguments[0], str | Path):
             relative = _relative(str(arguments[0]))
             if relative and not relative.endswith((".py", ".pyc", ".so", ".pyd")) and not relative.startswith(".git/"):
                 # a folder under data/ stands for all its files (the art a step reads varies with its input)
                 data.add("/".join(relative.split("/")[:2]) if relative.startswith("data/") and relative.count("/") >= 2
                          else relative)
 
-    sys.addaudithook(audit)
+    if not _HOOK_INSTALLED:
+        sys.addaudithook(_audit)
+        _HOOK_INSTALLED = True
+    _OPEN_COLLECTORS.append(opened)
     sys.setprofile(profile)
     try:
         result = function(*args, **kwargs)
     finally:
         sys.setprofile(None)
+        _OPEN_COLLECTORS.remove(opened)
     return result, {"code": sorted(files), "data": sorted(data)}
 
 

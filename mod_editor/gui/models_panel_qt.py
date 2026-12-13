@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, QUrl, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QDesktopServices
 from PyQt5.QtWidgets import (
     QCheckBox,
@@ -89,10 +89,19 @@ class _Task(QRunnable):
         self._operation = operation
 
     def run(self) -> None:
+        signals = self.signals
         try:
-            self.signals.finished.emit(self._operation())
+            result = self._operation()
         except Exception as exc:  # noqa: BLE001 - one message for the status line
-            self.signals.failed.emit(plain_error(exc))
+            outcome, payload = signals.failed, plain_error(exc)
+        else:
+            outcome, payload = signals.finished, result
+        try:
+            outcome.emit(payload)
+        except RuntimeError:
+            # b81: a catalog reload the Studio's close let go (reads get a 15 s budget) can finish at exit,
+            # after its signal object is gone: drop the result instead of raising on a pool thread.
+            pass
 
 
 class ModelsPanel(QWidget):
@@ -399,7 +408,9 @@ class ModelsPanel(QWidget):
         self._refresh()
 
     def _run(self, operation: Callable[[], object], done: Callable[[object], None],
-             failed: Callable[[str], None] | None = None) -> None:
+             failed: Callable[[str], None] | None = None, *, writes: bool = True) -> None:
+        if writes:
+            operation = writing(self, "The model file", operation, self._pool)
         task = _Task(operation)
 
         def finish(result: object) -> None:
@@ -449,7 +460,7 @@ class ModelsPanel(QWidget):
             self._filter()
             self.status_label.setText("Pick a model, then export it or check an edited file.")
 
-        self._run(operation, done)
+        self._run(operation, done, writes=False)
 
     def apply_catalog(self, source: models.ModelSource, entries: list[models.ModelEntry]) -> None:
         """Populate synchronously (tests)."""
@@ -500,7 +511,7 @@ class ModelsPanel(QWidget):
             if self.current_key() == key:
                 self.details.setPlainText(str(result))
 
-        self._run(operation, done, lambda message: self.details.setPlainText(message))
+        self._run(operation, done, lambda message: self.details.setPlainText(message), writes=False)
 
     # ------------------------------------------------------------------ export
     def _choose_export_dir(self) -> None:

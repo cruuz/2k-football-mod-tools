@@ -7,6 +7,7 @@ from PyQt5.QtCore import QObject, QRunnable, QThreadPool, Qt, pyqtSignal
 from PyQt5.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
                             QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
+from mod_editor.gui.task_delivery import writing
 from mod_editor.core import nfl2k5_my_career as career
 from mod_editor.core import nfl2k5_my_career_prospects as prospects
 from mod_editor.core import nfl2k5_my_career_advisory as advisory
@@ -313,7 +314,7 @@ class MyCareerPanel(QWidget):
             self.career_settings_export.setEnabled(True)
             self.result.setText(f"Saved settings: {choice}. {caller}.")
 
-        self._run(read_choice, loaded)
+        self._run(read_choice, loaded, writes=False)
 
     def _export_career_settings(self):
         if self._task is not None or not self._career_settings_source:
@@ -333,7 +334,7 @@ class MyCareerPanel(QWidget):
                 f"{receipt['playcall']}. The save signature and read-back passed.")
 
         self._run(lambda: career_save.write_settings(
-            source, target, supersim=choice, playcall=caller), exported)
+            source, target, supersim=choice, playcall=caller), exported, label="The MyCareer settings file")
 
     def _reset_colleges(self):
         self.college.clear()
@@ -359,7 +360,7 @@ class MyCareerPanel(QWidget):
                 self.college.addItem(name, name)
             self.result.setText("Colleges loaded from the draft save.")
 
-        self._run(read, done)
+        self._run(read, done, writes=False)
 
     def _invalidate_advisory(self):
         self.advisory_result.setText("Estimates need a fresh review of the prepared save and roster mode.")
@@ -390,7 +391,7 @@ class MyCareerPanel(QWidget):
             self.advisory_result.setText("\n".join(rows))
             self.result.setText("Draft Advisory refreshed from the prepared save. Estimates only.")
 
-        self._run(lambda: advisory.review_prepared(source, scheme=scheme), done)
+        self._run(lambda: advisory.review_prepared(source, scheme=scheme), done, writes=False)
 
     def _choose_save(self):
         path, _ = QFileDialog.getOpenFileName(self, "Choose a Franchise draft save", "",
@@ -408,9 +409,12 @@ class MyCareerPanel(QWidget):
         if path:
             self.set_source(path)
 
-    def _run(self, action, done):
+    def _run(self, action, done, *, writes=True, label="The MyCareer save"):
         if self._task is not None:
             return
+        if writes:
+            # b81: a close is refused while this runs (task_delivery.writes_in_progress)
+            action = writing(self, label, action, QThreadPool.globalInstance())
         self.career_settings_load.setEnabled(False)
         self.career_settings_export.setEnabled(False)
         self.career_supersim.setEnabled(False)
@@ -485,7 +489,7 @@ class MyCareerPanel(QWidget):
             self.result.setText(f"23 movies selected. Image saving: {mib:.2f} MiB. "
                                 "Trophy Room, awards, profiles, games and furniture stay.")
 
-        self._run(lambda: crib.plan(source), done)
+        self._run(lambda: crib.plan(source), done, writes=False)
 
     def _rebuild(self):
         if self._plan is None:
@@ -499,7 +503,7 @@ class MyCareerPanel(QWidget):
             self.result.setText(f"Built {receipt['output']}. All retained resource hashes passed. "
                                 "EXPERIMENTAL / UNWITNESSED: check the Trophy Room and movie choices in game.")
 
-        self._run(lambda: crib.rebuild(source, output, expected_plan=planned), done)
+        self._run(lambda: crib.rebuild(source, output, expected_plan=planned), done, label="The rebuilt MyCareer disc")
 
 
 __all__ = ["MyCareerPanel"]

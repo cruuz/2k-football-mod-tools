@@ -159,18 +159,63 @@ def roof_under(size=128):
 
 
 def ring(size=64):
-    """The fixed roof round the oculus, from below (the photos: dark steel trusses and catwalks with rows of lamps and
-    speaker clusters over the upper deck)."""
+    """The fixed roof round the oculus, from below (the photos: steel trusses and catwalks with rows of lamps and speaker
+    clusters over the upper deck). b81 stream-stadium: a mid-grey deck with its light grey trusses picked out; the old
+    near-black drawing read as a hole over the bowl on the stream (Noah, 2026-12-02, 0:28:50)."""
     S = size * SCALE
-    im = Image.new("RGB", (S, S), (30, 32, 36))
+    r = rng(31)
+    n = _blur(r.random((S // 8, S // 8)), 1)
+    n = np.kron((n - n.min()) / max(1e-6, n.max() - n.min()), np.ones((8, 8)))
+    a = np.zeros((S, S, 3), np.float32)
+    for k, v in enumerate((50, 52, 58)):
+        a[..., k] = v * (0.92 + 0.12 * n)
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im)
-    for k in range(0, S, S // 6):
-        d.rectangle([k, 0, k + SCALE * 2, S], fill=(58, 60, 66))
-        d.line([0, k, S, k], fill=(48, 50, 54), width=SCALE)
-    for k in range(-S, S, S // 3):
-        d.line([k, 0, k + S, S], fill=(46, 48, 52), width=SCALE)
+    step = S // 4
+    for k in range(-S, S, step // 2):
+        d.line([k, 0, k + S, S], fill=(78, 80, 86), width=SCALE)
+        d.line([k + S, 0, k, S], fill=(78, 80, 86), width=SCALE)
+    for k in range(0, S, step):
+        d.rectangle([k, 0, k + SCALE * 3, S], fill=(124, 126, 132))
+        d.rectangle([0, k, S, k + SCALE * 2], fill=(106, 108, 114))
     for x in range(SCALE * 4, S, SCALE * 16):
         d.rectangle([x, S // 2 - SCALE * 2, x + SCALE * 6, S // 2 + SCALE * 2], fill=(236, 232, 220))
+    return im
+
+
+def frame(size=64):
+    """b81 stream-stadium: the light steel framing either side of the window to the city and at its ends (the 2019
+    Peach Bowl and 2018 photos: white-grey cladding and columns round the glass, not the black slabs drawn before)."""
+    S = size * SCALE
+    im = Image.new("RGB", (S, S), (132, 134, 138))
+    d = ImageDraw.Draw(im)
+    for k in range(0, S, S // 4):
+        d.rectangle([k, 0, k + SCALE, S], fill=(104, 106, 110))
+    for k in range(0, S, S // 2):
+        d.rectangle([0, k, S, k + SCALE], fill=(114, 116, 120))
+        d.rectangle([0, k + SCALE, S, k + SCALE * 2], fill=(156, 158, 162))
+    return im
+
+
+def skylight(size=64):
+    """b81 stream-stadium: the roof edge's translucent panels on their dark steel, round the top of the bowl over the
+    300 level's back rows (the 2024 interiors and the 2018 Peach Bowl: a pale band under the roof), 8 m a repeat."""
+    S = size * SCALE
+    a = np.zeros((S, S, 3), np.float32)
+    half = S // 2
+    yy, xx = np.mgrid[0:half, 0:half].astype(np.float32)
+    cushion = 1.0 - 0.18 * (((xx - half / 2) / (half / 2)) ** 2 + ((yy - half / 2) / (half / 2)) ** 2) / 2
+    for oy in (0, half):
+        for ox in (0, half):
+            for k, v in enumerate((150, 156, 164)):
+                a[oy:oy + half, ox:ox + half, k] = v * cushion
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    for k in (0, half):
+        d.rectangle([k, 0, k + SCALE * 2, S], fill=(58, 60, 66))
+        d.rectangle([0, k, S, k + SCALE * 2], fill=(58, 60, 66))
+        d.line([k, 0, k + half, half], fill=(78, 80, 86), width=SCALE)
+        d.line([k, half, k + half, S], fill=(78, 80, 86), width=SCALE)
     return im
 
 
@@ -409,16 +454,81 @@ def column(size=(32, 128)):
     return im
 
 
-def skyline(size=(64, 64)):
-    """Downtown's towers: glass and stone with rows of windows (lit by night through the LIGHT_ class)."""
-    S_w, S_h = size[0] * SCALE, size[1] * SCALE
-    r = rng(57)
-    im = Image.new("RGB", (S_w, S_h), (104, 112, 124))
+#: b81 stream-stadium: the towers' facades, each 16 m a repeat each way (the model's SKYLINE_REPEAT_M) and tileable,
+#: a day drawing and a night one (the lit windows); tones from the Commons skyline photos of downtown and Midtown
+TOWER_STYLES = {
+    # name: (floors per repeat, bays per repeat, day wall, day glass, night wall, lit share)
+    "glass": (4, 8, (168, 174, 180), ((62, 98, 116), (118, 156, 170)), (40, 46, 54), 0.42),
+    "bronze": (4, 8, (70, 56, 44), ((96, 78, 62), (176, 150, 120)), (30, 25, 22), 0.30),
+    "stone": (4, 8, (196, 190, 178), ((58, 66, 78), (78, 88, 100)), (62, 60, 56), 0.48),
+    "granite": (4, 8, (148, 96, 82), ((44, 50, 60), (70, 78, 90)), (52, 38, 34), 0.40),
+    "resi": (4, 8, (206, 206, 202), ((72, 90, 102), (110, 128, 138)), (70, 70, 72), 0.55),
+}
+
+
+def tower(style, night=False, size=64):
+    """One tower facade (``TOWER_STYLES``): curtain glass with its mullions and spandrels, bronze mirror glass, stone
+    with punched windows, granite piers with glass between them, or apartment floors with balcony bands; by night the
+    walls dark and some of the windows lit, warm and cool."""
+    floors, bays, wall_c, (g0, g1), night_wall, lit = TOWER_STYLES[style]
+    S = size * SCALE
+    fh, bw = S // floors, S // bays
+    r = rng(sum(map(ord, style)) * 7 + (1 if night else 0))
+    im = Image.new("RGB", (S, S), night_wall if night else wall_c)
     d = ImageDraw.Draw(im)
-    for y in range(0, S_h, SCALE * 4):
-        for x in range(0, S_w, SCALE * 3):
-            if r.random() < 0.5:
-                d.rectangle([x, y + SCALE, x + SCALE * 2, y + SCALE * 3], fill=(226, 214, 176))
+    warm, cool, dark = (236, 208, 150), (196, 212, 228), (18, 22, 28)
+
+    def pane(x0, y0, x1, y1, f):
+        if night:
+            on = r.random() < lit
+            c = (warm if r.random() < 0.7 else cool) if on else dark
+            if on:
+                t = int(r.integers(-18, 10))
+                c = tuple(int(np.clip(v + t, 0, 255)) for v in c)
+            d.rectangle([x0, y0, x1, y1], fill=c)
+        else:
+            c = tuple(int(a + (b - a) * f) for a, b in zip(g0, g1))
+            d.rectangle([x0, y0, x1, y1], fill=c)
+            d.line([x0, y0, x1, y0], fill=tuple(min(255, v + 30) for v in c), width=max(1, SCALE // 2))
+
+    for fl in range(floors):
+        y0 = fl * fh
+        # the sky's reflection: lighter toward the top of each repeat by day
+        f = 1.0 - (fl + 0.5) / floors
+        for b in range(bays):
+            x0 = b * bw
+            if style == "glass":
+                pane(x0 + SCALE // 2, y0 + SCALE * 3, x0 + bw - SCALE, y0 + fh - SCALE, f)
+            elif style == "bronze":
+                pane(x0 + SCALE, y0 + SCALE * 2, x0 + bw - SCALE, y0 + fh - SCALE * 2, f)
+            elif style == "stone":
+                if b % 2 == 0:
+                    pane(x0 + SCALE * 4, y0 + SCALE * 5, x0 + bw * 2 - SCALE * 4, y0 + fh - SCALE * 4, f)
+            elif style == "granite":
+                pane(x0 + SCALE * 3, y0 + SCALE * 3, x0 + bw - SCALE * 2, y0 + fh - SCALE * 2, f)
+            elif style == "resi":
+                pane(x0 + SCALE, y0 + SCALE * 4, x0 + bw - SCALE, y0 + fh - SCALE, f)
+        if style == "resi":
+            # the balcony slab and its railing
+            d.rectangle([0, y0, S, y0 + SCALE * 2], fill=(54, 54, 58) if night else (226, 226, 222))
+            d.line([0, y0 + SCALE * 5, S, y0 + SCALE * 5], fill=(40, 40, 44) if night else (150, 152, 156), width=SCALE)
+        if style == "glass":
+            d.rectangle([0, y0, S, y0 + SCALE * 2], fill=(34, 38, 44) if night else (88, 104, 116))
+    if style == "glass":
+        for b in range(bays):
+            d.rectangle([b * bw, 0, b * bw + SCALE // 2, S], fill=(60, 64, 70) if night else wall_c)
+    return im
+
+
+def gold(size=16):
+    """The Bank of America Plaza's gold-leaf pyramid and spire (and the other landmarks' tops): gold on an open
+    lattice, floodlit by night."""
+    S = size * SCALE
+    im = Image.new("RGB", (S, S), (214, 172, 82))
+    d = ImageDraw.Draw(im)
+    for k in range(0, S, S // 4):
+        d.line([k, 0, k, S], fill=(150, 110, 44), width=SCALE)
+        d.line([0, k, S, k], fill=(240, 206, 120), width=SCALE // 2)
     return im
 
 
@@ -459,23 +569,33 @@ def sky(kind, size=(128, 64)):
 
 
 def drawings():
+    """{key: (drawing function, native size)}: called lazily, so ``--only`` redraws a few without the others' sources."""
     return {
-        "mb_seat_front": (seat(0.06, 11), (64, 128)), "mb_seat_mid": (seat(0.10, 12), (64, 128)),
-        "mb_seat_back": (seat(0.16, 13), (64, 128)),
-        "mb_concrete": (base.concrete(), (64, 64)), "mb_wall": (wall(), (256, 32)),
-        "LIGHT_mb_ribbon": (ribbon(), (256, 64)), "LIGHT_mb_glass": (base.glass(), (128, 64)),
-        "LIGHT_mb_concourse": (base.concourse(), (128, 64)), "mb_portal": (base.vomitory(), (32, 32)),
-        "mb_dark": (base.dark(), (32, 32)), "mb_black": (black(), (32, 32)),
-        "mb_roof_under": (roof_under(), (128, 128)), "mb_ring": (ring(), (64, 64)), "mb_roof_top": (roof_top(), (64, 64)),
-        "mb_pinwheel": (pinwheel(), (64, 64)),
-        "LIGHT_mb_lights": (lamps(), (64, 32)), "LIGHT_mb_halo": (halo(), (256, 128)),
-        "LIGHT_mb_window": (window(), (128, 128)), "mb_panel": (panel(), (128, 128)), "mb_glass_out": (glass_out(), (64, 64)),
-        "mb_star": (star(), (128, 128)), "mb_sign": (wordmark(), (128, 64)), "mb_name": (name_sign(), (256, 32)),
-        "LIGHT_mb_column": (column(), (32, 128)),
-        "mb_plaza": (base.plaza(), (32, 32)), "LIGHT_mb_skyline": (skyline(), (64, 64)),
-        "mb_sky_d": (sky("d"), (128, 64)), "mb_sky_a": (sky("a"), (128, 64)), "mb_sky_n": (sky("n"), (128, 64)),
-        "mb_sky_o": (sky("o"), (128, 64)), "mb_glass_base": (glass_base(), (128, 64)),
-        "field/mb_grass": (field_turf(), (128, 64)), "field/mb_grass_outside": (field_outside(), (128, 128)),
+        "mb_seat_front": (lambda: seat(0.06, 11), (64, 128)), "mb_seat_mid": (lambda: seat(0.10, 12), (64, 128)),
+        "mb_seat_back": (lambda: seat(0.16, 13), (64, 128)),
+        "mb_concrete": (lambda: base.concrete(), (64, 64)), "mb_wall": (lambda: wall(), (256, 32)),
+        "LIGHT_mb_ribbon": (lambda: ribbon(), (256, 64)), "LIGHT_mb_glass": (lambda: base.glass(), (128, 64)),
+        "LIGHT_mb_concourse": (lambda: base.concourse(), (128, 64)), "mb_portal": (lambda: base.vomitory(), (32, 32)),
+        "mb_skylight": (lambda: skylight(), (64, 64)), "mb_frame": (lambda: frame(), (64, 64)),
+        "mb_black": (lambda: black(), (32, 32)),
+        "mb_roof_under": (lambda: roof_under(), (128, 128)), "mb_ring": (lambda: ring(), (64, 64)),
+        "mb_roof_top": (lambda: roof_top(), (64, 64)),
+        "mb_pinwheel": (lambda: pinwheel(), (64, 64)),
+        "LIGHT_mb_lights": (lambda: lamps(), (64, 32)), "LIGHT_mb_halo": (lambda: halo(), (256, 128)),
+        "LIGHT_mb_window": (lambda: window(), (128, 128)), "mb_panel": (lambda: panel(), (128, 128)),
+        "mb_glass_out": (lambda: glass_out(), (64, 64)),
+        "mb_star": (lambda: star(), (128, 128)), "mb_sign": (lambda: wordmark(), (128, 64)),
+        "mb_name": (lambda: name_sign(), (256, 32)),
+        "LIGHT_mb_column": (lambda: column(), (32, 128)),
+        "mb_plaza": (lambda: base.plaza(), (32, 32)),
+        "mb_sky_d": (lambda: sky("d"), (128, 64)), "mb_sky_a": (lambda: sky("a"), (128, 64)),
+        "mb_sky_n": (lambda: sky("n"), (128, 64)),
+        "mb_sky_o": (lambda: sky("o"), (128, 64)), "mb_glass_base": (lambda: glass_base(), (128, 64)),
+        **{f"LIGHT_mb_tw_{k}{n}": (lambda k=k, n=n: tower(k, night=bool(n)), (64, 64)) for k in TOWER_STYLES
+           for n in ("", "_n")},
+        "LIGHT_mb_tw_gold": (lambda: gold(), (16, 16)),
+        "field/mb_grass": (lambda: field_turf(), (128, 64)),
+        "field/mb_grass_outside": (lambda: field_outside(), (128, 128)),
     }
 
 
@@ -483,6 +603,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
     ap.add_argument("--masters")
+    ap.add_argument("--only", nargs="*", help="redraw only these keys and keep the manifest's other entries")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -490,14 +611,26 @@ def main(argv=None):
     masters = Path(a.masters) if a.masters else None
     if masters:
         (masters / "field").mkdir(parents=True, exist_ok=True)
+    table = drawings()
     manifest = {}
-    for name, (master, size) in drawings().items():
+    if a.only is not None:
+        path = out / "art.json"
+        old = json.loads(path.read_text(encoding="utf-8"))["art"] if path.is_file() else {}
+        unknown = sorted(set(a.only) - set(table))
+        if unknown:
+            ap.error("unknown keys: " + ", ".join(unknown))
+        manifest = {k: v for k, v in old.items() if k in table}
+    for name, (draw, size) in table.items():
+        if a.only is not None and name not in a.only:
+            continue
+        master = draw()
         native = reduce(master, size)
         path = out / f"{name}.png"
         native.save(path, optimize=True)
         manifest[name] = dict(size=list(size), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         if masters:
             master.save(masters / f"{name}.png", optimize=True)
+    manifest = {k: manifest[k] for k in table if k in manifest}
     (out / "art.json").write_text(json.dumps(dict(schema="nfl2k5_mercedes_benz_model_art/v1", art=manifest), indent=1) + "\n")
     print("MERCEDES_BENZ_ART_OK", len(manifest))
     return 0

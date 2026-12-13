@@ -373,6 +373,13 @@ NICKNAMES = dict(zip(
     "CARDINALS FALCONS RAVENS BILLS PANTHERS BEARS BENGALS BROWNS COWBOYS BRONCOS LIONS PACKERS TEXANS COLTS JAGUARS CHIEFS CHARGERS RAMS RAIDERS DOLPHINS VIKINGS PATRIOTS SAINTS GIANTS JETS EAGLES STEELERS SEAHAWKS 49ERS BUCCANEERS TITANS COMMANDERS".split()))
 
 
+def nickname(team, *, keep_washington=False):
+    """The small-caps short name the scorebug panel draws; Washington is REDSKINS only when kept."""
+    if team == "WAS" and keep_washington:
+        return "REDSKINS"
+    return NICKNAMES[team]
+
+
 def wordmark(text):
     from PIL import Image
     im = Image.new("RGBA", (6 * len(text) - 1, 7))
@@ -384,7 +391,7 @@ def wordmark(text):
     return im
 
 
-def panel(span, team, side, *, timeouts=3):
+def panel(span, team, side, *, timeouts=3, keep_washington=False):
     from PIL import Image
     from math import exp
     from . import nfl2k5_scorebug_ingame as r
@@ -428,7 +435,7 @@ def panel(span, team, side, *, timeouts=3):
         # RAIDERS already exists in the actual shield. Every other team gets
         # authored small caps in its outer panel, above the logo body.
         if team != "LV" and (team != "HOU" or STYLE["wordmark_hou"]):
-            mark = wordmark(NICKNAMES[team])
+            mark = wordmark(nickname(team, keep_washington=keep_washington))
             if STYLE["wordmark_weight"]:
                 from PIL import ImageFilter
                 mark.putalpha(mark.getchannel("A").filter(ImageFilter.MaxFilter(3) if STYLE["wordmark_weight"] > 0 else ImageFilter.MinFilter(3)))
@@ -722,8 +729,12 @@ def mesh_mnf(retail):
     return m
 
 
-def mnf_panel(team, side, fit=None):
+def mnf_panel(team, side, fit=None, *, logo_image=None):
     """Shared transparent logo cell, fitted at the final quad's source aspect.
+
+    ``logo_image`` (an RGBA image) replaces the shipped broadcast PNG for ``team``; the build passes the disc's own
+    retail Redskins mark here when Washington is kept (b81 W4), so no art is invented and the shipped Commanders W
+    is not drawn.
 
     ``fit`` widens the mark horizontally (``fill_x``) and scales its height (``height``,
     a fraction of the wing height) the way the broadcast draws each mark: ESPN stretches
@@ -739,8 +750,8 @@ def mnf_panel(team, side, fit=None):
         logos = Path(__file__).resolve().parents[2] / "data" / "nfl2k5_scorebug_mnf" / "logos"
         key = {"WAS": "wsh"}.get(team, team.lower())
         path = logos / f"{key}.png"
-        if path.exists():
-            logo = Image.open(path).convert("RGBA")
+        if logo_image is not None or path.exists():
+            logo = logo_image.convert("RGBA") if logo_image is not None else Image.open(path).convert("RGBA")
             bounds = logo.getchannel("A").getbbox()
             if bounds:
                 logo = logo.crop(bounds)

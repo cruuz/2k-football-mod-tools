@@ -55,7 +55,7 @@ class Contract(unittest.TestCase):
 
     def test_studio_build_orders_the_pass_after_uf3(self):
         text=(ROOT/'mod_editor/core/mod_build.py').read_text()
-        self.assertLess(text.index('kit_fixes.apply_finish(target)'),text.index('kit_fixes.apply_overlaps(target)'))
+        self.assertLess(text.index('kit_fixes.apply_finish(target'),text.index('kit_fixes.apply_overlaps(target'))
 
     def test_unknown_disc_is_refused_without_creating_receipts(self):
         with tempfile.TemporaryDirectory() as tmp:

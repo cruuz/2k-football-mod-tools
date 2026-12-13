@@ -68,12 +68,30 @@ def _k128_hook(payload):
     return (k128.HOOK2_VA, k128.RETAIL_HOOK2) if k128.status(payload) == "applied" else None
 
 
+def _load_guard_tail(payload):
+    """b81 L: the presentation load guard's empty-heap tail, when (and only when) the whole guard owner is installed exactly.
+
+    Every SOFTDRINK preset installs nfl2k5_resource_load_guard; its "empty_heap" site re-encodes the last 90 bytes
+    (0x48699..0x486F3) of the pinned heap initializer (0x48640). For a heap with nonzero capacity the registers, the
+    heap record, its bins and the free-block header come out byte-identical to retail (header and alignment at 0x483D0
+    are untouched); only a zero-capacity heap now keeps its bins empty instead of writing a header past its block. The
+    budget reads none of that, so the exact guard bytes are compared as the retail bytes. A partial, foreign or
+    flipped guard still refuses."""
+    from . import nfl2k5_resource_load_guard as guard
+    if guard.status(payload) != "applied":
+        return None
+    _, va, retail, _ = next(site for site in guard.SITES if site[0] == "empty_heap")
+    return va, retail
+
+
 def validate_consumer_xbe(payload, keys):
     """Refuse changed code/table bytes at the audited asset binding paths."""
     keys = tuple(a.key for a in _selection(keys))
     require(len(payload) <= 16*archive.BLOCK, "Executable exceeds 16 MiB")
     sections = nfl2k5_bump_strength._sections(payload)
     k128_hook = _k128_hook(payload)
+    load_guard = _load_guard_tail(payload)
+    accepted = tuple(owner for owner in (k128_hook, load_guard) if owner is not None)
     result = []
     for family in dict.fromkeys(("common", "memory", *(texture.BY_KEY[k].consumer for k in keys))):
         for address, size, digest in CONSUMER_RANGES[family]:
@@ -83,14 +101,15 @@ def validate_consumer_xbe(payload, keys):
             s = matches[0]
             at = s.raw_offset+address-s.virtual_address
             window = payload[at:at+size]
-            if k128_hook is not None and address <= k128_hook[0] and k128_hook[0]+len(k128_hook[1]) <= address+size:
-                cut = k128_hook[0]-address
-                window = window[:cut]+k128_hook[1]+window[cut+len(k128_hook[1]):]
+            for va, retail in accepted:
+                if address <= va and va+len(retail) <= address+size:
+                    cut = va-address
+                    window = window[:cut]+retail+window[cut+len(retail):]
             require(sha(window) == digest, f"Foreign {family} consumer at 0x{address:08x}")
             result.append(dict(family=family, address=address, offset=at, size=size, sha256=digest))
     return dict(xbe_sha256=sha(payload), ranges=result, pixel_consumer_in_audited_binders=False,
                 exhaustive_runtime_consumers_proved=False, runtime_witnessed=False,
-                k128_hook_accepted=k128_hook is not None)
+                k128_hook_accepted=k128_hook is not None, load_guard_accepted=load_guard is not None)
 
 
 def _consumer_check(disc, keys):
@@ -370,6 +389,15 @@ def _verify(source, output, geometry, containers, expected, progress):
             require((extent.byte_offset, extent.size) == (p["offset"], p["size"]), "Pack extent differs")
             nodes.append(dict(pack=p["name"], offset=p["node"], before=old.read(8, p["node"]).hex(),
                               after=new.read(8, p["node"]).hex()))
+        if geometry.get("layout_form") == "per_pack":
+            # b81 L3: the packs' new virtual starts, and every outer still lying in the packs it lay in on the source
+            require([(q.name, q.virtual_start, q.size) for q in new.packs] ==
+                    [(p["name"], p["virtual_start"], p["size"]) for p in geometry["packs"]], "Pack layout differs")
+
+            def spans(disc):
+                packs = [dict(virtual_start=q.virtual_start, size=q.size) for q in disc.packs]
+                return [archive._pack_span(packs, e.virtual_offset, e.size) for e in disc.archive_entries]
+            require(spans(old) == spans(new), "An outer changed packs")
         require(set(old.entries) == set(new.entries), "Named files changed")
         unrelated = 0
         for name, e in old.entries.items():
@@ -388,8 +416,12 @@ def _verify(source, output, geometry, containers, expected, progress):
                     output_sha256=archive.digest(new.read, new.image_size))
 
 
-def build_image(source, output, folder, *, scale=2, target="xemu-64", families=None, overwrite=False, progress=None):
-    """Compile first, then reuse the music grow/shrink writer and publication transaction."""
+def build_image(source, output, folder, *, scale=2, target="xemu-64", families=None, overwrite=False, progress=None,
+                per_pack=False):
+    """Compile first, then reuse the music grow/shrink writer and publication transaction.
+
+    ``per_pack`` (b81 L3): lay the archive out pack by pack (music_archive.layout(per_pack=True)) so no outer changes
+    packs; mod_build passes it only when a later step rewrites outers that must lie inside one pack."""
     start = time.monotonic()
     progress = progress or (lambda *_: None)
     source = Path(source).resolve()
@@ -400,7 +432,7 @@ def build_image(source, output, folder, *, scale=2, target="xemu-64", families=N
         consumers = _consumer_check(disc, tuple(sources))
         replacements, receipt = _compile(spans, sources, scale, target)
         containers = _rewrite(disc, replacements)
-        geometry = archive.layout(disc, {i: len(b) for i, b in containers.items()})
+        geometry = archive.layout(disc, {i: len(b) for i, b in containers.items()}, per_pack=per_pack)
         source_hash = archive.digest(disc.read, disc.image_size)
         require(archive.identity(source) == before_identity, "Source changed while compiling")
         receipt.update(source_sha256=source_hash, source_size=disc.image_size, before_locations=positions,
@@ -418,7 +450,8 @@ def build_image(source, output, folder, *, scale=2, target="xemu-64", families=N
                     for detail in input_details), "Artwork changed before write")
         with archive.Disc(source, descriptors=()) as disc:
             current, _ = _read(disc, sources)
-            require(current == spans and archive.layout(disc, {i: len(b) for i, b in containers.items()}) == geometry,
+            require(current == spans and archive.layout(disc, {i: len(b) for i, b in containers.items()},
+                                                        per_pack=per_pack) == geometry,
                     "Source resources or geometry changed before write")
             fd = os.open(staged, os.O_RDWR | getattr(os, "O_BINARY", 0))
             try:

@@ -97,8 +97,10 @@ def _state(payload):
     edits = sites(row["va"] if row else 0x14DA000)
     state = rdata.status(payload, edits)
     require(state in ("retail", "applied"), "Foreign initialization site")
+    from . import nfl2k5_comp_picks as comp_picks
+    guard_image = XbeImage(comp_picks.underlying_view(payload))
     for name, va, length, digest in GUARDS:
-        raw = bytearray(image.read(va, length))
+        raw = bytearray(guard_image.read(va, length))
         if va <= SITE < va + length:
             raw[SITE - va:SITE - va + 5] = ORIGINAL
         require(hashlib.sha256(raw).hexdigest() == digest, "Foreign draft dependency: " + name)

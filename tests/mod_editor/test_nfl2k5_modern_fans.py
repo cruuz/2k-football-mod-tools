@@ -174,8 +174,8 @@ class BuildWiring(unittest.TestCase):
 
     def test_the_build_step_and_panel_name_the_option(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        for needle in ("fans.apply_to_image(target, progress=progress)", '"step": "modern_fans"',
-                       "fans.image_status(source)"):
+        for needle in ("fans.apply_to_image(target, progress=progress,", '"step": "modern_fans"',
+                       "fans.image_status(source, keep_washington="):
             self.assertIn(needle, source)
         self.assertLess(source.index('"step": "modern_coaches"'), source.index('"step": "modern_fans"'))
         panel = (ROOT / "mod_editor/gui/build_panel_qt.py").read_text(encoding="utf-8")

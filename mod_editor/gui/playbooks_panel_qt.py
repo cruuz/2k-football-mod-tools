@@ -489,7 +489,7 @@ class PlaybooksPanelHost(Protocol):
 
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -1108,7 +1108,7 @@ class PlaybooksPanel(QWidget):
 
         self._run(
             lambda progress: tuple(self.host.browse_playbooks("", progress)),
-            ready,
+            ready, writes=False
         )
 
     def _apply_filters(self, *_args: object) -> None:
@@ -2540,9 +2540,13 @@ class PlaybooksPanel(QWidget):
         self,
         operation: Callable[[ProgressSink], object],
         ready: Callable[[object], None],
+        *,
+        writes: bool = True,
     ) -> None:
         if self._busy:
             return
+        if writes:
+            operation = writing(self, "The playbook change", operation, self._pool)
         self._busy = True
         self.progress_bar.setRange(0, 0)
         self.progress_bar.show()

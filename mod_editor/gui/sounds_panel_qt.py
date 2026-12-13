@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import roomy_pool, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QFont
 from PyQt5.QtWidgets import (
     QComboBox,
@@ -655,7 +655,7 @@ class SoundsPanel(QWidget):
         def failed(message: str) -> None:
             self.apply_failure(path, message)
 
-        self._run(operation, done, failed)
+        self._run(operation, done, failed, writes=False)
 
     def visible_rows(self) -> list[SoundRow]:
         return [self.sound_list.item(index).data(Qt.UserRole) for index in range(self.sound_list.count())]
@@ -892,10 +892,12 @@ class SoundsPanel(QWidget):
                                           f"{wav.name}: {', '.join(str(b) for b in bad[:6])}")
             self._refresh()
 
-        self._run(operation, done, self._failed)
+        self._run(operation, done, self._failed, writes=False)
 
     def _run(self, operation: Callable[[], object], done: Callable[[object], None],
-             failed: Callable[[str], None]) -> None:
+             failed: Callable[[str], None], *, writes: bool = True) -> None:
+        if writes:
+            operation = writing(self, "The sound file", operation, self._pool)
         task = _Task(operation)
 
         def finish_done(result: object) -> None:

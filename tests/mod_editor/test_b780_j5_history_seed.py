@@ -79,7 +79,7 @@ def hof(name: str) -> dict:
 class SchemaTests(unittest.TestCase):
     def test_header_and_top_level_keys(self):
         self.assertEqual(DATA["schema"], "nfl2k5_history_seed/v1")
-        self.assertEqual((DATA["base_year"], DATA["first_season"], DATA["last_season"]), (2026, 2002, 2025))
+        self.assertEqual((DATA["base_year"], DATA["first_season"], DATA["last_season"]), (2026, 1966, 2025))
         self.assertEqual(set(DATA), {"schema", "base_year", "first_season", "last_season", "credits", "rules", "sources", "clubs",
                                      "playoff_codes", "seasons", "awards", "nfl_records", "nfl_career_leaders", "hall_of_fame",
                                      "pending_candidates", "checks"})
@@ -101,12 +101,15 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(sorted(divisions.values()), [4] * 8)
         for club in clubs:
             names = club["names"]
-            self.assertEqual(names[0]["first"], 2002)
+            self.assertGreaterEqual(names[0]["first"], 1966)
             self.assertEqual(names[-1]["last"], 2025)
             for a, b in zip(names, names[1:]):
+                if club["id"] == "CLE" and (a["last"], b["first"]) == (1995, 1999):
+                    continue  # Cleveland Browns inactive 1996-1998
                 self.assertEqual(a["last"] + 1, b["first"])
         by_id = {c["id"]: c for c in clubs}
-        self.assertEqual([n["name"] for n in by_id["LAR"]["names"]], ["St. Louis Rams", "Los Angeles Rams"])
+        self.assertEqual([n["name"] for n in by_id["LAR"]["names"]],
+                         ["Los Angeles Rams", "St. Louis Rams", "Los Angeles Rams"])
         self.assertEqual([n["name"] for n in by_id["WAS"]["names"]],
                          ["Washington Redskins", "Washington Football Team", "Washington Commanders"])
         self.assertEqual(by_id["LV"]["names"][0]["name"], "Oakland Raiders")
@@ -114,15 +117,20 @@ class SchemaTests(unittest.TestCase):
 
     def test_every_club_appears_once_in_every_season(self):
         ids = {c["id"] for c in DATA["clubs"]}
-        self.assertEqual([s["season"] for s in DATA["seasons"]], list(range(2002, 2026)))
+        self.assertEqual([s["season"] for s in DATA["seasons"]], list(range(1966, 2026)))
+        order = [c["id"] for c in DATA["clubs"]]
         for block in DATA["seasons"]:
-            self.assertEqual([t["club"] for t in block["teams"]], [c["id"] for c in DATA["clubs"]], block["season"])
-            self.assertEqual({t["club"] for t in block["teams"]}, ids)
+            clubs_in = [t["club"] for t in block["teams"]]
+            self.assertEqual(len(clubs_in), len(set(clubs_in)), block["season"])
+            self.assertEqual(clubs_in, [c for c in order if c in set(clubs_in)], block["season"])
+            if block["season"] >= 2002:
+                self.assertEqual(set(clubs_in), ids)
 
     def test_no_duplicate_rows_anywhere(self):
         keys = [(w["season"], w["award"]) for w in DATA["awards"]["winners"]]
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(len(keys), 24 * 8)
+        expected_awards = sum(2026 - first for first in tool.AWARD_FIRST_SEASON.values())
+        self.assertEqual(len(keys), expected_awards)
         ids = [r["id"] for r in DATA["nfl_records"]]
         self.assertEqual(len(ids), len(set(ids)))
         members = [(m["name"], m["class"]) for m in DATA["hall_of_fame"]["members"]]
@@ -138,42 +146,46 @@ class SeasonTests(unittest.TestCase):
         for block in DATA["seasons"]:
             season = block["season"]
             teams = block["teams"]
-            games = 17 if season >= 2021 else 16
+            games = 9 if season == 1982 else (15 if season == 1987 else (14 if season <= 1977 else (17 if season >= 2021 else 16)))
             self.assertEqual(block["regular_season_games"], games)
-            self.assertEqual(block["playoff_teams"], 14 if season >= 2020 else 12)
             self.assertEqual(sum(t["w"] for t in teams), sum(t["l"] for t in teams), season)
             self.assertEqual(sum(t["t"] for t in teams) % 2, 0, season)
-            self.assertEqual(sum(t["pf"] for t in teams), sum(t["pa"] for t in teams), season)
+            if season >= 2002:
+                self.assertEqual(block["playoff_teams"], 14 if season >= 2020 else 12)
+                self.assertEqual(sum(t["pf"] for t in teams), sum(t["pa"] for t in teams), season)
             for t in teams:
                 played = t["w"] + t["l"] + t["t"]
                 if (season, t["club"]) in ((2022, "BUF"), (2022, "CIN")):     # the Bills-Bengals game was never finished
                     self.assertEqual(played, 16)
                 else:
                     self.assertEqual(played, games, (season, t["club"]))
-                self.assertEqual(sum(t["div"]), 6, (season, t["club"]))
-                self.assertLessEqual(sum(t["conf"]), 12 + 1)
+                if season >= 2002:
+                    self.assertEqual(sum(t["div"]), 6, (season, t["club"]))
+                    self.assertLessEqual(sum(t["conf"]), 12 + 1)
                 self.assertIn(t["playoffs"], DATA["playoff_codes"])
-            by_division = collections.defaultdict(list)
-            clubs = {c["id"]: c for c in DATA["clubs"]}
-            for t in teams:
-                by_division[clubs[t["club"]]["division"]].append(t["place"])
-            self.assertEqual(len(by_division), 8)
-            for places in by_division.values():
-                self.assertEqual(sorted(places), [1, 2, 3, 4])
+            if season >= 2002:
+                by_division = collections.defaultdict(list)
+                clubs = {c["id"]: c for c in DATA["clubs"]}
+                for t in teams:
+                    by_division[clubs[t["club"]]["division"]].append(t["place"])
+                self.assertEqual(len(by_division), 8)
+                for places in by_division.values():
+                    self.assertEqual(sorted(places), [1, 2, 3, 4])
             # the playoff field
             counts = collections.Counter(t["playoffs"] for t in teams)
             self.assertEqual(counts["champion"], 1)
             self.assertEqual(counts["lost_super_bowl"], 1)
             self.assertEqual(counts["lost_conference"], 2)
-            self.assertEqual(counts["lost_divisional"], 4)
-            self.assertEqual(counts["lost_wild_card"], 4 if season < 2020 else 6)
             self.assertEqual(sum(1 for t in teams if t["playoffs"] != "missed"), block["playoff_teams"])
-            self.assertEqual(sum(1 for t in teams if t.get("bye")), 4 if season < 2020 else 2)
-            self.assertEqual(sum(1 for t in teams if t["place"] == 1), 8)
+            if season >= 2002:
+                self.assertEqual(counts["lost_divisional"], 4)
+                self.assertEqual(counts["lost_wild_card"], 4 if season < 2020 else 6)
+                self.assertEqual(sum(1 for t in teams if t.get("bye")), 4 if season < 2020 else 2)
+                self.assertEqual(sum(1 for t in teams if t["place"] == 1), 8)
+                self.assertGreater(block["champion_points"], block["runner_up_points"])
             champion = next(t["club"] for t in teams if t["playoffs"] == "champion")
             runner_up = next(t["club"] for t in teams if t["playoffs"] == "lost_super_bowl")
             self.assertEqual((block["champion"], block["runner_up"]), (champion, runner_up))
-            self.assertGreater(block["champion_points"], block["runner_up_points"])
             self.assertEqual(block["super_bowl_number"], season - 1965)
 
     def test_well_known_seasons(self):
@@ -249,6 +261,8 @@ class SeasonTests(unittest.TestCase):
     def test_playoff_seeds_follow_the_field_the_byes_and_the_division_winners(self):
         divisions = {c["id"]: c["division"] for c in DATA["clubs"]}
         for block in DATA["seasons"]:
+            if block["season"] < 2002:
+                continue
             seeded = [t for t in block["teams"] if "seed" in t]
             self.assertEqual({t["club"] for t in seeded}, {t["club"] for t in block["teams"] if t["playoffs"] != "missed"},
                              block["season"])
@@ -278,8 +292,9 @@ class SeasonTests(unittest.TestCase):
                 self.assertEqual(row["coach"], winner["name"], (entry["season"], winner))
 
     def test_club_totals_are_the_sums_of_the_season_rows(self):
+        modern = [s for s in DATA["seasons"] if s["season"] >= 2002]
         for club in DATA["clubs"]:
-            rows = [team(s["season"], club["id"]) for s in DATA["seasons"]]
+            rows = [team(s["season"], club["id"]) for s in modern]
             totals = club["totals_2002_2025"]
             self.assertEqual(totals["w"], sum(r["w"] for r in rows))
             self.assertEqual(totals["l"], sum(r["l"] for r in rows))
@@ -297,7 +312,7 @@ class SeasonTests(unittest.TestCase):
             totals = club["totals_2002_2025"]
             self.assertEqual(totals["seasons"], 24)
             self.assertEqual(totals["winning_seasons"], sum(team(s["season"], club["id"])["w"] > team(s["season"], club["id"])["l"]
-                                                            for s in DATA["seasons"]))
+                                                            for s in modern))
         by_id = {c["id"]: c["totals_2002_2025"] for c in DATA["clubs"]}
         # NE won Super Bowls XXXVIII, XXXIX, XLIX, LI and LIII (seasons 2003, 2004, 2014, 2016, 2018); NYG XLII and XLVI;
         # PIT XL and XLIII
@@ -310,12 +325,15 @@ class SeasonTests(unittest.TestCase):
         by_game = {row["super_bowl"]: row for row in CHAMPIONS["seasons"]}
         names = {club["id"]: {n["name"] for n in club["names"]} for club in DATA["clubs"]}
         for block in DATA["seasons"]:
+            if block["super_bowl_number"] not in by_game:
+                continue
             row = by_game[block["super_bowl_number"]]
             self.assertEqual(row["season"], block["season"])
-            for key, club, points in (("champion", block["champion"], block["champion_points"]),
-                                      ("runner_up", block["runner_up"], block["runner_up_points"])):
-                self.assertIn(row[key], names[club], (block["season"], key, row[key]))
-                self.assertEqual(row[key + "_points"], points, (block["season"], key))
+            self.assertIn(row["champion"], names[block["champion"]], (block["season"], "champion", row["champion"]))
+            self.assertIn(row["runner_up"], names[block["runner_up"]], (block["season"], "runner_up", row["runner_up"]))
+            if block["season"] >= 2002:
+                self.assertEqual(row["champion_points"], block["champion_points"], block["season"])
+                self.assertEqual(row["runner_up_points"], block["runner_up_points"], block["season"])
 
 
 class AwardTests(unittest.TestCase):
@@ -338,7 +356,8 @@ class AwardTests(unittest.TestCase):
 
     def test_shared_awards_list_everyone(self):
         shared = [(e["season"], e["award"]) for e in DATA["awards"]["winners"] if len(e["winners"]) > 1]
-        self.assertEqual(shared, [(2003, "mvp"), (2005, "cpoy")])
+        self.assertEqual(shared, [(1967, "coy"), (1977, "sb_mvp"), (1980, "droy"), (1997, "mvp"),
+                                  (2003, "mvp"), (2005, "cpoy")])
         self.assertEqual([w["name"] for w in winners(2003, "mvp")], ["Peyton Manning", "Steve McNair"])
         self.assertEqual([w["club"] for w in winners(2003, "mvp")], ["IND", "TEN"])
         self.assertEqual([w["name"] for w in winners(2005, "cpoy")], ["Tedy Bruschi", "Steve Smith Sr."])
@@ -622,7 +641,7 @@ class SourceTests(unittest.TestCase):
                     self.assertRegex(f["sha256"], HEX64, name)
                     self.assertTrue(f["url"].startswith("https://github.com/nflverse/nflverse-data/releases/download/"), name)
                 continue
-            if key == "wiki_honor_pages":
+            if key in ("wiki_honor_pages", "wiki_club_seasons"):
                 self.assertRegex(pin["manifest_sha256"], HEX64)
                 continue
             if key == "nflverse_games":
@@ -652,7 +671,7 @@ class SourceTests(unittest.TestCase):
     def test_the_pins_file_and_the_data_file_agree(self):
         wiki = PINS["wikipedia"]
         for key, pin in DATA["sources"].items():
-            if key in ("nflverse_games", "nflverse_stats", "nflverse_rosters", "wiki_honor_pages"):
+            if key in ("nflverse_games", "nflverse_stats", "nflverse_rosters", "wiki_honor_pages", "wiki_club_seasons"):
                 continue
             self.assertIn(key, wiki, key)
             self.assertEqual((pin["title"], pin["revision"], pin["sha256"]),

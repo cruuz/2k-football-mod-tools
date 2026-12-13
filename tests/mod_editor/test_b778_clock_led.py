@@ -150,23 +150,30 @@ class CaveTests(unittest.TestCase):
         return machine, before, after
 
     def test_cave_rewrites_the_atlas_and_palettes(self):
+        from tools import nfl_txtr as tx
         machine, before, after = self.run_cave()
         self.assertEqual(before, after)
         atlas = bytes(machine.mem_read(self.ATLAS, cl.ATLAS_SIZE))
-        expected = bytearray(b"\xaa" * cl.ATLAS_SIZE)
+        # Build the expected linear (unswizzled) base + 4 mip levels, then verify the cave wrote
+        # Morton-swizzled P8 bytes (format 0x0B) so NV2A hardware renders solid LED tiles, not a checkerboard.
+        linear_levels = [bytearray(b"\xaa" * (128 * 128))]
         for gy in range(7):
             for gx in range(6):
                 cx, cy, body = cl.CX[gx], cl.CY[gy], cl.BODY[gy * 6 + gx]
                 for dy in range(-7, 8):
                     at = (cy + dy) * 128 + cx - 7
-                    expected[at:at + 15] = bytes([body]) * 15
-        # four mip levels, each nearest-sampled from the previous level
-        levels = ((0, 128), (0x4000, 64), (0x5000, 32), (0x5400, 16), (0x5500, 8))
-        for (src_off, src_size), (dst_off, size) in zip(levels, levels[1:]):
+                    linear_levels[0][at:at + 15] = bytes([body]) * 15
+        for size in (64, 32, 16, 8):
+            prev = linear_levels[-1]
+            prev_size = size * 2
+            cur = bytearray(size * size)
             for y in range(size):
                 for x in range(size):
-                    expected[dst_off + y * size + x] = expected[src_off + (y * 2) * src_size + x * 2]
-        self.assertEqual(atlas, bytes(expected))
+                    cur[y * size + x] = prev[(y * 2) * prev_size + x * 2]
+            linear_levels.append(cur)
+        expected = b"".join(tx.swizzle_2d(bytes(lvl), size, size, 1)
+                            for lvl, size in zip(linear_levels, (128, 64, 32, 16, 8)))
+        self.assertEqual(atlas, expected)
         for i, pal in enumerate(palettes()):
             got = bytes(machine.mem_read(self.PALS + i * 0x400, 1024))
             want = bytearray(pal)
@@ -202,6 +209,32 @@ class CaveTests(unittest.TestCase):
         for i in range(10):
             tail = bytes(machine.mem_read(self.PALS + i * 0x1000 + 1024, 0x1000 - 1024))
             self.assertEqual(tail, b"\x5c" * len(tail), f"palette {i} pass wrote past its end")
+
+    def test_high_console_stack_d0_address(self):
+        """Real console stacks sit at 0xD00xxxxx (signed negative); verify the cave handles high-bit ESP."""
+        from tools import nfl_txtr as tx
+        code = cl.code_for(self.CODE)
+        machine = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_32)
+        machine.mem_map(0xD0000000, 0x20000)
+        machine.mem_map(0xB66000, 0x3000)
+        machine.mem_map(self.CODE, 0x1000)
+        machine.mem_map(self.ATLAS, 0x10000)
+        machine.mem_map(self.PALS, 0x10000)
+        machine.mem_map(0x99000, 0x1000)
+        machine.mem_write(self.CODE, code)
+        machine.mem_write(self.ATLAS, b"\x5a" * cl.ATLAS_SIZE)
+        for i, pal in enumerate(palettes()):
+            machine.mem_write(self.PALS + i * 0x400, pal)
+            obj = self.OBJECTS + i * 0x20
+            machine.mem_write(obj, struct.pack("<IIIIIIII", 0, self.ATLAS, self.PALS + i * 0x400,
+                                               0x07750B29, 0, 0x80000000, 0x1FFFF, 0))
+            machine.mem_write(self.ARRAY + i * 4, struct.pack("<I", obj))
+        machine.mem_write(self.RESUME, b"\xf4")
+        machine.reg_write(x86.UC_X86_REG_ESP, 0xD0018000)
+        machine.emu_start(self.CODE, self.RESUME, count=4_000_000)
+        self.assertEqual(machine.reg_read(x86.UC_X86_REG_EIP), self.RESUME)
+        unsw = tx.unswizzle_2d(bytes(machine.mem_read(self.ATLAS, 128 * 128)), 128, 128, 1)
+        self.assertEqual(unsw[cl.CY[0] * 128 + cl.CX[0]], cl.BODY[0])
 
     def test_zero_first_pointer_is_a_no_op(self):
         machine = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_32)

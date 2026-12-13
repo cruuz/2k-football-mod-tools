@@ -24,7 +24,10 @@ EXCLUDED = {
     "data/nfl2k5_scorebug_assets/espn_wordmark.png": "Legacy atlas_2026 authoring helper; not Build input or a release mark.",
 }
 # Exact legacy atlas roster, not a wildcard that could hide a new runtime file.
-for stem in 'ari atl bal buf car chi cin cle dal den det gb hou ind jax kc lac lar lv mia min ne no nyg nyj phi pit sea sf tb ten wsh'.split():
+# integrator 12/10: jax.png left this roster: stream-art I35's nfl2k5_jaguars_logo_2026 reads it at build (LOGO_PNG), so it
+# ships (release-allowlist.txt). The Setup without it failed every SOFTDRINK / Advanced build at the Jaguars step.
+# and no.png: the b81u Saints sleeve fleur ops (data/nfl2k5_kit_fixes_2026_b81u.json "emblem", nfl2k5_kit_rule_emblem) read it.
+for stem in 'ari atl bal buf car chi cin cle dal den det gb hou ind kc lac lar lv mia min ne nyg nyj phi pit sea sf tb ten wsh'.split():
     EXCLUDED[f'data/nfl2k5_scorebug_assets/logos/{stem}.png'] = 'Legacy atlas_2026 authoring helper; Build uses reviewed template artwork.'
 
 
@@ -50,7 +53,11 @@ def audit(root: Path, allowlist: Path) -> dict:
             if isinstance(parent, ast.Expr):  # docstrings are not data reads
                 continue
             candidates = []
-            if value.startswith(('data/', 'mod_editor/data/')):
+            if value in ('data/', 'mod_editor/data/'):
+                # a bare data root is a path prefix (nfl2k5_stage_cache.DATA_PREFIXES classifies edit paths with it),
+                # not a read of every file under it (integrator round 3; it attributed the APF2K8 data to the 2K5 build)
+                candidates = []
+            elif value.startswith(('data/', 'mod_editor/data/')):
                 candidates = [root/value]
             elif isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div) and len(by_name[value]) == 1:
                 candidates = by_name[value]

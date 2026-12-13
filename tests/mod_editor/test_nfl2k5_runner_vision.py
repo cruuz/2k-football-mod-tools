@@ -60,6 +60,8 @@ class StaticTests(unittest.TestCase):
         self.assertGreater(space.LATE_OWNERS.index(rv.OWNER), space.LATE_OWNERS.index("nfl2k5_sim_realism_state"))
         self.assertLess(space.LATE_OWNERS.index(bc.OWNER), space.LATE_OWNERS.index(rv.OWNER))
         self.assertIs(mod_build.BuildPlan(Path("source.iso"), Path("target.iso")).cpu_runner_vision, False)
+        # b81 I46: the DEFENDER_BEARING fix is code only; no preset or recipe turns the owner on until it has been
+        # witnessed in a played game and the owner of the release decides to enable it.
         for name, preset in mod_build.PRESETS.items():
             self.assertIs(preset["cpu_runner_vision"], False, name)               # off until its emulator gate passes
             self.assertFalse(preset["cpu_runner_vision"] and not preset["cpu_ball_carriers"], name)
@@ -302,11 +304,12 @@ class PushTests(unittest.TestCase):
             retail, vision = self.both(f((10, 0, 0, 8)), [f((8, 2, 9, 1))], direction=d)
             self.assertGreater(retail * d, 1.0)
             self.assertLess(vision * d, -1.0)
-            # a man standing half a yard outside, three yards ahead: they meet on the same side he stands now, and
-            # the strength is his bearing now, so the push is the retail sidestep exactly
+            # a man standing half a yard outside, three yards ahead: they meet on the same side he stands now. b81 I46:
+            # the dead-ahead weight is 0 now, so the push is a lateral sidestep smaller than retail's, never backwards
             retail, vision = self.both(f((10, 0, 0, 8)), [f((10.5, 3, 0, 0))], direction=d)
-            self.assertEqual(struct.pack("<f", vision), struct.pack("<f", retail))
-            self.assertLess(vision * d, -1.0)
+            self.assertLess(vision * d, -0.1)
+            self.assertLess(abs(vision), abs(retail))
+            self.assertNotEqual(vision, 0.0)
             # one behind and outside who is falling away: retail still pushes a little; vision none
             retail, vision = self.both(f((10, 0, 0, 8)), [f((12, -3, 0, 3))], direction=d)
             self.assertLess(retail * d, -0.05)

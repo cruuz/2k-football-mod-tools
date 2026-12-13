@@ -215,6 +215,11 @@ def _player(m, p, *, age, depth_row, games, prospect=False, value=None):
     m.uc.mem_write(p, bytes(raw))
 
 
+def _birth_day(m, p):
+    """b81 league-aging: an unsigned kicker's or punter's own hold years come from his birth day (+0x18 bits 16..20)."""
+    return (struct.unpack("<I", bytes(m.uc.mem_read(p + 0x18, 4)))[0] >> 16) & 31
+
+
 def _rate(m, p, club, n):
     return sum(m.call(pg.RETIRE_VA, edi=p, args=(club,), budget=200000) == 1 for _ in range(n)) / n
 
@@ -237,30 +242,35 @@ class RetirementDecisionTests(unittest.TestCase):
         self.assertEqual(self.receipt["retirement_rule"]["contributor_games"], pg.RETIRE_GAMES)
 
     def test_a_beta79_image_reads_legacy_and_upgrades_only_the_decision(self):
-        image = bytearray(self.applied)
+        # b81 league-aging: a beta-78/79 image carries the b778 layer as the b780 release wrote it (the "b780" version's
+        # curves and tables) with the retail decision; it upgrades to exactly the fresh b81 install
+        image = bytearray(self.retail)
+        for _label, va, _before, after in pg._data_sites(self.retail, "b780") + pg._career_sites(self.retail, "b780"):
+            off = pg._offset(self.retail, va)
+            image[off:off + len(after)] = after
+        image = bytes(image)                      # (digests are not read)
         start = pg._offset(self.applied, pg.RETIRE_VA)
-        image[start:start + pg.RETIRE_SIZE] = self.retail[start:start + pg.RETIRE_SIZE]
-        image = bytes(image)                      # the b778 layer with the retail decision (digests are not read)
+        self.assertEqual(image[start:start + pg.RETIRE_SIZE], self.retail[start:start + pg.RETIRE_SIZE])
         self.assertEqual(pg.status(image), "legacy")
         upgraded, receipt = pg.apply(image)
         self.assertTrue(receipt["upgraded_from_legacy"])
         self.assertEqual(pg.status(upgraded), "applied")
-        changed = [i for i in range(len(image)) if image[i] != upgraded[i]]
-        self.assertTrue(all(start <= i < start + pg.RETIRE_SIZE or i < 0x1000 for i in changed))
+        self.assertEqual(upgraded, self.applied)
 
     def test_a_contributor_never_retires_before_his_position_age(self):
+        # b81 league-aging: "before his position's age" is now before (position age + RETIRE_FLOOR), one year earlier
         m = _machine(self.applied, self.roster)
         club = m.team_base
         for slot in range(0, 40, 5):
             p = m.get(club + 4 * slot)
-            age = pg.NFL_RETIRE_BASE[m.uc.mem_read(p + 0x35, 1)[0]] + 24
+            age = pg.NFL_RETIRE_BASE[m.uc.mem_read(p + 0x35, 1)[0]] + 24 + pg.RETIRE_FLOOR
             for row, games in ((0, 0), (6, pg.RETIRE_GAMES), (6, 16)):
                 _player(m, p, age=age - 1, depth_row=row, games=games)
                 self.assertEqual(_rate(m, p, club, 150), 0.0, (slot, row, games))
             # the same idle player off the club (a free agent): the age rule, never zero at a low overall
             _player(m, p, age=age - 1, depth_row=6, games=0)
             expect = pg.retirement_chance(position=m.uc.mem_read(p + 0x35, 1)[0], age=age - 1, overall=m.rating(p),
-                                          year=0, club=False)
+                                          year=0, club=False, birth_day=_birth_day(m, p))
             rate = _rate(m, p, 0, 150)
             if expect == 0:
                 self.assertEqual(rate, 0.0, slot)
@@ -279,7 +289,7 @@ class RetirementDecisionTests(unittest.TestCase):
                                              (age0 + 3, 6, 0, True), (age0 + 6, 6, 0, True)):
                 _player(m, p, age=age, depth_row=row, games=games)
                 chance = pg.retirement_chance(position=pos, age=age, overall=m.rating(p), year=0, club=on_club,
-                                              depth_row=row, games=games)
+                                              depth_row=row, games=games, birth_day=_birth_day(m, p))
                 rate = _rate(m, p, club if on_club else 0, n)
                 bound = 4.5 * (chance * (1 - chance) / n) ** 0.5 + 0.012
                 self.assertLess(abs(rate - chance), bound, (slot, age, row, games, on_club, rate, chance))
@@ -326,7 +336,11 @@ def _franchise(payload, body):
     m.leaf(0x177990, lambda: m.ret(pop=4), reason="progress renderer only")
     m.leaf(0x14E520, lambda: m.ret(), reason="informational dialog acknowledgement only")
     m.released = []
-    m.uc.hook_add(m.u.UC_HOOK_CODE, lambda *_: m.released.append(m.reg("EDX")), begin=0x2BD900, end=0x2BD900)
+    m.released_clubs = []
+    def _on_release(*_):
+        m.released.append(m.reg("EDX"))
+        m.released_clubs.append((m.reg("ECX") - m.team_base) // 500)
+    m.uc.hook_add(m.u.UC_HOOK_CODE, _on_release, begin=0x2BD900, end=0x2BD900)
     m.call(0x13EE10, budget=2_000_000_000)
     return m
 
@@ -360,7 +374,24 @@ class CampTests(unittest.TestCase):
         # b780 hunt1: revision 6 adds the veteran cut's release guard call (roster_m is a revision-5 window already)
         self.assertEqual(sorted(int(e["va"], 16) for e in self.receipt["edits"]),
                          sorted(self.economy.REVISION_5_SITES | getattr(self.economy, "REVISION_6_SITES", frozenset())
-                                | getattr(self.economy, "REVISION_7_SITES", frozenset())))   # b780 econ3: revision 7
+                                | getattr(self.economy, "REVISION_7_SITES", frozenset())   # b780 econ3: revision 7
+                                | getattr(self.economy, "REVISION_8_NEW", frozenset())  # b81: the practice-squad fill
+                                | getattr(self.economy, "REVISION_9_NEW", frozenset())  # b81 team building: the room routine
+                                # b81 economy r10: its new windows and two sites, the windows it rewrote (their
+                                # revision-9 digests are PREVIOUS_REVISION_9) and the draft class window (K 4 / P 4)
+                                | getattr(self.economy, "REVISION_10_NEW", frozenset())
+                                | frozenset(getattr(self.economy, "PREVIOUS_REVISION_9", ()))
+                                | {self.economy.CLASS_WINDOW}
+                                # b81 #49: revision 12's new windows and calls (the native signing's and the wish
+                                # scan's health test), retail in every earlier revision
+                                | getattr(self.economy, "REVISION_12_NEW", frozenset())
+                                # b81 squads / economy2: revision 13's new windows and hook, revision 14's new windows
+                                # and site and the windows it rewrote
+                                | getattr(self.economy, "REVISION_13_NEW", frozenset())
+                                | getattr(self.economy, "REVISION_14_NEW", frozenset())
+                                | frozenset(getattr(self.economy, "PREVIOUS_REVISION_13", ()))
+                                # b81 integration round 3: revision 17's new window (economy_fb17), retail before it
+                                | getattr(self.economy, "REVISION_17_NEW", frozenset())))
         self.assertEqual(self.economy.status(self.fixed), "applied")
 
     def _camp(self, payload, stage, size):
@@ -403,15 +434,33 @@ class CampTests(unittest.TestCase):
             raw[0x25] = (raw[0x25] & 31) | 0x40
             m.uc.mem_write(p, bytes(raw))
         self.assertEqual(m.get(0xE576A4), 8)                  # the regular season
+        self._last_week = m.get(0xE576B4)
         before = [_count(m, m.team_base + 500 * t) for t in range(32)]
         m.released.clear()
+        m.released_clubs.clear()
         m.call(code.SYMBOLS["economy_week"], ecx=m.ARENA + 0x1A0000, edx=0, args=(0, 0), budget=int(2e10))
         after = [_count(m, m.team_base + 500 * t) for t in range(32)]
+        self._last_released_clubs = list(m.released_clubs)
         return before, after, len(m.released)
 
-    def test_in_season_a_prove_it_deal_needs_an_open_spot_and_nobody_is_cut_for_it(self):
+    def test_in_season_prove_it_deals_only_cut_eligible_fourth_week_clubs(self):
+        """b780 b4-economy (D10) + b81 economy2 (EC1, revision 14): non-eligible full clubs never cut for a prove-it
+        deal; at revision >= 14 a full CPU club in its every-fourth-week slot ((week + club) % 4 == 0) may make at
+        most one make-room cut for a starter-grade prove-it signing and immediately sign back to 53."""
         before, after, released = self._week(self.fixed)
-        self.assertEqual(released, 0)
+        if self.economy.REVISION >= 14:
+            eligible = {t for t in range(32) if before[t] >= 53 and ((self._last_week + t) & 3) == 0}
+            ineligible = set(range(32)) - eligible
+            clubs = self._last_released_clubs
+            self.assertEqual(len(clubs), released)
+            self.assertEqual(len(clubs), len(set(clubs)))            # at most one cut per club
+            self.assertEqual(set(clubs) & ineligible, set())         # no non-eligible club cuts anyone
+            self.assertTrue(set(clubs).issubset(eligible), (clubs, eligible))
+            self.assertLessEqual(released, 8)                        # strictly below the released v0.8 churn (>10)
+            for t in clubs:
+                self.assertEqual((before[t], after[t]), (53, 53))
+        else:
+            self.assertEqual(released, 0)
         self.assertTrue(all(a >= b for a, b in zip(after, before)))
         self.assertTrue(all(a <= 53 for a in after))
         self.assertGreater(sum(after) - sum(before), 0)          # clubs with an open spot still sign

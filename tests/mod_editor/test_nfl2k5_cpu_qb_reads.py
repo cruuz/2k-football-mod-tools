@@ -74,6 +74,77 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(reads.TIER_THRESHOLD_Y[0] < reads.RETAIL_THRESHOLD_Y[0], True)
         self.assertEqual(sorted(reads.TIER_THRESHOLD_Y), list(reads.TIER_THRESHOLD_Y))   # a stronger reader demands more
 
+    def test_b81_i37_tier_tuning_values_and_the_covered_window_curve_stays_put(self):
+        # fail-first: before the I37 retune the top tier points were 0.92 / 1.00 (an elite reader asked for more openness
+        # than a man 1.5 yd behind offers) and the lane's first attempt had loosened the covered-window curve as well
+        self.assertEqual(reads.TIER_THRESHOLD_Y, (0.62, 0.70, 0.90, 0.94))
+        self.assertEqual(reads.LEGACY_TIER_THRESHOLD_Y, (0.62, 0.70, 0.92, 1.00))
+        self.assertEqual(reads.ZONE_Y, (0.05, 0.0, -0.05, -0.50, -0.80))     # the covered-window curve is NOT loosened
+        image = XbeImage(self.tiers)
+        n = len(reads.TIER_THRESHOLD_Y)
+        values = struct.unpack("<I%df" % (2 * n), image.read(reads.THRESHOLD_CURVE_VA, 4 + 8 * n))
+        self.assertEqual(values[2::2], tuple(struct.unpack("<f", struct.pack("<f", y))[0] for y in reads.TIER_THRESHOLD_Y))
+        # every point is a loosening of the earlier tier curve or equal to it, never a tightening
+        self.assertTrue(all(new <= old for new, old in zip(reads.TIER_THRESHOLD_Y, reads.LEGACY_TIER_THRESHOLD_Y)))
+        self.assertLess(reads.TIER_THRESHOLD_Y[-1], reads.LEGACY_TIER_THRESHOLD_Y[-1])
+
+    def legacy_tier_payload(self, base):
+        return repin_edit(base, reads.THRESHOLD_CURVE_VA, reads.LEGACY_TIER_THRESHOLD_CURVE)
+
+    def test_b81_i37_upgrade_from_the_earlier_tier_curve_in_place(self):
+        old = self.legacy_tier_payload(self.tiers)
+        self.assertNotEqual(old, self.tiers)
+        self.assertEqual(reads.read_settings(old),
+                         {"status": "applied", "zone_windows": True, "recheck": False, "tiers": True})
+        self.assertTrue(reads.legacy_tiers(old))
+        self.assertFalse(reads.legacy_tiers(self.tiers))
+        fixed, receipt = reads.apply(old, zone_windows=True, tiers=True)
+        self.assertEqual(fixed, self.tiers)                              # exactly this release's bytes, nothing else
+        self.assertTrue(receipt["upgraded"])
+        self.assertEqual(receipt["status"], "applied")
+        # the receipt's "before" is the earlier curve that was really replaced, not the retail curve
+        (edit,) = receipt["edits"]
+        self.assertEqual((edit["label"], edit["va"]), ("pass_threshold_curve", hex(reads.THRESHOLD_CURVE_VA)))
+        self.assertEqual(edit["before"], reads.LEGACY_TIER_THRESHOLD_CURVE.hex())
+        self.assertEqual(edit["after"], reads.TIER_THRESHOLD_CURVE.hex())
+        self.assertNotEqual(edit["before"], reads.RETAIL_THRESHOLD_CURVE.hex())
+        self.assertEqual(reads.apply(fixed, zone_windows=True, tiers=True)[1]["status"], "already_applied")
+        # a curve that is neither retail nor either release's stays foreign and is refused before any write
+        bad = repin_edit(old, reads.THRESHOLD_CURVE_VA + 16, struct.pack("<f", 0.55))
+        self.assertEqual(reads.status(bad), "foreign")
+        with self.assertRaises(reads.CpuQbReadsError):
+            reads.apply(bad, zone_windows=True, tiers=True)
+
+    def test_b81_i37_upgrade_with_recheck_keeps_the_owner_cave(self):
+        full, _ = reads.apply(self.retail, zone_windows=True, recheck=True, tiers=True)
+        old = self.legacy_tier_payload(full)
+        fixed, receipt = reads.apply(old, zone_windows=True, recheck=True, tiers=True)
+        self.assertEqual(fixed, full)
+        self.assertEqual(len(receipt["edits"]), 1)
+        self.assertEqual(scrambles.status(fixed), "retail")
+
+    def test_b81_i37_released_discs_upgrade_in_place(self):
+        # the real executables of earlier releases: tiers + recheck + zone installed with the earlier tier curve
+        ran = 0
+        for variable in ("NFL2K5_V08_XBE", "NFL2K5_V09_RELEASED_XBE"):
+            path = os.environ.get(variable)
+            if not path or not Path(path).is_file():
+                continue
+            ran += 1
+            released = Path(path).read_bytes()
+            self.assertEqual(reads.read_settings(released),
+                             {"status": "applied", "zone_windows": True, "recheck": True, "tiers": True}, variable)
+            self.assertTrue(reads.legacy_tiers(released), variable)
+            fixed, receipt = reads.apply(released, zone_windows=True, recheck=True, tiers=True)
+            self.assertTrue(receipt["upgraded"], variable)
+            self.assertFalse(reads.legacy_tiers(fixed), variable)
+            self.assertEqual(XbeImage(fixed).read(reads.THRESHOLD_CURVE_VA, len(reads.TIER_THRESHOLD_CURVE)),
+                             reads.TIER_THRESHOLD_CURVE, variable)
+            self.assertEqual(len(fixed), len(released), variable)
+            self.assertLessEqual(len(differing_spans(released, fixed)), 4, variable)   # curve + section digests only
+        if not ran:
+            self.skipTest("NFL2K5_V08_XBE / NFL2K5_V09_RELEASED_XBE are not set")
+
     def test_retail_reads_retail_and_options_default_off(self):
         self.assertEqual(reads.read_settings(self.retail), {"status": "retail", "zone_windows": False, "recheck": False, "tiers": False})
         with self.assertRaises(reads.CpuQbReadsError):
@@ -215,6 +286,59 @@ class B775Tests(unittest.TestCase):
         for module in (scrambles, money, screen, spy):
             self.assertEqual(module.status(self.final), module.status(self.b775), module.__name__)
         self.assertEqual(reads.read_settings(self.final), {"status": "applied", "zone_windows": True, "recheck": True, "tiers": False})
+
+    def test_ui1_extent_requires_its_exact_block_descriptor_and_padding(self):
+        from mod_editor.core import nfl2k5_my_career_home as home
+        start = home.RAW
+        header = space.scale_music_slots(self.b775)[0]
+        size = home.UI1_SIZE
+        self.assertEqual(self.final[start:start + size], self.b775[start:start + size])
+        self.assertEqual(self.final[header:header + 56], self.b775[header:header + 56])
+        for change in ("resealed content", "preload", "full size", "counter", "gap"):
+            with self.subTest(change=change):
+                edited = bytearray(self.b775)
+                if change == "resealed content":
+                    edited[start + home.HEADER + 8] ^= 1
+                    length = struct.unpack_from("<I", edited, start + 8)[0]
+                    content = edited[start + home.HEADER:start + home.HEADER + length]
+                    edited[start + 12:start + 44] = hashlib.sha256(content).digest()
+                    edited[header + 36:header + 56] = space._digest(edited[start:start + size])
+                elif change == "preload":
+                    edited[header] ^= 2
+                elif change == "full size":
+                    for at in (8, 16):
+                        struct.pack_into("<I", edited, header + at, home.SIZE)
+                    edited[header + 36:header + 56] = space._digest(edited[start:start + home.SIZE])
+                elif change == "counter":
+                    edited[header + 28] ^= 2
+                else:
+                    edited[start + size] = 1
+                self.assertEqual(space.status(bytes(edited)), "foreign")
+                with self.assertRaises(ValueError):
+                    reads.apply(bytes(edited), recheck=True)
+
+    def test_pre_champions_fold_requires_all_hooks_owned_code_and_guards(self):
+        from mod_editor.core import nfl2k5_defensive_try as defensive_try, nfl2k5_honors as honors
+        fold = [(0x14F168, bytes.fromhex("8b04b5c026aa00"))]
+        self.assertEqual(honors.fold_site_edit(self.final), fold)
+        self.assertEqual(defensive_try.status(self.final), "applied")
+        # The standalone writer never installed Champions or its third page.
+        self.assertFalse(honors.read_settings(self.final)["champions"])
+        with self.assertRaises(ValueError):
+            honors.apply(self.final)
+        code = honors.allocations(self.b775)["code"]
+        resealed = bytearray(self.b775)
+        resealed[code["raw"] + 3] ^= 1
+        space._seal_scaleout(resealed, space._read_scale_directory(self.b775))
+        cases = {"resealed owner": bytes(resealed)}
+        for label, va in (("other hook", 0x320D7B), ("fold target", 0x14F169), ("called routine", 0x46921)):
+            original = XbeImage(self.b775).read(va, 1)[0]
+            cases[label] = repin_edit(self.b775, va, bytes([original ^ 1]))
+        for label, edited in cases.items():
+            with self.subTest(change=label):
+                self.assertEqual(space.status(edited), "applied")
+                self.assertEqual(honors.fold_site_edit(edited), [])
+                self.assertEqual(defensive_try.status(edited), "foreign")
 
 
 if __name__ == "__main__":

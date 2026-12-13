@@ -3,7 +3,7 @@
 Step 0 (the gate for this owner): with real retail defensive plays (ATL book, outer entry 308), every coverage
 defender's real initializer maps release event 0x27 to behavior 37, and the real release, event queue, 0x27 handler,
 dispatcher and behavior switch start behavior 37 for the man defender on the target. Then the owner's change: the
-run-to point becomes the stored catch point and the reaction task runs at full throttle. Player skeletons, the
+run-to point becomes the stored catch point and the reaction task runs at the owner's throttle (0.92, b81 I37). Player skeletons, the
 receiver registry row, the receiver and ball paths and the catch point are supplied inputs; private data is skipped
 when absent.
 """
@@ -21,6 +21,8 @@ from mod_editor.core import nfl2k5_play_library as lib, nfl2k5_play_codec as cod
 from tests.mod_editor.test_nfl2k5_owner_pairwise_composition import retail_xbe
 from tests.nfl2k5_cpu_ai_native import SpyMachine, uc, x86, YD, ball_frame_class
 
+# the throttle the cave pushes while a defender runs to the catch point (b81 I37: 0.92; the earlier cave pushed 1.0)
+THROTTLE = struct.unpack("<f", struct.pack("<I", ball.THROTTLE_IMM))[0]
 PLAYS = {11: "Key Zone", 25: "2 Man", 183: "Bear Man 1", 187: "Bear Deep Zone 3"}
 
 
@@ -107,9 +109,9 @@ class CatchPointTests(unittest.TestCase):
         m.component(0x214FB0, ecx=m.p)
         return m.readf(m.steer + 0x10)
 
-    def test_full_throttle_only_while_running_to_the_catch_point(self):
+    def test_owner_throttle_only_while_running_to_the_catch_point(self):
         ahead = lambda m: (m.readf(m.target + 0xB30), m.readf(m.target + 0xB38) + 15 * YD)
-        for payload, expected in ((self.retail, 0.84), (self.patched, 1.0)):
+        for payload, expected in ((self.retail, 0.84), (self.patched, THROTTLE)):
             self.assertAlmostEqual(self.first_throttle(self.react(payload, 1, ahead)), expected, places=6)
         # a catch point behind the line keeps the retail point, and so the retail 0.84
         behind = lambda m: (m.readf(m.target + 0xB30), -3 * YD)
@@ -127,7 +129,7 @@ class CatchPointTests(unittest.TestCase):
             if payload is self.patched:
                 self.assertAlmostEqual(point[0], catch[0], places=2)
                 self.assertAlmostEqual(point[2], catch[1], places=2)
-                self.assertAlmostEqual(self.first_throttle(m), 1.0, places=6)
+                self.assertAlmostEqual(self.first_throttle(m), THROTTLE, places=6)
             else:
                 self.assertNotAlmostEqual(point[2], catch[1], places=0)
                 self.assertLessEqual(self.first_throttle(m), 0.84 + 1e-6)   # retail cap (0 when already there)
@@ -185,7 +187,7 @@ class CaveConditionTests(unittest.TestCase):
 
 @unittest.skipUnless(uc is not None, "Unicorn is required for bounded instruction replay")
 class ThrottleCaveTests(unittest.TestCase):
-    """The throttle cave entered as the native call: it must leave exactly one dword (0.84 or 1.0) pushed."""
+    """The throttle cave entered as the native call: it must leave exactly one dword (0.84 or the owner's 0.92) pushed."""
 
     @classmethod
     def setUpClass(cls):
@@ -214,7 +216,7 @@ class ThrottleCaveTests(unittest.TestCase):
         return m.readf(frame)
 
     def test_pushed_value(self):
-        self.assertAlmostEqual(self.run_throttle(flag=1, match=True), 1.0, places=6)
+        self.assertAlmostEqual(self.run_throttle(flag=1, match=True), THROTTLE, places=6)
         self.assertAlmostEqual(self.run_throttle(flag=1, match=False), 0.84, places=6)
         self.assertAlmostEqual(self.run_throttle(flag=0, match=True), 0.84, places=6)
 
@@ -269,7 +271,7 @@ class FrameTests(unittest.TestCase):
             new, new_throttles = self.flight(self.patched, route)
             self.assertLess(new, old, route)
             self.assertLessEqual(max(old_throttles), 1.0)
-            self.assertAlmostEqual(new_throttles[0], 1.0, places=6)
+            self.assertAlmostEqual(new_throttles[0], THROTTLE, places=6)
         old, _ = self.flight(self.retail, "out", direction=-1)
         new, _ = self.flight(self.patched, "out", direction=-1)
         self.assertLess(new, old)

@@ -121,13 +121,50 @@ def inspect_source(source: Path, *, marks_pack: str = "") -> dict:
     if isinstance(state.get("throw"), dict):
         from .nfl2k5_throw_tuning import TuningSettings
         state["throw"] = TuningSettings(**state["throw"])
+    if "softdrink_release_pending" in state:
+        # reviewer 1 (12/10): the release label's whole-image hash (6.3 GB) runs here, after the timed child and
+        # without its limit, so slow media can never turn it into "took longer than 15 minutes". Only a disc whose size
+        # and default.xbe already match a published release is hashed; what is recognised is unchanged.
+        from . import mod_build
+        mod_build.finish_release_identity(state, platform_compat.io_path(source))
     return state
+
+
+def _team_names_identity(state: dict, source: Path) -> None:
+    """J 12/11: the 2026 team names on a grown 128 MB roster read "applied" for the Studio's pages.
+
+    The byte-exact ROST reader cannot read a grown roster arena whose free agents ride in capacity records
+    (``inspection_resource`` raises), so ``mod_build.inspect`` says "foreign" for every such SOFTDRINK disc even though
+    the names are installed. It already uses the clubs' identity strings for the kept-Redskins form there; this is the
+    same evidence for the Commanders form, and only where the exact reader gave no verdict: the executable half reads
+    applied byte for byte and every club the option renames reads its 2026 nickname, code, city and city code. The
+    box stays off either way (installed or not recognized), so the plan and the disc bytes do not change; the build's
+    own checks still use ``mod_build.inspect``."""
+    if state.get("team_names_2026") != "foreign" or state.get("team_names_2026_xbe") != "applied":
+        return
+    from mod_editor.core import nfl2k5_roster_arena as arena, nfl2k5_roster_records as rr
+    from mod_editor.core import nfl2k5_team_names_2026 as names
+    try:
+        with rr._outer_image()(source) as archive:
+            if not arena.grown_outer(archive, names.ROST_OUTER_INDEX):
+                return                                   # a retail-size roster: the exact reader's verdict stands
+            try:
+                arena.inspection_resource(archive, names.ROST_OUTER_INDEX)
+                return                                   # readable: the exact reader's verdict stands
+            except ValueError:
+                pass
+    except (OSError, ValueError, KeyError, IndexError):
+        return
+    if names.image_identity_status(source) == "applied":
+        state["team_names_2026"] = "applied"
 
 
 def _main(source, marks_pack=""):
     from mod_editor.core import mod_build, nfl2k5_official_marks
+    mod_build.DEFER_RELEASE_HASH = True     # the whole-image release hash runs in the parent, outside the time limit
     with nfl2k5_official_marks.using_pack(marks_pack):
         state = mod_build.inspect(Path(source))
+    _team_names_identity(state, Path(source))
     # BuildPanel consumes this dataclass by attribute; preserve its type across
     # the child boundary instead of stringifying it (or failing JSON encoding).
     state["throw"] = asdict(state["throw"])

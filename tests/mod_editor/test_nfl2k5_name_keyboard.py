@@ -211,16 +211,19 @@ class PatchTests(unittest.TestCase):
                     nk.apply(bytes(data))
 
     def test_dispatcher_option_off_on_and_copy_writer(self):
+        # every request also gets the always-on text fit (stream-ui-text I24/I26, b81_text_fit.apply), retail's strings
+        from mod_editor.core import nfl2k5_b81_text_fit as text_fit
+        fitted = lambda payload: text_fit.apply(payload)[0]
         unchanged, _ = tt._apply_all(self.retail, None, catch_slider=False, name_keyboard=False)
-        self.assertEqual(unchanged, self.retail)
+        self.assertEqual(unchanged, fitted(self.retail))
         patched, receipt = tt._apply_all(self.retail, None, catch_slider=False, name_keyboard=True)
-        self.assertEqual(patched, self.patched)
+        self.assertEqual(patched, fitted(self.patched))
         self.assertIn("name_keyboard_patch", receipt)
         with tempfile.TemporaryDirectory() as tmp:
             source, target = Path(tmp) / "in.xbe", Path(tmp) / "out.xbe"
             source.write_bytes(self.retail)
             tt.write_xbe_copy(source, target, name_keyboard=True)
-            self.assertEqual(target.read_bytes(), self.patched)
+            self.assertEqual(target.read_bytes(), fitted(self.patched))
             self.assertEqual(source.read_bytes(), self.retail)
             self.assertEqual(tt.read_xbe(target)["name_keyboard"], "applied")
             self.assertEqual(mod_build.inspect(target)["name_keyboard"], "applied")

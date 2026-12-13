@@ -1,0 +1,17 @@
+{
+ "schema": "nfl2k5_alt_fields/v1",
+ "about": "Table-driven alternate field art per selected home uniform (W3). Each entry binds optional alt_* P8 TXTR chunks carried by the uniform package when the matching home club plays at its own stadium in that uniform slot.",
+ "rules": [
+  {
+   "id": "nyj_whiteout",
+   "label": "New York Jets White Out (MetLife Stadium)",
+   "venue": "s19",
+   "team": "19",
+   "slot": 7,
+   "kits": ["19H7", "19A7"],
+   "textures": {
+    "alt_center_logo": "art/s19_19h7_center_logo.png"
+   }
+  }
+ ]
+}

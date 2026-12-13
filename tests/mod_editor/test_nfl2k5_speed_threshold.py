@@ -329,7 +329,7 @@ class EditorTests(unittest.TestCase):
         panel.apply_state({"path": "default.iso", "container": "xiso", "speed_threshold": "foreign"})
         self.assertFalse(spin.isEnabled())
         self.assertEqual(panel.plan().speed_threshold, 0)
-        self.assertIn("Unrecognized", spin.badge_label.text())
+        self.assertIn("Not recognized by this Studio", spin.badge_label.text())   # b81 owner pass W1
         panel.apply_state({"path": "default.iso", "container": "xiso", "speed_threshold": "applied",
                            "speed_threshold_settings": {"status": "applied", "value": 25}})
         self.assertEqual(spin.value(), 25)

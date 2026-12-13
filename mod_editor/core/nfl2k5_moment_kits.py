@@ -182,12 +182,22 @@ def atlas_paints(atlas):
     return any(op.get("op") not in RECOLOUR_OPS for op in (atlas or {}).get("ops", ()))
 
 
+def own_look(side):
+    """b81-seamen: a kit side marked ``own_look`` (the classic Seamen) is a team of its own drawn on a donor that only
+    gives cloth shading and the shell: every art row and the far-sheet edit are that team's look, so they draw on
+    whatever pieces the donor holds and look up no stock piece. (The 11/20 v0.10 build kept the Dolphins' far sheet on
+    both Seamen kits because the sideline step had repaired the 2026 Dolphins sheet, so it was no longer the stock one.)"""
+    return side.get("own_look") is True
+
+
 def stock_needs(doc):
     """{donor selector: [chunk indexes]} whose stock hashes the drawing steps of ``doc`` look up (the chunk each such
     step paints on, and the far-player atlas chunk of every donor a drawing atlas edit reads)."""
     out = {}
     for kit in doc["kits"]:
         for side in kit["sides"].values():
+            if own_look(side):
+                continue
             sources = _expand(side.get("chunks", {}))
             for row in side.get("art", ()):
                 if row_paints(row):
@@ -319,7 +329,7 @@ def _swap_plans(side, packages, retail, stock=None):
             continue
         a, b = have[index], was[index]
         span, original = packages[selector][a.offset:a.end_offset], retail[selector][b.offset:b.end_offset]
-        if stock is not None and index in art and all(
+        if stock is not None and index in art and not own_look(side) and all(
                 row_paints(row) and not stock.is_stock(selector, index, span)
                 for row in side.get("art", []) if row["chunk"] == index):
             art.discard(index)
@@ -368,7 +378,8 @@ def _compose_side(side, packages, swaps, retail=None, who="", unchanged=None, st
     donor_spans = list(spans)          # the pieces as the donors have them: a colour swap below must not hide them
     for row in side.get("art", []):
         i = row["chunk"]
-        if stock is not None and row_paints(row) and not stock.is_stock(origin[i][0], i, donor_spans[i], origin[i][1]):
+        if (stock is not None and row_paints(row) and not own_look(side)
+                and not stock.is_stock(origin[i][0], i, donor_spans[i], origin[i][1])):
             # the user's own art: the step was made for the stock piece and would leave flat colour on this one
             if kept is not None:
                 kept.append(dict(side=who, chunk=i, texture=row.get("texture"), art=row["kind"], donor=origin[i][0],
@@ -402,7 +413,7 @@ def _compose_side(side, packages, swaps, retail=None, who="", unchanged=None, st
             overlays.append((decode_chunk(other, parse_chunks(other)[51])[0], row["boxes"]))
         mixed = era._native_atlas(decoded, c, overlays, atlas["format"])
         draw = bool(atlas.get("ops"))
-        if draw and stock is not None and atlas_paints(atlas):
+        if draw and stock is not None and atlas_paints(atlas) and not own_look(side):
             # the atlas edit draws on the base atlas and on the boxes copied into it: every atlas it reads must be stock
             base_selector, base_swapped = origin[51]
             pieces = [(base_selector, donor_spans[51], base_swapped)]
@@ -892,7 +903,7 @@ def _installed_document(doc, inputs):
     return without_kits(doc, skipped)
 
 
-def state_of(doc, inputs, target, *, pinned_packages=None):
+def state_of(doc, inputs, target, *, pinned_packages=None, pinned_members=None):
     """'retail' (nothing installed, every selection as before), 'applied', else 'foreign'.
 
     ``pinned_packages`` ({name: sha256}, the shipped document's pins): a new package also reads as installed when it
@@ -924,35 +935,55 @@ def state_of(doc, inputs, target, *, pinned_packages=None):
     for aggregate, wanted in members.items():
         record, cdf = inputs["members"][aggregate]
         for name, slot in wanted.items():
-            if hs.member_slot(record, cdf, name) != slot:
+            have = hs.member_slot(record, cdf, name)
+            if have != slot and not (pinned_members and sha(have) == pinned_members.get(f"{aggregate}/{name}")):
                 return "foreign"
     return "applied"
 
 
-def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None):
+def pinned_members():
+    """{"aggregate/name": sha256} of the shipped document's new card members (the pins' "members"), or None when the
+    pins cannot be read (as for the pinned packages)."""
+    try:
+        return {f"{aggregate}/{name}": digest for aggregate, rows in pins()["members"].items()
+                for name, digest in rows.items()}
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
+def image_status(path, doc=None, retail=None, allow_skip=True, installed=None, why=None, installed_members=None):
     """``installed`` ({package name: sha256}, b779-int1): the packages a build's own stage wrote and read back on this
     copy; a later read-back of that build accepts exactly those bytes in place of the shipped pins (later passes
     repaint donor kits, so composing again differs; see ``state_of``).
 
     ``why`` (a list, b791-h2-kits): when the copy cannot be read at all, the reason is appended to it (the status is
-    still 'foreign'), so a caller that has to stop can say what was wrong instead of only "foreign"."""
+    still 'foreign'), so a caller that has to stop can say what was wrong instead of only "foreign".
+
+    ``installed_members`` ({"aggregate/name": sha256}, integrator round 3): the card members that build's stage wrote,
+    in the same way. b81 kits-1210: for the shipped document each of the two falls back to its own pins on its own
+    (the shipped members are pinned like the packages), so a read without a receipt (a finished disc as the source of
+    another build, this module's image-status, a receipt from before member rows) accepts a Washington style-10 card
+    after stream-art I29 repaints its style-2 donor, where it read 'foreign'."""
     from . import nfl2k5_historic_styles as hs
     from . import nfl2k5_music_archive as archive
     pinned = dict(installed) if installed else None
-    if doc is None and installed:
+    members = dict(installed_members) if installed_members else None
+    if doc is None:
         doc = document()
-    elif doc is None:
-        doc = document()
-        try:
-            pinned = pins()["packages"]
-        except (OSError, ValueError, KeyError):
-            pinned = None
+        if pinned is None:
+            try:
+                pinned = pins()["packages"]
+            except (OSError, ValueError, KeyError):
+                pinned = None
+        if members is None:
+            members = pinned_members()
     try:
         with archive.Disc(Path(path), descriptors=()) as disc:
             target = hs.Target(disc)
             if doc.get("selections") and len(_situ_fields(target.get(identity=hs.SITU_OUTER_ID))) != 2 * MOMENT_ROWS:
                 return "not_applicable"
-            return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned)
+            return state_of(doc, read_inputs(target, doc, retail, allow_skip), target, pinned_packages=pinned,
+                            pinned_members=members)
     except (ValueError, KeyError, IndexError, struct.error, OSError) as exc:
         if why is not None:
             why.append(f"{type(exc).__name__}: {exc}")
@@ -1014,7 +1045,12 @@ def compile_edits(target, doc, inputs):
                         f"{name}: the new kit {owners.get(name, name)} composed from the shipped SOFTDRINK donors "
                         "differs from its pin")
     rows = [dict(file=n, size=len(d), sha256=sha(d)) for n, d in sorted(packages.items())]
-    return edits, appended, dict(kits=rows, pinned_donors=pinned,
+    # integrator round 3: the new card members this stage writes, by bytes. A later pass may repaint a DONOR card
+    # (stream-art I29 copies the Commanders mark into Washington's styles 1..9, the donors of the historic style-10
+    # kit), so renaming the donor again no longer gives what this stage wrote; a later read-back accepts these bytes.
+    member_rows = [dict(aggregate=a, name=n, sha256=sha(slot)) for a, wanted in sorted(members.items())
+                   for n, slot in sorted(wanted.items())]
+    return edits, appended, dict(kits=rows, member_rows=member_rows, pinned_donors=pinned,
                                  donors={selector: sha(data) for selector, data in sorted(inputs["packages"].items())},
                                  members=sum(len(v) for v in members.values()),
                                  team_files=sorted(n for n in files if files[n] != inputs["files"][n]),
@@ -1108,8 +1144,11 @@ def judged_rows(doc=None):
             sources = _expand(side.get("chunks", {}))
             for row in side.get("art", ()):
                 steps = sorted({op.get("op") for op in row.get("ops", ())}) or [row["kind"]]
-                draws = row_paints(row)
-                if draws:
+                draws = row_paints(row) and not own_look(side)
+                if row_paints(row) and own_look(side):
+                    reason = ("draws the kit's own look (b81-seamen own_look: the donor gives cloth shading only), so it "
+                              "runs on any piece, the user's own art included")
+                elif draws:
                     reason = ("draws flat colour (" + ", ".join(s for s in steps if s not in RECOLOUR_OPS) +
                               ") on the stock piece it was made for; on the user's own art it would leave flat patches, "
                               "so it is kept off it and the pixels stay")
@@ -1125,14 +1164,18 @@ def judged_rows(doc=None):
             atlas = side.get("atlas")
             if atlas:
                 steps = sorted({op.get("op") for op in atlas.get("ops", ())}) or ["overlay"]
-                if atlas_paints(atlas):
+                kept_off = atlas_paints(atlas) and not own_look(side)
+                if atlas_paints(atlas) and own_look(side):
+                    reason = ("copies boxes from the donors' far-player sheets and draws the kit's own look on them "
+                              "(b81-seamen own_look): runs on any piece")
+                elif kept_off:
                     reason = ("copies boxes from the donors' far-player sheets (runs on any piece) and then draws "
                               "(" + ", ".join(s for s in steps if s not in RECOLOUR_OPS) + "); the drawing is kept off a "
                               "sheet that is the user's own art and the other steps still run")
                 else:
                     reason = "copies boxes from the donors' far-player sheets and recolours them: runs on any piece"
                 rows.append(dict(kit=kit["id"], side=letter, label=who, chunk=51, kind="atlas", steps=steps,
-                                 donor=sources.get(51, side["base"]), runs_on_user_art=not atlas_paints(atlas),
+                                 donor=sources.get(51, side["base"]), runs_on_user_art=not kept_off,
                                  reason=reason))
             if side.get("unif_colours") or side.get("unif"):
                 rows.append(dict(kit=kit["id"], side=letter, label=who, chunk=0, kind="unif", steps=["colour words"],
@@ -1168,15 +1211,42 @@ def apply_to_image(path, doc=None, retail=None, allow_skip=True, feature=FEATURE
         raise
 
 
+def installed_rows(target, doc, inputs):
+    """(kit rows, member rows) of the new kits and card members on a copy whose kits read 'applied': the same rows
+    ``compile_edits`` reports for an install, read from the copy (a kit an earlier install left out has none)."""
+    from . import nfl2k5_historic_styles as hs
+    doc = _installed_document(doc, inputs)
+    names = sorted(package_name(k["code"], l, k["style"]) for k in doc["kits"] for l in "HA")
+    kits = [dict(file=n, size=len(data), sha256=sha(data)) for n in names for data in (target.get(n),)]
+    wanted = {}
+    for kit in doc["kits"]:
+        for new, (aggregate, _old) in card_sources(kit).items():
+            wanted.setdefault(aggregate, set()).add(new)
+    member_rows = [dict(aggregate=a, name=n, sha256=sha(hs.member_slot(*inputs["members"][a], n)))
+                   for a in sorted(wanted) for n in sorted(wanted[a])]
+    return kits, member_rows
+
+
 def _apply_to_image(path, doc, retail, allow_skip, feature):
     from . import nfl2k5_historic_styles as hs
     from . import nfl2k5_music_archive as archive
+    shipped = doc is None
     doc = doc or document()
     path = Path(path).resolve()
     why = []
-    state = image_status(path, doc, retail, allow_skip, why=why)
-    if state in ("applied", "not_applicable"):
+    # b81 kits-1210: the shipped document is read against its pins (packages and card members), as every other read of
+    # it is; a finished SOFTDRINK disc's donors were repainted after this stage (sleeves, stream-art I29), so composing
+    # again from them differs from what the stage wrote and the disc read 'foreign' here
+    state = image_status(path, None if shipped else doc, retail, allow_skip, why=why)
+    if state == "not_applicable":
         return dict(state=state, written=0)
+    if state == "applied":
+        # the kits and card members already on the copy, by bytes, as an install reports them: the build's read-back
+        # after the intro passes accepts exactly these (later passes in this build repaint donor cards again)
+        with archive.Disc(path, descriptors=()) as disc:
+            target = hs.Target(disc)
+            kits, member_rows = installed_rows(target, doc, read_inputs(target, doc, retail, allow_skip))
+        return dict(state=state, written=0, kits=kits, member_rows=member_rows)
     require(state == "retail", f"the disc copy's kits are {state}, neither untouched nor completely installed"
                                + (f" ({why[0]})" if why else ""))
     with archive.Disc(path, descriptors=()) as disc:

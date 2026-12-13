@@ -1841,6 +1841,17 @@ def _update_colour_receipt(colour_receipt, name, after):
                 dict(site, applied=sha(after[site["offset"]:site["offset"] + site["size"]])) for site in row.get("sites", [])])
 
 
+def _venue_readback(target, venues_receipt):
+    """The 2026 venue art still reads as installed after the surfaces rewrote its bundles. A build that kept
+    Washington (b81 W4) wrote the venue art without s29 and its receipt says so: read the image the same way, or
+    Washington's retail name and bundles read as foreign."""
+    from . import nfl2k5_modern_venues_2026 as venues26
+    report = venues26.image_report(target, keep_washington=bool((venues_receipt or {}).get("keep_washington")))
+    require(report["state"] in ("applied", "retail"),
+            "the 2026 venue read-back failed after Modern surfaces: " + venues26.readback_details(report))
+    return report
+
+
 def apply_to_image(target, *, progress=None, workers=None, overrides=None, preserve_full_normal_prefixes=(),
                    field_normal_loan_prefixes=(), tiled_normal_prefixes=(), detail_strength=None):
     """Build step (after every stadium writer): the modern surface in all 288 home-venue bundles of a DISPOSABLE
@@ -1945,9 +1956,7 @@ def apply_to_image(target, *, progress=None, workers=None, overrides=None, prese
         colour._save_image_receipt(target, colour_receipt)
     if venues_receipt is not None:
         _save_json(venues26.receipt_path(target), venues_receipt)
-        venue_report = venues26.image_report(target)
-        require(venue_report["state"] in ("applied", "retail"),
-                "the 2026 venue read-back failed after Modern surfaces: " + venues26.readback_details(venue_report))
+        _venue_readback(target, venues_receipt)
     save_receipt(target, receipt)
     require(image_status(target) == "applied", "the Modern surfaces read-back failed")
     looks = {}

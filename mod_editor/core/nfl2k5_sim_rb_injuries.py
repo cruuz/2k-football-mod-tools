@@ -86,8 +86,18 @@ path only and writes no roster field; every other selection returns retail's own
 lineup guard remains the first line; this covers the weeks-only cases that guard and the sim's status clear
 leave standing.
 
+b81 sportscenter (news row): the roll writes the roster record directly, so the game's own end-of-game merge never sees
+the injury and never posts its news-ledger row (kind 10, 0x247160 at 0x1335C4). SportsCenter, the injury pages and the
+game's injury notes read only that ledger, so a rolled back (in the week-7 save of 11/20, every out-player without a row
+was a halfback: Bijan Robinson, Saquon Barkley, Jahmyr Gibbs and five more) was never mentioned. After the write the roll
+now jumps to a small stub at ``POST_OFFSET`` that, in a franchise (``0xC4B80`` returns 2, the merge's own test), calls
+``0x247160`` with the player and his club: the game's own poster, which builds exactly the merge's row. The roll only
+picks a healthy back, so each row marks one onset, as the merge's healthy-to-injured test does. An install of the
+beta-80 / v0.9 cave (frozen ``nfl2k5_sim_rb_injuries_b780``), the beta 81 one with the 2% rotation (frozen
+``nfl2k5_sim_rb_injuries_b81``, b81 economy2) or the beta-79 one reads "previous" and is upgraded in place.
+
 0 writable and 0 read-only bytes are requested. The allocator code request is 640 bytes: the weekly roll,
-the carry guard and their shared constants. The cave is placed as the last late owner (see
+the carry guard, the news-row stub and their shared constants. The cave is placed as the last late owner (see
 ``nfl2k5_xbe_space.LATE_OWNERS``).
 """
 from __future__ import annotations
@@ -98,7 +108,26 @@ import struct
 OWNER = "nfl2k5_sim_rb_injuries"
 CODE_SIZE = 640
 SUB_OFFSET = 208                  # b780 db2: the guard (416 bytes with the fullback rule) starts here; beta-79 used 256
-UPGRADES_PREVIOUS = True          # status() may read "previous" (the beta-79 install); apply() upgrades it in place
+POST_OFFSET = 432                 # b81 sportscenter: diagnosis + news-row stub, after the guard (roll 0..202, guard 208..423)
+DIAG_TABLE_OFFSET = 512           # b81 sn2: 8 x u16 diagnosis table (4 short 2-3w + 4 long 4-5w)
+FN_LEAGUE_TYPE = 0x000C4B80       # [0xE576A0]: 2 = franchise (the merge 0x1335A2 asks the same before it posts)
+FN_POST_INJURY = 0x00247160       # ecx = player, edx = club: posts the kind-10 news row (0x2BFDF0), as the merge does
+UPGRADES_PREVIOUS = True          # status() may read "previous" (b81_news, b780, b779); apply() upgrades it in place
+# b81 sn2: realistic HB diagnosis-table entries (bits 0..4 body part, bits 5..9 diagnosis type; all wk_flag=1,
+# status 4 across weeks 1..5, non-career-ending, with recorded SportsCenter diagnosis narration lines).
+SHORT_DIAGNOSES = (
+    0x1D2,                        # (18, 14) hyperextended knee  (Knee,  retail 1-3w)
+    0x252,                        # (18, 18) twisted knee        (Knee,  retail 2-6w)
+    0x148,                        # ( 8, 10) back spasms         (Back,  retail 1-3w)
+    0x0C2,                        # ( 2,  6) concussion          (Head,  retail 1-16w)
+)
+LONG_DIAGNOSES = (
+    0x191,                        # (17, 12) pulled hamstring    (Thigh, retail 4-8w)
+    0x193,                        # (19, 12) pulled calf muscle  (Leg,   retail 4-8w)
+    0x2E5,                        # ( 5, 23) broken ribs         (Rib,   retail 2-6w)
+    0x2F5,                        # (21, 23) broken foot         (Foot,  retail 4-6w)
+)
+DIAG_TABLE = SHORT_DIAGNOSES + LONG_DIAGNOSES
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16),)
 BUILD_CAPTION = "Simulated RB short injuries"
 HELP_TEXT = ("EXPERIMENTAL. Simulated franchise games give running backs the short injuries the NFL sees: about 1.5 "
@@ -108,7 +137,8 @@ HELP_TEXT = ("EXPERIMENTAL. Simulated franchise games give running backs the sho
              "or MyCareer club) are left alone: their backs get hurt only on the field. A fullback keeps about 1 in "
              "16 of the simulated carries the original game gives him, close to the handful modern fullbacks get; the "
              "others are drawn again among the halfbacks and the quarterback. Played games and every rating are "
-             "unchanged.")
+             "unchanged. With Simulated injuries on Realistic or Custom, the weekly roll is replaced by a per-carry "
+             "chance in simulated games.")
 
 # The franchise week injury tick FUN_00133c50 ends with pop edi; pop esi; pop ebx; ret. It runs once per
 # advance and walks every club player, so its tail is the once-a-week point after the game's own clear.
@@ -129,6 +159,7 @@ PLAYER_POSITION = 0x35            # 7 = HB
 INJURY_WORD = 0x20
 STATUS_WORD = 0x24
 INJURED = 0x80000000
+DIAGNOSED = 0x40000000           # +0x20 bit 30, "evaluated": the Injuries screen names the injury (b81 I06)
 WEEKS_MASK = 0x3FC00000
 STATUS_MASK = 0x70000000
 STATUS_OUT = 0x40000000
@@ -144,7 +175,15 @@ HEALTHY_HB_MASK = INJURY_MASK
 # would need implausible backup boosts. Instead the carrier guard hands 6% of every healthy halfback selection
 # to the next healthy back. With the injuries above the measured season share lands near 0.48-0.49.
 # b779-int1 rebalance: 2% (1311/65536 = 0.02); with all sim owners together 6% left 8-10 backs over 1,000 yards.
-ROTATION_THRESHOLD = 1311
+# b81 economy2 (LA8; coord/LATER_TRIAGE.md: "CPU clubs carry 2.8 HBs vs 3.2 in 2026; lead back takes 63.4% of carries
+# (band 53-61)"): 8% (5243/65536). With beta 81's league aging the second back rates about 16 below the lead back (the
+# rating composite to the fourth power gives the lead back about 70% of the two backs' lottery draws), so the lead back
+# took 63-64% of the club's backfield carries in every ten-season panel (league-aging #47g: 62.9 pooled, 59.3-67.1 by
+# season; second back 26.9). A first-order replay of that panel's backfield lines (the economy2 lane's la8_shares.py) puts
+# 6 more points of rotation at a lead share of about 59.8 and a second share of about 29.2, both inside the bands
+# (53-61, 23-31); the halfback depth the economy now keeps (minimum 3, keep target 3) gives the third back more of the
+# carries an injury frees.
+ROTATION_THRESHOLD = 5243
 # b780 db2: a fullback (position byte 8) picked by the retail lottery keeps the carry when the 16-bit league draw is
 # below this (4096/65536 = 1 in 16); otherwise the lottery draws again (its candidates: sim team offense summary +8 QB1,
 # +0xC HB1, +0x10 FB1, +0x14 HB2, from 0x4F6A6C over the lineup table 0xA96828).
@@ -164,8 +203,11 @@ def require(ok, message):
         raise SimRbInjuriesError(message)
 
 
-def _weekly(a):
-    """The once-a-week roll. Entry replays the three pops the hook displaced."""
+def _weekly(a, post_va, *, mix_diag=True, diagnosed=False):
+    """The once-a-week roll. Entry replays the three pops the hook displaced; a roll injury goes on to the diagnosis +
+    news stub. ``diagnosed`` (b81 stream-franchise I06): the roll also sets +0x20 bit 30, the "evaluated" bit retail's
+    own injuries get (0xE6680, 0x1027F0). Without it the Injuries screen's name line (0xE66F0) said "Being looked at by
+    the training staff" for every rolled back although _news_row writes his diagnosis."""
     a.b("5f")                                          # pop edi
     a.b("5e")                                          # pop esi
     a.b("5b")                                          # pop ebx
@@ -201,6 +243,8 @@ def _weekly(a):
     a.j32("e9", "player_loop")
     a.label("healthy")
     a.call(FN_RAND)
+    if mix_diag:
+        a.b("31c2")                                    # xor edx, eax  (b81 sn2: mix RNG low/high bits for diagnosis)
     a.b("0fb7c0")                                      # movzx eax, ax
     a.b("3d" + struct.pack("<I", LONG_THRESHOLD).hex())  # cmp eax, LONG_THRESHOLD
     a.j32("0f82", "long_injury")
@@ -217,7 +261,7 @@ def _weekly(a):
     a.label("set_injury")
     a.b("8b4e20")                                      # mov ecx, [esi+0x20]
     a.b("81e1" + struct.pack("<I", 0x003FFFFF).hex())  # and ecx, 0x003fffff
-    a.b("81c9" + struct.pack("<I", INJURED).hex())     # or ecx, 0x80000000
+    a.b("81c9" + struct.pack("<I", INJURED | (DIAGNOSED if diagnosed else 0)).hex())  # or ecx, 0x80000000 (| bit 30)
     a.b("c1e016")                                      # shl eax, 0x16
     a.b("09c1")                                        # or ecx, eax
     a.b("894e20")                                      # mov [esi+0x20], ecx
@@ -225,6 +269,7 @@ def _weekly(a):
     a.b("81e1" + struct.pack("<I", 0x8FFFFFFF).hex())  # and ecx, 0x8fffffff
     a.b("81c9" + struct.pack("<I", STATUS_OUT).hex())  # or ecx, 0x40000000
     a.b("894e24")                                      # mov [esi+0x24], ecx
+    a.jmp_abs(post_va)                                 # b81 sportscenter: the news row, then the next club
     a.label("next_team")
     a.b("43")                                          # inc ebx
     a.b("3bdd")                                        # cmp ebx, ebp
@@ -232,10 +277,11 @@ def _weekly(a):
     a.b("61")                                          # popad
     a.b("c3")                                          # ret
 
-def _carrier(a):
+def _carrier(a, *, rotation=None):
     """The scheduled-sim ball-carrier guard: replace an injured HB match copy with the next healthy one.
 
     b780 db2: a fullback pick keeps the carry 1 time in 16; otherwise the retail lottery draws again (see FULLBACK_*)."""
+    threshold = ROTATION_THRESHOLD if rotation is None else rotation
     a.b("60")                                          # pushad
     a.call(0x00103360)
     a.b("89c6")                                        # mov esi, eax
@@ -253,7 +299,7 @@ def _carrier(a):
     a.j32("0f85", "other_back")                        # injured: the other halfback of the lineup
     a.call(FN_RAND)                                    # healthy: the rotation draw (every healthy pick draws, as before)
     a.b("0fb7c0")                                      # movzx eax, ax
-    a.b("3d" + struct.pack("<I", ROTATION_THRESHOLD).hex())  # cmp eax, 1311
+    a.b("3d" + struct.pack("<I", threshold).hex())     # cmp eax, ROTATION_THRESHOLD
     a.j32("0f83", "done")
     a.b("8b442404")                                    # mov eax, [esp+4]      the team (saved ESI)
     a.b("3b70" + bytes([LEAD_BACK_SLOT]).hex())        # cmp esi, [eax+0xc]    only the lead back (HB1 slot) rotates
@@ -310,18 +356,84 @@ def _carrier(a):
     a.b("c3")                                          # ret
 
 
-def code_for(code_va):
+def _news_row_b81_news(a, next_team_va):
+    """b81 sportscenter (prior revision without diagnosis): post the rolled back's kind-10 news row."""
+    a.call(FN_LEAGUE_TYPE)
+    a.b("83f802")                                      # cmp eax, 2
+    a.j8("75", "back")
+    a.b("8bce")                                        # mov ecx, esi   the player
+    a.b("8bd7")                                        # mov edx, edi   his club
+    a.call(FN_POST_INJURY)
+    a.label("back")
+    a.jmp_abs(next_team_va)
+
+
+def _news_row(a, next_team_va, table_va):
+    """b81 sn2 + sportscenter: assign a realistic HB diagnosis entry by injury length (2-3w vs 4-5w) into bits 0..9 of
+    [esi+0x28] (preserving bits 10..15), then post the kind-10 news row through the game's own poster in franchise mode.
+
+    Entry: esi = player, edi = club, eax = weeks << 22, edx = mixed RNG draw from FN_RAND, ebx/ebp = club index/count."""
+    a.b("d1ea")                                        # shr edx, 1       drop bit 0 (used for 2 vs 3 / 4 vs 5)
+    a.b("83e203")                                      # and edx, 3       0..3
+    a.b("3d" + struct.pack("<I", 4 << 22).hex())       # cmp eax, 4 << 22
+    a.j8("72", "short_diag")                           # jb short_diag    2-3 weeks -> SHORT_DIAGNOSES[0..3]
+    a.b("83c204")                                      # add edx, 4       4-5 weeks -> LONG_DIAGNOSES[0..3]
+    a.label("short_diag")
+    a.b("0fb70455" + struct.pack("<I", table_va).hex())  # movzx eax, word [edx*2 + table_va]
+    a.b("0fb74e28")                                    # movzx ecx, word [esi+0x28]
+    a.b("81e100fc0000")                                # and ecx, 0xfc00
+    a.b("09c1")                                        # or ecx, eax
+    a.b("66894e28")                                    # mov word [esi+0x28], cx
+    a.call(FN_LEAGUE_TYPE)
+    a.b("83f802")                                      # cmp eax, 2
+    a.j8("75", "back")
+    a.b("8bce")                                        # mov ecx, esi   the player
+    a.b("8bd7")                                        # mov edx, edi   his club
+    a.call(FN_POST_INJURY)
+    a.label("back")
+    a.jmp_abs(next_team_va)
+
+
+def _code_for_b81_news(code_va):
+    """Frozen b81 sportscenter cave (posts kind-10 row, leaves diagnosis word at (0,0))."""
     from .nfl2k5_draft_ai import _Asm
     a = _Asm(code_va)
-    _weekly(a)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=False)
+    body = a.assemble()
+    b = _Asm(code_va + SUB_OFFSET)
+    _carrier(b)
+    guard = b.assemble()
+    c = _Asm(code_va + POST_OFFSET)
+    _news_row_b81_news(c, code_va + a.labels["next_team"])
+    stub = c.assemble()
+    return ((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub).ljust(CODE_SIZE, b"\xcc")
+
+
+def _code_for_b81_econ2(code_va):
+    """Frozen b81 economy2 .. 9ae8a19c9 / 61f7f7008 cave (8% rotation, diagnosis word set, bit 30 left clear)."""
+    return code_for(code_va, diagnosed=False)
+
+
+def code_for(code_va, *, diagnosed=True):
+    from .nfl2k5_draft_ai import _Asm
+    a = _Asm(code_va)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=True, diagnosed=diagnosed)
     body = a.assemble()
     require(len(body) <= SUB_OFFSET, f"weekly RB injury cave is {len(body)} bytes, guard offset {SUB_OFFSET}")
     b = _Asm(code_va + SUB_OFFSET)
     _carrier(b)
     guard = b.assemble()
-    require(len(guard) <= CODE_SIZE - SUB_OFFSET,
-            f"carrier guard is {len(guard)} bytes, limit {CODE_SIZE - SUB_OFFSET}")
-    return (body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(CODE_SIZE, b"\xcc")
+    require(len(guard) <= POST_OFFSET - SUB_OFFSET,
+            f"carrier guard is {len(guard)} bytes, limit {POST_OFFSET - SUB_OFFSET}")
+    c = _Asm(code_va + POST_OFFSET)
+    _news_row(c, code_va + a.labels["next_team"], code_va + DIAG_TABLE_OFFSET)
+    stub = c.assemble()
+    require(len(stub) <= DIAG_TABLE_OFFSET - POST_OFFSET,
+            f"news-row stub is {len(stub)} bytes, limit {DIAG_TABLE_OFFSET - POST_OFFSET}")
+    table = struct.pack("<8H", *DIAG_TABLE)
+    require(DIAG_TABLE_OFFSET + len(table) <= CODE_SIZE, "diagnosis table exceeds cave size")
+    return (((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub)
+            .ljust(DIAG_TABLE_OFFSET, b"\xcc") + table).ljust(CODE_SIZE, b"\xcc")
 
 def sites(code_va):
     return [("weekly_injury_tick", WEEKLY_SITE, WEEKLY_BEFORE,
@@ -338,43 +450,87 @@ def allocation(payload):
     return rows[0]
 
 
-def _recognize(payload):
+def _code_for_b81_sn2(code_va):
+    """Frozen b81 round-1 cave (sn25 diagnosis table + 2% rotation, before economy2 raised rotation to 8%)."""
+    from .nfl2k5_draft_ai import _Asm
+    a = _Asm(code_va)
+    _weekly(a, code_va + POST_OFFSET, mix_diag=True)
+    body = a.assemble()
+    b = _Asm(code_va + SUB_OFFSET)
+    _carrier(b, rotation=1311)
+    guard = b.assemble()
+    c = _Asm(code_va + POST_OFFSET)
+    _news_row(c, code_va + a.labels["next_team"], code_va + DIAG_TABLE_OFFSET)
+    stub = c.assemble()
+    table = struct.pack("<8H", *DIAG_TABLE)
+    return (((body.ljust(SUB_OFFSET, b"\xcc") + guard).ljust(POST_OFFSET, b"\xcc") + stub)
+            .ljust(DIAG_TABLE_OFFSET, b"\xcc") + table).ljust(CODE_SIZE, b"\xcc")
+
+
+def _previous_revisions(code_va):
+    """Earlier installs this release upgrades in place, newest first: (name, cave bytes, site list).
+
+    b81_econ2: beta 81 from economy2 to 9ae8a19c9 (the 12/02 preview) and 61f7f7008 (before I06's diagnosed bit).
+    b81_sn2: beta-81 round-1 integration (diagnosis table + 2% carry rotation, before economy2).
+    b81_news: beta-81 SportsCenter preview with 8% rotation (posts kind-10 row, leaves diagnosis word at (0,0)).
+    b81: beta 81 from the news row to cb688cea9 (2% carry rotation, leaves diagnosis word at (0,0)).
+    b780: beta-80 / v0.9 and beta 81 before the news row (same hooks as now, its roll posts no row).
+    b779: beta-79 / v0.8 (its roll also hit clubs a person controls; its guard at offset 256)."""
+    from . import nfl2k5_sim_rb_injuries_b779 as b779
+    from . import nfl2k5_sim_rb_injuries_b780 as b780
+    from . import nfl2k5_sim_rb_injuries_b81 as b81
+    return (("b81_econ2", _code_for_b81_econ2(code_va), sites(code_va)),
+            ("b81_sn2", _code_for_b81_sn2(code_va), sites(code_va)),
+            ("b81_news", _code_for_b81_news(code_va), sites(code_va)),
+            ("b81", b81.code_for(code_va), b81.sites(code_va)),
+            ("b780", b780.code_for(code_va), b780.sites(code_va)),
+            ("b779", b779.code_for(code_va), b779.sites(code_va)))
+
+
+def _match(payload):
+    """(state, revision): state is retail / applied / previous / foreign; revision names the previous install."""
     from . import nfl2k5_xbe_space as space
+    from . import nfl2k5_sim_qb_injuries as quarterback
     from .nfl2k5_cave_oracle import XbeImage
+    # b81 slice 2: Simulated injuries on Realistic or Custom parks the weekly jump (the game's own tail is back at
+    # WEEKLY_SITE). Judge this owner on the executable with that option restored; when the quarterback option itself
+    # does not read back, judge the raw bytes as before.
+    try:
+        payload = quarterback.physical_view(payload)
+    except quarterback.ERRORS:
+        pass
     image = XbeImage(payload)
     present = any(r["owner"] == OWNER for r in space.layout(payload)["allocations"])
     owned = allocation(payload) if present else None
-    states = set()
-    # b780 db2: the guard moved (256 -> 208), so a beta-79 install's carrier call is its own "previous" bytes
-    previous_sites = _previous_sites(owned["va"]) if owned else [None] * 2
-    for (_name, va, before, after), prior in zip(sites(owned["va"] if owned else 0), previous_sites):
-        raw = image.read(va, len(before))
-        states.add("retail" if raw == before else "applied" if owned and raw == after
-                   else "previous" if prior is not None and raw == prior[3] else "foreign")
-    code_state = None
-    if owned:
-        raw = image.read(owned["va"], CODE_SIZE)
-        code_state = ("retail" if raw == b"\xcc" * CODE_SIZE else "applied" if raw == code_for(owned["va"])
-                      else "previous" if raw == _previous_code_for(owned["va"]) else "foreign")
-        if code_state == "applied" and "previous" in states:
-            code_state = "foreign"  # b780 db2: this release's cave behind a beta-79 carrier call is no install of ours
-        states.add(code_state)
-    if states == {"applied", "previous"}:
-        states = {"previous"}   # b780 hunt1: the same hooks with the beta-79 roll (a v0.8 executable)
-    require(states in ({"retail"}, {"applied"}, {"previous"}), "Foreign or mixed RB injury site/code")
-    return next(iter(states))
+    code_va = owned["va"] if owned else 0
+    raw_sites = [image.read(va, len(before)) for _name, va, before, _after in sites(code_va)]
+    if all(raw == before for raw, (_n, _va, before, _a) in zip(raw_sites, sites(code_va))):
+        if not owned or image.read(code_va, CODE_SIZE) == b"\xcc" * CODE_SIZE:
+            return "retail", None
+        require(False, "Foreign or mixed RB injury site/code")
+    require(owned is not None, "Foreign or mixed RB injury site/code")
+    cave = image.read(code_va, CODE_SIZE)
+    if cave == code_for(code_va) and raw_sites == [after for _n, _va, _b, after in sites(code_va)]:
+        return "applied", None
+    # b780 db2: the guard moved (256 -> 208), so each revision is judged on its own cave AND its own hooks together;
+    # this release's cave behind a beta-79 carrier call, or the reverse, is no install of ours
+    for name, prior_code, prior_sites in _previous_revisions(code_va):
+        if cave == prior_code and raw_sites == [after for _n, _va, _b, after in prior_sites]:
+            return "previous", name
+    require(False, "Foreign or mixed RB injury site/code")
 
 
-def _previous_code_for(code_va):
-    """b780 hunt1: the beta-79 / v0.8 cave (its weekly roll also hit clubs a person controls), from the frozen module."""
-    from . import nfl2k5_sim_rb_injuries_b779 as b779
-    return b779.code_for(code_va)
+def _recognize(payload):
+    return _match(payload)[0]
 
 
-def _previous_sites(code_va):
-    """b780 db2: the beta-79 / v0.8 hooks (its guard at offset 256), from the frozen module."""
-    from . import nfl2k5_sim_rb_injuries_b779 as b779
-    return b779.sites(code_va)
+def previous_revision(payload):
+    """Which earlier install an executable that reads "previous" carries ("b81", "b780" or "b779"), else None."""
+    try:
+        state, name = _match(payload)
+    except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
+        return None
+    return name if state == "previous" else None
 
 
 def status(payload):
@@ -397,24 +553,40 @@ def apply(payload):
     if state == "previous":
         # b780 hunt1: a beta-79 / v0.8 install (same cave and hooks) is upgraded in place to the roll that leaves
         # clubs a person controls alone. b780 db2: the guard moved, so the carrier call is re-pointed as well; the
-        # weekly hook keeps its bytes. Same allocation and address; the result equals a fresh install.
+        # weekly hook keeps its bytes. b81 sportscenter: a beta-80 / v0.9 install (this release's hooks) gets the cave
+        # with the news-row stub. Same allocation and address; the result equals a fresh install.
         code_va = allocation(payload)["va"]
-        result, _ = space.install_code(payload, OWNER, code_for(code_va), previous=_previous_code_for(code_va))
+        revision = previous_revision(payload)
+        prior_code, prior_sites = next((c, t) for n, c, t in _previous_revisions(code_va) if n == revision)
+        # b81 sportscenter: Simulated injuries on Realistic or Custom park the weekly jump (the game's own tail at
+        # WEEKLY_SITE; the quarterback option restores the jump in its physical view, which status() reads). A parked
+        # site stays parked: the upgrade changes the cave only, and the jump the option restores is the same bytes.
+        from . import nfl2k5_sim_qb_injuries as quarterback
+        try:
+            physical = quarterback.physical_view(payload)
+        except quarterback.ERRORS:
+            physical = payload
+        result, _ = space.install_code(payload, OWNER, code_for(code_va), previous=prior_code)
         image = XbeImage(result)
+        physical_image = XbeImage(physical)
         buf = bytearray(result)
         edits = []
-        for (name, va, _retail, after), prior in zip(sites(code_va), _previous_sites(code_va)):
+        for (name, va, retail, after), prior in zip(sites(code_va), prior_sites):
             off = image.offset(va, len(after))
             if bytes(buf[off:off + len(after)]) == after:
                 continue
-            require(bytes(buf[off:off + len(after)]) == prior[3], f"RB injury site {va:#x} is not the beta-79 hook")
+            if (va == WEEKLY_SITE and bytes(buf[off:off + len(after)]) == retail and physical != payload
+                    and physical_image.read(va, len(after)) in (prior[3], after)):
+                edits.append(dict(label=name, va=hex(va), parked_by="nfl2k5_sim_qb_injuries", unchanged=retail.hex()))
+                continue
+            require(bytes(buf[off:off + len(after)]) == prior[3], f"RB injury site {va:#x} is not the {revision} hook")
             buf[off:off + len(after)] = after
             edits.append(dict(label=name, va=hex(va), before=prior[3].hex(), after=after.hex()))
         for section in _sections(buf):
             buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
         result = bytes(buf)
         require(status(result) == "applied" and space.status(result) == "applied", "RB injury upgrade postcondition failed")
-        return result, dict(common, status="applied", upgraded_from="previous",
+        return result, dict(common, status="applied", upgraded_from="previous", previous_revision=revision,
                             changed_bytes=space.count_differing_bytes(payload, result), edits=edits)
     before = payload
     receipt = {}
@@ -452,4 +624,5 @@ def apply(payload):
 __all__ = ["OWNER", "REQUESTS", "CODE_SIZE", "SUB_OFFSET", "WEEKLY_SITE", "WEEKLY_BEFORE",
            "CARRIER_SITE", "CARRIER_BEFORE", "BUILD_CAPTION", "HELP_TEXT", "code_for", "sites", "allocation",
            "status", "apply", "SimRbInjuriesError", "FULLBACK_POSITION", "FULLBACK_KEEP_THRESHOLD", "FULLBACK_REDRAWS",
-           "UPGRADES_PREVIOUS"]
+           "UPGRADES_PREVIOUS", "POST_OFFSET", "DIAG_TABLE_OFFSET", "SHORT_DIAGNOSES", "LONG_DIAGNOSES", "DIAG_TABLE",
+           "FN_POST_INJURY", "previous_revision"]

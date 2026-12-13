@@ -306,16 +306,31 @@ human_eax:
 .global mode_art_input
 .global mode_camera_focus
 mode_camera_focus:
- /* Phase 7 is the pre-lineup presentation. Its descriptor and skeleton
-  * focus already supply framing; keep that focus untouched.
-  * Gameplay phases retain the existing MyPlayer camera hook verbatim. */
+ /* Only track the player while the ball is live. The toss, huddle,
+  * playcall, lineup and post-play cameras supply their own subject. */
  pushfd
  cmp DWORD PTR [0xb616c0],7
- jne 1f
- popfd
+ je 2f
+ cmp DWORD PTR [0xe602b8],14
+ je 1f
+2: popfd
  jmp 0x5f760
 1: popfd
  jmp camera_focus
+.global mode_roster_club
+mode_roster_club:
+ /* The franchise roster's second entry callback normally selects club 0.
+  * Start at MyPlayer's current club, including after a trade or a cold load.
+  * The sheet's shoulder buttons still browse every club. */
+ call 0x2b8020
+ call inline_active
+ test eax,eax
+ jz 1f
+ mov eax,DWORD PTR [state+56]
+ cmp eax,32
+ jae 1f
+ mov DWORD PTR [0xacecd4],eax
+1: ret
 .global mode_camera_pick
 mode_camera_pick:
  /* Native 89590's last camera-only choice; earlier play/task work is done.
@@ -503,3 +518,15 @@ mode_hud_frame:
  popad
  popfd
  ret
+.global mode_save_label
+mode_save_label:
+ /* b81 I26 (Noah: "it defaults as a MyNFL save ... it should save as MyCareer
+  * and then MyCareer2"). Replaces the native save flow's file-label load
+  * `mov ecx,[edi*4+0xaa33d0]` (EDI 9 Franchise, 8 Tournament, 7 Exhibition).
+  * A started or loaded career saves under MyCareer; every other save keeps the
+  * retail label. ECX is the only register read. */
+ mov ecx,DWORD PTR [edi*4+0xaa33d0]
+ cmp DWORD PTR [state+2580],2
+ jne 1f
+ mov ecx,OFFSET FLAT:mode_text
+1: ret

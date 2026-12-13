@@ -347,8 +347,8 @@ def _skip_note(name, state):
     if state == "retail":
         return (f"Unc Bowl: {name} is still the stock {team} kit, so the {team} wear it as it is. "
                 "The black/gold and white-Bengal repairs only finish the SOFTDRINK 2K28 kits.")
-    return (f"Unc Bowl: {name} was changed by something other than retail or SOFTDRINK 2K28 (another patch, "
-            f"or your own edits to that kit), so the {team} Unc Bowl repair was left out and the kit was not touched.")
+    return (f"Unc Bowl: {name} is not recognized by this Studio (it is neither the stock kit nor the SOFTDRINK 2K28 "
+            f"kit), so the {team} Unc Bowl repair was left out and the kit was kept as it is.")
 
 
 def source_states(path):

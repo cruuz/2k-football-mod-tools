@@ -635,12 +635,13 @@ static void close_seasons(u8 *b, Line *lines, u32 year, u32 weeks, u32 sb) {
     }
     r[2] = (u8)flags;
     r[9] = (u8)games;
-    /* awards: MVP, OPOY, DPOY, OROY, DROY, comeback (not voted yet), coach of the year, Super Bowl MVP */
+    /* awards: MVP, OPOY, DPOY, OROY, DROY, comeback, coach of the year, Super Bowl MVP */
     award(r + 16 + 0 * 8, 0x5800);
     award(r + 16 + 1 * 8, 0x5810);
     award(r + 16 + 2 * 8, 0x5818);
     award(r + 16 + 3 * 8, 0x5820);
     award(r + 16 + 4 * 8, 0x5828);
+    award(r + 16 + 5 * 8, 0x57F8);
     {   /* coach of the year: the slot holds {coach record, team} */
         u32 team = G(AWARDS + 0x580C), club = team_index(team);
         if (club < 32) {
@@ -700,17 +701,28 @@ static void read_career(u32 p, u32 club, Career *c) {
     const volatile u32 *w = (const volatile u32 *)G(p + 0x2C);
     if ((u32)w < 0x10000 || (u32)w >= 0x08000000)
         return;
-    u32 current = (G(p + 0x24) >> 8) & 31, club_of[32], seen = 0;
-    for (u32 s = 0; s < 32; s++)
+    u32 current = (G(p + 0x24) >> 8) & 31, club_of[32], weight_of[32], seen = 0;
+    for (u32 s = 0; s < 32; s++) {
         club_of[s] = 0;
+        weight_of[s] = 0;
+    }
     for (u32 n = 0; n < 4096; n++) {                           /* first: which club each season slot belongs to */
         u32 word = w[n];
-        if (!(word & 0x30000000) && ((word >> 16) & 0x7F) == FIELD_CLUB)
-            club_of[(word >> 23) & 31] = word & 0xFFFF;
+        if (!(word & 0x30000000) && ((word >> 16) & 0x7F) == FIELD_CLUB) {
+            u32 slot = (word >> 23) & 31, val = word & 0xFFFF;
+            if ((word & 0x40000000) && (val & 0x8000)) {       /* HP1b: folded row packs season count beside club */
+                club_of[slot] = val & 0xFF;
+                weight_of[slot] = (val >> 8) & 0x7F;
+            } else {
+                club_of[slot] = val;
+                weight_of[slot] = 1;
+            }
+        }
         if (word & 0x80000000)
             break;
     }
     club_of[current] = club + 1;
+    weight_of[current] = 1;
     for (u32 n = 0; n < 4096; n++) {
         u32 word = w[n], field = (word >> 16) & 0x7F, slot = (word >> 23) & 31;
         i32 value = (i32)(i16)(word & 0xFFFF);
@@ -738,7 +750,8 @@ static void read_career(u32 p, u32 club, Career *c) {
     for (u32 k = 0; k < 32; k++) {
         u32 n = 0;
         for (u32 s = 0; s < 32; s++)
-            n += club_of[s] == k + 1;
+            if (club_of[s] == k + 1)
+                n += weight_of[s];
         if (n > most) {
             most = n;
             c->main_club = k;

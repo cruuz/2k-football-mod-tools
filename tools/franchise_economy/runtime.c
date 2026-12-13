@@ -16,7 +16,14 @@ extern float FAST n_rating(u8 *p, unsigned boosted);              /* 0x246D80 */
 extern void FAST n_recount(u8 *team);                              /* 0xC3F00 payroll and count */
 extern unsigned FAST n_human(u8 *team);                            /* 0x13EC30 */
 extern u8 *FAST n_team(unsigned index);                            /* 0xC4C50 */
-extern unsigned n_teams(void);                                     /* 0xC4BE0 */
+/* The league's clubs (n_teams, defined in r10_clubs below): 32 in franchise mode ([0xE576A0] == 2), the native count
+ * 0xC4BE0 in every other mode. b81 #46 (coordinator 11/27, after 76001): every economy walk counts the 32 league clubs,
+ * never the Pro Bowl records. 0xC4BE0, the count it called before, reads [0xE576AC], the registered-team count: 34 in
+ * stage 9 (records 32 and 33, team slots 49 and 50, are the AFC and NFC Pro Bowl rosters), where the K/P cover's
+ * signing priced through rank_twice / rank_club and counted the Pro Bowl K and P a second time; 32 in every other
+ * franchise stage, so nothing changes there. Outside franchise mode the count is the native one, as before (review D2:
+ * 0xC6430 would have changed mode 0's exhibition pricing). Same call size: no symbol moves. */
+unsigned n_teams(void);                                            /* below (r10_clubs); was the native 0xC4BE0 */
 extern unsigned n_roster_limit(void);                              /* 0x247AF0: 65 offseason, 54 season */
 extern unsigned FAST n_salary(u8 *p);                              /* 0xE6380 this season's base */
 extern unsigned FAST n_base(unsigned value, unsigned kind, unsigned bonus, unsigned index, unsigned len); /* 0xE6040 */
@@ -27,6 +34,9 @@ extern int STD n_trunc(float value);                               /* 0x322260 c
 extern void FAST n_release(u8 *team, u8 *p, unsigned to_list, unsigned log); /* 0x2BD900 */
 extern unsigned STD n_cpu_sign(u8 *team, unsigned pos, int budget, void *menu); /* 0x322BB0 */
 extern void FAST n_cut_to(u8 *team, unsigned count);              /* 0x2BF9A0 */
+extern void n_prune(void);                                          /* 0x2BB9A0: the trade board's pruner */
+void FAST economy_release(u8 *team, u8 *p);
+unsigned economy_points(u8 *p);
 extern void FAST n_need_low(int *need, u8 *team);                  /* 0x2BD880 count - native minimum */
 extern void FAST n_need_want(int *need, u8 *team);                 /* 0x2BD8C0 count - wanted depth */
 extern unsigned FAST n_at_position(u8 *team, unsigned pos);        /* 0xC3CB0 */
@@ -48,49 +58,51 @@ unsigned FAST economy_full(u8 *team, unsigned pos);
 unsigned FAST economy_offer_room(u8 *offer);
 unsigned club_level(u8 *team, unsigned pos, float him, unsigned busy);
 void economy_need(int *need, u8 *team, unsigned want);
+void economy_need16(int *need, u8 *team, unsigned want);
+void FAST economy_fb17(u8 *team, void *menu);
 int FAST economy_vet_short(u8 *team);
+/* b81 economy revision 10 (defined at the end) */
+unsigned FAST economy_years(u8 *p);
+int FAST economy_reserve(u8 *team);
+int FAST economy_usable_room(u8 *team);
+int FAST economy_fill_budget(u8 *team);
+void FAST economy_camp(u8 *team, void *menu);
+void FAST economy_clear_cap(u8 *team);
+u8 *economy_hole_first(u8 *p, unsigned ask, u8 *club);
+u8 *economy_prove_club(u8 *p, unsigned ask);
+u8 *FAST economy_vet_pick(u8 *team, u8 *proposed);
 
 static unsigned maximum(unsigned a, unsigned b) { return a > b ? a : b; }
 static unsigned minimum(unsigned a, unsigned b) { return a < b ? a : b; }
 
 static unsigned economy_floor(unsigned pro);
 
+/* b81 economy revision 10: the price is a rank on the real market curve (price_of, below), not a cube of the overall;
+ * the surplus (trades), floor_apy and the 60,000 clamp are as before; a free agent asks economy_ask. The old body's
+ * 540 bytes stay this routine's: the linker pads up to economy_floor, so economy_floor, economy_penalty and
+ * economy_cap keep their addresses (the team-building owner calls economy_cap). */
+unsigned floor_of(unsigned pro);
+unsigned price_of(u8 *p, unsigned aging);
+unsigned economy_ask(u8 *p, unsigned value, unsigned floor);
 SECTION(".value") unsigned FAST economy_value(u8 *p, unsigned floor_apy,
                                               unsigned surplus, unsigned aging, unsigned years) {
     unsigned pos = p[0x35], pro = p[0x25] & 31;
     if (pos >= 17) return 0;
-    float ovr = n_rating(p, 0);
-    float quality = (ovr - 0.45f) / 0.55f;
-    if (!(quality > 0.0f)) quality = 0.0f;
-    if (quality > 1.0f) quality = 1.0f;
-    float value = market[pos] * quality * quality * quality;
-    value *= *(u32 *)0xe3c278 / 75300.0f;
-    if (aging && pro > decline_after[pos]) {
-        float age = 1.0f - (pro - decline_after[pos]) * 0.08f;
-        if (age < 0.25f) age = 0.25f;
-        value *= age;
-    }
-    unsigned floor = economy_floor(pro);
-    if (value < floor) value = (float)floor;
+    unsigned floor = floor_of(pro), value = price_of(p, aging);
+    if (value < floor) value = floor;
     if (surplus && (p[0x24] & 15) && (p[0x27] & 15)) {
-        unsigned salary = n_salary(p);
-        salary += *(u16 *)(p + 10) * (p[0x26] >> 4) / (p[0x27] & 15);
-        value += (value - salary) * minimum(years, 4) * 0.5f;
-        if (value < 1.0f) value = 1.0f;
+        int salary = (int)n_salary(p) + *(u16 *)(p + 10) * (p[0x26] >> 4) / (p[0x27] & 15);
+        int v = (int)value + ((int)value - salary) * (int)minimum(years, 4) / 2;
+        value = v < 1 ? 1u : (unsigned)v;
     }
     if (floor_apy && (p[0x27] & 15)) {
         unsigned apy = *(u16 *)(p + 10) * 10u / (p[0x27] & 15);
-        if (value < apy) value = (float)apy;
+        if (value < apy) value = apy;
     }
     /* Callers truncate to AX. Never wrap an expensive player to near zero. */
-    if (value > 60000.0f) value = 60000.0f;
-    /* b778 fa2: after two unsigned weeks a high-overall free agent asks no more
-     * than the best room on the table (never below his minimum). */
-    if (PROVE_IT_FREE_AGENT(p) && n_rating(p, 1) > PROVE_IT) {
-        unsigned best = economy_best_room(p, 0);
-        if (value > best) value = (float)maximum(best, floor);
-    }
-    return (unsigned)value;
+    if (value > 60000) value = 60000;
+    if (!(p[0x24] & 15) && !(p[0x27] & 15)) value = economy_ask(p, value, floor);
+    return value;
 }
 
 /* DESIGN: the CBA minimum salary for a player's years of service, grown with the season index. */
@@ -101,6 +113,10 @@ SECTION(".penalty") static unsigned economy_floor(unsigned pro) {
 SECTION(".contracts") void FAST economy_contract(u8 *p, unsigned low, unsigned high, unsigned floor_apy) {
     unsigned years = minimum(maximum(low, 1), 7);
     if (high >= years) years += n_rand(RNG) % (minimum(high, 7) - years + 1);
+    /* b81 revision 10: the CPU's own ranges (renewals and extensions 2-6 at 0x322ECE, fills 2-4 / 5-6 at 0x322D98) take
+     * the real length of his age and price (the draw above still runs: the RNG stream is unchanged); the user's screens
+     * (1-4, 1-5) and MyCareer (1-1) keep theirs. */
+    if (low >= 2 && high > low) years = economy_years(p);
     if (PROVE_IT_FREE_AGENT(p)) years = 1;   /* b778 fa2: a prove-it deal */
     unsigned salary = economy_value(p, floor_apy, 0, 1, years);
     unsigned value = (salary * years + 9) / 10;
@@ -209,12 +225,12 @@ SECTION(".roster_d") unsigned FAST economy_fill_room(u8 *team, unsigned budget) 
  * below the native 65 and keeps the cap-room rule: economy_fill_room + 9 is its body after the 9-byte count test
  * (cmp byte [ecx+0x11C], 53; ja), with ECX and EDX as the body expects them. The fills only ask for a K or P where the
  * club has none (the native minimum and wanted depth are 1). Every other signing keeps the gate as it was. */
+/* b81 economy2 (QB5, revision 14): the gate keeps its address (the practice squad's guard chains to it) and continues in
+ * economy_fill_gate14 (below, window r14_a), which also lets a club with no fully healthy quarterback sign one past that
+ * count test in the offseason and the preseason (economy_gate_any). */
+void economy_fill_gate14(void);
 SECTION(".fill_gate") __attribute__((naked)) void economy_fill_gate(void) {
-    __asm__("mov 4(%esp), %ecx\nmov 12(%esp), %edx\nmov 8(%esp), %eax\ndec %eax\ncmp $1, %eax\nja 4f\n"
-            "cmpb $64, 0x11c(%ecx)\nja 4f\ncall economy_fill_room+9\njmp 5f\n4: call economy_fill_room\n"
-            "5: test %eax, %eax\njz 1f\n"
-            "mov %eax, 12(%esp)\nsub $0x114, %esp\njmp 0x322bb6\n"
-            "1: xor %eax, %eax\nret $16\n");
+    __asm__("jmp economy_fill_gate14\n");
 }
 
 /* DESIGN: a timed CPU offer already passed native player consent. Check
@@ -230,7 +246,7 @@ SECTION(".offer_room") unsigned FAST economy_offer_room(u8 *offer) {
                       (value, kind, bonus, 0, years);
     charge += ((unsigned (FAST *)(unsigned, unsigned, unsigned))0xe6020)(value, bonus, years);
     ((void (FAST *)(u8 *))0xc3f00)(team);
-    if (*(u32 *)(team + 0x124) + charge > (unsigned)economy_cap(team, 1, 0)) return 0;
+    if ((int)(*(u32 *)(team + 0x124) + charge) > economy_cap(team, 1, 0) - economy_reserve(team)) return 0;   /* b81 r10 */
     p[0x26] = kind | bonus << 4;
     return 1;
 }
@@ -246,10 +262,13 @@ SECTION(".txn_years") __attribute__((naked)) void economy_txn_years(void) {
             "1: movl %edx, 0x14(%esp)\nret\n");
 }
 
-/* b780 econ3 (revision 7, Q33): the gate asks economy_offer_both (roster_o): no bid from a computer club already at its
+/* b81 #49 (revision 12): the gate asks economy_offer_fit (r12_picker): no bid for a man who is not fully healthy, then
+ * economy_offer_both as before. (The gate serves computer-run offers only: retail 0x323B60 sends a person's offer around
+ * it unless "CPU signs and cuts for my club" is on.)
+ * b780 econ3 (revision 7, Q33): the gate asks economy_offer_both (roster_o): no bid from a computer club already at its
  * modern maximum at the player's position, then the room test as before. Same size, so no symbol moves. */
 SECTION(".offer_gate") __attribute__((naked)) void economy_offer_gate(void) {
-    __asm__("mov %edi, %ecx\ncall economy_offer_both\ntest %eax, %eax\n"
+    __asm__("mov %edi, %ecx\ncall economy_offer_fit\ntest %eax, %eax\n"
             "jz 0x323cbd\nmov 0xb72918, %ecx\njmp 0x323bb9\n");
 }
 
@@ -264,6 +283,7 @@ SECTION(".roster_d") unsigned FAST economy_renew_room(u8 *p, u8 *team) {
     int room = economy_cap(team, 1, 0) - *(u32 *)(team + 0x124);
     p[0x24] = remaining;
     ((void (FAST *)(u8 *))0xc3f00)(team);
+    if ((*(u16 *)(p + 0x28) >> 10) & 7) room -= economy_reserve(team);   /* b81 r10: a depth-chart starter may use it */
     return room >= (int)economy_value(p, !!(remaining & 15), 0, 1, 0) + 10;
 }
 
@@ -300,7 +320,8 @@ SECTION(".roster_e") static unsigned charge(unsigned value, unsigned kind, unsig
 SECTION(".roster_b") int FAST economy_restructure(u8 *p, unsigned apply) {
     unsigned left = p[0x24] & 15, len = p[0x27] & 15, value = *(u16 *)(p + 10);
     unsigned kind = p[0x26] & 15, bonus = p[0x26] >> 4, owed = 0;
-    if (left < 2 || left > len || kind > 7 || bonus > 9) return 0;
+    /* b81 r10: 3+ years left, and never a deal already restructured (curve 6, bonus 2): the money owed moves once */
+    if (left < 3 || left > len || kind > 7 || bonus > 9 || p[0x26] == (6 | 2 << 4)) return 0;
     /* Never a contract the retail veteran cut calls overpaid (base > 2.1 x market value). */
     if (n_salary(p) * 10 > economy_value(p, 0, 0, 1, left) * 21) return 0;
     for (unsigned i = len - left; i < len; ++i) owed += charge(value, kind, bonus, i, len);
@@ -314,17 +335,9 @@ SECTION(".roster_b") int FAST economy_restructure(u8 *p, unsigned apply) {
     return saving;
 }
 
-/* Restructure the contract that makes the most room, at least $1M real. */
-SECTION(".roster_b") static unsigned restructure_best(u8 *team) {
-    u8 *best = 0;
-    int most = 250;
-    for (unsigned i = 0; i < team[0x11c]; ++i) {
-        int saving = economy_restructure(((u8 **)team)[i], 0);
-        if (saving > most) { most = saving; best = ((u8 **)team)[i]; }
-    }
-    if (best) economy_restructure(best, 1);
-    return best != 0;
-}
+/* Restructure the contract that makes the most room (b81 revision 10: moved to window .r10_rbest, where a club holding
+ * three restructured deals restructures no more). */
+unsigned economy_restructure_best(u8 *team);
 
 unsigned FAST economy_camp_limit(void);   /* b780 b4-economy (D10): defined at the end of roster_m */
 void FAST economy_cover(u8 *team, void *menu);   /* b780 hunt1: defined after roster_h's rodata (naked, fastcall ECX/EDX) */
@@ -339,20 +352,22 @@ void FAST economy_cover(u8 *team, void *menu);   /* b780 hunt1: defined after ro
  * the minimum signing that refills the slot (the old floor was 42 players).
  * `force` releases one such player even under the cap (a club short of the
  * floor with no room left for minimum salaries). */
+/* b81 economy2 (QB1, revision 14): never the club's last fit QB, K or P (economy_last); the count at his position is the
+ * native 0xC3CB0's (every active player at the position, as the loop it replaces counted), for code room. */
+unsigned FAST economy_last(u8 *team, u8 *q);
 SECTION(".fill_room") static void trim(u8 *team, unsigned force) {
     for (unsigned attempt = 0; attempt < 80; ++attempt, force = 0) {
         n_recount(team);
         unsigned count = team[0x11c], least = economy_floor(0);
         int room = ROOM(team);
         if (count <= economy_camp_limit() && room >= 0 && !force) return;
-        if (room < 0 && CPU(team) && restructure_best(team)) continue;
+        if (room < 0 && CPU(team) && economy_restructure_best(team)) continue;
         u8 *best = 0;
         float score = 2.0f;
         for (unsigned i = 0; i < count; ++i) {
             u8 *p = ((u8 **)team)[i];
-            unsigned pos = p[0x35], same = 0;
-            for (unsigned j = 0; j < count; ++j) same += ((u8 **)team)[j][0x35] == pos;
-            if (same <= (pos == 0 ? 2u : 1u)) continue;
+            unsigned pos = p[0x35];
+            if (n_at_position(team, pos) <= (pos == 0 ? 2u : 1u) || economy_last(team, p)) continue;
             unsigned salary = (p[0x24] & 15) ? n_salary(p) : 0;
             if ((room < 0 && !salary) || (count <= FLOOR_PLAYERS && salary < 2 * least)) continue;
             float rating = n_rating(p, 0);
@@ -360,7 +375,7 @@ SECTION(".fill_room") static void trim(u8 *team, unsigned force) {
         }
         if (!best) return;
         economy_penalty(team, best, 0);
-        n_release(team, best, 1, 1);
+        economy_release(team, best);
     }
 }
 
@@ -376,11 +391,11 @@ SECTION(".reconcile") void FAST economy_reconcile(u8 *team) {
  * closes), so the best cheap player at a needed position signs at about the minimum. */
 SECTION(".roster_a") static void fill(u8 *team, void *menu, float chance, unsigned want, unsigned floor) {
     int need[17];
-    economy_need(need, team, want);   /* b780 econ3 (revision 7): the native need with the modern depth cells */
+    economy_need16(need, team, want);   /* b780 econ3 (revision 7): the native need with the modern depth cells; revision 16: FB on IR */
     for (unsigned pos = 0; pos < 17; ++pos)
         while (need[pos] < 0) {
             ++need[pos];
-            int budget = n_human(team) ? ROOM(team) : 0xffff;
+            int budget = n_human(team) ? ROOM(team) : economy_fill_budget(team);   /* b81 r10: the reserve */
             if (!floor) {
                 if (n_frand(RNG) < chance) n_cpu_sign(team, pos, budget, menu);
                 continue;
@@ -400,14 +415,21 @@ SECTION(".roster_a") static void fill(u8 *team, void *menu, float chance, unsign
 /* Cap compliance (restructures before releases), then the 50-player floor; a
  * club still short without room for a minimum salary restructures, else releases
  * one well-paid player, then refills with minimum salaries. */
-SECTION(".roster_a") static void upkeep(u8 *team, void *menu) {
-    if (*(u32 *)0xe576a4 >= 8) economy_cover(team, menu);   /* b780 hunt1: in season a hurt K or P is covered */
+/* b81 economy2 (revision 14): the cover is economy_cover14 (QB5: a preseason camp full to 65 with no fully healthy
+ * quarterback makes room for the quarterback floor's signing, then the K/P cover as before); upkeep is also stage 9's
+ * (KN4, economy_cover_all), so it is a function of its own. */
+void FAST economy_cover14(u8 *team, void *menu);
+SECTION(".roster_a") __attribute__((noinline)) void FAST upkeep(u8 *team, void *menu) {
+    economy_fb17(team, menu);   /* b81 revision 17: at the limit with the only fullback on IR (stage 8, after the fill) */
+    if (*(u32 *)0xe576a4 >= 6) economy_cover14(team, menu);   /* b81 economy2 (QB5): camp (stage 6) makes QB room; b81 #46: K/P cover from stage 7 on */
+    economy_clear_cap(team);    /* b81 r10: over the cap, restructure once, then release by value lost */
+    economy_camp(team, menu);   /* b81 r10: kickers and punters compete in camp */
     for (unsigned attempt = 0; attempt < 12; ++attempt) {
         trim(team, 0);
         fill(team, menu, 1.0f, 0, 1);
         fill(team, menu, 1.0f, 1, 1);
         if (team[0x11c] >= FLOOR_PLAYERS || ROOM(team) >= (int)(2 * economy_floor(0)) + 10) return;
-        if (!restructure_best(team)) trim(team, 1);
+        if (!economy_restructure_best(team)) trim(team, 1);
     }
 }
 
@@ -432,7 +454,7 @@ SECTION(".roster_c") unsigned FAST economy_best_room(u8 *p, u8 **club) {
         if (!CPU(team)) continue;
         /* b780 econ3 (revision 7): the start/play level and the club's busy and full tests (club_level, roster_n). */
         level = club_level(team, pos, him, club && count >= 53);
-        int room = ROOM(team) - 10;
+        int room = economy_usable_room(team);   /* b81 r10: never the club's reserve */
         if (count < FLOOR_PLAYERS) room -= (int)((FLOOR_PLAYERS - 1 - count) * least);
         if (level && room > 0 && (level > tier || (level == tier && room > best))) {
             tier = level; best = room;
@@ -447,8 +469,8 @@ SECTION(".roster_c") unsigned FAST economy_best_room(u8 *p, u8 **club) {
  * 2. Every free agent counts the weeks he has gone unsigned (player +0x25 bits
  *    5-7, the retail offer-days field; new offers no longer seed from it).
  * 3. Each CPU club gets cap compliance and the 50-player floor.
- * 4. A free agent above PROVE_IT unsigned for two weeks takes the best offer on
- *    the table (economy_value now asks no more than it): the club with the most
+ * 4. A free agent above PROVE_IT unsigned for two weeks (and fit to play, b81 #49)
+ *    takes the best offer on the table (economy_value now asks no more than it): the club with the most
  *    room that would start him signs him through 0x322BB0 to a one-year deal
  *    (economy_contract), one such deal per club a week. In season a full club
  *    first cuts one player (0x2BF9A0). */
@@ -474,9 +496,15 @@ SECTION(".week") void FAST economy_week(void *menu, unsigned unused, float low, 
     unsigned limit = *(u32 *)0xe576a4 >= 8 ? 53 : 64;
     for (unsigned i = list[0]; i-- > 0;) {
         u8 *p = ((u8 **)list[1])[i], *club = 0;
-        if (!PROVE_IT_FREE_AGENT(p) || p[0x35] >= 17 || !(n_rating(p, 1) > PROVE_IT)) continue;
+        /* b81 #49 (revision 12): never a man who is not fully healthy, by the native signing's own test (economy_unfit:
+         * no injured bit, no weeks out, none of +0x24's bits 28-30). The signing passes such men by, so it would sign
+         * another man at his position in his place; before, it signed him hurt (the Rams re-signed hurt 1255 here,
+         * 76004, 2034, week 17). */
+        _Bool unfit;
+        __asm__("call economy_unfit" : "=@ccnz"(unfit) : "d"(p) : "memory");   /* the picker's own test (#49) */
+        if (!PROVE_IT_FREE_AGENT(p) || p[0x35] >= 17 || unfit || !(n_rating(p, 1) > PROVE_IT)) continue;
         unsigned ask = economy_value(p, 0, 0, 1, 1);
-        if (economy_best_room(p, &club) < ask || !club) continue;
+        if (!(club = economy_prove_club(p, ask))) continue;   /* b81 r10: best room, then a hole club first */
         /* b780 b4-economy (D10): economy_best_room no longer offers a full club, so this cut never runs now. */
         if (club[0x11c] >= limit) n_cut_to(club, limit - 1);
         n_cpu_sign(club, p[0x35], ask + 1, menu);
@@ -501,7 +529,7 @@ SECTION(".roster_d") void FAST economy_clubs(void *menu, unsigned vetcut) {
         /* b780 econ3 (revision 7, Q45): restructure only while the club is short of the veteran cut's line (room for
          * two league-minimum signings; economy_vet_short), not within the retail gate's 6000 ($24M). */
         do n_recount(team);
-        while (economy_vet_short(team) > 0 && restructure_best(team));
+        while (economy_vet_short(team) > 0 && economy_restructure_best(team));
     }
 }
 
@@ -573,10 +601,16 @@ SECTION(".roster_f") __attribute__((naked)) void economy_class_free(void) {
  * second run (fastX4: C and DT once at 5): QB 21, K 9, P 9, WR 37, CB 44, FS 18, SS 14, HB 25, FB 9, TE 25, OLB 18,
  * ILB 18, C 30, G 28, T 44, DT 49, DE 52. Under the
  * one-pool scheme no rostered player carries OLB (10), and the class must conserve that
- * (nfl2k5_position_pools), so an OLB slot becomes LB (11). */
+ * (nfl2k5_position_pools), so an OLB slot becomes LB (11).
+ * b81 economy revision 10 (coordinator ruling 6, 11/25): K 9 -> 4 and P 9 -> 4. Every class added 18 specialists nobody
+ * drafted while clubs keep one of each, so the free-agent pool grew by about 8 kickers and 8 punters a season (ten-season
+ * panel 68001-68004: K 17 -> 72, P 12 -> 60; rated 80+ 1 -> 30 per league). Real: 7.3 kickers and 5.5 punters a season
+ * play their first snap, 1.9 and 2.0 are drafted (nflverse 2014-2025, economy/real.txt R6). The ten slots go two each to
+ * WR, CB, T, DT and DE (the premium positions): QB 21, K 4, P 4, WR 39, CB 46, FS 18, SS 14, HB 25, FB 9, TE 25, OLB 18,
+ * ILB 18, C 30, G 28, T 46, DT 51, DE 54. */
 #define CLASS_SIZE 450
 SECTION(".roster_f_rodata") static const u8 class_counts[17] = {
-    21, 9, 9, 37, 44, 18, 14, 25, 9, 25, 18, 18, 30, 28, 44, 49, 52};
+    21, 4, 4, 39, 46, 18, 14, 25, 9, 25, 18, 18, 30, 28, 46, 51, 54};
 
 SECTION(".roster_f") __attribute__((noinline)) unsigned league_has_olb(void) {
     u8 *root = *(u8 **)0xB72918;   /* the roster's own 32 club blocks, valid whenever a class is generated */
@@ -709,7 +743,7 @@ SECTION(".roster_m") __attribute__((noinline)) unsigned FAST economy_camp_limit(
  * guard moved there): ECX = team, EDX = the cut's candidate, the native release's two stack arguments untouched. */
 SECTION(".roster_m") __attribute__((naked)) void economy_vet_release(void) {
     __asm__("push %ecx\ncall economy_vet_pick\npop %ecx\ntest %eax, %eax\njz 1f\nmov %eax, %edx\n"
-            "jmp 0x2bd900\n1: ret $8\n");
+            "push 8(%esp)\npush 8(%esp)\ncall 0x2bd900\ncall 0x2bb9a0\n1: ret $8\n");
 }
 
 
@@ -747,19 +781,12 @@ SECTION(".roster_h") int STD economy_class_topup(int need, unsigned retiring) {
  * at 53 first makes room with the smart cut (0x2BF9A0: the lowest-rated player at a position above its minimum; K
  * and P stay at their minimum of 1, so the hurt kicker stays). The signing goes through 0x322BB0 and the gate (cap
  * room) like every CPU fill. */
-/* ECX = team, EDX = menu (fastcall); K (1), then P (2): no healthy one on the club (the injured bit, +0x23 bit 7, as
- * the trim, the gate and economy_vet_release read it) -> at 53 the smart cut 0x2BF9A0 to 52, then the CPU signing
- * 0x322BB0 (team, pos, 0xFFFF, menu), whose gate keeps the cap-room rule. The free-agent pool always held kickers and
- * punters in the offline seasons (29 to 78); with none the signing fails and the club waits at 52 until one is free. */
-SECTION(".roster_h_tail") __attribute__((naked)) void FAST economy_cover(u8 *team __attribute__((unused)),
-                                                             void *menu __attribute__((unused))) {
-    __asm__("push %ebx\npush %esi\npush %ebp\nmov %ecx, %esi\nmov %edx, %ebp\nxor %ebx, %ebx\ninc %ebx\n"
-            "1: movzbl 0x11c(%esi), %ecx\n"
-            "2: dec %ecx\njs 3f\nmov (%esi,%ecx,4), %eax\ncmpb %bl, 0x35(%eax)\njne 2b\ntestb $0x80, 0x23(%eax)\njnz 2b\njmp 5f\n"
-            "3: cmpb $53, 0x11c(%esi)\njb 4f\npush $52\npop %edx\nmov %esi, %ecx\ncall 0x2bf9a0\n"
-            "4: push %ebp\npush $0xffff\npush %ebx\npush %esi\ncall 0x322bb0\n"
-            "5: inc %ebx\ncmp $3, %ebx\njb 1b\npop %ebp\npop %esi\npop %ebx\nret\n");
-}
+/* ECX = team, EDX = menu (fastcall); K (1), then P (2). Until b81 #46 this was a naked routine here: no healthy one on
+ * the club (the injured bit, +0x23 bit 7, as the trim, the gate and economy_vet_release read it) -> at 53 the smart cut
+ * 0x2BF9A0 to 52, then the CPU signing 0x322BB0 (team, pos, 0xFFFF, menu), whose gate keeps the cap-room rule. b81 #46
+ * (the combined judge's RR1) rewrote it in C (defined at the end of this file, still in this window's tail): a club short
+ * of room makes room first, the cover also acts in the playoffs (stage 9), and a spare K or P is released once the club
+ * has a healthy one again. */
 
 /* b779 rc1 (Noah 10/28: "make it smart, so teams aren't cutting guys that they need at certain positions. They'll
  * prioritize the lowest overall at a position where they have more than they need, according to modern NFL
@@ -779,10 +806,19 @@ SECTION(".roster_h_tail") __attribute__((naked)) void FAST economy_cover(u8 *tea
  * modern maximum (QB 3, FB 2) loses its lowest-rated player; then a position above the keep target from the same
  * 2024 averages (QB 2, WR 6, CB 6, FS 2, SS 2, HB 3, FB 1, TE 3, LB 5, C 2, G 3, T 4, DT 4, DE 4: 49 with K and P);
  * then a position above its minimum (as before); then any position with two or more. K and P keep the old rule
- * (above their minimum of 1 only), so a club that covered a hurt kicker never loses the healthy one to a maximum. */
+ * (above their minimum of 1 only), so a club that covered a hurt kicker never loses the healthy one to a maximum.
+ *
+ * b81 #46c (the combined judge's B8; coordinator 11/27): in season modern IR brings a player back and, at 53, makes his
+ * place with this cut (injured_reserve runtime: CUT_DOWN(club, 52)). The cut ranked by 0x246D80(p, 1), whose flag 1
+ * discounts an injured man, so a starting quarterback out two or three weeks (not an IR case) was the "lowest-rated" man
+ * at a position above its keep target and was released: Daniels (WAS, 76008, hurt week 11, cut week 13), Murray (MIN,
+ * 76003, hurt week 13, cut week 14); 36-44 QBs a ten-season panel were released within four weeks of an injury. The cut
+ * now ranks by the healthy rating (flag 0; equal to flag 1 for a healthy man) and never takes a hurt depth-row-0 man, at
+ * every position. */
 
 /* The lowest-rated active player at a position with more than mins[position] (floor 0), or more than one
  * (floor 1). */
+unsigned FAST economy_cut_skip(u8 *team, u8 *p);   /* b81 economy2: window r14_last */
 SECTION(".roster_k") __attribute__((noinline)) static u8 *cut_pick(u8 *team, const u8 *mins, unsigned floor) {
     unsigned n = team[0x11c], i, pos;
     u8 *best = 0, *p;
@@ -790,7 +826,11 @@ SECTION(".roster_k") __attribute__((noinline)) static u8 *cut_pick(u8 *team, con
     for (i = 0; i < n; ++i) {
         p = ((u8 **)team)[i]; pos = p[0x35];
         if (pos >= 17 || n_at_position(team, pos) <= (floor ? 1 : mins[pos])) continue;   /* native 0xC3CB0 */
-        if ((r = n_rating(p, 1)) < low || !best) { low = r; best = p; }
+        /* b81 #46c: never a hurt starter (depth row 0), and rank by the healthy rating 0x246D80(p, 0): flag 1 discounts an
+         * injured man (a starting QB out two weeks rates 0.38 against 0.95), so a modern IR return at 53 cut him first */
+        /* b81 economy2 (QB1, revision 14): that test and economy_last (never the club's last fit QB, K or P) in one call */
+        if (economy_cut_skip(team, p)) continue;
+        if ((r = n_rating(p, 0)) < low || !best) { low = r; best = p; }
     }
     return best;
 }
@@ -801,10 +841,12 @@ SECTION(".roster_l") void FAST economy_smart_cut(u8 *team, unsigned target) {
     for (k = 0; k < 51; ++k) (&rows[0][0])[k] = (&cut_rows[0][0])[k];
     if (!league_has_olb())          /* the one-pool scheme: OLB slots count as LB */
         for (k = 0; k < 3; ++k) { rows[k][11] += rows[k][10]; rows[k][10] = 0; }
-    while (team[0x11c] > target) {
+    while ((k = team[0x11c]) > target) {
+        unsigned n = k;
         for (k = 0; k < 3 && !(best = cut_pick(team, rows[k], 0)); ++k) {}
         if (k == 3 && !(best = cut_pick(team, rows[2], 1))) return;
-        n_release(team, best, 1, 1);
+        economy_release(team, best);
+        if (team[0x11c] >= n) return;               /* b81 #46 review D3: a release that removed nobody ends the cut */
     }
 }
 
@@ -824,8 +866,15 @@ SECTION(".roster_n_rodata") __attribute__((aligned(1))) const u8 cut_rows[4][17]
  * them and MyCareer's advisory reads them): the economy adds these steps where it reads them, and at the draft need's
  * minimum call (0x31E02D in 0x31DEA0), whose minimum + round table - count put FS and SS last every round (year 1 of
  * a v0.9 franchise: 3 of the class's 22 safeties drafted, 35 of its 44 tackles). */
+/* b81 economy2 (LA8, revision 14; coord/LATER_TRIAGE.md: "CPU clubs carry 2.8 HBs vs 3.2 in 2026"): HB minimum 3 (retail 2)
+ * for the fills, the draft need and club_level (the 2026 rosters: 3.24 HBs a club; the #47g arm 2027+: 2.74, a quarter of
+ * the clubs with only 2). A keep target of 4 was tried too: the economy2 pilot (3 roots x 2 seasons) carried 3.48, half
+ * the clubs with 4, so the keep target stays 3 and the minimum alone lifts the 2s. */
 SECTION(".roster_n_rodata") __attribute__((aligned(1))) const signed char depth_step[2][17] = {
-    {0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0},
+    /* FB (pos 8) -1: the retail minimum is 1 and cut_min is 0, so a computer club with no fullback signs none (the four
+     * free-agent fullbacks the 128 carries stay on the market; with the +1 the fill loop's `while (need[pos] < 0)` took
+     * two a club, twelve FB-less clubs and an empty market). */
+    {0, 0, 0, 0, 0, 1, 1, 1, -1, 1, 0, 0, 0, 0, 0, 0, 0},
     {-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 };
 
@@ -853,27 +902,22 @@ SECTION(".roster_n") int FAST economy_vet_short(u8 *team) {
  * only when no backup clears it; when no single release clears it, the least value lost again, backups first (the cut
  * proposes again while the club is short). The proposal itself only says the club has an overpaid veteran. */
 SECTION(".roster_n") u8 *FAST economy_vet_pick(u8 *team, u8 *proposed) {
-    int over = economy_vet_short(team);
+    int over = (u32)proposed < 0x10000u ? (int)(u32)proposed : economy_vet_short(team);   /* b81 r10: trim's overage */
     unsigned (FAST *worth)(u8 *, unsigned, unsigned, unsigned, unsigned) =
         (unsigned (FAST *)(u8 *, unsigned, unsigned, unsigned, unsigned))(0x2BFB6C + *(int *)0x2BFB68);
     unsigned olb = league_has_olb(), least = 0;
     u8 *best = 0;
-    (void)proposed;
     if (over <= 0) return 0;
     for (unsigned i = 0; i < team[0x11c]; ++i) {
         u8 *q = ((u8 **)team)[i];
-        unsigned pos = q[0x35], left = q[0x24] & 15, j, floor;
+        unsigned pos = q[0x35], left = q[0x24] & 15, floor;
         if (pos >= 17 || !left) continue;
         floor = cut_rows[2][pos];
         if (!olb && pos - 10u < 2u) floor = pos == 10 ? 0 : cut_rows[2][10] + cut_rows[2][11];
         if (n_at_position(team, pos) <= floor) continue;
-        if (pos - 1u < 2u) {                 /* K or P: another healthy one must stay */
-            for (j = 0; j < team[0x11c]; ++j) {
-                u8 *o = ((u8 **)team)[j];
-                if (o != q && o[0x35] == pos && !(o[0x23] & 0x80)) break;
-            }
-            if (j == team[0x11c]) continue;
-        }
+        /* K or P: another healthy one must stay; b81 economy2 (QB1, revision 14): a fully healthy QB with no other fully
+         * healthy QB stays too (economy_last, the K/P loop that stood here moved into it unchanged) */
+        if (economy_last(team, q)) continue;
         int charge = (int)(n_salary(q) + n_prorated(*(u16 *)(q + 10), q[0x26] >> 4, q[0x27] & 15));
         unsigned key = (worth(q, 0, 0, 1, left) & 0xffff) | !((*(u16 *)(q + 0x28) >> 10) & 7) << 16 | (charge < over) << 17;
         if (!best || key < least) { best = q; least = key; }
@@ -883,7 +927,7 @@ SECTION(".roster_n") u8 *FAST economy_vet_pick(u8 *team, u8 *proposed) {
 
 /* fill(): count minus the minimum (want 0) or the wanted depth (want 1), as 0x2BD880 / 0x2BD8C0 count (0xC3CB0, every
  * player at the position), with the modern cells. */
-SECTION(".roster_c_tail") void economy_need(int *need, u8 *team, unsigned want) {
+SECTION(".roster_c_tail") __attribute__((noinline)) void economy_need(int *need, u8 *team, unsigned want) {
     for (unsigned pos = 0; pos < 17; ++pos)
         need[pos] = (int)n_at_position(team, pos) - (int)(want ? n_wanted_at(pos) : n_minimum_at(pos)) - depth_step[want][pos];
 }
@@ -901,6 +945,58 @@ SECTION(".roster_o") unsigned FAST economy_full(u8 *team, unsigned pos) {
     return pos < 17 && !n_human(team) && n_at_position(team, pos) >= cut_rows[3][pos];
 }
 
+/* b81 integration round 3, revision 17 (the r16 probe, 12/10): the weekly fill reaches a club only below the in-season
+ * limit (0x247AF0: 53 at stage 8), and the native signing refuses at 53, so revision 16's fullback need was never met for
+ * a club at 53 whose only fullback is on injured reserve: CLE (Burton) and KC (VanSumeren) on the release roster's
+ * opening day, and mid-season a club whose earlier position (0..7) took the last open spot in the same pass (SF, when a
+ * CB signed first). After the week's fill, a computer club (never one a person runs, whatever "CPU manages" says) at the
+ * limit, in the regular season, with economy_need16's fullback need (no active fullback, one on injured reserve), releases
+ * one man by the smart cut (0x2BF9A0 to limit - 1) and makes one CPU signing at fullback (0x322BB0, the fill's budget),
+ * but only when the free-agent list holds a fully healthy fullback that signing could take: the native signing's own
+ * test (0x322BB0: his economy_value(p, 0, 0, 1, 0) below the budget, compared as 16-bit words) against the budget the
+ * fill gate gives it (economy_fill_budget, capped at the room less 10 as economy_fill_room caps it, before the cut, so
+ * the signing after the cut has at least that room). With none, nobody is cut. At most once per club a pass. */
+SECTION(".r17_fb") __attribute__((noinline)) void FAST economy_fb17(u8 *team, void *menu) {
+    unsigned limit = n_roster_limit();
+    int need[17];
+    if (*(u32 *)0xe576a4 != 8 || n_human(team) || team[0x11c] < limit) return;
+    economy_need16(need, team, 0);
+    if (need[8] >= 0) return;
+    /* the fill gate's budget (economy_fill_room) as the signing will see it after the cut: its room rule without its count
+     * test (which refuses 54 and up; the in-season limit is 53 on the release executable, 54 on an economy-only one) */
+    n_recount(team);                                  /* payroll first: economy_fill_budget reads +0x124 as it stands */
+    unsigned budget = (unsigned)economy_fill_budget(team);
+    int room = ROOM(team) - 10;
+    if (room <= 0) return;
+    if (budget > (unsigned)room) budget = (unsigned)room;
+    u32 *list = FA_LIST;
+    for (unsigned i = 0; i < list[0]; ++i) {
+        u8 *p = ((u8 **)list[1])[i];
+        _Bool unfit;
+        if (p[0x35] != 8) continue;
+        __asm__("call economy_unfit" : "=@ccnz"(unfit) : "d"(p) : "memory");
+        if (unfit || (u16)economy_value(p, 0, 0, 1, 0) >= (u16)budget) continue;
+        n_cut_to(team, limit - 1);
+        if (team[0x11c] < limit) n_cpu_sign(team, 8, economy_fill_budget(team), menu);
+        return;
+    }
+}
+
+/* b81 integration round 3 (revision 16; witness row G, 12/10): revision 15's fullback step (minimum 1 - 1 = 0) also stopped
+ * a club whose only fullback went on injured reserve from signing one: the Dolphins placed FB Omar Larson on IR and the
+ * Front Office signed a guard, leaving the FB row empty (the beta 81 PREVIEW, revision 14, signed FB Keith Smith). The fill
+ * need keeps revision 15's step for a club with no fullback at all (no FB-less club signs one), and asks for one (-1)
+ * when the club has none active but one on injured reserve (0x246EC0, the i-th entry: the retail 5-slot table, or the
+ * modern IR store's entries when that owner retargets it). */
+extern u8 *FAST n_ir_get(u8 *team, unsigned i);                  /* 0x246EC0: 0 past the last entry (retail and modern IR) */
+SECTION(".r16_fb") __attribute__((optimize("omit-frame-pointer"))) void economy_need16(int *need, u8 *team, unsigned want) {
+    u8 *q;
+    economy_need(need, team, want);
+    if (!want && !need[8])
+        for (unsigned i = 0; (q = n_ir_get(team, i)); ++i)
+            if (q[0x35] == 8) need[8] = -1;
+}
+
 /* economy_best_room's level for one club: 2 if he would start (fewer players at least as good as him than the minimum),
  * 1 if he would play (fewer than the wanted depth), 0 when the club is busy (signed a long-unsigned free agent since
  * this week's count, or full for the signing pass) or at its maximum at his position. Before revision 7 a club with
@@ -915,3 +1011,1155 @@ SECTION(".roster_o") unsigned club_level(u8 *team, unsigned pos, float him, unsi
     if (busy || economy_full(team, pos)) return 0;
     return better < n_minimum_at(pos) + depth_step[0][pos] ? 2 : better < n_wanted_at(pos) + depth_step[1][pos] ? 1 : 0;
 }
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * b81 practice squads (revision 8, REMAINING R60; Noah 11/20: "this franchise mode's got to be like the most realistic
+ * NFL simulator"; real clubs keep a full practice squad every season). In every recorded ten-season franchise no player
+ * ever joined a practice squad: beta 76.5 retired the automatic demotion at final cuts and nothing else adds a reserve,
+ * so the 128 shipped reserves only retired away (128 in 2026, 9 by 2035). In the stage-7 action, right after the
+ * preseason -> regular season gate (0x2485DB: every club the CPU runs cut to the in-season limit, unchanged), its call of
+ * the next class (0x2485E0) comes here (economy_squad_gate): every club no person manages tops its squad up to SQUAD
+ * from the free-agent list, then the class is made as before. The fill goes in
+ * rounds: one signing per club for each slot of a 12-slot position mix (squad_mix; no quarterback, coordinator 11/20:
+ * the emergency and backup quarterback signings draw from the free agents), the clubs in an order whose start turns with
+ * the slot and the season, so a scarce position runs out on a different club each time; a second round over the mix for
+ * clubs still short; a third that also takes a K, P or FB. Each signing takes one healthy free agent at the slot's
+ * position with at most two accrued seasons (years pro 3 or less, a rookie being 1), chosen by a hash of his record and
+ * the club's record (squad_best), not the best-rated: review 11/20, signing the best-rated in club-index order gave clubs
+ * 0-7 squads 8.6 overall better than clubs 24-31, and a hash pick in club-index order still sent clubs 24-31 to the
+ * kickers and punters once the young receivers ran out. A club a person manages is never touched, whatever the auto
+ * sign and cut setting.
+ * The signing is the native one without its random contract and jersey draws: off the free-agent list (0x2425C0), onto
+ * the active list (0xC3EE0, the squad's append), then the squad's own demotion ps_demote (its limit, single ownership,
+ * record flags), then a one-year minimum deal (no cap charge while on the squad). No game RNG, no transaction row.
+ * Without the practice-squad runtime (0xC3EE0 not its append) or with foreign reserve bytes the club is only cut. At the
+ * rollover the squad's one-year deals expire (economy_squad_expire): the reserves of a club no person manages go back to the
+ * free-agent list, so squads re-form every year from young players and camps keep their full offseason roster.
+ * --------------------------------------------------------------------------------------------------------------------- */
+/* b81 squads (revision 13; the owner's 11/29 ruling "Go with recs": PS5 "Practice squads go to 16 (real 16 + 1 international if the
+ * layout allows)", PS2 "promote our own squad man before signing a free agent"). The roster capacity layout now carries the
+ * reserve schema's overflow block with its reserves on (nfl2k5_roster_arena.capacity_layout; the arena runtime turns them on
+ * when an earlier save loads): 16 reserves a club and every club's international 17th, a club's 53 + 17 in its 65 physical
+ * slots and five overflow rows of the block (root + [0xB72808] - 0x400, u16 primary indices at +32 + 10 x club). The fill
+ * tops a club up to SQUAD (16) when the block's reserves are on, else to SQUAD_OFF (12, as revision 12 did, over the same
+ * first 12 slots of the mix and the same club order). The 17th stays open: the game has no player's nationality, and in
+ * the real league only a handful of international pathway players are on squads at a time. The squad's storage is read
+ * and written through the block's rows past the 65th slot (squad_slot, squad_put), the block sealed after each change, as
+ * the arena runtime does it (tools/roster_arena/storage.h). */
+#define SQUAD 16
+#define SQUAD_OFF 12
+#define SLOTS 65
+extern unsigned FAST ps_append(u8 *team, u8 *p);                  /* nfl2k5_practice_squad SYMBOLS (bridged by the arena) */
+extern unsigned FAST ps_demote(u8 *team, u8 *p);
+extern unsigned FAST ps_promote(u8 *team, u8 *p);
+extern unsigned FAST n_fa_remove(u32 *list, u8 *p);               /* 0x2425C0 */
+extern unsigned FAST n_fa_add(u32 *list, u8 *p);                  /* 0x242560 (the squad runtime's ps_fa_add) */
+extern unsigned FAST retail_fa_add(u32 *list, u8 *p);             /* 0x2952FC: the retail append, no ownership test */
+extern unsigned FAST n_append(u8 *team, u8 *p);                   /* 0xC3EE0 */
+extern unsigned FAST n_remove(u8 *team, u8 *p);                   /* 0xC3EB0 */
+extern void n_ir_return(void);                                    /* 0x246F90 the rollover's return from injured reserve */
+void FAST kp_deal(u8 *q);                                         /* below: a one-year deal at his league minimum */
+/* The first 12 slots are revision 12's mix: WR, CB, T, DE, HB, LB (OLB or ILB), C or G, DT, TE, S (FS or SS), WR, any
+ * lineman (C, G or T); a 16-man squad adds CB, a defensive lineman (DE or DT), LB and WR (real squads: about three
+ * receivers, three backs in the secondary, three on each line, two linebackers). Position masks by the +0x35 codes; no
+ * quarterback (coordinator 11/20). Three rounds over the mix: the mix, the mix again for clubs still short, and the mix
+ * with a K, P or FB (bits 1, 2, 8) for clubs short after two. */
+SECTION(".roster_q_rodata") __attribute__((aligned(4))) const u32 squad_mix[SQUAD] = {
+    1u << 3, 1u << 4, 1u << 14, 1u << 16, 1u << 7, 3u << 10, 3u << 12, 1u << 15, 1u << 9, 3u << 5, 1u << 3, 7u << 12,
+    1u << 4, 3u << 15, 3u << 10, 1u << 3};
+
+/* The 352-byte overflow block's seal, as tools/roster_arena/reserve_crc.h computes it (its own checksum field read as
+ * zero), in this window: the header's copy would land in .text, which no window takes. */
+SECTION(".sq_crc") __attribute__((noinline)) static u32 squad_crc(const u8 *b) {
+    u32 c = 0xffffffffu, i, j;
+    for (i = 0; i < 352; i++) {
+        c ^= (i >= 20 && i < 24) ? 0 : b[i];
+        for (j = 0; j < 8; j++) c = (c >> 1) ^ ((0u - (c & 1)) & 0xedb88320u);
+    }
+    return c ^ 0xffffffffu;
+}
+/* The arena's overflow block when it reads as the arena runtime's (storage.h block(): its header, known feature bits and
+ * its seal), else 0. */
+SECTION(".sq_block") __attribute__((noinline)) static u8 *squad_block(void) {
+    u8 *root = *(u8 **)0xB72918, *b;
+    if (!root) return 0;
+    b = root + *(u32 *)0xB72808 - 0x400;
+    if (*(u32 *)b != 0x52354b32 || *(u32 *)(b + 4) != 0x00325653 || *(u32 *)(b + 8) != 0x00200002 ||
+        *(u32 *)(b + 12) != 0x00020005 || (*(u32 *)(b + 28) & ~0x102u) || squad_crc(b) != *(u32 *)(b + 20)) return 0;
+    return b;
+}
+/* Reserve slot i of a club (i >= 65: its overflow row in the block). Null when empty or unreadable. */
+SECTION(".sq_slot") __attribute__((noinline)) static u8 *squad_slot(u8 *team, u32 i) {
+    u8 *root = *(u8 **)0xB72918, *b;
+    u32 club = (u32)(team - *(u8 **)(root + 0x1c)) / 500u, id;
+    if (i < SLOTS) return ((u8 **)team)[i];
+    if (club >= 32 || !(b = squad_block())) return 0;
+    id = *(u16 *)(b + 32 + 10 * club + 2 * (i - SLOTS));
+    return id < *(u32 *)root ? *(u8 **)(root + 4) + 84 * id : 0;
+}
+/* Write reserve slot i (a block row past the 65th) and seal the block. */
+SECTION(".roster_u") __attribute__((noinline)) static void squad_put(u8 *team, u32 i, u8 *p) {
+    u8 *root = *(u8 **)0xB72918, *b = squad_block();
+    if (i < SLOTS) ((u8 **)team)[i] = p;
+    else if (b) *(u16 *)(b + 32 + 10 * ((u32)(team - *(u8 **)(root + 0x1c)) / 500u) + 2 * (i - SLOTS)) =
+                    p ? (u16)((u32)(p - *(u8 **)(root + 4)) / 84u) : 0xffff;
+    if (b) *(u32 *)(b + 20) = squad_crc(b);
+}
+/* With team 0, the fill's target: 16 with the block's reserves on, else 12. With a club, its native reserve limit (the
+ * arena runtime's reserve_limit): 16 plus its international bit, else 12. */
+SECTION(".sq_slot") __attribute__((noinline)) static u32 squad_size(u8 *team) {
+    u8 *b = squad_block(), *root = *(u8 **)0xB72918;
+    if (!b || !(*(u32 *)(b + 28) & 0x100)) return SQUAD_OFF;
+    return team ? SQUAD + (*(u32 *)(b + 24) >> ((u32)(team - *(u8 **)(root + 0x1c)) / 500u & 31) & 1) : SQUAD;
+}
+
+/* The eligible free agent at a position in `mask` with the lowest hash of (his record offset, the club's record offset):
+ * a pseudo-random pick fixed by the league state (record offsets, not memory addresses, so a reloaded save picks the
+ * same), with no game RNG drawn. Each club ranks the pool in its own order, the same every season, so a club tends to
+ * sign back its own squad players who are still free and eligible. */
+SECTION(".roster_p") __attribute__((noinline)) static u8 *FAST squad_best(u8 *team, u32 mask) {
+    u8 *root = *(u8 **)0xB72918, *p, *best = 0;
+    u32 *list = FA_LIST, seed = (u32)team - *(u32 *)(root + 0x1c), low = ~0u, h;
+    for (u32 i = 0; i < list[0]; ++i) {
+        p = ((u8 **)list[1])[i];
+        if (p[0x35] >= 17 || !(mask >> p[0x35] & 1) || (p[0x25] & 31) > 3 || (p[8] & 0x1c) != 4 ||
+            p[0x28] == 0xee || (p[0x23] & 0x80)) continue;
+        h = (((u32)p - *(u32 *)(root + 4)) ^ seed) * 2654435761u;
+        if (h <= low) { low = h; best = p; }
+    }
+    return best;
+}
+
+/* Sign one free agent for one slot to the squad: 1 = go on (signed, or nobody fits), 0 = stop the whole fill (refused).
+ * Re-check R1 (11/21): the squad runtime refuses every player while any club's reserve storage is unreadable, and its
+ * free-agent append refuses too, so a player taken off the list first ended in no list (446 on the kept image with one
+ * damaged club). Now the squad's append is asked first, while he is still on the free-agent list, so that refusal
+ * changes nothing; only then is he taken off the list (the retail remove-by-value). If the demotion is refused after it,
+ * he goes back through the retail append with no ownership test (0x2952FC) and leaves the active list only once he is
+ * back on the free-agent list: if he could not be put back he stays on the club's active list (54 players, which the
+ * validator's I1 reports), never in no list. */
+unsigned FAST economy_join(u8 *team, u8 *p);       /* b81 economy2 (MN2, revision 14): window r14_c */
+SECTION(".roster_r") __attribute__((noinline)) static u32 FAST squad_sign(u8 *team, u32 mask) {
+    u32 *list = FA_LIST;
+    u8 *p = squad_best(team, mask);
+    if (!p) return 1;
+    if (!economy_join(team, p)) return 0;       /* b81 economy2 (MN2): his jersey number, then the append (was n_append) */
+    n_fa_remove(list, p);
+    if (ps_demote(team, p)) {
+        *(u16 *)(p + 10) = (u16)((economy_floor(0) + 9) / 10);    /* one year at the rookie minimum */
+        p[0x24] = (p[0x24] & 0xf0) | 1;
+        p[0x27] = (p[0x27] & 0xf0) | 1;
+        p[0x26] = 2;
+        return 1;
+    }
+    if (retail_fa_add(list, p)) n_remove(team, p);           /* 1 once he is on the list (0 only at 2,500) */
+    return 0;
+}
+
+/* The squad's storage as the fill, the release and the promotion may change it: the practice-squad runtime installed
+ * (0xC3EE0 is its append), a club no person manages (coordinator 11/20: never a human club, whatever the auto sign and
+ * cut setting; the gate's own cut still follows that setting), and its reserve bytes in the squad's own form (none yet,
+ * or the A5 marker with at most 17 reserves in its 65 physical slots, or in 70 with the overflow-aware form and a sealed
+ * block), every reserve a player (a null slot skips the club). */
+SECTION(".sq_ok") __attribute__((noinline)) static u32 FAST squad_ok(u8 *team) {
+    u32 a = team[0x11c], r = team[0x1f2];
+    if (n_human(team) || *(u8 *)0xC3EE0 != 0xE9 || *(int *)0xC3EE1 != (int)ps_append - 0xC3EE5 ||
+        (team[0x1f3] == 0xa5 ? r > SQUAD + 1 || a + r > (team[0x19b] == 2 && squad_block() ? SLOTS + 5 : SLOTS)
+                             : (team[0x19b] | r) != 0))
+        return 0;
+    while (r--) if (!squad_slot(team, a + r)) return 0;
+    return 1;
+}
+
+/* 0x247B79 in the rollover 0x247B40, after the retirements and before the injured players return (ECX/EDX unused): was
+ * call 0x246F90 (the return from injured reserve). Real squad deals last one season: every club no person manages lets them
+ * expire here, every reserve back on the free-agent list with no contract (as the native release leaves a player), so
+ * camp has the full offseason roster again and the next gate forms a new squad. The last reserve leaves first: his slot
+ * (a block row past the 65th) is cleared and the count lowered before the squad runtime's free-agent append is asked (its
+ * ownership test reads the club's storage); a refusal puts him back. */
+SECTION(".sq_release") __attribute__((noinline)) static void FAST squad_release(u8 *team) {
+    while (team[0x1f2]) {
+        u32 i = team[0x11c] + --team[0x1f2];
+        u8 *p = squad_slot(team, i);
+        squad_put(team, i, 0);
+        if (!n_fa_add(FA_LIST, p)) { ++team[0x1f2]; squad_put(team, i, p); return; }
+        *(u16 *)(p + 10) = 0;
+        p[0x24] &= 0xf0;
+        p[0x27] &= 0xf0;
+    }
+}
+SECTION(".roster_s") void FAST economy_squad_expire(void) {
+    for (unsigned t = 0; t < n_teams(); ++t) {
+        u8 *team = n_team(t);
+        if (squad_ok(team)) squad_release(team);
+    }
+    n_ir_return();
+}
+
+/* 0x2485E0 in the stage-7 action, right after the gate's call 0x2485DB (no register arguments): was call 0x2BF8B0, the
+ * next draft class (0x2485DB itself lies in nfl2k5_progression's guarded "Preseason calls" span). Round r, slot j: the 32
+ * clubs in turn from (7 x season + 11 x (size x r + j)) modulo 32 (the league's 32 clubs, as the gate's own loop); a club
+ * full or managed by a person is passed over; a refused signing stops the fill. Then the class. */
+extern void n_next_class(void);                                   /* 0x2BF8B0 */
+SECTION(".roster_s_tail") __attribute__((noinline)) static u32 FAST squad_round(u32 turn, u32 mask, u32 size) {
+    for (u32 k = 0; k < 32; ++k) {
+        u8 *team = n_team((turn + k) & 31);
+        if (team[0x1f2] < size && squad_ok(team) && !squad_sign(team, mask))
+            return 0;                                         /* a refused signing stops the whole fill (re-check R1) */
+    }
+    return 1;
+}
+SECTION(".roster_t") void FAST economy_squad_gate(void) {
+    u32 turn = *(u32 *)0xE576B8 * 7, size = squad_size(0);
+    for (u32 round = 0; round < 3; ++round)
+        for (u32 j = 0; j < size; ++j, turn += 11)
+            if (!squad_round(turn, squad_mix[j] | (round == 2 ? 0x106u : 0u), size))
+                goto done;
+done:
+    n_next_class();
+}
+
+/* PS2 (the owner's 11/29 ruling "Go with recs": "Build 'promote our own squad man before signing a free agent'"): a CPU club fills a
+ * need from its own practice squad first, as real clubs do. Every CPU signing goes through the native 0x322BB0 (the
+ * weekly and floor fills, the K/P cover, the prove-it deal, the quarterback room's signings); after its two scans have
+ * chosen the man it would sign (the best 0x246D80(p, 1) at the position whose price fits the budget, [esp + 0x10]; nobody:
+ * EBX = -1), 0x322CD6 (`cmp ebx, -1; je 0x322DE2`, 9 bytes) comes here. The club's best fully healthy squad man at the
+ * position is promoted instead when he rates within promote_margin (3 points: 0.03, 0x246D80 rates 0 to 1 as CAMP_EDGE
+ * reads it) of that man (or nobody was found: the scans start from -FLT_MAX) and the budget
+ * covers his league minimum: first a young free agent at his position takes his squad place (the squad's 17th slot
+ * holds the newcomer for that moment, so the squad stays at its size; nobody eligible, or a squad already at its limit:
+ * the squad is one short until the next gate), then ps_promote moves him to the active list and kp_deal gives him a one-year deal at his league minimum.
+ * The native signing then returns 1 (0x322DD0) as when it signs. A club a person manages, a full active list (53) or
+ * unreadable squad storage: the native signing goes on as before. A refusal after the replacement's signing (which takes
+ * a man off the free-agent list the native scan indexed) signs nobody this time (0x322DE2, returns 0). No game RNG; no transaction row (squad moves write
+ * none). Measured motive (practice-squad arm 6 vs control): first-year men on active rosters 2027-2031 ran 0-8 below the
+ * control, because the best young free agents sit on squads while in-season fills took older free agents. */
+/* The margin, in this window (an anonymous float constant would go to .rodata, which is the value window's) */
+/* (review 11/30: 3.0f was 300 points, which promoted at every need; on the kept 2027 image the native's man rates 6-26
+ * points above the squad's best at the 10th-90th percentiles, median 16; evidence margin-calib.txt) */
+SECTION(".sq_a_rodata") __attribute__((aligned(4))) const volatile float promote_margin = 0.03f;   /* volatile: read here, never folded into .rodata */
+SECTION(".sq_promote") __attribute__((noinline)) unsigned FAST economy_promote(u8 *team, unsigned pos, float best, int budget) {
+    u8 *s = 0, *q;
+    float top = 0.0f, r;
+    u32 a = team[0x11c], n = team[0x1f2], i;
+    if (a >= 53 || !squad_ok(team)) return 0;
+    for (i = 0; i < n; ++i) {
+        q = squad_slot(team, a + i);
+        if (q[0x35] != pos || (q[8] & 0x1c) != 4 || q[0x28] == 0xee || (*(u32 *)(q + 0x20) & 0xbfc00000u) ||
+            (*(u32 *)(q + 0x24) & 0x70000000u)) continue;     /* ps_promote's record test; fully healthy (economy_unfit) */
+        r = n_rating(q, 1);
+        if (!s || r > top) { s = q; top = r; }
+    }
+    if (!s || top + promote_margin < best || (int)(u16)budget <= (int)floor_of(s[0x25] & 31)) return 0;
+    /* Once the replacement's signing has run, the free-agent list may have changed under the native scan's chosen index:
+     * from there on any refusal signs nobody this time (2), never the native's man by a stale index. */
+    if (n < squad_size(team) && !squad_sign(team, 1u << pos)) return 2;
+    if (!ps_promote(team, s)) return 2;
+    kp_deal(s);
+    n_recount(team);
+    return 1;
+}
+SECTION(".roster_q_tail") __attribute__((naked)) void economy_promote_first(void) {
+    __asm__("mov 0x128(%esp), %ecx\nmov 0x12c(%esp), %edx\npushl 0x130(%esp)\npushl 0x14(%esp)\n"
+            "call economy_promote\ncmp $1, %eax\nje 0x322dd0\nja 0x322de2\ncmp $-1, %ebx\nje 0x322de2\njmp 0x322cdf\n");
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * b81 team building (revision 9; coordinator 11/25: one routine for the CPU free-agent signing's affordability, so the
+ * economy lane's revision 10 changes only its body). The cap room a CPU club may spend on a free-agent signing: cap room
+ * less 10 ($40,000 real), the margin the prove-it pass already keeps (economy_best_room). Called by the team-building
+ * wishes (nfl2k5_team_building, tools/team_building/runtime.c tb_candidate) at this window's first byte (an ENTRY).
+ * b81 economy revision 10: the room a club may spend leaves its reserve (economy_usable_room: cap room - 10 - reserve).
+ * --------------------------------------------------------------------------------------------------------------------- */
+SECTION(".roster_v") int FAST economy_room_for_signing(u8 *team) {
+    return economy_usable_room(team);   /* b81 revision 10: and never the club's reserve (economy_reserve) */
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * b81 economy revision 10 (economy lane DESIGN.txt; coordinator rulings 2026-11-25). The ten-season panel 68001-68004
+ * (8b180ed5): from 2031 every CPU club sat at 96-100% of the cap (real median room 2.9%, 7 of 32 clubs at 7.6%+), up to
+ * 17 starter-grade free agents per league were unsigned at week 18, 5-6 year deals were 22% of the active book (real
+ * 0.8%) and 30 kickers and punters rated 80+ sat unsigned. Causes (DESIGN.txt 2): the price followed absolute ratings
+ * (the CPU rosters at economy_value cost 1.03 of the cap in 2026 and 1.38 in 2033); every signing path spent to the last
+ * dollar; restructured deals were restructured again (3.3 -> 9.7 a club); no club ever cut an overpaid veteran to make
+ * room; lengths ignored age and price; the in-season prove-it ask counted the room of full clubs no one could sign with.
+ * Revision 10:
+ * - price: a player's rank at his position group among every rostered man, on the real market curve (OverTheCap, the
+ *   k-th best-paid active player's share of the cap) x the price scale (1.0 since the 11/25 retune), the aging rule by age, the minimum. Rating inflation moves
+ *   no price (data/nfl2k5_franchise_economy.json revision_10.price);
+ * - a free agent's ask falls with the weeks he goes unsigned; the prove-it clamp counts only clubs that could sign him;
+ * - lengths: one draw from the real length mix of the player's age band and price tier, used by the CPU's offers, the
+ *   player's own wish (0x322690, so the offer and his consent agree), renewals, extensions and fills;
+ * - a cap reserve per CPU club drawn from the real in-season room; FA offers, non-starter renewals, native fills above
+ *   four minimums and prove-it signings must leave it;
+ * - before the re-signing stage a CPU club short of its reserve + 2% of the cap releases up to three overpaid 30+ (or
+ *   past their position's decline age) veterans; a deal is restructured once, with 3+ years left, 3 a club at most; an
+ *   over-the-cap trim releases by value lost (the veteran cut's own ranking) instead of the lowest-rated man;
+ * - kickers and punters compete in camp.
+ * A club a person owns is never touched by the new rules (ruling 7), whatever its "CPU manages" setting.
+ * ------------------------------------------------------------------------------------------------------------------- */
+#define STAGE (*(u32 *)0xE576A4)
+#define SEASON (*(u32 *)0xE576B8)
+#define CAP (*(u32 *)0xE3C278)
+#define ROSTER_ROOT (*(u8 **)0xB72918)
+#define TEAM_INDEX(t) ((u32)((t) - *(u8 **)(ROSTER_ROOT + 0x1c)) / 500u)
+#define HEALTHY(p) (!((p)[0x23] & 0x80))      /* no injury bit, as the trim, the gate and economy_cover read it */
+#define CHARGE(q) (n_salary(q) + n_prorated(*(u16 *)((q) + 10), (q)[0x26] >> 4, (q)[0x27] & 15))
+#define CAMP_EDGE 0.01f                         /* one point of 0x246D80 (11/25: four kept turnover at 10%, two at 13-14%) */
+/* Code space: economy_value's own 540 bytes (economy_value, price_of, share_e4), the retail routine 0x322690 (the
+ * player's years wanted; economy_years) and unreferenced retail functions (assemble.py R10_WINDOWS, one or two routines
+ * or tables each). A club a person owns never reaches the new rules (ruling 7: n_human, "CPU manages" or not). */
+
+/* Twice his rank among every rostered man of his position group (club active lists; 0x246D80 unboosted):
+ * 2 + 2 x (rated above him) + (level with him). */
+SECTION(".r10_rank_club") unsigned rank_club(u8 *team, u8 *p, unsigned g, float him) {
+    unsigned n2 = 0;
+    for (unsigned i = 0; i < team[0x11c]; ++i) {
+        u8 *q = ((u8 **)team)[i];
+        if (q == p || q[0x35] >= 17 || price_group[q[0x35]] != g) continue;
+        float s = n_rating(q, 0);
+        n2 += s > him ? 2 : s == him;
+    }
+    return n2;
+}
+
+SECTION(".r10_rank") unsigned rank_twice(u8 *p) {
+    unsigned g = price_group[p[0x35]], n2 = 2;
+    float him = n_rating(p, 0);
+    for (unsigned t = 0; t < n_teams(); ++t) n2 += rank_club(n_team(t), p, g, him);
+    return n2;
+}
+
+/* b81 #45 (sim speed): economy_rank_any is rank_twice, or the team-building owner's pace page once that owner is installed
+ * (the day call at 0x24849A reads `call 0x1535010`, the page's day entry; only that owner writes it, after reserving the
+ * page). The test is static, so with the page installed every price in every stage goes to the page: outside a
+ * free-agency day the page calls this rank_twice back (the same count, whatever clubs rank_twice walks); inside a day it
+ * counts by rank_club's rule from a memo of each rating for the day and, inside a club's scoring, from lists of the
+ * rosters (tools/team_building/pace.c). */
+#define PACE_SITE 0x24849Au
+#define PACE_DAY 0x1535010u                    /* the page's day entry (the call's target) */
+#define PACE_RANK 0x1535018u                   /* the page's rank entry: unsigned (u8 *p), as rank_twice */
+#define PACE_CALL ((u32)(PACE_DAY - PACE_SITE - 5))
+SECTION(".r10_rank_any") unsigned economy_rank_any(u8 *p) {
+    unsigned (*count)(u8 *) = rank_twice;
+    if (*(u32 *)PACE_SITE == (0xE8u | PACE_CALL << 8) && *(u8 *)(PACE_SITE + 4) == (u8)(PACE_CALL >> 24))
+        count = (unsigned (*)(u8 *))PACE_RANK;
+    return count(p);
+}
+
+/* Age in the season being played, as past_age reads it. */
+SECTION(".r10_age") int age_of(u8 *p) {
+    unsigned season = *(unsigned *)0x247AC7 + SEASON + 1;
+    return (int)((season - ((*(unsigned *)(p + 24) >> 21) & 127)) % 100);
+}
+
+/* The CBA minimum for his years of service (economy_floor is static to its window). */
+SECTION(".r10_age") unsigned floor_of(unsigned pro) {
+    return (minimums[minimum(pro, 7)] + minimum(SEASON, 4) * 45 + 3) / 4;
+}
+
+/* The market curve at twice-rank `rank2`, in 1/10000 of the cap (knots in 0.1% units, linear between them). */
+SECTION(".r10_value") unsigned share_e4(unsigned g, unsigned rank2) {
+    const u8 *v = g < 5 ? price_curve_a + g * PRICE_KNOTS : g < 10 ? price_curve_b + (g - 5) * PRICE_KNOTS
+                                                                  : price_curve_c + (g - 10) * PRICE_KNOTS;
+    unsigned i = 0, r0, r1;
+    while (i + 2 < PRICE_KNOTS && 2u * price_ranks[i + 1] < rank2) ++i;
+    r0 = 2u * price_ranks[i]; r1 = 2u * price_ranks[i + 1];
+    if (rank2 <= r0) return v[i] * 10u;
+    if (rank2 >= r1) return v[i + 1] * 10u;
+    return (v[i] * 10u * (r1 - rank2) + v[i + 1] * 10u * (rank2 - r0)) / (r1 - r0);
+}
+
+/* His price in game $1000 before the minimum: the curve x the cap, then a quadratic aging discount past his
+ * position's decline age (ceil(AGE_QUAD_NUM * over^2 / 2^AGE_QUAD_SHIFT) out of 256, never below AGE_FLOOR_256 / 256)
+ * when `aging`. Starts gently at the turning age and accelerates through the mid-30s, matching revision 10's cap
+ * utilization and 30+ payroll share with the earlier EC4 turning ages at PRICE_SCALE_PCT 108. */
+SECTION(".r10_value") unsigned price_of(u8 *p, unsigned aging) {
+    unsigned pos = p[0x35], v = share_e4(price_group[pos], economy_rank_any(p)) * (CAP / 100) / 100 * PRICE_SCALE_PCT / 100;
+    int over = age_of(p) - decline_age[pos];
+    if (aging && over > 0) {
+        unsigned o = (unsigned)over, drop = (AGE_QUAD_NUM * o * o + ((1u << AGE_QUAD_SHIFT) - 1u)) >> AGE_QUAD_SHIFT;
+        v = v * (drop >= 256u - AGE_FLOOR_256 ? AGE_FLOOR_256 : 256u - drop) >> 8;
+    }
+    return v;
+}
+
+/* A free agent's ask before the prove-it clamp: his price falling with the weeks he has gone unsigned (+0x25 bits
+ * 5-7), at most half of it from the camp stage on, a quarter of it in season, never below his minimum. */
+SECTION(".r10_ask") unsigned ask_of(u8 *p, unsigned value, unsigned floor) {
+    unsigned weeks = p[0x25] >> 5, ask = weeks ? value * ask_decay[weeks - 1] >> 8 : value;
+    if (STAGE >= 8) ask = value >> 2;
+    else if (STAGE >= 6 && ask > value >> 1) ask = value >> 1;
+    return ask < floor ? floor : ask;
+}
+
+/* After two unsigned weeks a man rated over 70 asks no more than the most room a club that could sign him now has left
+ * (the owner 10/22: "take the best deal on the table after a week or two of no one signing them"). economy_best_room with a
+ * club pointer: a full club is busy, as in the signing pass itself (the old clamp counted full clubs too, so his ask
+ * could exceed every open club's room and he never signed: 10-16 starter-grade men a league by 2033). */
+SECTION(".r10_clamp") unsigned economy_ask(u8 *p, unsigned value, unsigned floor) {
+    unsigned ask = ask_of(p, value, floor);
+    if (PROVE_IT_FREE_AGENT(p) && n_rating(p, 1) > PROVE_IT) {
+        u8 *club = 0;
+        unsigned best = economy_best_room(p, &club);
+        if (ask > best) ask = maximum(best, floor);
+    }
+    return ask;
+}
+
+/* His price tier: under 0.5, 1, 2, 5 or 10% of the cap, or more (0..5). */
+SECTION(".r10_tier") unsigned years_tier(u8 *p) {
+    unsigned v = price_of(p, 1), cap = CAP;
+    return v * 200 < cap ? 0 : v * 100 < cap ? 1 : v * 50 < cap ? 2 : v * 20 < cap ? 3 : v * 10 < cap ? 4 : 5;
+}
+
+/* His age band and price tier's cumulative length draw (revision_10.lengths; 1 to 4 years, then 5). */
+SECTION(".r10_cell") const u8 *years_cell(u8 *p) {
+    int a = age_of(p);
+    return years_cum + 4 * (6 * (a <= 25 ? 0 : a <= 29 ? 1 : a <= 32 ? 2 : 3) + years_tier(p));
+}
+
+/* Retail 0x322690 (the years a player wants, EDI = player; called by the CPU's offer 0x324180, by his consent 0x3232A0
+ * twice and at 0x32368B) now answers here: a draw from the real length mix of his age and price, by a hash of his record
+ * and the season (no RNG: his offer and his consent agree, as retail's index draw did). 1 to 5 years. */
+SECTION(".years") __attribute__((naked)) void economy_years_entry(void) {
+    __asm__("mov %edi, %ecx\njmp economy_years\n");
+}
+
+/* His draw, 0..254 (review S2: a cell's 255 is 100 per cent, so 255 must never be drawn): a hash of his record and the
+ * season. */
+SECTION(".r10_hash") unsigned years_hash(u8 *p) {
+    u32 h = ((((u32)p - *(u32 *)(ROSTER_ROOT + 4)) ^ (SEASON * 0x9E3779B9u)) * 2654435761u) >> 24;
+    return h - (h == 255);
+}
+
+SECTION(".r10_years") unsigned FAST economy_years(u8 *p) {
+    if (!p) return (unsigned)-1;
+    if (p[0x35] >= 17) return 1;
+    const u8 *cum = years_cell(p);
+    unsigned h = years_hash(p), years = 1;
+    while (years < 5 && h >= cum[years - 1]) ++years;
+    if (years == 1 && age_of(p) <= 25) years = 2 + (h & 1);   /* 11/25: a man 25 or under signs for 2-3 years */
+    return years;
+}
+
+/* The room a CPU club keeps in hand this league year (ruling 4): a share of the cap drawn per club and season from the
+ * real in-season room (revision_10.reserve), half of it in season (it is there for in-season signings); 0 for a club a
+ * person owns. */
+SECTION(".r10_reserve") int FAST economy_reserve(u8 *team) {
+    if (n_human(team)) return 0;
+    unsigned pm = reserve_pm[(TEAM_INDEX(team) * 0x9E3779B1u ^ SEASON * 0x85EBCA6Bu) >> 29];
+    int r = (int)(CAP / 1000 * pm);
+    return STAGE >= 8 ? r >> 1 : r;
+}
+
+SECTION(".r10_usable") int FAST economy_usable_room(u8 *team) {
+    return ROOM(team) - 10 - economy_reserve(team);
+}
+
+/* A native fill's budget for a CPU club: its usable room, but always four minimums (a club fills its depth). */
+SECTION(".r10_budget") int FAST economy_fill_budget(u8 *team) {
+    int room = economy_usable_room(team), least = (int)(4 * floor_of(0));
+    if (room > 0xFFFF) room = 0xFFFF;           /* review S1: the native signing compares the low word only */
+    return room > least ? room : least;
+}
+
+/* Restructure the contract that makes the most room, at least $1M real (moved from roster_b, unchanged: economy_restructure
+ * itself now refuses a deal already restructured or with fewer than 3 years left). */
+/* The club's restructured deals (curve kind 6, bonus 2: economy_restructure's mark). */
+SECTION(".r10_rcount") unsigned economy_restructured(u8 *team) {
+    unsigned n = 0;
+    for (unsigned i = 0; i < team[0x11c]; ++i) n += ((u8 **)team)[i][0x26] == (6 | 2 << 4);
+    return n;
+}
+
+/* The contract whose restructure makes the most room, at least $1M real, or 0. */
+SECTION(".r10_rscan") u8 *restructure_pick(u8 *team) {
+    u8 *best = 0;
+    int most = 250;
+    for (unsigned i = 0; i < team[0x11c]; ++i) {
+        int saving = economy_restructure(((u8 **)team)[i], 0);
+        if (saving > most) { most = saving; best = ((u8 **)team)[i]; }
+    }
+    return best;
+}
+
+SECTION(".r10_rbest") unsigned economy_restructure_best(u8 *team) {
+    u8 *best;
+    if (economy_restructured(team) >= 3) return 0;      /* retune 11/25: three restructured deals a club at most */
+    if ((best = restructure_pick(team))) economy_restructure(best, 1);
+    return best != 0;
+}
+
+/* Over the cap, a CPU club restructures (once per deal), then releases by value lost with the veteran cut's own
+ * ranking (economy_vet_pick given the overage: the least price lost among men whose charge clears it, depth-chart
+ * starters last), not the lowest-rated man the trim would take. Called by upkeep and at the rollover before the trim. */
+SECTION(".r10_clear") void FAST economy_clear_cap(u8 *team) {
+    if (n_human(team)) return;
+    for (unsigned k = 0; k < 8; ++k) {
+        n_recount(team);
+        int over = -ROOM(team);
+        u8 *q;
+        if (over <= 0) return;
+        if (economy_restructure_best(team)) continue;
+        if (!(q = economy_vet_pick(team, (u8 *)(u32)over))) return;
+        economy_release(team, q);
+    }
+}
+
+/* The rollover's reconcile (0x247BC6) comes here: the cap first, then the trim as before. */
+SECTION(".r10_rollover") void FAST economy_rollover_reconcile(u8 *team) {
+    economy_clear_cap(team);
+    economy_reconcile(team);
+}
+
+/* Every release the economy makes (the trim, the smart cut, the cap clearing, the cap casualties, camp) goes through
+ * here: the native release, then the trade board's own pruner 0x2BB9A0, which cancels (0x2BB660(rec, 0, 1, 1)) any
+ * offer naming a man with no contract years -- the man just released. Without it a pending offer kept naming him after
+ * another club took him onto its practice squad or IR (panel 74003, 2031: I8 "side B names a player his club does not
+ * have" for eleven weeks; the ownership guard refused it each week, the pruner no longer saw zero years). */
+SECTION(".r10_release") __attribute__((naked)) void FAST economy_release(u8 *team, u8 *p) {
+    /* b81 #46 (coordinator 11/27, after 76001): never a record past the 32 league clubs. In stage 9 n_teams() reads 34 and
+     * records 32 and 33 (team slots 49 and 50) are the Pro Bowl rosters; the practice squad's slot remove refuses them,
+     * and the native release still adds the man to free agency and ends his contract, so he stays on his club and is a
+     * free agent too (the second listing then hung the payroll walk). ECX - the club array (root +0x1C) is below 0x3D00
+     * for clubs 0..31 (31 * 500 = 0x3C8C) and 0x3E80 or more past them; then the native release and the trade board's
+     * pruner as before (ECX restored, EDX = the player, the release's two stack arguments). */
+    (void)team; (void)p;
+    __asm__("mov 0xb72918, %eax\nsub 0x1c(%eax), %ecx\ncmp $0x3d, %ch\njae 1f\nadd 0x1c(%eax), %ecx\n"
+            "push $1\npush $1\ncall 0x2bd900\njmp 0x2bb9a0\n1: ret\n");
+}
+
+/* A veteran the club could cut for room (ruling 4): not a QB (the quarterback room's), K or P; under contract; above the
+ * smart cut's minimum at his position (cut_rows row 2; LB with the OLB minimum, the product's one-pool scheme); 30 or older, or past
+ * his position's decline age. */
+SECTION(".r10_cuttable") unsigned cuttable(u8 *team, u8 *q) {
+    unsigned pos = q[0x35], floor;
+    int a;
+    if (pos < 3 || pos >= 17 || !(q[0x24] & 15)) return 0;
+    floor = cut_rows[2][pos] + (pos == 11 ? cut_rows[2][10] : 0);   /* the one-pool scheme: LB holds the OLB minimum */
+    if (n_at_position(team, pos) <= floor) return 0;
+    a = age_of(q);
+    return a >= 30 || a > decline_age[pos];
+}
+
+/* How far a cuttable veteran is paid above his price, in game $1000: when this season's base salary (0xE6380, as the
+ * restructure's and the veteran cut's overpaid tests read it) is at least 1.5 x his price + 0.5% of the cap, the salary
+ * less the price; else 0. */
+SECTION(".r10_overpay") int overpay(u8 *team, u8 *q) {
+    if (!cuttable(team, q)) return 0;
+    int salary = (int)n_salary(q), price = (int)economy_value(q, 0, 0, 1, q[0x24] & 15);
+    return 2 * salary >= 3 * price + (int)(CAP / 100) ? salary - price : 0;
+}
+
+/* The club's most overpaid cuttable veteran, or 0. */
+SECTION(".r10_most") u8 *most_overpaid(u8 *team) {
+    u8 *best = 0;
+    int most = 0;
+    for (unsigned i = 0; i < team[0x11c]; ++i) {
+        int over = overpay(team, ((u8 **)team)[i]);
+        if (over > most) { most = over; best = ((u8 **)team)[i]; }
+    }
+    return best;
+}
+
+/* A CPU club short of its reserve + 2% of the cap releases its most overpaid veteran, up to three. */
+SECTION(".r10_casualty") void casualties(u8 *team) {
+    for (unsigned k = 0; k < 3; ++k) {
+        u8 *q;
+        n_recount(team);
+        if (economy_usable_room(team) + 10 >= (int)(CAP / 50) || !(q = most_overpaid(team))) return;
+        economy_release(team, q);
+    }
+}
+
+/* The re-signing stage (0x248426: call 0x323720, ECX = the menu) comes here first. Ruling 4 (the owner: "clubs that make
+ * moves to stay relevant"): real clubs cut before free agency. Then the native re-signing stage. */
+SECTION(".r10_resign") void FAST economy_resign_stage(void *menu) {
+    for (unsigned t = 0; t < n_teams(); ++t)
+        if (!n_human(n_team(t))) casualties(n_team(t));
+    ((void (FAST *)(void *))0x323720)(menu);
+    n_prune();                                  /* the expiring men it released have no contract years now */
+}
+
+/* b81 #46: the league's clubs for every economy walk (see n_teams' declaration). */
+SECTION(".r10_clubs") __attribute__((noinline)) unsigned n_teams(void) {
+    return *(u32 *)0xE576A0 == 2 ? 32u : ((unsigned (*)(void))0xC4BE0)();
+}
+
+/* The best-rated healthy man at `pos` in a list of player pointers (a club's active list or the free-agent list). */
+SECTION(".r10_best") u8 *best_at(u8 **list, unsigned n, unsigned pos) {
+    u8 *best = 0;
+    float top = 0;
+    for (unsigned i = 0; i < n; ++i) {
+        u8 *q = list[i];
+        if (q[0x35] != pos || !HEALTHY(q)) continue;
+        float r = n_rating(q, 0);
+        if (!best || r > top) { best = q; top = r; }
+    }
+    return best;
+}
+
+/* Camp competition (stage 6, from upkeep): for K, then P, a CPU club whose best healthy one rates CAMP_EDGE (2 points)
+ * below the best healthy free agent whose ask fits its fill budget signs (0x322BB0) and keeps the better man: the
+ * incumbent goes only when the man signed is healthy and rates the edge above him; otherwise the man signed goes
+ * (review M1: the native signing takes the best-rated affordable man at the position, hurt or not, who need not be the
+ * one compared). Kickers and punters change clubs; none retires for it (the owner 10/28: no player retires because he
+ * is an unsigned free agent). */
+/* Healthy and CAMP_EDGE above `mine`. */
+SECTION(".r10_camp_ahead") unsigned camp_ahead(u8 *q, u8 *mine) {
+    return q && HEALTHY(q) && n_rating(q, 0) >= n_rating(mine, 0) + CAMP_EDGE;
+}
+
+/* The club's best healthy man at `pos` when the best healthy free agent there, asking no more than `budget` (the price
+ * the native signing compares: 0x2BD440(p, 0; 0, 1, 0), low word), rates the edge above him, else 0. */
+/* He asks no more than `budget`. */
+SECTION(".r10_camp_fits") unsigned camp_fits(u8 *fa, int budget) {
+    return (int)(economy_value(fa, 0, 0, 1, 0) & 0xFFFF) <= budget;
+}
+
+/* The best healthy free agent at `pos` asks no more than `budget` and rates the edge above `mine`. */
+SECTION(".r10_camp_pick") unsigned camp_pick(u8 *mine, unsigned pos, int budget) {
+    u32 *list = FA_LIST;
+    u8 *fa = best_at((u8 **)list[1], list[0], pos);
+    return fa && camp_fits(fa, budget) && camp_ahead(fa, mine);
+}
+
+/* After a signing: the man just appended (0xC3EE0) stays only if he is healthy and the edge above `mine`. */
+SECTION(".r10_camp_keep") void FAST camp_keep(u8 *team, u8 *mine) {
+    u8 *signed_man = ((u8 **)team)[team[0x11c] - 1];
+    economy_release(team, camp_ahead(signed_man, mine) ? mine : signed_man);
+}
+
+/* Camp competition for `mine`, the club's best healthy man at `pos`: sign within the fill budget, keep the better. */
+SECTION(".r10_camp_one") void FAST camp_swap(u8 *team, u8 *mine, unsigned pos, void *menu) {
+    int budget = economy_fill_budget(team);
+    if (team[0x11c] < 64 && camp_pick(mine, pos, budget) && n_cpu_sign(team, pos, budget, menu)) camp_keep(team, mine);
+}
+
+/* A full camp roster's cut for a missing specialist: no QB, K or P, depth row 2 or below (rows 0 and 1, +0x28 bits
+ * 10-12, are seated starters), at a position above its smart-cut minimum (cut_rows row 2). */
+SECTION(".r10_camp_ok") unsigned camp_cuttable(u8 *team, u8 *q) {
+    unsigned pos = q[0x35];
+    return pos >= 3 && pos < 17 && (*(u16 *)(q + 0x28) >> 10 & 7) >= 2 && n_at_position(team, pos) > cut_rows[2][pos];
+}
+
+/* The lowest-rated cuttable man (0x246D80 in whole points), or 0. */
+SECTION(".r10_camp_cut") u8 *camp_cut(u8 *team) {
+    u8 *best = 0;
+    unsigned low = 256;
+    for (unsigned i = 0; i < team[0x11c]; ++i) {
+        u8 *q = ((u8 **)team)[i];
+        unsigned r;
+        if (camp_cuttable(team, q) && (r = economy_points(q)) < low) { low = r; best = q; }
+    }
+    return best;
+}
+
+/* Review G6 (panel 74003, 2035: a club opened the season with no punter; the in-season cover only signed one at week 1):
+ * a CPU club with no healthy man at K or P in camp signs one (0x322BB0 with 0xFFFF, as the in-season cover does: its gate
+ * keeps the cap rule), after cutting camp_cut's man if the roster is full. */
+SECTION(".r10_camp_cover") void FAST camp_cover(u8 *team, unsigned pos, void *menu) {
+    u8 *cut;
+    if (team[0x11c] >= 64) {
+        if (!(cut = camp_cut(team))) return;
+        economy_release(team, cut);
+    }
+    n_cpu_sign(team, pos, 0xFFFF, menu);
+}
+
+/* One position in camp: cover a missing specialist, else compete. */
+SECTION(".r10_camp_pos") void FAST camp_one(u8 *team, unsigned pos, void *menu) {
+    u8 *mine = best_at((u8 **)team, team[0x11c], pos);
+    if (mine) camp_swap(team, mine, pos, menu);
+    else camp_cover(team, pos, menu);
+}
+
+SECTION(".r10_camp") void FAST economy_camp(u8 *team, void *menu) {
+    if (STAGE != 6 || n_human(team)) return;
+    camp_one(team, 1, menu);
+    camp_one(team, 2, menu);
+}
+
+/* ---- b81 economy revision 10: prove-it hole priority (coordinator 11/25: the team-building lane's DESIGN 3.4, which it
+ * could not build without the economy's windows). When the prove-it pass has found a club for a long-unsigned man,
+ * a club with a hole at his position that can also sign him gets first call: the one of them with the most room.
+ * A hole is the shared team-need rule (tools/common/team_need.h, coordinator ruling N1 and its 11/25 header ruling; each
+ * owner compiles its own copy) exactly as team building's free-agency wish reads it (tb_new_score): a club's need seats
+ * at the pool are its first TN_NEED_SEATS present men of the pool by depth row (ties: roster order), an empty seat
+ * rating 0; ratings are 0x246D80(p, 0) in whole points (tn_points); he is HOLE_MARGIN points or more above the club's
+ * weakest seat, and that seat's mid-rank on the league scale (every club's need seats, empties 0: tn_percentile) is
+ * in the bottom quarter. The club's own seats first take an unseated present man HOLE_MARGIN above the weakest (review
+ * S1, tb_bench: a signing appends a man without the depth sort, so a hole just filled would read as open again).
+ * Quarterbacks (the quarterback room's), K, P and FB (no need seats) keep the old choice. A club a person owns never
+ * gets the call. ---- */
+#include "team_need.h"
+#define HOLE_MARGIN 3u                          /* points: team building's MARGIN */
+#define HOLE_LINE (TN_SCALE / 4u)               /* team building's HOLE: a mid-rank below it is the bottom quarter */
+struct scale { unsigned v, below, equal, n; };
+struct pick { u8 *club; int most; };
+
+/* 0x246D80(p, 0) in whole points (team building's tb_points). */
+SECTION(".r10_pts") unsigned economy_points(u8 *p) {
+    union { float f; unsigned u; } v;
+    v.f = n_rating(p, 0);
+    return tn_points(v.u);
+}
+
+/* A present man of `pool`. */
+SECTION(".r10_pool_man") unsigned pool_man(u8 *o, unsigned pool) {
+    return o[0x35] < 17 && TN_POOL[o[0x35]] == pool && tn_present(o);
+}
+
+static inline unsigned row_or_none(u8 *p) { return p ? tn_row(p) : 8u; }
+
+/* Seat o among m's first two present men by depth row, ties in roster order (team building's tb_seat). */
+SECTION(".r10_seat_in") void seat_in(u8 **m, unsigned seats __attribute__((unused)), u8 *o) {
+    unsigned r = tn_row(o);
+    if (r < row_or_none(m[0])) m[1] = m[0], m[0] = o;
+    else if (r < row_or_none(m[1])) m[1] = o;
+}
+
+/* f(m, the pool's need seats, o) for each present man o of `pool` on the club, in roster order. */
+typedef void each_fn(u8 **m, unsigned seats, u8 *o);
+SECTION(".r10_each") void each_man(u8 *team, unsigned pool, u8 **m, each_fn *f) {
+    for (unsigned i = 0; i < team[0x11c]; ++i) {
+        u8 *o = ((u8 **)team)[i];
+        if (pool_man(o, pool)) f(m, TN_NEED_SEATS[pool], o);
+    }
+}
+
+/* A club's first two present men of `pool` (team building's tb_seats); the first TN_NEED_SEATS are its need seats. */
+SECTION(".r10_club_seats") void club_seats(u8 *team, unsigned pool, u8 **m) {
+    m[0] = m[1] = 0;
+    each_man(team, pool, m, seat_in);
+}
+
+/* Need seat k in points, an empty seat 0. */
+SECTION(".r10_seat_pts") unsigned seat_pts(u8 **m, unsigned k) {
+    return m[k] ? economy_points(m[k]) : 0;
+}
+
+/* One club's need seats at `pool` counted against s->v: rated below it, equal to it, all. */
+SECTION(".r10_count") void count_club(u8 *team, unsigned pool, struct scale *s) {
+    u8 *m[2];
+    club_seats(team, pool, m);
+    for (unsigned k = 0; k < TN_NEED_SEATS[pool]; ++k) {
+        unsigned r = seat_pts(m, k);
+        s->below += r < s->v;
+        s->equal += r == s->v;
+        ++s->n;
+    }
+}
+
+/* The mid-rank of `v` on the league scale at `pool` (every club's need seats, empties 0), in 256ths: the header's
+ * tn_percentile, (below + equal / 2) / n. */
+SECTION(".r10_league") unsigned economy_league_pct(unsigned pool, unsigned v) {
+    struct scale s = {v, 0, 0, 0};
+    for (unsigned t = 0; t < n_teams(); ++t) count_club(n_team(t), pool, &s);
+    return s.n ? (2 * s.below + s.equal) * (TN_SCALE / 2u) / s.n : TN_SCALE;
+}
+
+/* The weakest of m's `seats` need seats in points; *w its index. */
+SECTION(".r10_low") unsigned low_seat(u8 **m, unsigned seats, unsigned *w) {
+    unsigned low = 256;
+    for (unsigned k = 0; k < seats; ++k) {
+        unsigned r = seat_pts(m, k);
+        if (r < low) low = r, *w = k;
+    }
+    return low;
+}
+
+/* Review S1 for one man (team building's tb_bench_man): unseated and HOLE_MARGIN or more above the weakest seat, he
+ * takes it. */
+SECTION(".r10_bench") void bench_man(u8 **m, unsigned seats, u8 *o) {
+    unsigned w = 0;
+    if (o == m[0] || (seats > 1 && o == m[1])) return;
+    if (economy_points(o) >= low_seat(m, seats, &w) + HOLE_MARGIN) m[w] = o;
+}
+
+/* The club's weakest need seat at `pool` in points, after review S1 over its present men in roster order. */
+SECTION(".r10_weakest") unsigned economy_weakest(u8 *team, unsigned pool) {
+    u8 *m[2];
+    unsigned seats = TN_NEED_SEATS[pool], w;
+    club_seats(team, pool, m);
+    each_man(team, pool, m, bench_man);
+    return low_seat(m, seats, &w);
+}
+
+/* The club has a hole at his pool that he fills: HOLE_MARGIN points above its weakest need seat, and that seat's mid-rank
+ * on the league scale in the bottom quarter (tn_percentile: (below + equal / 2) / n in 256ths). */
+SECTION(".r10_hole") unsigned economy_hole_p(u8 *team, u8 *p) {
+    unsigned pool = TN_POOL[p[0x35]], weak = economy_weakest(team, pool);
+    return economy_points(p) >= weak + HOLE_MARGIN && economy_league_pct(pool, weak) < HOLE_LINE;
+}
+
+/* `team`, if it can sign him now and pay `ask` with more usable room than k->most (not a person's club, not busy or full
+ * this week, a level for him as economy_best_room reads it) and has a hole he fills, becomes the pick. */
+SECTION(".r10_level") unsigned level_ok(u8 *team, u8 *p) {
+    return club_level(team, p[0x35], n_rating(p, 1), team[0x11c] >= 53);
+}
+
+/* The room a hole club may spend on him: its usable room less its floor fills (a club under 50 keeps a minimum for each
+ * man it still needs to 49, as economy_best_room does; review N1). */
+SECTION(".r10_hole_room") int FAST hole_room(u8 *team) {
+    int room = economy_usable_room(team), short_of = FLOOR_PLAYERS - 1 - team[0x11c];
+    return short_of > 0 ? room - short_of * (int)economy_floor(0) : room;
+}
+
+SECTION(".r10_could") void hole_pick(u8 *team, u8 *p, unsigned ask, struct pick *k) {
+    int room = hole_room(team);
+    if (room >= (int)ask && room > k->most && !n_human(team) && level_ok(team, p) && economy_hole_p(team, p)) {
+        k->most = room;
+        k->club = team;
+    }
+}
+
+/* Called by the prove-it pass with the club economy_best_room chose: the hole club with the most room, else that club. */
+SECTION(".r10_holefirst") u8 *economy_hole_first(u8 *p, unsigned ask, u8 *club) {
+    struct pick k = {club, -1};
+    if (p[0x35] && TN_NEED_SEATS[TN_POOL[p[0x35]]])
+        for (unsigned t = 0; t < n_teams(); ++t) hole_pick(n_team(t), p, ask, &k);
+    return k.club;
+}
+
+/* The prove-it pass's club for him (economy_week): the club economy_best_room chose if it has room for his ask, then a
+ * hole club first. Kept out of economy_week so the week window's stage stubs (economy_after, economy_stage6) stay at
+ * their revision 3-9 addresses: the stage hook sites 0x248628 and 0x24809C keep their bytes, which the Player Progress
+ * owner accepts inside its guarded span. */
+u8 *FAST economy_room_take(u8 *p, unsigned ask);   /* b81 economy2 (EC1, revision 14): window r14_f */
+SECTION(".r10_prove") u8 *economy_prove_club(u8 *p, unsigned ask) {
+    u8 *club = 0;
+    /* b81 economy2 (EC1): no club below 53 can sign him: a full club he would start for, in its week, cut to 52 */
+    if (economy_best_room(p, &club) < ask || !club) return economy_room_take(p, ask);
+    return economy_hole_first(p, ask, club);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * b81 #46 (the combined franchise judge's RR1, 2026-11-27; owner's words 11/03: "if a K or P can get hurt in a played or
+ * simulated game, a 53-man club then has no way to replace him in season. Make that signing work, for example by releasing
+ * the lowest-value player the way a real club would"). Game outcomes made kickers and punters injurable in beta 81 and the
+ * ten-season combined panel left CPU clubs with no kicker or punter (validator I5) three ways:
+ * - short of room: the cover's signing goes through the fill gate (economy_fill_gate), whose room rule refuses a club
+ *   with less than a free agent's ask of room (76002 2029 BUF: room 127 against asks of 250 and more, so the punter
+ *   kicked the last five games and three playoff games; 76002 2028 ATL: room 217, one game);
+ * - in the playoffs: the weekly advance's stage-9 path (0x247E6E) jumps past the weekly CPU pass at 0x248010 to
+ *   0x248015, so economy_week, the upkeep and the cover never ran in stage 9 (76001 2031 JAX: no kicker in a conference
+ *   final with 5,005 of room);
+ * - hoarding: the cover never released the man it signed once the starter was healthy again (557 of 1,240 club-seasons
+ *   at week 18 carried two or three kickers; control 43);
+ * - before week 1 (Panel B): the cover ran from stage 8 only, so a club that lost its punter in the preseason opened the
+ *   season without one (76005 2034 CLE at the opening check).
+ * Now, for K then P, each upkeep from the preseason on (stage 7: its weekly passes and the action after its gate cut, so a
+ * club opens week 1 with both; stage 8) and each playoff advance after its games (stage 9):
+ * - a club with a healthy man keeps its best-rated healthy one and releases every other healthy one (a hurt one stays
+ *   until he is healthy, then the better of the two stays);
+ * - a club with none, when the pool holds a healthy one (the #46 review's F3-F5 and the coordinator's ruling, 11/27: "a
+ *   club must always field a K and a P, and the cover must not gut a roster"):
+ *   - a full roster (53 in the season and the playoffs, or 54 and up there; exactly 53 in the preseason, after its gate
+ *     cut; 64 and up in a camp) releases exactly one man: kp_pick, the lowest healthy rating, 0x246D80(p, 0), among
+ *     non-starters (depth row 1 or below, so never a hurt depth-0 starter) at a position above its keep target (cut_rows
+ *     row 1; OLB + ILB against 3 + 2 in the one-pool scheme). Never a K or a P (their keep target is 30), and a QB only
+ *     beside another healthy QB. Nobody: no signing (the append would refuse);
+ *   - then kp_min signs one past the cap gate at his league minimum: the gate's room rule reads the cap, so the cap word
+ *     is lifted for that one call, and the man it appends gets a one-year deal at economy_floor(his years) (the CBA
+ *     minimum). Over the cap by one minimum salary is the lesser evil beside a game without a kicker; the weekly cap pass
+ *     (economy_clear_cap, after the cover in the upkeep) keeps its own rules. No cap-driven cut cascade: the first
+ *     versions made room for the gate's ask with up to six more releases (by value lost, then by the smart cut), which
+ *     could take a club under 50 in the playoffs or burn six depth players without a signing.
+ *   The weekly cut and the cap pass keep their own rules (#46c).
+ * In stage 9 the advance sims the week at 0x247E77 (call 0xC7CB0); that call now comes to economy_stage9, which sims it,
+ * then covers every computer club of the 32 and returns to 0x247E7C, so stage 9 has stage 8's order (sim, then the
+ * cover) and a club that loses its K or P in a simulated playoff game has one before the user's next game (review F1;
+ * the first version covered before the sim, from the jump-table entry 0x2480A8, now retail again). Only the 32: in
+ * stage 9 0xC4BE0 reads 34, and records 32 and 33 (team slots 49 and 50) are the two Pro Bowl rosters, 40 of the
+ * league's players each, the same player records as their clubs' lists. A release from one takes the man off that
+ * roster only, adds him to the free-agent list and ends his contract while his club still lists him. The first stage-9
+ * cover walked 0xC4BE0 (76001 2026, kp-cover panel: a Pro Bowl roster with no healthy K or P, the signing refused,
+ * six releases by value lost; Daniels, Stafford, Egbuka and four more stayed on their clubs' lists and in free agency
+ * with no contract (validator I2 and I6 from the week-20 check), and in the 2027 re-signing stage a club's signing
+ * listed one of them a second time, so the payroll walk 0xC3F00/0xC3E80 never ended). */
+#define KP __attribute__((noinline, optimize("omit-frame-pointer")))
+SECTION(".kp_spare") KP void FAST kp_spare(u8 *team, u8 *mine) {
+    for (unsigned i = team[0x11c]; i-- > 0;) {
+        u8 *q = ((u8 **)team)[i];
+        if (q != mine && q[0x35] == mine[0x35] && HEALTHY(q)) economy_release(team, q);
+    }
+}
+
+/* The cover's one make-room release (above): the lowest healthy rating among men at depth row kp_keep[position] or below,
+ * i.e. non-starters at a position holding more than its keep target (cut_rows row 1; LB 5 for the product's one-pool
+ * scheme, OLB 3 + ILB 2). Never a QB (the QB room manages quarterbacks), a K or a P (30: no row reaches it). 0: nobody. */
+SECTION(".kp_keep") __attribute__((aligned(1), used)) const u8 kp_keep[17] = {30, 30, 30, 6, 6, 2, 2, 3, 1, 3, 3, 5, 2, 3, 4, 4, 4};
+/* Naked to fit its window (gcc's -Os body is 116 bytes): EDI = the club, EBX = the slot (last to first), EBP = the best
+ * so far, [ESP] = its rating's bits (positive floats order as unsigned integers; ties go to the earlier slot). */
+SECTION(".kp_pick") __attribute__((naked)) u8 *FAST kp_pick(u8 *team) {
+    (void)team;
+    __asm__("push %ebx\npush %esi\npush %edi\npush %ebp\npush $-1\n"
+            "mov %ecx, %edi\nxor %ebp, %ebp\nmovzbl 0x11c(%edi), %ebx\n"
+            "1: dec %ebx\njs 3f\n"
+            "mov (%edi,%ebx,4), %esi\nmovzbl 0x35(%esi), %eax\ncmp $17, %al\njae 1b\n"
+            "movzwl 0x28(%esi), %ecx\nshr $10, %ecx\nand $7, %ecx\ncmp kp_keep(%eax), %cl\njb 1b\n"
+            "mov %esi, %ecx\nxor %edx, %edx\ncall 0x246d80\npush %eax\nfstps (%esp)\npop %eax\n"
+            "cmp (%esp), %eax\nja 1b\nmov %eax, (%esp)\nmov %esi, %ebp\njmp 1b\n"
+            "3: pop %eax\nmov %ebp, %eax\npop %ebp\npop %edi\npop %esi\npop %ebx\nret\n");
+}
+
+/* The man the signing appended: a one-year deal at his league minimum (floor_of: the CBA minimum for his years). */
+SECTION(".kp_deal") KP void FAST kp_deal(u8 *q) {
+    *(u16 *)(q + 10) = (u16)((floor_of(q[0x25] & 31) + 9) / 10);
+    *(u32 *)(q + 0x24) = (*(u32 *)(q + 0x24) & 0xF000FFF0u) | 0x01020001u;   /* 1 year left, 1-year length, balanced */
+}
+
+/* Sign the best free agent at `pos` past the cap gate (the cap word lifted for the one call), then kp_deal. */
+SECTION(".kp_min") KP void FAST kp_min(u8 *team, unsigned pos, void *menu) {
+    unsigned n = team[0x11c];
+    CAP += 0x100000u;
+    n_cpu_sign(team, pos, 0xFFFF, menu);
+    CAP -= 0x100000u;
+    if (team[0x11c] > n) kp_deal(((u8 **)team)[n]);
+    n_recount(team);
+}
+
+/* No healthy man at `pos`: a full roster releases exactly one man (kp_pick; nobody: no signing), then kp_min. */
+SECTION(".kp_sign") KP void FAST kp_sign(u8 *team, unsigned pos, void *menu) {
+    unsigned n = team[0x11c];
+    u8 *q;
+    if (n == 53 || n >= 64 || (n > 53 && STAGE >= 8)) {
+        if (!(q = kp_pick(team))) return;
+        economy_release(team, q);
+    }
+    kp_min(team, pos, menu);
+}
+
+/* The best-rated healthy free agent at `pos`, or 0. */
+SECTION(".kp_fa") KP u8 *FAST kp_free_agent(unsigned pos) {
+    u32 *list = FA_LIST;
+    return best_at((u8 **)list[1], list[0], pos);
+}
+
+/* K, then P: the best healthy one stays and the spares go; with none, sign one when the pool holds a healthy one. */
+SECTION(".kp_cover") KP void FAST economy_cover(u8 *team, void *menu) {
+    for (unsigned pos = 1; pos < 3; ++pos) {
+        u8 *mine = best_at((u8 **)team, team[0x11c], pos);
+        if (mine) kp_spare(team, mine);
+        else if (kp_free_agent(pos)) kp_sign(team, pos, menu);
+    }
+}
+
+/* b81 economy2 (KN4, revision 14): after each playoff week's games every computer club gets stage 8's weekly upkeep (the
+ * cover, then the cap pass, the trim and the 50-player floor's fill), not the cover alone: a club that put men on injured
+ * reserve in the playoffs refills before its next game (the kp-cover panel: 2 clubs under 50 in 16 seasons, Panel A 28
+ * in 40, all from playoff injured-reserve moves with nothing signed). */
+SECTION(".roster_h_tail") KP void FAST economy_cover_all(void *menu) {
+    for (unsigned t = 0; t < 32; ++t) {              /* the league's clubs, never the Pro Bowl rosters (n_team(32), n_team(33)) */
+        u8 *team = n_team(t);
+        if (CPU(team)) upkeep(team, menu);
+    }
+}
+
+/* Stage 9's sim call (0x247E77, ECX = the week, EDX = EBP = the menu): the week's games, then the cover; returns to
+ * 0x247E7C, which reloads EAX itself. */
+/* b81 economy2: in its own input section after economy_cover_all, so it keeps its revision-10 address (0x3A5FC7; the stage-9
+ * call at 0x247E77 keeps its bytes) whatever order gcc emits the two in. */
+SECTION(".roster_h_tail2") __attribute__((naked)) void economy_stage9(void) {
+    __asm__("call 0xc7cb0\nmov %ebp, %ecx\njmp economy_cover_all\n");
+}
+
+/* ---------------------------------------------------------------------------
+ * b81 #49 (revision 12; the quarterback floor's F1, coordinator 11/28): no CPU signing takes, or is stopped by, a
+ * man who is not fully healthy (no injured bit, no weeks out, none of +0x24's bits 28-30).
+ * The native CPU signing 0x322BB0 keeps the best 0x246D80(p, 1) below its budget at the position and has no injury
+ * test, so a hurt man rated above every healthy one went to the club or, cheapest on the market, left no budget at
+ * which it took a healthy man (76004, 2034: the Rams' floor signed nobody from week 15 on). Two of its own calls point
+ * here, so its scans never see such a man:
+ * - 0x322BE4 `call 0x242500` (the free-agent list's element; ECX the list, EDX the index) -> economy_picker_list: such a
+ *   man comes back as a stand-in whose position byte is 0xFF, so the picker's own position test passes him by (the
+ *   chosen man is re-read through the unhooked 0x242500 at 0x322D10);
+ * - 0x322C59 `call 0x322BA0` (is the offer entry ECX counted) -> economy_picker_offer: a counted entry that the picker's
+ *   own next test (+8 bits 26-28 = 3) would take reads as not counted when its player is such a man.
+ * Each keeps ECX and the stack as the call it replaces; EDX is reloaded by the picker before its next use. Every CPU
+ * caller goes through them: the weekly fill, upkeep and camp fills, the K/P cover, the prove-it deal, the native fill
+ * 0x322F50 and the quarterback room's signings; a person's own signing screens never call 0x322BB0. The CPU's offers
+ * on free-agency days (0x324180, the draft AI's and team building's wishes) do not use it: the offer gate asks
+ * economy_offer_fit first, and their targets come from economy_best_at (below). One window, 93 bytes used to the byte
+ * (0x3E9340..0x3E939C: three small unreferenced retail routines, two adjustor thunks and a getter). */
+/* One file-scope block (a naked C function would add a ud2 after each body; the window is 93 bytes, used to the byte):
+ * economy_picker_list (20 bytes), economy_picker_offer (38), economy_unfit (17: EDX = the man, ZF set when he is fully
+ * healthy; EDX and ECX kept), economy_offer_fit (17: the offer gate's test, fastcall ECX = the offer, [ECX] the man: not
+ * fully healthy, no bid; else economy_offer_both) and the stand-in's position byte 0xFF (no position). */
+__asm__(".section .r12_picker_code,\"ax\",@progbits\n"
+        ".globl economy_picker_list, economy_picker_offer, economy_unfit, economy_offer_fit, economy_stand_in\n"
+        "economy_picker_list:\n\tcall n_fa_at\n\tmov %eax, %edx\n\tcall economy_unfit\n\tjz 1f\n\t"
+        "mov $economy_stand_in - 0x35, %eax\n1:\tret\n"
+        "economy_picker_offer:\n\tcall n_offer_counted\n\ttest %eax, %eax\n\tjz 2f\n\tmov 8(%ecx), %edx\n\t"
+        "and $0x1c000000, %edx\n\tcmp $0x0c000000, %edx\n\tjne 2f\n\tmov (%ecx), %edx\n\tcall economy_unfit\n\t"
+        "jz 2f\n\txor %eax, %eax\n2:\tret\n"
+        "economy_unfit:\n\ttestl $0xbfc00000, 0x20(%edx)\n\tjnz 3f\n\ttestl $0x70000000, 0x24(%edx)\n3:\tret\n"
+        "economy_offer_fit:\n\tmov (%ecx), %edx\n\tcall economy_unfit\n\tjnz 4f\n\tjmp economy_offer_both\n"
+        "4:\txor %eax, %eax\n\tret\n"
+        "economy_stand_in:\n\t.byte 0xff\n"
+        ".previous\n");
+/* b81 #49 (the re-check's item 1): the CPU's free-agency wishes. The retail wish routine 0x3242C0 hands every wish
+ * (retail's two passes, the draft AI's cave, team building's tb_wishes) best[17], the best free agent by 0x246D80(p, 1)
+ * at each position, from its own scan: an initial man (index 0, `call 0x242520` at 0x324302), then index 0, 1, ... at
+ * 0x324321, each kept in EBX when he rates higher. A hurt man rated best there took the club's wish at that position
+ * (the offer gate then refuses him: no bid there at all). 0x324321's call -> economy_best_at (stdcall, the position on
+ * the stack, ECX and EDX as 0x242520 takes them): a man who is not fully healthy comes back as EBX, the best so far (he
+ * rates equal and is not kept); a fully healthy man while EBX is not fully healthy also becomes EBX (he rates equal and
+ * is kept). best[p] is the best fully healthy free agent at p, or, when there is none, the first man (hurt: the gate
+ * refuses him, as before). The routine reloads ECX and EDX after the call and keeps EBX as its best. One more
+ * unreferenced retail function (window r12_best, 0x324730, 84 bytes). */
+__asm__(".section .r12_best_code,\"ax\",@progbits\n"
+        ".globl economy_best_at\n"
+        "economy_best_at:\n\tpushl 4(%esp)\n\tcall n_fa_pos\n\tmov %eax, %edx\n\tcall economy_unfit\n\tjz 5f\n\t"
+        "mov %ebx, %eax\n\tret $4\n5:\tmov %ebx, %edx\n\tcall economy_unfit\n\tjz 6f\n\tmov %eax, %ebx\n6:\tret $4\n"
+        ".previous\n");
+
+/* =====================================================================================================================
+ * b81 economy2 (revision 14; coordinator's order 11/30 from coord/LATER_TRIAGE.md rows KP1, QB1, QB5, EC1, KN4, MN2, EC4;
+ * the owner 11/29: "We don't wait for the next update, we fix"). Code in unreferenced retail functions (assemble.py
+ * R10_WINDOWS r14_*; dead_code.py WINDOWS), one new in-place site (0x2BD906) and the windows of the functions it edits.
+ * ===================================================================================================================== */
+#define WEEK (*(u32 *)0xE576B4)                  /* the league's week counter (stage 8: 1..18) */
+extern void FAST n_jersey(u8 *p, u8 *team, unsigned keep);         /* 0x2BD260: ECX = player, EDX = club, [esp+4] = keep */
+u8 *FAST kp_pick(u8 *team);
+/* Fit to play: no injured bit, no weeks out, none of +0x24's bits 28-30 (economy_unfit's test; the quarterback floor's
+ * fully_healthy, so "healthy" here is what the floor counts). */
+static inline unsigned fit(u8 *p) {
+    _Bool unfit;
+    __asm__("call economy_unfit" : "=@ccnz"(unfit) : "d"(p) : "memory");   /* r12_picker: EDX = the man, ZF = fit */
+    return !unfit;
+}
+
+/* QB1 (route B of qb34/LATER.md; triage QB1: "the franchise economy (cap trim, smart cut) can release a club's only healthy
+ * quarterback; the floor re-signs one at the end of the advance"): 1 when q is the club's last fit man of a kind no
+ * routine of the economy may release: a quarterback fit to play with no other fit quarterback on the active list, or a K
+ * or P with no other healthy (injury bit) one at his position (economy_vet_pick's rule since revision 6, moved here
+ * unchanged). Asked by every economy pick that can name a quarterback: the trim, the smart cut's pick (cut_pick: the gate
+ * cut, modern IR's return, MyCareer's room, the prove-it pass's make-room cut) and the veteran and cap releases
+ * (economy_vet_pick: the stage-6 veteran cut, economy_clear_cap). The cap casualties, camp and the K/P cover never name
+ * one (they pass every QB, K and P by). */
+/* 1 when another man than q at q's position (q = 0: a quarterback) can stand in: for a quarterback one fit to play, for a K
+ * or P a healthy one (no injury bit). */
+SECTION(".r14_other") __attribute__((noinline)) unsigned FAST economy_other(u8 *team, u8 *q) {
+    unsigned pos = q ? q[0x35] : 0;
+    for (unsigned i = 0; i < team[0x11c]; ++i) {
+        u8 *o = ((u8 **)team)[i];
+        if (o != q && o[0x35] == pos && (pos ? HEALTHY(o) : fit(o))) return 1;
+    }
+    return 0;
+}
+SECTION(".r14_last") __attribute__((noinline)) unsigned FAST economy_last(u8 *team, u8 *q) {
+    unsigned pos = q[0x35];
+    return pos <= 2 && (pos || fit(q)) && !economy_other(team, q);
+}
+
+/* The smart cut's pick passes a hurt depth-row-0 man (b81 #46c, as cut_pick read it) and economy_last's man. */
+SECTION(".r14_skip") __attribute__((noinline)) unsigned FAST economy_cut_skip(u8 *team, u8 *p) {
+    return ((p[0x23] & 0x80) && !(*(u16 *)(p + 0x28) & 0x1C00)) || economy_last(team, p);
+}
+
+/* No quarterback fit to play on the club's active list. */
+#define economy_no_qb(team) (!economy_other((team), 0))
+
+/* QB5 (qb34/REVIEW_ME.md "Preseason": a camp roster at 54 or more cannot sign through the economy's gate, so the floor's
+ * camp signing failed and two preseason kick-offs in 80 franchise-seasons had no healthy quarterback). The gate's count
+ * test (economy_fill_room: 53 or fewer) is skipped below the native 65 for a K or P (revision 6, as before) and now for a
+ * quarterback when the club has none fit to play, in the offseason and the preseason (stage 7 or earlier: the 65-man
+ * limit; in season the test stays, so no club passes 53). */
+SECTION(".r14_gate") unsigned FAST economy_gate_any(u8 *team, unsigned pos) {
+    return pos - 1u < 2u || (!pos && STAGE <= 7 && economy_no_qb(team));
+}
+/* The fill gate (economy_fill_gate, money window, jumps here): ECX = team, EDX = budget for economy_fill_room, the native
+ * signing's four stack arguments (team, position, budget, menu) untouched; then as revision 6-13's gate. */
+__asm__(".section .r14_gate_code,\"ax\",@progbits\n"
+        ".globl economy_fill_gate14\n"
+        "economy_fill_gate14:\n\tmov 4(%esp), %ecx\n\tmov 8(%esp), %edx\n\tcall economy_gate_any\n\t"
+        "mov 4(%esp), %ecx\n\tmov 12(%esp), %edx\n\ttest %eax, %eax\n\tjz 4f\n\t"
+        "cmpb $64, 0x11c(%ecx)\n\tja 4f\n\tcall economy_fill_room+9\n\tjmp 5f\n4:\tcall economy_fill_room\n"
+        "5:\ttest %eax, %eax\n\tjz 1f\n\tmov %eax, 12(%esp)\n\tsub $0x114, %esp\n\tjmp 0x322bb6\n"
+        "1:\txor %eax, %eax\n\tret $16\n"
+        ".previous\n");
+
+/* QB5: in camp (stage 6) and the preseason (stage 7) a club full to the native 65 with no quarterback fit to play
+ * releases one man first (kp_pick: the lowest healthy rating among non-starters at a position above its keep target;
+ * never a QB, K or P), so the practice squad's guard (65 less the reserves; none in camp) and the gate above let the
+ * quarterback floor's camp signing through; then the K/P cover from the preseason on, as upkeep called it. */
+SECTION(".r14_camp_qb") __attribute__((noinline)) void FAST economy_camp_qb(u8 *team) {
+    u8 *q;
+    if (STAGE - 6u < 2u && team[0x11c] >= 65 && economy_no_qb(team) && (q = kp_pick(team))) economy_release(team, q);
+}
+SECTION(".r14_cover") void FAST economy_cover14(u8 *team, void *menu) {
+    economy_camp_qb(team);
+    if (STAGE >= 7) economy_cover(team, menu);
+}
+
+/* EC1 (economy/LATER.txt 1, ruling 9; triage EC1: "unsigned starter-grade free agents at week 18", E4 2.75-5.5 a league
+ * against a band of 3 or fewer): in season, when no club below 53 can sign a long-unsigned man the prove-it pass found
+ * (economy_prove_club), a full computer club he would start for (club_level 2: fewer men at least as good as him at his
+ * position than its minimum; not busy with another such signing this week, not at its modern maximum there) with the
+ * room for his ask takes him: the most room first. The pass then cuts the club to 52 (the smart cut) and signs him. Each
+ * club only in every fourth week ((week + club) % 4 == 0): at most once per club every four weeks. */
+/* A computer club full to 53 in its week: its usable room, else a large negative. */
+SECTION(".r14_full") __attribute__((noinline)) int FAST economy_room_full(u8 *team, unsigned t) {
+    return CPU(team) && team[0x11c] >= 53 && !((WEEK + t) & 3) ? economy_usable_room(team) : -0x7fffffff;
+}
+/* He would start for the club (club_level 2: not busy this week, not at its maximum at his position). */
+SECTION(".r14_level") __attribute__((noinline)) unsigned FAST economy_room_level(u8 *team, u8 *p) {
+    return club_level(team, p[0x35], n_rating(p, 1), 0) == 2;
+}
+SECTION(".r14_room") u8 *economy_make_room(u8 *p, unsigned ask) {
+    u8 *best = 0;
+    if (STAGE == 8)
+        for (unsigned t = 0; t < 32; ++t) {
+            u8 *team = n_team(t);
+            int room = economy_room_full(team, t);
+            if (room >= (int)ask && economy_room_level(team, p)) {      /* the most room first: the next must beat it */
+                ask = (unsigned)room + 1;
+                best = team;
+            }
+        }
+    return best;
+}
+
+/* EC1 (economy_prove_club, when no club below 53 can sign him): economy_make_room's club, cut to 52 by the smart cut (0x2BF9A0), or 0 when the cut removed nobody (no
+ * club passes 53 in season). The club then reads busy for the rest of the week (club_level: a man on its list carries the
+ * two-week mark of +0x25, which the next weekly pass clears from every rostered man), exactly as after any prove-it
+ * signing: so his ask stays the one the pass priced before the cut (with no club able to sign him, the clamp's floor),
+ * and the native signing's budget (ask + 1) still takes him, not a cheaper man at his position. */
+SECTION(".r14_take") u8 *FAST economy_room_take(u8 *p, unsigned ask) {
+    u8 *club = economy_make_room(p, ask);
+    if (club) {
+        n_cut_to(club, 52);
+        if (club[0x11c] >= 53) return 0;
+        (*(u8 **)club)[0x25] |= 0x40;
+    }
+    return club;
+}
+/* MN2 (modern-numbers/LATER.txt 2): a practice-squad signing (squad_sign: the fill at the gate and the promotion's
+ * replacement) gave the man no jersey call, so he kept his free-agent number when a club-mate (active, squad or injured
+ * reserve) wore it. Every other join calls the jersey routine first (the native CPU signing at 0x322DA3: 0x2BD260(p,
+ * club, 1), then 0xC3EE0); so does this one now: the modern numbers owner's rules (number rights on IR and the squad,
+ * retired numbers) when it is installed, the retail walk otherwise. */
+SECTION(".r14_join") unsigned FAST economy_join(u8 *team, u8 *p) {
+    n_jersey(p, team, 1);
+    return n_append(team, p);
+}
+
+/* KP1 (kp-cover/LATER.txt 1; ruling KP1 11/29: "Native fix at the source (0x2BD906 / 0xC3A90 path)"): the native release
+ * 0x2BD900 calls the active-list remove 0xC3EB0 (which ends in 0xC3A90) at 0x2BD906 and ignores its result: when the
+ * remove refused (the roster arena's or the practice squad's slot remove refuses a roster without the squad marker, the
+ * Pro Bowl rosters, or with an unreadable reserve block), the release still adds the man to free agency and ends his
+ * contract while his club still lists him (76001: six Pro Bowlers held twice, then a payroll walk that never ended). The
+ * call at 0x2BD906 comes here (ECX = club, EDX = player; the release keeps EDI = club, ESI = player): the remove, and
+ * when it removed nobody while the man is still on the club's active list, the release returns 0 at once with nothing
+ * changed (as the ownership guard returns a refused release). A man not on the active list (0xC3EB0 found nobody) keeps
+ * the retail path: the ownership guard detaches an injured-reserve or squad man and lets the release put him in free
+ * agency that way. Pointers are compared for equality only. */
+__asm__(".section .r14_remove_code,\"ax\",@progbits\n"
+        ".globl economy_remove_guard\n"
+        "economy_remove_guard:\n\tcall n_remove\n\ttest %eax, %eax\n\tjnz 2f\n\t"
+        "movzbl 0x11c(%edi), %ecx\n1:\tdec %ecx\n\tjs 2f\n\tcmp %esi, (%edi,%ecx,4)\n\tjne 1b\n\t"
+        "pop %ecx\n\tpop %edi\n\tpop %esi\n\tret $8\n2:\tret\n"
+        ".previous\n");

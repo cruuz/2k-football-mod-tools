@@ -15,11 +15,12 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PyQt5.QtCore import QTimer, QObject, QRunnable, Qt, QThreadPool, pyqtSignal, pyqtSlot
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import READ_WAIT_MS, roomy_pool, writes_in_progress, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
     QGroupBox,
@@ -51,7 +52,7 @@ from mod_editor.core import nfl2k5_throw_tuning as tt
 from mod_editor.core.errors import ModEditorError
 from mod_editor.gui.playbook_pack_dialog_qt import BOOK_SET_EXPLAINER, BookSetTeamsDialog, book_set_status_text
 from mod_editor.gui.ux_text import (
-    NOT_TESTED, STUDIO_THEMES, XEMU_LINE, Details, WrappedLabel, WrappingCheckBox, build_panel_stylesheet,
+    KEEP_REDSKINS_FOREIGN_TIP, NOT_TESTED, STUDIO_THEMES, XEMU_LINE, Details, WrappedLabel, WrappingCheckBox, build_panel_stylesheet,
     build_summary_lines, plain_failure, show_build_failure, show_operation_error, source_captions, suggest_copy_name,
     tab_title,
 )
@@ -104,6 +105,22 @@ PRESET_CAPTIONS = {
                                "Includes changes not yet tested in-game."),
 }
 BRIEF_CHANGES = 6   # changes named on the first screen of the Make my disc confirmation
+# b81 P 12/12: the Hi-res pack's first in-game test (headless xemu, double-size flat-colour art). Shared with the tests.
+HIRES_GAME_TESTED = ("Experimental. Tested once in the game (December 12, 2026): with 2x jerseys and numbers, a game with "
+                     "one such club played, and a game between two such clubs ran out of memory and went to a black screen "
+                     "while loading.")
+HIRES_GAME_MEMORY_WARNING = ("Hi-res jerseys and numbers at 2x detail use more game memory. In our test a game between two "
+                             "clubs that both had them went to a black screen while loading; a game with one such club played.")
+HIRES_GAME_TESTED_FAMILIES = ("helmets", "field_logos", "numbers", "jerseys")   # the families that test carried
+HIRES_GAME_MEMORY_FAMILIES = ("jerseys", "numbers")
+
+
+def hires_game_memory_warning_applies(plan) -> bool:
+    """The Make my disc confirmation warns when the plan builds Hi-res jerseys or numbers at 2x detail."""
+    families = plan.hires_families if isinstance(plan.hires_families, (tuple, list)) else ()
+    return bool(plan.hires_pack and plan.hires_scale == 2 and any(f in families for f in HIRES_GAME_MEMORY_FAMILIES))
+
+
 PRESET_NOTE = "Review the selected changes below. Unavailable or already-installed changes are listed here."
 # Discord, 10/16 (tinpanalley): the Modern preset "doesn't produce a disc with any mods installed".
 # These presets are gameplay and franchise options, which are easy to miss in play.
@@ -276,6 +293,7 @@ CPU_AI_OPTIONS += (("cpu_clock2", _cpu_clock2.BUILD_CAPTION, _cpu_clock2.HELP_TE
                    ("cpu_clock2_overtime", _cpu_clock2.OT_CAPTION, _cpu_clock2.OT_HELP_TEXT))
 # b778-fo1: modern sideline catches (no force-out from the 2008 season; on in the Advanced and Experimental presets).
 from mod_editor.core import nfl2k5_force_out as _force_out  # noqa: E402
+from mod_editor.core import nfl2k5_front_office_delegation as _fo_delegation  # noqa: E402  b81 I18
 from mod_editor.core import nfl2k5_module_loader as _module_loader  # noqa: E402  b778-xs1
 from mod_editor.core import nfl2k5_crib_trophy_room as _crib_trophy_room  # noqa: E402  b778-xs1
 from mod_editor.core import nfl2k5_rookie_faces as _rookie_faces  # noqa: E402
@@ -292,8 +310,11 @@ from mod_editor.core import nfl2k5_catch_snap_limit as _catch_snap_limit  # noqa
 # b780-cv7: receivers block for a scrambling QB (off in every preset: a feel test for Noah).
 from mod_editor.core import nfl2k5_scramble_blocking as _scramble_blocking  # noqa: E402
 from mod_editor.core import nfl2k5_star_retention as _star_retention  # noqa: E402
+from mod_editor.core import nfl2k5_team_building as _team_building  # noqa: E402  b81 team building
 from mod_editor.core import nfl2k5_alien_prospect as _alien_prospect  # noqa: E402
 from mod_editor.core import nfl2k5_star_career as _star_career  # noqa: E402  b778-st2
+from mod_editor.core import nfl2k5_backfield_cards as _backfield_cards  # noqa: E402
+from mod_editor.core import nfl2k5_gadget_play as _gadget_play  # noqa: E402  beta 81 Q62
 from mod_editor.core import nfl2k5_sportscenter_lineup as _sportscenter_lineup  # noqa: E402
 from mod_editor.core import nfl2k5_inbox_standings as _inbox_standings  # noqa: E402  b778-pc3
 # b778-dr1: the broadcast-paced franchise draft (on in the Advanced and Experimental presets).
@@ -305,11 +326,16 @@ from mod_editor.core import nfl2k5_franchise_footer as _franchise_footer  # noqa
 from mod_editor.core import nfl2k5_contract_college_guard as _contract_guard  # noqa: E402
 from mod_editor.core import nfl2k5_load_user_team_guard as _load_guard  # noqa: E402  b780 mc1
 from mod_editor.core import nfl2k5_save_list_type_guard as _save_list_guard  # noqa: E402  b780 mc1
+from mod_editor.core import nfl2k5_show_block_guard as _show_block_guard  # noqa: E402  b81 ot-crash
+from mod_editor.core import nfl2k5_edition_save_notes as _edition_notes  # noqa: E402  beta 81 review M1
 from mod_editor.core import nfl2k5_coach_career_fix as _coach_career_fix  # noqa: E402  b780 c1 (wired at b780-int)
 from mod_editor.core import nfl2k5_history_pool as _history_pool  # noqa: E402  b780 hist1
+from mod_editor.core import nfl2k5_modern_numbers as _modern_numbers  # noqa: E402  b81 modern numbers
 from mod_editor.core import nfl2k5_sim_cb_tackles as _sim_cb_tackles  # noqa: E402
 from mod_editor.core import nfl2k5_sim_rb_injuries as _sim_rb_injuries  # noqa: E402  b779-sim2
 from mod_editor.core import nfl2k5_sim_realism as _sim_realism  # noqa: E402  b779-sim2 r4
+from mod_editor.core import nfl2k5_sim_outcomes as _sim_outcomes  # noqa: E402  b81 game outcomes (same option)
+from mod_editor.core import nfl2k5_sim_qb_injuries as _sim_qb_injuries  # noqa: E402  b81 slice 2: installed revision
 from mod_editor.core import nfl2k5_coach_carousel as _coach_carousel  # noqa: E402  b780-c6
 from mod_editor.core import nfl2k5_standings_records as _standings_records  # noqa: E402  b780-j1
 from mod_editor.core import nfl2k5_audible_legend as _audible_legend  # noqa: E402  b780-p3
@@ -339,11 +365,16 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("protection_calls", _protection_calls.BUILD_CAPTION, _protection_calls.HELP_TEXT),  # b780 p1-slide
                  ("intro_autoskip", _intro_autoskip.BUILD_CAPTION, _intro_autoskip.HELP_TEXT),  # b780-mem1
                  ("modern_force_out", _force_out.BUILD_CAPTION, _force_out.HELP_TEXT),  # b778-fo1
+                 # b81 I18 (on in every preset). The tab caption stays short (the UX rule is 60 characters); the full wording is
+                 # the module help, as for the other franchise owners.
+                 ("front_office_delegation", "Front Office: keep Auto Sign flags and trades (experimental)",
+                  _fo_delegation.HELP_TEXT),
                  ("module_loader", _module_loader.BUILD_CAPTION, _module_loader.HELP_TEXT),  # b778-xs1
                  ("crib_trophy_room", _crib_trophy_room.BUILD_CAPTION, _crib_trophy_room.HELP_TEXT),  # b778-xs1
                  ("rookie_faces", _rookie_faces.BUILD_CAPTION, _rookie_faces.HELP_TEXT),  # b778-rh1
                  ("alien_prospect", _alien_prospect.BUILD_CAPTION, _alien_prospect.HELP_TEXT),  # b778-ee1
                  ("star_retention", _star_retention.BUILD_CAPTION, _star_retention.HELP_TEXT),  # b778-fa1
+                 ("team_building", _team_building.BUILD_CAPTION, _team_building.HELP_TEXT),  # b81 team building
                  ("practice_injuries", _practice_injuries.BUILD_CAPTION, _practice_injuries.HELP_TEXT),  # b778-pi1
                  # b778 ci2: the tab caption stays short; the full wording is the module help.
                  ("cpu_ball_carriers", "CPU carriers in bounds; QBs slide past sticks (experimental)",
@@ -354,6 +385,8 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("catch_snap_limit", _catch_snap_limit.BUILD_CAPTION, _catch_snap_limit.HELP_TEXT),  # b780-cv4
                  ("scramble_blocking", _scramble_blocking.BUILD_CAPTION, _scramble_blocking.HELP_TEXT),  # b780-cv7
                  ("star_career", _star_career.BUILD_CAPTION, _star_career.HELP_TEXT),  # b778-st2
+                 ("backfield_cards", _backfield_cards.BUILD_CAPTION, _backfield_cards.HELP_TEXT),
+                 ("gadget_play", _gadget_play.BUILD_CAPTION, _gadget_play.HELP_TEXT),  # beta 81 Q62
                  ("sportscenter_lineup", _sportscenter_lineup.BUILD_CAPTION, _sportscenter_lineup.HELP_TEXT),  # b778-sc2
                  ("inbox_standings", _inbox_standings.BUILD_CAPTION, _inbox_standings.HELP_TEXT),  # b778-pc3
                  # b778 ci2: the tab caption stays short; the full wording is the module help.
@@ -367,11 +400,14 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("contract_college_guard", _contract_guard.BUILD_CAPTION, _contract_guard.HELP_TEXT),  # b778-cr1
                  ("load_user_team_guard", _load_guard.BUILD_CAPTION, _load_guard.HELP_TEXT),  # b780 mc1
                  ("save_list_type_guard", _save_list_guard.BUILD_CAPTION, _save_list_guard.HELP_TEXT),  # b780 mc1
+                 ("show_block_guard", _show_block_guard.BUILD_CAPTION, _show_block_guard.HELP_TEXT),  # b81 ot-crash
+                 ("edition_save_notes", _edition_notes.BUILD_CAPTION, _edition_notes.HELP_TEXT),  # beta 81 review M1
                  ("coach_career_fix", _coach_career_fix.BUILD_CAPTION, _coach_career_fix.HELP_TEXT),  # b780 c1
                  ("history_pool", _history_pool.BUILD_CAPTION, _history_pool.HELP_TEXT),  # b780 hist1
+                 ("modern_numbers", _modern_numbers.BUILD_CAPTION, _modern_numbers.HELP_TEXT),  # b81 modern numbers
                  ("sim_cb_tackles", _sim_cb_tackles.BUILD_CAPTION, _sim_cb_tackles.HELP_TEXT),  # b778-cb1
                  ("sim_rb_injuries", _sim_rb_injuries.BUILD_CAPTION, _sim_rb_injuries.HELP_TEXT),  # b779-sim2
-                 ("sim_realism", _sim_realism.BUILD_CAPTION, _sim_realism.HELP_TEXT),  # b779-sim2 r4
+                 ("sim_realism", _sim_realism.BUILD_CAPTION, _sim_realism.HELP_TEXT + " " + _sim_outcomes.HELP_TEXT),  # b779-sim2 r4; b81 game outcomes
                  ("coach_carousel", _coach_carousel.BUILD_CAPTION, _coach_carousel.HELP_TEXT),  # b780-c6
                  ("standings_records", _standings_records.BUILD_CAPTION, _standings_records.HELP_TEXT),  # b780-j1
                  ("audible_legend", _audible_legend.BUILD_CAPTION, _audible_legend.HELP_TEXT),  # b780-p3
@@ -383,21 +419,47 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("modern_clock_led", _clock_led.BUILD_CAPTION, _clock_led.HELP_TEXT))  # b778-sd4
 BUILD_KEYS = tuple(row[0] for row in BUILD_OPTIONS)
 # b780 n6: options whose beta-79 install reads "previous" in inspect(); the build upgrades it in place
-PREVIOUS_UPGRADE_KEYS = {"honors_page": "honors page", "camera": "camera", "k128_memory": "128 MB memory",
+PREVIOUS_UPGRADE_KEYS = {"punter_holder": "saved field-goal holders", "modern_injured_reserve": "modern injured reserve", "honors_page": "honors page", "camera": "camera", "k128_memory": "128 MB memory",
+                         "coin_defer": "opening coin toss", "decided_clock": "late-game clock",
+                         "load_user_team_guard": "franchise load guard", "save_list_type_guard": "boot save list",
+                         "historic_teams_quick_game": "historic teams in Quick Game",
                          # b780 rev1: these two read "previous" on a v0.8 disc too, and the build upgrades them in
                          # place (catch_slider_patch.apply, nfl2k5_sim_cb_tackles.apply); their boxes were greyed out
                          "catch_slider": "catching slider", "sim_cb_tackles": "cornerback tackle credit",
                          # b780 db2: the beta-79 RB injury guard (no fullback rule) is upgraded in place as well
                          "sim_rb_injuries": "simulated RB injuries",
                          # b780 hunt6: revision 1 of the franchise record fixes (the v0.9 release candidates)
-                         "coach_career_fix": "coach record fix"}
+                         "coach_career_fix": "coach record fix",
+                         # b81 history-pool: the v0.9 (beta 80) career history pool, upgraded in place
+                         "history_pool": "career history pool",
+                         # b81 ot-crash review D2: the beta-79 .. v0.9 overtime owner (only ot_expiry's tail differs)
+                         # reads "previous"; the owner loop upgrades it in place (nfl2k5_overtime.apply)
+                         "overtime": "modern overtime rules"}
+PREVIOUS_UPGRADE_KEYS["modern_numbers"] = "modern jersey numbers"  # b81: an earlier page revision is updated in place
 # b780 studio1: older revisions that read "legacy" and that the build upgrades in place (progression.apply and
 # franchise_economy.apply both accept "retail" or "legacy"). A v0.8 disc reads legacy for both; the boxes were greyed out
 # with no badge and no line in the disc summary, so retirement by age and the economy revision could not be added.
 # "returner_fix" is dormant until b780 st1 (the KR/PR getter's slot check) is merged: only then does a beta-79 or older disc
 # read "legacy" for it, and nfl2k5_returner_fix.apply accepts "retail" or "legacy" the same way.
 LEGACY_UPGRADE_KEYS = {"progression": "player growth, decline and retirement", "franchise_economy": "2026 franchise economy",
-                       "returner_fix": "CPU kick and punt returner fix"}
+                       "returner_fix": "CPU kick and punt returner fix",
+                       # beta 81: the beta 80 (v0.9) simulated season realism reads "legacy"; sim_realism.apply updates it
+                       "sim_realism": "simulated season realism",
+                       # beta 81 combined calibration: the v0.8 / v0.9 / beta 80 pass protection (its simulated
+                       # pass-pressure centre read a retail float) reads "legacy"; pass_protection.apply updates it
+                       "pass_protection": "pass protection"}
+
+
+# b81 owner pass W1: the words for a part this Studio does not recognize (mod_editor/gui/ux_text.py)
+from mod_editor.gui.ux_text import (RELEASED_DISC_FIXED_PARTS, NOT_RECOGNIZED_BADGE, NOT_RECOGNIZED_ROWS_TIP, NOT_RECOGNIZED_SUMMARY,  # noqa: E402
+                                    NOT_RECOGNIZED_TIP)
+
+
+def _says_nothing_specific(badge: str) -> bool:
+    """b81 owner pass W1: a badge that only says a box cannot be used here (an availability line, the raw state), which
+    on a part that reads foreign is replaced by NOT_RECOGNIZED_BADGE. A badge that names its reason stays."""
+    return (not badge or badge in ("foreign", "Full supported disc required", NOT_RECOGNIZED_BADGE)
+            or badge.startswith(("Needs a supported USA disc image", "Choose a supported USA disc")))
 
 
 def rebuild_only_reason(state: Mapping[str, object]) -> str:
@@ -412,20 +474,29 @@ def rebuild_only_reason(state: Mapping[str, object]) -> str:
     "128 MB memory options differ", the installed heap, early and 128 MB settings not being the page's plan). The page used to
     offer Needs update boxes on such a disc and then let the engine refuse. Both Build and Game Fixes ask this one function."""
 
+    if state.get("v09_standard_update"):
+        return ("On this v0.9 standard disc you can select the boot save-list repair, modern injured reserve, starting backfield cards, the gadget player on gadget plays, CPU team building or Simulated injuries (Realistic or Custom also bring the simulated-season realism, the quarterback room and, with injuries above zero, computer trades). "
+                "Every update also brings this release's franchise economy, award vote, player development, practice squads of 16, compensatory picks, modern jersey numbers and game fixes. "
+                "MyCareer, Auto Save, the Franchise History and Team History screens, the scorebug effects, pass rush stats, Front Office delegation and the new rosters, uniforms and art stay as they are on v0.9. "
+                "Use your retail disc for those, for other changes or for a league project.")
     if state.get("modern_practice_field_team_logo") == "applied" and state.get("modern_practice_field") not in ("applied", "retail"):
+        # b81 relrev M1: this is also every SOFTDRINK standard disc this release builds (the facility is composed with the
+        # disc's colour grade and art, so it never matches the one stored reading), not only a disc an older build made.
         what = "disc" if state.get("container") == "xiso" else "executable"
-        return (f"This {what} already has the practice field's team logo at midfield, put there by an older build. This release "
-                f"can neither keep it nor update it in place, so it cannot build on top of this {what}. To change it, build "
-                f"again from a dump of your own retail disc.")
+        return (f"This {what} already has the practice field's team logo at midfield, and this release does not recognise "
+                f"its practice field, so it can neither keep the logo nor take it off and cannot build on top of this {what}. "
+                f"To change other options, build again from a dump of your own retail disc.")
     return ""
 # b780 n6: beta-79 installs this release reads ("previous") but cannot update in place (they grew, or MyCareer and its
 # companions are linked together); the option stays off and says to rebuild from the retail game
-PREVIOUS_REBUILD_KEYS = {"my_career": "MyCareer", "my_career_home": "Career Home", "player_progress": "Player Progress",
+PREVIOUS_MULTIPLE_RELEASES = {"pass_rush_stats", "history_screen"}
+PREVIOUS_REBUILD_KEYS = {"history_screen": "Franchise History", "my_career": "MyCareer", "my_career_home": "Career Home", "player_progress": "Player Progress",
                          "pass_rush_stats": "pass rush stats", "scorebug_runtime": "scorebug effects",
                          "sim_realism": "simulated season realism",
-                         # b780 studio1: the released v0.8 disc reads "previous" for these two as well. Rookie faces cannot
-                         # be written over the beta-79 generator bytes (xbe_apply wants retail or this release's), and the
-                         # Player Progress row belongs to the screen above; both were greyed out with a generic badge.
+                         # b780 studio1: the released v0.8 disc reads "previous" for these two as well. A Build cannot
+                         # put rookie faces over an earlier release's generator bytes (it starts from retail; b81: only the
+                         # in-place v0.9 update and edits upgrade the v0.9 revision), and the Player Progress row belongs
+                         # to the screen above; both were greyed out with a generic badge.
                          "rookie_faces": "rookie faces and first names", "player_progress_visible": "Player Progress row"}
 # b780 studio1: the plan fields behind the installed runtime options the build will not drop (the modules listed in
 # nfl2k5_throw_tuning._check_installed_runtime_settings, and the plan fields their derived switches read:
@@ -436,6 +507,7 @@ KEPT_WHEN_INSTALLED = ("coin_defer", "decided_clock", "historic_teams_quick_game
                        "modern_practice_field", "modern_practice_field_team_logo", "k128_memory", "letter_grades", "honors_page",
                        "coach_ai")
 KEPT_NEEDS = {"modern_practice_field_team_logo": "modern_practice_field"}
+KEPT_PREVIOUS = frozenset(KEPT_WHEN_INSTALLED).intersection(PREVIOUS_UPGRADE_KEYS)
 VENUE_BUILD_KEYS = (
     "modern_sofi", "modern_highmark", "modern_att", "modern_levis", "modern_allegiant",
     "modern_mercedes_benz", "modern_usbank", "modern_lucas_oil", "modern_state_farm",
@@ -531,6 +603,13 @@ class BuildPanel(QWidget):
         self._heartbeat_timer.timeout.connect(self._heartbeat)
 
         self._state: dict[str, object] | None = None
+        self._v09_source_choices = None
+        # b81 relrev M2: a saved project's build settings restored on this disc. A project always needs a full build. A
+        # click is judged by value instead, wherever the disc cannot take a full build (see _in_place_explicit).
+        self._project_settings_restored = False
+        self._sim_qb_source_choices = None
+        self._sim_qb_other_choice = False
+        self._sim_qb_authored = False
         self._preset_applying = False         # fx1: apply_preset holds the child-ticks-parent cascade
         self._keep_selection_on_state = False # recovering a vanished build copy keeps the user's ticks
         self._available = mod_build.availability() if available is None else available
@@ -555,6 +634,8 @@ class BuildPanel(QWidget):
         self.playbook_packs: list[str] = []
         self._music_shuffle_selection = None  # the Music page's playlist document (schema 1), set by the shell
         self._senior_bowl_options = {}
+        self._team_number_scale = {}
+        self._my_career_home = mod_build.BuildPlan.my_career_home
         self._guardian_players = None
         self._hires_budget_identity = None
         self._hires_budget_receipt = None
@@ -568,6 +649,12 @@ class BuildPanel(QWidget):
         # b780-m64b: the console memory target. At 64 MB the options that need 128 MB are greyed out; each lock keeps what
         # the box was before (enabled, tooltip, badge) so 128 MB gives it back exactly, and the ticks it took away.
         self._memory_locks: dict[str, tuple[bool, str, str | None]] = {}
+        # b81 W4: the boxes the OPEN DISC's state locks on (ticked and disabled by apply_state + _refresh); nothing else is
+        # ever treated as installed, whatever the widgets happen to read
+        self._locked_on_keys: frozenset[str] = frozenset()
+        # the choices of the last saved project that the open disc could not take (a box it disables); carried to the next
+        # disc together with the league project, where they are made if that disc allows them
+        self._project_wishes: dict[str, object] = {}
         self._memory_ticks: set[str] = set()
         self._memory_cost_labels: dict[str, QLabel] = {}
         self._memory_applying = False
@@ -582,12 +669,49 @@ class BuildPanel(QWidget):
         self._memory_budget_timer.setInterval(250)
         self._memory_budget_timer.timeout.connect(self._start_memory_budget)
         self._build_ui()
+        self._note_build_time_requirements()
         self._fit_narrow_windows()
         self._marks_task = None
         self._marks_modules = dict(self._available)
         self._official_marks_pack_changed()
         self.refresh_book_set()
         self._refresh()
+        app = QApplication.instance()
+        if app is not None:
+            # b81: on quit, no estimate or logos-pack task may outlive the page (a bound QObject method: held weakly).
+            app.aboutToQuit.connect(self.shutdown)
+
+    def shutdown(self, timeout_ms: int = -1) -> bool:
+        """Stop the two pending estimate timers and wait for this page's pool; True when idle.
+
+        Called on application quit. Tests that build a standalone page call it before deleting the page, so no
+        pool thread emits on a task signal object that interpreter shutdown has already destroyed."""
+        self._hires_budget_timer.stop()
+        self._memory_budget_timer.stop()
+        if writes_in_progress(self):
+            timeout_ms = -1                 # the logos pack or a build: always waited for
+        elif timeout_ms < 0:
+            timeout_ms = READ_WAIT_MS       # estimates and checks are reads: waited for briefly
+        return bool(self._pool.waitForDone(timeout_ms))
+
+    #: coordinator 12/10 (reviewer 1's sweep 6 and 7): requirements the engine checks only when the build starts, said up
+    #: front on the box. Each sentence is what the build's own first check tests.
+    BUILD_TIME_REQUIREMENTS = {
+        "read_option_runtime": ("Checked when the build starts: needs at least one paired authored read recipe, from a "
+                                "selected playbook pack or already on the source disc."),
+        "coach_carousel": ("Checked when the build starts: the roster must have room for the hiring pool in the coach "
+                           "biographies, which a plain retail roster does not have; choose roster edits with that room."),
+    }
+    COACH_CAROUSEL_RETAIL_ROSTER = ("Coaching carousel: the selected roster cannot fit the hiring pool (a plain retail "
+                                    "roster has no free room in the coach biographies). Choose roster edits with space in "
+                                    "the coach biographies, or turn off Coaching carousel.")
+
+    def _note_build_time_requirements(self) -> None:
+        for key, note in self.BUILD_TIME_REQUIREMENTS.items():
+            helper = self._helpers.get(key)
+            if helper is not None and note not in helper.text():
+                helper.setText((helper.text() + " " if helper.text() else "") + note)
+                helper.setVisible(True)
 
     #: the widest a Build-page choice box sizes itself, in characters (b780 CI: see _compact_combos)
     COMBO_CHARS = 14
@@ -726,7 +850,7 @@ class BuildPanel(QWidget):
         self.console_memory_combo.setAccessibleName("Console memory")
         self.console_memory_combo.setToolTip(console_memory.HELP_TEXT)
         self.console_memory_combo.setAccessibleDescription(console_memory.HELP_TEXT)
-        self.console_memory_combo.currentIndexChanged.connect(lambda _index: self._refresh())
+        self.console_memory_combo.currentIndexChanged.connect(self._console_target_changed)
         self.console_memory_caption.setBuddy(self.console_memory_combo)
         memory_row.addWidget(self.console_memory_combo, 1)
         mk.addLayout(memory_row)
@@ -846,6 +970,8 @@ class BuildPanel(QWidget):
         # tested in-game / New franchises only / Not available in this release.  The long
         # technical story sits under Details so the labels never push the page wide.
         self._helpers: dict[str, QLabel] = {}
+        self._detail_labels: dict[str, QLabel] = {}
+        self._helper_bases: dict[str, str] = {}   # b81 relrev M3: a helper's own text under a one-line note
         self._badges: dict[str, QLabel] = {}
         self._static_badges: dict[str, str] = {}
         self._needs_image: set[str] = set()
@@ -1026,6 +1152,10 @@ class BuildPanel(QWidget):
         for key, caption, help_text in BUILD_OPTIONS:
             setattr(self, key + "_check", self._option(g, key, caption, help_text,
                     badge="EXPERIMENTAL / UNWITNESSED", needs_image=True))
+            if key == "sim_realism":
+                self._add_sim_qb_injuries(g)
+        for parent in (self.sim_realism_check, self.k128_memory_check):
+            parent.clicked.connect(self._sim_qb_injury_dependency_changed)
         self.speed_threshold_spin = speed_threshold_ui.add_control(g, self._refresh)  # b780-cv5
         self.cpu_money_downs_level = QComboBox()
         for caption, value in r62_ui.LEVELS["cpu_money_downs"]:
@@ -1098,9 +1228,13 @@ class BuildPanel(QWidget):
                                              "Kickoff: 35 · touchback: 35 · PAT snap: 15.",
                                              details="These describe the shipped patch, not a newly verified NFL ruleset. Two-point tries stay at the 2; "
                                                      "the kick meter and kicker curves are re-spaced so a 99 leg reaches 65-69 yards; onside and safety "
-                                                     "kicks are untouched; the CPU keeps its original field-goal range for fourth-down decisions.")
+                                                     "kicks are untouched. In games you play, the CPU reads its kicker's real range for fourth-down decisions (up to about 60 yards) "
+                                                     "and tries long field goals instead of punting from 50 to 61 yards. "
+                                                     "CPU kickers aim with two thirds of their original error (your own kicks are unchanged). "
+                                                     "With Simulated season realism, simulated games use the same kickoff spot, touchback and extra point spot.")
         self.kick_power_check = self._option(g, "kick_power", "More kicking power; keep 2004 kick spots",
-                                             "The Basic preset's kicking fix: ~70-yard legs for elite kickers, original kick spots.")
+                                             "The Basic preset's kicking fix: ~70-yard legs for elite kickers, original kick spots. "
+                                             "CPU kickers also try long field goals up to their range and aim with two thirds of their original error.")
         self.kickoff_alignment_check = self._option(g, "kickoff_alignment", "Dynamic kickoff alignment",
                                                     "Coverage on the receiving 40, return setup zone 35-30, two returners deep.",
                                                     badge=NOT_TESTED, needs_image=True)
@@ -1112,7 +1246,7 @@ class BuildPanel(QWidget):
                                                   badge=NOT_TESTED, needs_image=True,
                                                   details="First contact in the landing zone then downed in the end zone puts the ball on the 20, a kick "
                                                           "straight into the end zone is a touchback to the 35, short or out is the 40; the CPU kicker aims "
-                                                          "for the landing zone 90 % of the time and the CPU returner takes the touchback 90 % of the time. "
+                                                          "for the landing zone 72 % of the time and the CPU returner takes the touchback 65 % of the time (the 2025 NFL's rates). "
                                                           "Your own kicks and returns stay in your hands; onside and safety kicks are untouched.")
         self.xbe_space_check = self._option(
             g, "xbe_space", "Extra patch space (experimental)",
@@ -1144,9 +1278,10 @@ class BuildPanel(QWidget):
                                                     "On/Off toggle really works (switch it On in Penalty Settings). Rates are ESTIMATED pending a playtest.")
         self.kick_laces_check = self._option(g, "kick_laces", "Laces face the posts on kicks",
                                              "On field goals and PATs the held ball is turned so the laces face the posts.", badge=NOT_TESTED)
-        self.punter_holder_check = self._option(g, "punter_holder", "Punter holds on field goals and PATs",
-                                                "The depth chart's first punter holds the ball, as in the modern NFL; the old holder rule only if a team has no punter.",
-                                                badge=NOT_TESTED)
+        self.punter_holder_check = self._option(
+            g, "punter_holder", "Use the punter as the default holder",
+            "Sets P1 in the disc roster for clubs with an empty or inherited holder. The player you choose in "
+            "Special Teams holds the ball on field goals and extra points. The build summary lists preserved choices.")
         self.uniform_choice_check = self._option(
             g, "uniform_choice", r62_ui.uniform_choice_caption(""),
             r62_ui.UNIFORM_CHOICE_HELP, badge=NOT_TESTED)
@@ -1218,6 +1353,12 @@ class BuildPanel(QWidget):
                                                       "first three seasons move up or down on their passing efficiency; a veteran QB never "
                                                       "loses ratings for a down year. Retirement ages follow NFL career lengths. Draft-day "
                                                       "ratings are unchanged.")
+        self.stock_age_combo = QComboBox()
+        self.stock_age_combo.addItem("2026 stock ages: preserve playing ages", "preserve_age")
+        self.stock_age_combo.addItem("2026 stock ages: keep historical birthdays", "keep_birthdates")
+        self.stock_age_combo.setToolTip("Applies to original roster players when the 2026 season and player growth are both selected.")
+        self.stock_age_combo.setAccessibleName("Stock player ages for 2026 progression")
+        f.addWidget(self.stock_age_combo)
         self.franchise_economy_check = self._option(
             f, "franchise_economy", tt.franchise_economy_patch.BUILD_CAPTION,
             "New franchises with the matching contract roster. Money displays in real dollars; contracts are fitted.",
@@ -1284,6 +1425,12 @@ class BuildPanel(QWidget):
             "team; playbook files and team art keep their names. Existing saves keep their names. "
             "EXPERIMENTAL / UNWITNESSED.",
             needs_image=True, details=self._team_names_details())
+        self.keep_washington_redskins_check = self._option(
+            f, "keep_washington_redskins", "Keep Washington Redskins", "Leave Washington's retail Redskins name, colours, logos, stadium and booth lines as they are.",
+            needs_image=True, details="The 2026 conversion normally renames Washington to the Commanders and repaints their menu "
+                                    "colours, artwork, stadium and commentary. With this on, every other club still takes its 2026 "
+                                    "conversion while Washington stays exactly as the retail disc has it.")
+        self.keep_washington_redskins_check.toggled.connect(self._refresh_team_names_details)
         self.season_cap_check = self._option(
             f, "season_cap", "128-season franchise (experimental)",
             tt.calendar_engine_patch.UI_TEXT, badge=NOT_TESTED, needs_image=True)
@@ -1338,8 +1485,19 @@ class BuildPanel(QWidget):
                                                  badge=NOT_TESTED,
                                                  details="Existing reserves remain owned, keep their contract terms, and survive saves and imports. "
                                                          "Use Studio's save tools to promote or demote an existing reserve. Final cuts use native "
-                                                         "free agency instead of creating new reserves. Modern practice-squad eligibility and CPU "
-                                                         "signings are unavailable. Only use reserve saves with this compatibility patch.")
+                                                         "free agency instead of creating new reserves. This is the save layer under the practice "
+                                                         "squads: on the game's own roster size it holds 12 reserves. The SOFTDRINK roster capacity "
+                                                         "(128 MB) turns it on and makes it 16 reserves plus an eligible international 17th. "
+                                                         "The computer's squads are filled by the 2026 franchise economy, to 12, or to 16 on the "
+                                                         "roster capacity, and your club's squad is never filled for you. "
+                                                         "Only use reserve saves with this compatibility patch.")
+        # b81 qb34 (coordinator's rule): unticking what the quarterback floor needs while injuries are above zero turns
+        # the injuries to Retail and says why.
+        self._qb_floor_message = ""
+        for key in ("modern_injured_reserve", "franchise_economy", "practice_squad"):
+            box = getattr(self, key + "_check", None)
+            if box is not None:
+                box.clicked.connect(self._qb_floor_need_changed)
         self.depth_locks_check = self._option(f, "depth_locks", "Depth chart locks (LT/RT, LG/RG, KR/PR)",
                                               "Your depth chart moves and returner picks stay put through the weekly auto-depth.",
                                               badge=NOT_TESTED,
@@ -1357,7 +1515,7 @@ class BuildPanel(QWidget):
         rosters = QGroupBox(tab_title("Rosters & positions"))
         r = QVBoxLayout(rosters)
         self.edge_check = self._option(r, "edge_rename", "Call defensive ends EDGE",
-                                       "Rosters, depth charts, the draft, the formation editor and the scorebug legend say EDGE.")
+                                       "Rosters, depth charts, the draft, the formation editor, the scorebug legend and the position badge say EDGE.")
         self.scheme_labels_check = self._option(r, "scheme_labels", "Use scheme-specific depth-chart names",
                                                 "4-3: SAM, MIKE, WILL; 3-4: EDGE, MIKE, WILL, NT.")
         self.position_pools_check = self._option(r, "position_pools", "Use EDGE and LB throughout position pickers",
@@ -1437,6 +1595,11 @@ class BuildPanel(QWidget):
         self.classic_teams_check = self._option(
             r, "classic_teams", classic_teams.UI_LABEL, classic_teams.HELP_TEXT,
             badge="EXPERIMENTAL / UNWITNESSED", needs_image=True)
+        from mod_editor.core import nfl2k5_classic_crowd as classic_crowd  # b81-seamen
+        self.classic_crowd_check = self._option(
+            r, "classic_crowd", classic_crowd.UI_LABEL, classic_crowd.HELP_TEXT,
+            badge="EXPERIMENTAL / UNWITNESSED", needs_image=True)
+        self.classic_teams_check.toggled.connect(lambda _on: self._sync_classic_crowd())   # review N4
         self._espn25_plan_cache: tuple[tuple[str, int, int] | None, str] = (None, "")
         from mod_editor.core import nfl2k5_weather as weather
         from mod_editor.core import nfl2k5_weather_haze as haze
@@ -1667,6 +1830,10 @@ class BuildPanel(QWidget):
         self.hair_styles_check = self._option(
             r, "hair_styles", hair_styles.BUILD_CAPTION, hair_styles.HELP_TEXT,
             badge="EXPERIMENTAL / UNWITNESSED", needs_image=True)
+        from mod_editor.core import nfl2k5_helmet_side_numbers as helmet_sides  # b81 helmet-sides
+        self.helmet_side_numbers_check = self._option(
+            r, "helmet_side_numbers", helmet_sides.BUILD_CAPTION, helmet_sides.HELP_TEXT,
+            badge="EXPERIMENTAL / UNWITNESSED", needs_image=True)
         from mod_editor.core import nfl2k5_modern_fans as fans  # b77-fr1
         self.modern_fans_check = self._option(
             r, "modern_fans", fans.BUILD_CAPTION, fans.HELP_TEXT,
@@ -1715,7 +1882,7 @@ class BuildPanel(QWidget):
         from mod_editor.core import nfl2k5_guardian_cap as cap
         self.hires_pack_check = self._option(pl, "hires_pack", "Hi-res pack (experimental)",
             "Retail: textures keep their original sizes. Patch: selected artwork in your "
-            "Hi-res folder can use 2x detail. Experimental and unwitnessed in game. "
+            "Hi-res folder can use 2x detail. " + HIRES_GAME_TESTED + " "
             "xemu rendering scale is set separately.", badge="EXPERIMENTAL", needs_image=True)
         hires_row = QHBoxLayout()
         self.hires_folder_field = QLineEdit()
@@ -1748,7 +1915,9 @@ class BuildPanel(QWidget):
         pl.addWidget(self.hires_receipt_label)
         self._hires_family_checks = {}
         for family, caption in r62_ui.HIRES_FAMILIES:
-            help_text = "Retail: original texture sizes. Patch: selected artwork uses 2x detail. Experimental and unwitnessed. Memory fit is unproved."
+            tested = ("Experimental. Tested once in the game (December 12, 2026)." if family in HIRES_GAME_TESTED_FAMILIES
+                      else "Experimental and unwitnessed.")
+            help_text = f"Retail: original texture sizes. Patch: selected artwork uses 2x detail. {tested} Memory fit is unproved."
             if family == "jerseys":
                 help_text += " Supply both the clean image and its .mud image."
             if family == "stock_fields":
@@ -1829,7 +1998,7 @@ class BuildPanel(QWidget):
         history_row = QHBoxLayout()
         history_row.addWidget(QLabel("Team history CSV (optional)"))
         self.team_history_field = QLineEdit()
-        self.team_history_field.setPlaceholderText("last_name,first_name,birth_date,season,team — replaces the built-in data")
+        self.team_history_field.setPlaceholderText("last_name,first_name,birth_date,season,team: replaces the built-in data")
         history_row.addWidget(self.team_history_field, 1)
         self.team_history_button = QPushButton("Choose…")
         self.team_history_button.clicked.connect(self._choose_team_history)
@@ -1838,7 +2007,7 @@ class BuildPanel(QWidget):
         names_row = QHBoxLayout()
         names_row.addWidget(QLabel("Prospect names CSV (optional)"))
         self.prospect_names_field = QLineEdit()
-        self.prospect_names_field.setPlaceholderText("first,last (485 rows) — replaces the built-in list")
+        self.prospect_names_field.setPlaceholderText("first,last (485 rows): replaces the built-in list")
         names_row.addWidget(self.prospect_names_field, 1)
         self.prospect_names_button = QPushButton("Choose…")
         self.prospect_names_button.clicked.connect(self._choose_prospect_names)
@@ -1847,7 +2016,7 @@ class BuildPanel(QWidget):
         honors_row = QHBoxLayout()
         honors_row.addWidget(QLabel("Award history JSON or CSV (optional)"))
         self.honors_history_field = QLineEdit()
-        self.honors_history_field.setPlaceholderText("pool,index,first,last,birth_date,season,honor,source — replaces the built-in data")
+        self.honors_history_field.setPlaceholderText("pool,index,first,last,birth_date,season,honor,source: replaces the built-in data")
         honors_row.addWidget(self.honors_history_field, 1)
         self.honors_history_button = QPushButton("Choose…")
         self.honors_history_button.clicked.connect(self._choose_honors_history)
@@ -1990,6 +2159,8 @@ class BuildPanel(QWidget):
         self.roster_edits_check.toggled.connect(lambda on: self.roster_edits_status.setVisible(on and bool(self.roster_edits_status.text())))
         r62_ui.connect_requirements(self._requirement_box, self._requirement_child_toggled, self._requirement_parent_toggled,
                                    self._requirement_parent_clicked)
+        self.depth_chart_rows_check.clicked.connect(self._special_rows_clicked)   # b81 relrev M3
+        self.gadget_play_check.clicked.connect(self._gadget_play_clicked)
         self.historic_stock_books_check.toggled.connect(
             lambda on: self._exclusive_books("historic_stock_books", "playbook_pair", on))
         self.playbook_pair_check.toggled.connect(
@@ -2012,29 +2183,194 @@ class BuildPanel(QWidget):
         for combo in self.findChildren(QComboBox):
             if combo.minimumWidth() == 0 and combo.minimumSizeHint().width() > COMBO_FLOOR_WIDTH:
                 combo.setMinimumWidth(COMBO_FLOOR_WIDTH)
+        update_boxes = {self._boxes()[key] for key in mod_build.V09_UPDATE_CHOICES}
         for box in self.findChildren(QCheckBox):
             box.toggled.connect(lambda _c: self._refresh())
+            if box not in update_boxes:
+                box.clicked.connect(self._v09_other_selected)
+            box.clicked.connect(self._other_sim_qb_choice)
+        for combo in self.findChildren(QComboBox):
+            if combo is not self.qb_injury_mode and combo is not self.cpu_trades_mode:  # b81 trades-all: rides with it
+                combo.activated.connect(self._v09_other_selected)
+                combo.activated.connect(self._other_sim_qb_choice)
+        for spin in (*self.findChildren(QSpinBox), *self.findChildren(QDoubleSpinBox)):
+            if spin is not self.qb_injury_rate:
+                spin.valueChanged.connect(self._v09_spin_edited)
+                spin.valueChanged.connect(self._edited_sim_qb_neighbor_spin)
+        for field in self.findChildren(QLineEdit):
+            if (field not in (self.source_field, self.target_field, self.name_field, self.author_field)
+                    and not self.qb_injury_rate.isAncestorOf(field)):
+                field.textEdited.connect(self._v09_other_selected)
+                field.textEdited.connect(self._other_sim_qb_choice)
         self.ceiling_spin.valueChanged.connect(lambda _v: self._refresh())
         for field in (self.team_history_field, self.career_stats_field, self.prospect_names_field, self.roster_edits_field,
                       self.espn25_plan_field, self.honors_history_field):
             field.textChanged.connect(lambda _t: self._refresh())
         self._refresh()
 
+    def _add_sim_qb_injuries(self, layout):
+        # b81 slices 2 and 3 (pos2/DESIGN.md 3.5, pos3/DESIGN.md 3): one option for every position (kickers and punters from revision 5).
+        help_text = ("Realistic adds the injuries simulated franchise games were missing, for every position: "
+                     "quarterbacks, running backs, fullbacks, receivers, tight ends, the offensive "
+                     "line, the defensive line, linebackers, cornerbacks and safeties, and kickers and punters. Each simulated play has a small "
+                     "chance that depends on the player's "
+                     "Durability and the Injury slider. Nothing is scripted: some seasons are healthy and some are not. "
+                     "From a franchise's third season on, the chances follow the league's Durability ratings as they "
+                     "change, so injuries neither creep up nor die out over a long franchise; a more durable player is "
+                     "still hurt less often than a less durable one. "
+                     "While it is on, the weekly running back roll is replaced by the per-carry chance, and your own club "
+                     "is treated like every other club in the games you simulate. Simulated games also get modern NFL "
+                     "field goal accuracy by distance, CPU clubs try 50-yard field goals about as often as NFL teams, go for "
+                     "it on fourth down about as often as NFL teams by distance, field position, score and time, pass near "
+                     "the goal line and score on red-zone completions about as often as NFL teams, break off long runs, gain "
+                     "more against weaker clubs and less against stronger ones, and "
+                     "a catch-and-run breakaway that starts more than 48 yards from the goal line is tackled at the 30 "
+                     "instead of always scoring. Injuries in games you play are not changed, nor is their kicking or "
+                     "scoring. "
+                     "Realistic and Custom require 128 MB and Simulated season realism. "
+                     "Realistic and Custom above 0 percent also add modern injured reserve, the franchise economy and "
+                     "reserve save compatibility, so a club is never left without a quarterback.")  # b81 qb34: the floor
+        if mod_build._piece3_bits():  # b81 qb34: said only once piece 3's rules are handed over to the Studio
+            help_text += (" The rules for who starts at quarterback ride with Realistic and Custom when depth chart "
+                          "locks and SPECIAL rows are on, and Retail removes them.")
+        caption = QLabel("Simulated injuries (all positions)")
+        self.qb_injury_mode = QComboBox()
+        caption.setBuddy(self.qb_injury_mode)
+        for name, value in (("Keep the source setting", None), ("Retail (original 2K5 simulation)", "retail"),
+                            ("Realistic", "realistic"), ("Custom (realistic passing, your injury rate)", "custom")):
+            self.qb_injury_mode.addItem(name, value)
+        self.qb_injury_mode.setAccessibleName(caption.text())
+        self.qb_injury_mode.setToolTip(help_text)
+        self.qb_injury_mode.setAccessibleDescription(help_text)
+        row = QHBoxLayout()
+        row.addWidget(caption)
+        row.addWidget(self.qb_injury_mode)
+        layout.addLayout(row)
+        self.qb_injury_help = WrappedLabel(help_text)
+        layout.addWidget(self.qb_injury_help)
+        self.qb_injury_rate_label = QLabel("Base chance per eligible simulated play")
+        self.qb_injury_rate = QDoubleSpinBox()
+        self.qb_injury_rate.setDecimals(3)
+        self.qb_injury_rate.setRange(0.0, 100.0)
+        self.qb_injury_rate.setSingleStep(0.001)
+        self.qb_injury_rate.setSuffix(" %")
+        self.qb_injury_rate.setValue(mod_build.BuildPlan.sim_qb_injury_rate)
+        self.qb_injury_rate_label.setBuddy(self.qb_injury_rate)
+        self.qb_injury_rate.setAccessibleName(self.qb_injury_rate_label.text())
+        rate_help = ("Realistic uses 0.310%. Durability, the Injury slider and the type of play change each chance. "
+                     "Custom 0% keeps the original injury roll and the updated simulated passing model, and needs "
+                     "no injured reserve or economy changes.")
+        self.qb_injury_rate.setToolTip(rate_help)
+        self.qb_injury_rate.setAccessibleDescription(rate_help)
+        self.qb_injury_rate_help = WrappedLabel(rate_help)
+        rate = QHBoxLayout()
+        rate.addWidget(self.qb_injury_rate_label)
+        rate.addWidget(self.qb_injury_rate)
+        layout.addLayout(rate)
+        layout.addWidget(self.qb_injury_rate_help)
+        # b81 trades-all (ruling R6): computer trades at every position have their own control beside the quarterback
+        # option; "Same as the quarterback option" leaves the plan unnamed, so they follow it.
+        trades_help = ("Computer clubs trade players for draft picks when one club has a hole and another has a spare "
+                       "man: about 17 trades up to the Week 9 deadline and about 15 in each preseason after the "
+                       "first (a new franchise's first preseason has none). Clubs you control are never part of a "
+                       "computer trade. Retail keeps the original game's few player swaps.")
+        trades_caption = QLabel("Computer trades")
+        self.cpu_trades_mode = QComboBox()
+        trades_caption.setBuddy(self.cpu_trades_mode)
+        for name, value in (("Same as the quarterback option", None), ("Realistic", "realistic"), ("Retail", "retail")):
+            self.cpu_trades_mode.addItem(name, value)
+        self.cpu_trades_mode.setAccessibleName(trades_caption.text())
+        self.cpu_trades_mode.setToolTip(trades_help)
+        self.cpu_trades_mode.setAccessibleDescription(trades_help)
+        trades_row = QHBoxLayout()
+        trades_row.addWidget(trades_caption)
+        trades_row.addWidget(self.cpu_trades_mode)
+        layout.addLayout(trades_row)
+        self.cpu_trades_help = WrappedLabel(trades_help)
+        layout.addWidget(self.cpu_trades_help)
+        self.cpu_trades_mode.currentIndexChanged.connect(lambda _index: self._refresh())
+        self.qb_injury_mode.currentIndexChanged.connect(self._sim_qb_injury_mode_changed)
+        self.qb_injury_rate.valueChanged.connect(lambda _value: (self._qb_floor_ticks(), self._refresh()))
+
+    def _sim_qb_injury_mode_changed(self):
+        needs_simulator = self.qb_injury_mode.currentData() in ("realistic", "custom")
+        if needs_simulator and self.console_memory() == 128 and self.qb_injury_mode.isEnabled():
+            for key in ("sim_realism", "k128_memory"):
+                parent = getattr(self, key + "_check")
+                if parent.isEnabled():
+                    fresh = not parent.isChecked()
+                    parent.setChecked(True)
+                    if fresh:  # b81 relrev M4: 128 MB memory brings its early form, as a click on the box does
+                        r62_ui.tick_default_children(key, self._requirement_box)
+        self._qb_floor_message = ""
+        self._qb_floor_ticks()
+        self._refresh()
+
+    def _qb_injuries_above_zero(self):
+        mode = self.qb_injury_mode.currentData() if self.qb_injury_mode.isEnabled() else None
+        return mode == "realistic" or (mode == "custom" and self.qb_injury_rate.value() > 0)
+
+    def _qb_floor_ticks(self):
+        """b81 qb34 (coordinator's rule): injuries above zero tick what the quarterback floor needs."""
+        if not self._qb_injuries_above_zero() or self.console_memory() != 128:
+            return
+        for key in ("modern_injured_reserve", "franchise_economy", "practice_squad"):
+            box = getattr(self, key + "_check", None)
+            if box is not None and box.isEnabled() and not box.isChecked() and not self._installed(key):
+                box.setChecked(True)
+
+    def _qb_floor_need_changed(self, value):
+        if value or self._preset_applying or not self._qb_injuries_above_zero() or self.console_memory() != 128:
+            return
+        self.qb_injury_mode.setCurrentIndex(self.qb_injury_mode.findData("retail"))
+        self._qb_floor_message = ("Simulated injuries changed to Retail: injuries above 0 percent need modern "
+                                  "injured reserve, the franchise economy and reserve save compatibility so a club is "
+                                  "never left without a quarterback.")
+        self._refresh()
+
+    def _sim_qb_injury_dependency_changed(self, value):
+        if (not value and not self._preset_applying and self.qb_injury_mode.currentData() in ("realistic", "custom")
+                and self.console_memory() == 128):
+            self.qb_injury_mode.setCurrentIndex(0)
+            # b81 relrev m2: said, as the floor needs are (the mode change above cleared the message)
+            self._qb_floor_message = ("Simulated injuries changed to Keep the source setting: Realistic and Custom need "
+                                      "Simulated season realism and 128 MB memory (K128).")
+            self._refresh()
+
+    def _other_sim_qb_choice(self, *_):
+        # An explicit choice still belongs to a full build when its value equals the default.
+        self._sim_qb_other_choice = True
+
+    def _edited_sim_qb_neighbor_spin(self, _value):
+        if self.sender().hasFocus():
+            self._other_sim_qb_choice()
+
+    @staticmethod
+    def _sim_qb_companion_choices(plan):
+        values = plan.to_recipe()
+        for name in ("sim_qb_injuries", "sim_qb_injury_rate", "qb_room", "cpu_trades", "sim_realism", "k128_memory", "name",
+                     "author", "notes", "modern_injured_reserve", "franchise_economy",
+                     "practice_squad"):  # b81 qb34: floor needs; b81 trades-all: the computer trades control
+            values.pop(name, None)
+        return values
+
+    @staticmethod
+    def _lab_scoped(key: str, text: str) -> str:
+        """Remove only superseded blanket claims. Keep feature instructions and append the exact observed scope and
+        remaining limits."""
+        import re
+        text = re.sub(r"EXPERIMENTAL / UNWITNESSED", "EXPERIMENTAL", text)
+        text = re.sub(r"(?i)[^.]*\b(?:unwitnessed|not yet (?:run|tested|witnessed)|no lab run yet|no game (?:was|has been) run)[^.]*\.?", "", text)
+        return text.strip() + " " + LAB_SCOPES[key]
+
     def _option(self, layout: QVBoxLayout, key: str, label: str, helper: str = "", *, badge: str = "",
                 needs_image: bool = False, details: str = "") -> QCheckBox:
         """One change: a real check box, a helper line, a qualifier badge and an optional Details."""
 
         if key in LAB_SCOPES:
-            # Remove only superseded blanket claims. Keep feature instructions
-            # and append the exact observed scope and remaining limits.
-            import re
-            def scoped(text):
-                text = re.sub(r"EXPERIMENTAL / UNWITNESSED", "EXPERIMENTAL", text)
-                text = re.sub(r"(?i)[^.]*\b(?:unwitnessed|not yet (?:run|tested|witnessed)|no lab run yet|no game (?:was|has been) run)[^.]*\.?", "", text)
-                return text.strip() + " " + LAB_SCOPES[key]
-            helper = scoped(helper)
+            helper = self._lab_scoped(key, helper)
             if details:
-                details = scoped(details)
+                details = self._lab_scoped(key, details)
             badge = "EXPERIMENTAL / LAB OBSERVED"
         row = QWidget()
         rl = QVBoxLayout(row)
@@ -2051,7 +2387,7 @@ class BuildPanel(QWidget):
         # b779-ui3: the qualifier badge sat beside the check box, so a long check box label plus a long
         # badge set the row's minimum width (a 425 px label + a 200 px badge at 100%, nearly 1,000 px on
         # Windows). It now gets its own line and wraps; the badge still names every qualifier at a glance.
-        badge_label = QLabel(badge)
+        badge_label = QLabel(badge, row)
         badge_label.setObjectName("optionBadge")
         badge_label.setWordWrap(True)
         badge_label.setContentsMargins(30, 0, 0, 0)
@@ -2061,7 +2397,7 @@ class BuildPanel(QWidget):
         badge_row.addWidget(badge_label)
         badge_row.addStretch(1)
         rl.addLayout(badge_row)
-        helper_label = WrappedLabel(helper)
+        helper_label = WrappedLabel(helper, row)
         helper_label.setObjectName("throwMuted")
         helper_label.setWordWrap(True)
         helper_label.setIndent(30)
@@ -2069,7 +2405,7 @@ class BuildPanel(QWidget):
         rl.addWidget(helper_label)
         if details:
             more = Details("Details")
-            more.add_text(details)
+            self._detail_labels[key] = more.add_text(details)
             more.setContentsMargins(30, 0, 0, 0)
             rl.addWidget(more)
         layout.addWidget(row)
@@ -2233,6 +2569,7 @@ class BuildPanel(QWidget):
         a newly opened disc starts clean. A change the finished read says is already
         installed is left off and named, never silently dropped (b778-bd2).
         """
+        self._edition_notes_locked = False   # the disc read sets that box afresh; the 128 MB rule re-locks it if enabled
 
         boxes = self._boxes()
         toggles = set(self._toggle_boxes())
@@ -2244,6 +2581,13 @@ class BuildPanel(QWidget):
                      and platform_compat.paths_alias(previous_path, incoming_path))
         keep_selection = ((self._reading and (self._state is None or same_disc))
                           or self._keep_selection_on_state)
+        if previous_path and not same_disc:
+            self._v09_source_choices = None
+            self._sim_qb_source_choices = None
+            if not keep_selection:
+                self._project_settings_restored = False
+                self._sim_qb_other_choice = False
+                self._sim_qb_authored = False
         softdrink_choices = self._softdrink_build_settings() if self.softdrink_project_field.text().strip() else None
         combo = self.screen_timing_combo
         if combo is not None and state.get("container") == "xiso" and (
@@ -2251,18 +2595,34 @@ class BuildPanel(QWidget):
             details = mod_build.inspect_screen_timing(state["path"], combo.currentText())
             state = {**state, "screen_timing": details["status"], "screen_timing_details": details}
         self._state = state
+        self._set_helper_note("depth_chart_rows", "")
         # Source inspection starts a new selection; installed choices are
         # projected from this disc, then saved project choices can be restored.
         # Every feature toggle is cleared here explicitly: throw used not to be
         # reset, so opening another disc silently carried the previous one's
         # throw option (and its plan) into the new build (b778-bd2).
+        keep_locked = str(state.get("keep_washington_redskins")) == "applied"
         for box in self._toggle_boxes():
+            if keep_locked and box is self.keep_washington_redskins_check:
+                continue    # b81 W4: a kept-Redskins disc keeps its box ticked; no transient "Commanders" for listeners
             box.setChecked(False)
         if not keep_selection:
             self._memory_ticks.clear()  # b780-m64b: a new disc starts clean at 128 MB too
+            self._my_career_home = mod_build.BuildPlan.my_career_home
         self.speed_threshold_spin.blockSignals(True)  # b780-cv5: a new disc starts at 0, like the check boxes
         self.speed_threshold_spin.setValue(0)
         self.speed_threshold_spin.blockSignals(False)
+        if not keep_selection:
+            blocked = self.qb_injury_mode.blockSignals(True)
+            self.qb_injury_mode.setCurrentIndex(0)
+            self.qb_injury_mode.blockSignals(blocked)
+            installed_qb = state.get("sim_qb_injury_settings") or {}
+            blocked = self.qb_injury_rate.blockSignals(True)
+            self.qb_injury_rate.setValue(installed_qb.get("custom_rate", mod_build.BuildPlan.sim_qb_injury_rate))
+            self.qb_injury_rate.blockSignals(blocked)
+            blocked = self.cpu_trades_mode.blockSignals(True)  # b81 trades-all: unnamed (it follows) on a new disc
+            self.cpu_trades_mode.setCurrentIndex(0)
+            self.cpu_trades_mode.blockSignals(blocked)
         # The two throw sub-options are not feature toggles; a new disc starts at their defaults.
         self.realistic_check.setChecked(True)
         self.arc_by_distance_check.setChecked(False)
@@ -2282,7 +2642,7 @@ class BuildPanel(QWidget):
             bits.append(f"throw ceiling {settings.max_deep_yards:g} yd" + (", realistic flight" if settings.realistic_flight else "") + (", arc by distance" if getattr(settings, 'arc_by_distance', False) else ""))
         for key, label in (("catch_slider", "catch/INT sliders"), ("accel_ramp", "acceleration ramp"),
                            ("draft_ai", "draft AI"), ("returner_fix", "returner fix"), ("progression", "progression"), ("franchise_economy", "2026 franchise economy"), ("team_column", "TEAM column"), ("team_history", "team history"), ("career_stats", "career stats"), ("prospect_names", "prospect names"),
-                           ("kick_rules", "kick rules"), ("kick_power", "kick power"), ("kickoff_alignment", "kickoff line-up"), ("dynamic_kickoff", "dynamic kickoff"), ("overtime", "overtime"), ("season_2026", "2026 season"), ("season_cap", "128-season franchise"), ("music_shuffle", "music shuffle"), ("practice_squad_screen", "Practice Squad screen"), ("abilities", "player abilities"), ("qb_spy", "QB spy"), ("guardian_cap", "guardian caps"), ("screen_timing", "screen timing"), ("xbe_space", "extra patch space"), ("kickoff_relocated", "kickoff in extra space"), ("position_row", "Position row"), ("probowl_order", "Pro Bowl order"), ("elbow_options", "elbow pad options"), ("the1wam_lineman_rating", "lineman rating adjustment"), ("xemu_display_list_fix", "xemu display-list fix"), ("resource_load_guard", "presentation allocation guard"), ("loader_wakeup_fix", "disc loader wake-up fix"), ("rb_rename", "RB rename"), ("name_keyboard", "player-name keyboard"), ("penalties", "penalties"), ("uniform_choice", "jersey choice"), ("team_sleeves", "team-coloured sleeves"), ("kick_laces", "kick laces"), ("punter_holder", "punter holds"), ("franchise_practice", "Franchise practice"), ("practice_squad", "practice squads"), ("practice_reserves", "practice reserves"), ("depth_locks", "depth locks"), ("seven_on_seven", "7-on-7 practice"),
+                           ("kick_rules", "kick rules"), ("kick_power", "kick power"), ("kickoff_alignment", "kickoff line-up"), ("dynamic_kickoff", "dynamic kickoff"), ("overtime", "overtime"), ("season_2026", "2026 season"), ("season_cap", "128-season franchise"), ("music_shuffle", "music shuffle"), ("practice_squad_screen", "Practice Squad screen"), ("abilities", "player abilities"), ("qb_spy", "QB spy"), ("guardian_cap", "guardian caps"), ("screen_timing", "screen timing"), ("xbe_space", "extra patch space"), ("kickoff_relocated", "kickoff in extra space"), ("position_row", "Position row"), ("probowl_order", "Pro Bowl order"), ("elbow_options", "elbow pad options"), ("the1wam_lineman_rating", "lineman rating adjustment"), ("xemu_display_list_fix", "xemu display-list fix"), ("resource_load_guard", "presentation allocation guard"), ("loader_wakeup_fix", "disc loader wake-up fix"), ("rb_rename", "RB rename"), ("name_keyboard", "player-name keyboard"), ("penalties", "penalties"), ("uniform_choice", "jersey choice"), ("team_sleeves", "team-coloured sleeves"), ("kick_laces", "kick laces"), ("punter_holder", "default holder"), ("franchise_practice", "Franchise practice"), ("practice_squad", "practice squads"), ("practice_reserves", "practice reserves"), ("depth_locks", "depth locks"), ("seven_on_seven", "7-on-7 practice"),
                            ("player_star", "star decal"), ("player_tags", "star tags"), ("roster_edits", "roster edits"), ("espn25_plan", "Anniversary edits"), ("espn25_rosters", "historic rosters"),
                            ("edge_rename", "EDGE rename"), ("scheme_labels", "scheme labels"), ("position_pools", "one-pool positions"), ("depth_roles", "depth roles"), ("depth_chart_rows", "depth-chart rows"),
                            ("camera", "camera"), ("widescreen", "widescreen"),
@@ -2304,7 +2664,7 @@ class BuildPanel(QWidget):
             ("dynamic_kickoff", "dynamic kickoff"), ("overtime", "overtime"), ("season_2026", "2026 season"), ("season_cap", "128-season franchise"), ("music_shuffle", "music shuffle"), ("practice_squad_screen", "Practice Squad screen"), ("abilities", "player abilities"), ("qb_spy", "QB spy"), ("guardian_cap", "guardian caps"), ("screen_timing", "screen timing"), ("xbe_space", "extra patch space"), ("kickoff_relocated", "kickoff in extra space"),
             ("position_row", "Position row"), ("probowl_order", "Pro Bowl order"),
             ("elbow_options", "elbow pad options"), ("the1wam_lineman_rating", "lineman rating adjustment"), ("xemu_display_list_fix", "xemu display-list fix"), ("resource_load_guard", "presentation allocation guard"), ("loader_wakeup_fix", "disc loader wake-up fix"), ("rb_rename", "RB rename"), ("name_keyboard", "player-name keyboard"), ("penalties", "penalties"),
-            ("uniform_choice", "jersey choice"), ("team_sleeves", "team-coloured sleeves"), ("kick_laces", "kick laces"), ("punter_holder", "punter holds"), ("franchise_practice", "Franchise practice"),
+            ("uniform_choice", "jersey choice"), ("team_sleeves", "team-coloured sleeves"), ("kick_laces", "kick laces"), ("punter_holder", "default holder"), ("franchise_practice", "Franchise practice"),
             ("practice_squad", "practice squads"), ("practice_reserves", "practice reserves"), ("depth_locks", "depth locks"), ("seven_on_seven", "7-on-7 practice"), ("player_star", "star decal"),
             ("player_tags", "star tags"),
             ("roster_edits", "roster edits"), ("edge_rename", "EDGE rename"), ("scheme_labels", "scheme labels"),
@@ -2325,17 +2685,23 @@ class BuildPanel(QWidget):
                 applied.append(f"{name}: older revision ({needs})")
         for key, name in PREVIOUS_REBUILD_KEYS.items():  # b780 n6: beta-79 installs a rebuild from retail updates
             if state.get(key) == "previous":
-                applied.append(f"{name}: beta 79 revision (rebuild from retail to update)")
+                version = "earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "beta 79"
+                applied.append(f"{name}: {version} revision (rebuild from retail to update)")
         foreign = [key.replace("_", " ") for key in mod_build.BuildPlan.__dataclass_fields__
                    if state.get(key) == "foreign"]
         settings = state.get("throw")
         if isinstance(settings, tt.TuningSettings) and settings.max_deep_yards != tt.RETAIL_MAX_DEEP_YARDS:
             applied.insert(0, f"throw ceiling {settings.max_deep_yards:g} yd: applied")
         parts = [head]
+        if state.get("softdrink_release"):   # b81 owner pass W1: a label only; it changes no box
+            parts.append(f"This is the released {state['softdrink_release']} disc.")
         parts.append("Already on this disc: " + ", ".join(applied) + "." if applied
                      else "No recognized patches found; everything the options list is original.")
         if foreign:
-            parts.append("Not recognized (changed by another tool): " + ", ".join(foreign) + ".")
+            # The whole image matched a released disc (the label above): its unreadable parts are that release's own work,
+            # not something foreign. Any other disc, a tampered copy included, keeps the list.
+            parts.append(RELEASED_DISC_FIXED_PARTS if state.get("softdrink_release")
+                         else NOT_RECOGNIZED_SUMMARY + ", ".join(foreign) + ".")
         self.source_status.setText(" ".join(parts))
         self.source_status.setToolTip("Full read-back: " + "; ".join(bits))
         # a patch already applied cannot be re-applied; a foreign site disables the toggle; the
@@ -2354,10 +2720,14 @@ class BuildPanel(QWidget):
             legacy_upgrade = key in LEGACY_UPGRADE_KEYS and value == "legacy"  # b780 studio1
             # b780 studio1 (Q69): on a disc this release cannot build on, an in-place update is not an offer
             update_only = upgrade or locks_upgrade or draft_upgrade or previous_upgrade or legacy_upgrade
-            declined = bool(rebuild_only) and update_only
+            v09_update = key in mod_build.V09_UPDATE_CHOICES and state.get("v09_standard_update")
+            declined = bool(rebuild_only) and update_only and not v09_update
             box.setEnabled(available and (value == "retail" or (update_only and not declined))
                            and (is_image or not needs_image))
-            box.setChecked(False)
+            if not (key == "keep_washington_redskins" and value == "applied"):
+                # b81 W4: the kept-Redskins box stays ticked across a state refresh; a transient unticked step would
+                # tell the Details label and the Text tab preview that Washington is converted
+                box.setChecked(False)
             if not available:
                 box.setToolTip("Not available in this release.")
                 self._set_badge(key, "Not available in this release")
@@ -2374,7 +2744,7 @@ class BuildPanel(QWidget):
                                "position mixes.")
                 self._set_badge(key, "Needs update")
             elif previous_upgrade:
-                older = "a v0.9 test build" if key == "coach_career_fix" else "an older build (beta 79)"  # b780 hunt6
+                older = "a v0.9 test build" if key == "coach_career_fix" else "an older build"  # b780 hunt6
                 box.setToolTip(f"The {PREVIOUS_UPGRADE_KEYS[key]} from {older} is installed. Select to "
                                "update it to this release's revision (in place).")
                 self._set_badge(key, "Needs update")
@@ -2389,27 +2759,45 @@ class BuildPanel(QWidget):
                 box.setToolTip("Already installed on this source.")
                 self._set_badge(key, "Already installed")
             elif key in PREVIOUS_REBUILD_KEYS and value == "previous":
-                box.setToolTip(f"The beta 79 {PREVIOUS_REBUILD_KEYS[key]} is installed on this source. This release cannot "
+                version = "Earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "Beta 79"
+                box.setToolTip(f"The {version.lower()} {PREVIOUS_REBUILD_KEYS[key]} is installed on this source. This release cannot "
                                "update it in place; build from your retail game to get this release's version.")
-                self._set_badge(key, "Beta 79 version: rebuild from retail")
+                self._set_badge(key, version + " version: rebuild from retail")
             elif value == "foreign":
-                box.setToolTip("Not recognised: the bytes at this change's sites are neither retail nor this patch "
-                               "(changed by another tool), so it can't be added here.")
-                self._set_badge(key, "Unrecognized source data")
+                box.setToolTip(KEEP_REDSKINS_FOREIGN_TIP if key == "keep_washington_redskins" else NOT_RECOGNIZED_TIP)
+                self._set_badge(key, NOT_RECOGNIZED_BADGE)
             elif needs_image and not is_image:
                 box.setToolTip("Full disc required (not a bare default.xbe).")
                 self._set_badge(key, "Full disc required")
             else:
                 box.setToolTip(box.accessibleDescription())
                 self._set_badge(key, self._static_badges.get(key, ""))
-        self.hires_pack_check.setEnabled(is_image and self._available.get("hires_pack", False))
+        # J 12/11: the pack's first check (nfl2k5_hires_pack.validate_consumer_xbe) refuses a changed common or memory
+        # consumer whatever families are chosen, so on such a disc (every Studio build: the always-on presentation
+        # allocation guard rewrites the memory window) the box is off like any other foreign row. Other foreign readings
+        # (a pilot texture or a family consumer) can still take a pack of other families, so they stay tickable.
+        hires_details = state.get("hires_pack_details")
+        hires_reason = str(hires_details.get("reason", "")) if isinstance(hires_details, Mapping) else ""
+        hires_refused = (state.get("hires_pack") == "foreign"
+                         and hires_reason.startswith(("Foreign common consumer", "Foreign memory consumer")))
+        self.hires_pack_check.setEnabled(is_image and self._available.get("hires_pack", False) and not hires_refused)
         self.hires_pack_check.setChecked(False)
+        # J review (Gemini 12/11): like gate(), start from the option's own words; a refused disc read earlier left the
+        # "Not recognized" tooltip (_word_not_recognized) on a box a retail disc enables again
+        self.hires_pack_check.setToolTip(self.hires_pack_check.accessibleDescription())
         self._set_badge("hires_pack", str(state.get("hires_pack", "requires image")))
         gate(self.catch_check, "catch_slider")
         gate(self.accel_check, "accel_ramp")
-        for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026", "coverage_slider", "scramble_tuning",
-                    "music_shuffle", "practice_squad_screen", "abilities", "qb_spy", *BUILD_KEYS):
+        for key in ("momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026",
+                    "coverage_slider", "scramble_tuning",
+                    "music_shuffle", "practice_squad_screen", "abilities", "qb_spy",
+                    "keep_washington_redskins",
+                    *BUILD_KEYS):
             gate(getattr(self, key + "_check"), key, needs_image=True)
+        if str(state.get("keep_washington_redskins")) == "applied":
+            # b81 stream-redskins: this source already keeps the Redskins, so a rebuild from it keeps them too (the
+            # box reads "Already installed" and stays disabled; tick it so plan() does not silently convert them).
+            self.keep_washington_redskins_check.setChecked(True)
         gate(self.trim_intro_videos_check, "trim_intro_videos", needs_image=True)
         # b780 studio1: CPU ball carrier vision is the wider sideline taper of the carrier owner, which can only be chosen
         # when the owner is first written (nfl2k5_ball_carrier_ai.apply refuses the other taper on an installed one). The box
@@ -2436,7 +2824,15 @@ class BuildPanel(QWidget):
         elif not is_image:
             self._set_badge("custom_intro", "Full disc required")
         else:
-            self._set_badge("custom_intro", "Unrecognized source data (startup movies not retail)")
+            self._set_badge("custom_intro", NOT_RECOGNIZED_BADGE + " (startup movies not retail)")
+        if custom_state == "custom" and str(state.get("trim_intro_videos")) == "foreign":
+            # coordinator 12/10: on a disc with a custom intro (the SOFTDRINK montage) the startup movies are not retail
+            # because of that intro, which this Studio does recognise; say so instead of "Not recognized"
+            self._set_badge("trim_intro_videos", "Custom intro video installed: the startup movies cannot be trimmed "
+                                                 "on this disc")
+            self.trim_intro_videos_check.setToolTip(
+                "This disc has a custom intro video, so its startup movies are no longer the retail ones and cannot be "
+                "trimmed. Build again from a dump of your own retail disc to trim them instead.")
         gate(self.flatter_deep_ball_check, "flatter_deep_ball")
         gate(self.chop_block_toggle_check, "chop_block_toggle")
         gate(self.draft_check, "draft_ai")
@@ -2740,6 +3136,15 @@ class BuildPanel(QWidget):
         self._set_badge("hair_styles", "EXPERIMENTAL / UNWITNESSED" if hair_ok else
                         "Already in this source (Off cannot restore it)" if hair_done else
                         "Needs a supported USA disc image with the retail player models")
+        # b81 helmet-sides: the Chargers' side numbers (needs the hair styles growth)
+        sides_state = state.get("helmet_side_numbers")
+        sides_ok = bool(self._available.get("helmet_side_numbers", False) and is_image and sides_state == "retail")
+        sides_done = bool(self._available.get("helmet_side_numbers", False) and is_image and sides_state == "applied")
+        self.helmet_side_numbers_check.setEnabled(sides_ok)
+        self.helmet_side_numbers_check.setChecked(sides_done)
+        self._set_badge("helmet_side_numbers", "EXPERIMENTAL / UNWITNESSED (needs Hair styles)" if sides_ok else
+                        "Already in this source (Off cannot restore it)" if sides_done else
+                        "Needs a supported USA disc image")
         # b77-fr1: 2026 fans
         fan_state = state.get("modern_fans")
         fan_ok = bool(self._available.get("modern_fans", False) and is_image and fan_state in ("retail", "mixed"))
@@ -2770,9 +3175,10 @@ class BuildPanel(QWidget):
             self.espn25_plan_check.setToolTip("Full disc required (not a bare default.xbe).")
             self._set_badge("espn25_plan", "Full disc required")
         elif espn_state != "available":
-            self.espn25_plan_check.setToolTip("Not recognised: the Anniversary scenarios or historic rosters on this disc "
-                                              "are not the fixed retail layout, so a saved plan can't be applied here.")
-            self._set_badge("espn25_plan", "Unrecognized source data")
+            self.espn25_plan_check.setToolTip("Not recognized by this Studio: the Anniversary scenarios or historic rosters "
+                                              "on this disc are not the fixed retail layout, so a saved plan can't be "
+                                              "applied here. Kept as they are; rebuild from your retail disc to change them.")
+            self._set_badge("espn25_plan", NOT_RECOGNIZED_BADGE)
         else:
             self.espn25_plan_check.setToolTip(self.espn25_plan_check.accessibleDescription())
             self._set_badge("espn25_plan", self._static_badges.get("espn25_plan", ""))
@@ -2815,7 +3221,7 @@ class BuildPanel(QWidget):
         self.helmet_finish_check.setChecked(finish_state == "applied")
         self.helmet_finish_combo.setCurrentIndex(1 if finish_state == "applied" else 0)
         self._set_badge("helmet_finish", "ADVANCED / UNWITNESSED" if finish_enabled else
-                        "Unrecognized source data" if finish_available else "Not available in this release")
+                        NOT_RECOGNIZED_BADGE if finish_available else "Not available in this release")
         gate(self.kick_laces_check, "kick_laces")
         gate(self.punter_holder_check, "punter_holder")
         gate(self.franchise_practice_check, "franchise_practice")
@@ -2830,14 +3236,18 @@ class BuildPanel(QWidget):
         gate(self.espn25_rosters_check, "espn25_rosters", needs_image=True)
         gate(self.historic_rosters_2026_check, "historic_rosters_2026", needs_image=True)
         gate(self.classic_teams_check, "classic_teams", needs_image=True)  # b775-ct1
+        gate(self.classic_crowd_check, "classic_crowd", needs_image=True)  # b81-seamen
+        self._sync_classic_crowd()
         self._sync_keep_olb(self.position_pools_check.isChecked())
         gate(self.depth_roles_check, "depth_roles", needs_image=True)
         gate(self.depth_chart_rows_check, "depth_chart_rows", needs_image=True)
-        if any(state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
+        # J 12/11: a foreign dependency explains why the rows cannot be ADDED (Beta 60 wiring); rows the disc already
+        # carries keep their own "Already installed" (the depth roles read foreign on every SOFTDRINK disc)
+        if state.get("depth_chart_rows") != "applied" and any(
+                state.get(k) == "foreign" for k in ("position_pools", "scheme_labels", "depth_roles")):
             self.depth_chart_rows_check.setEnabled(False)
-            self.depth_chart_rows_check.setToolTip("Not recognised: something these rows depend on (position groups, scheme names or playbook roles) "
-                                                   "is neither retail nor this patch, so they can't be added here.")
-            self._set_badge("depth_chart_rows", "Unrecognized source data")
+            self.depth_chart_rows_check.setToolTip(NOT_RECOGNIZED_ROWS_TIP)
+            self._set_badge("depth_chart_rows", NOT_RECOGNIZED_BADGE)
         self.packs_add_button.setEnabled(is_image and self._available.get("playbook_packs", True))
         self.packs_add_button.setToolTip("" if is_image else "Full disc required.")
         self.refresh_book_set()
@@ -2877,7 +3287,19 @@ class BuildPanel(QWidget):
                     dropped.append(key)
         self.suggest_target()
         self._official_marks_pack_changed()
+        if state.get("v09_standard_update") and self._v09_source_choices is None:
+            self._v09_source_choices = self._v09_companion_choices(self.plan())
         self._refresh()
+        self._word_not_recognized(state)
+        if keep_selection and self.qb_injury_mode.currentData() in ("realistic", "custom"):
+            self._sim_qb_injury_mode_changed()
+        if not self._sim_qb_other_choice and self._sim_qb_source_choices is None:
+            self._sim_qb_source_choices = self._sim_qb_companion_choices(self.plan())
+        self._derive_locked_on()
+        if softdrink_choices is None:
+            self._project_wishes = {}
+        else:
+            softdrink_choices = {**softdrink_choices, **self._project_wishes}
         pending, self.pending_preset = self.pending_preset, None
         if pending:
             self.apply_preset_if_fresh(pending)
@@ -2893,13 +3315,27 @@ class BuildPanel(QWidget):
             existing = self.preset_note.text().strip()
             self.preset_note.setText((existing + " " if existing else "") + note)
 
+    def _word_not_recognized(self, state: Mapping[str, object]) -> None:
+        """b81 owner pass W1: every part that reads foreign says "Not recognized by this Studio" (badge and tooltip),
+        whichever gate worded it (a venue's "packages unavailable", the raw state). Only the words change; every box
+        keeps the state its gate gave it."""
+        boxes = self._boxes()
+        for key, badge in self._badges.items():
+            if state.get(key) != "foreign" or not _says_nothing_specific(badge.text()):
+                continue                       # a badge that names the reason (the board kit's scenes) stays
+            self._set_badge(key, NOT_RECOGNIZED_BADGE)
+            box = boxes.get(key)
+            if box is not None and not box.isEnabled():
+                box.setToolTip(KEEP_REDSKINS_FOREIGN_TIP if key == "keep_washington_redskins" else NOT_RECOGNIZED_TIP)
+
     def apply_preset_if_fresh(self, name: str) -> bool:
         """Tick a preset only when nothing is ticked yet; customised choices stay (BS-15)."""
 
         if self._state is None:
             self.pending_preset = name
             return False
-        if any(box.isChecked() for box in self._toggle_boxes()) or self.speed_threshold_spin.value():
+        if (any(box.isChecked() for box in self._toggle_boxes()) or self.speed_threshold_spin.value()
+                or self.qb_injury_mode.currentData() is not None or self.cpu_trades_mode.currentData() is not None):
             self.preset_note.setText("Your current choices were kept; press a preset button to replace them.")
             return False
         self.apply_preset(name)
@@ -2924,9 +3360,28 @@ class BuildPanel(QWidget):
         return tuple(box for box in self._boxes().values()
                      if box not in (self.realistic_check, self.arc_by_distance_check))
 
+    def _locked_on(self, key: str, box) -> bool:
+        """A box that is ticked and cannot be changed: the disc already carries that change (or the option is locked on
+        for it). Presets and saved projects do not own such a box, so they leave it as it is; unticking it would turn the
+        change into one the plan no longer says the disc has. Memory-locked boxes are greyed off, never ticked."""
+        return (key in self._locked_on_keys and box.isChecked() and not box.isEnabled()
+                and key not in self._memory_locks)
+
+    def _derive_locked_on(self) -> None:
+        """Record which boxes the open disc's state locks on. Called once the state has been applied and refreshed, before
+        any preset or saved project; a different disc re-derives it from its own state, and a fresh panel has none."""
+        self._locked_on_keys = frozenset(
+            key for key, box in self._boxes().items()
+            if box.isChecked() and not box.isEnabled() and key not in self._memory_locks
+            and key not in ("realistic_flight", "arc_by_distance"))
+
     def apply_preset(self, name: str) -> dict[str, list[str]]:
         """Tick the preset's toggles (only those the source can still take); returns what was skipped."""
+        keep_before = self.keep_washington_redskins_check.isChecked()
+        self._project_wishes = {}       # a preset replaces the selection, saved project choices included
 
+        self._sim_qb_authored = True
+        self._set_helper_note("depth_chart_rows", "")
         self._momentum_legacy_disabled = False
         self._momentum_last_positive = 50
         self.momentum_level.blockSignals(True)
@@ -2936,6 +3391,7 @@ class BuildPanel(QWidget):
         self.abilities_week.setCurrentIndex(0)
         self.abilities_week.blockSignals(False)
         values = dict(mod_build.PRESETS[name])
+        self._my_career_home = values.get("my_career_home", mod_build.BuildPlan.my_career_home)
         values["modern_naming"] = tt.modern_naming_patch.preset_enabled(name.removeprefix("softdrink_"))
         if name == "softdrink_experimental" and not values["modern_naming"]:
             self._helpers["modern_naming"].setText("Modern naming is unavailable: at least one configured label does not fit.")
@@ -2972,6 +3428,13 @@ class BuildPanel(QWidget):
         if not self._abilities_lock_sync:   # fx1: the Rosters page's lock boxes follow the preset (once, after the loop)
             self.abilities_locks_changed.emit(self.abilities_lock_settings())
         self._apply_abilities_access(values.get("abilities_star_access", tt.abilities_patch.DEFAULT_STAR_ACCESS))
+        self._team_number_scale = dict(values.get("team_number_scale") or {})
+        qb_mode = values.get("sim_qb_injuries") if self.console_memory() == 128 and self.qb_injury_mode.isEnabled() else None
+        self.qb_injury_mode.setCurrentIndex(self.qb_injury_mode.findData(qb_mode))
+        self.qb_injury_rate.setValue(mod_build.BuildPlan.sim_qb_injury_rate)
+        trades_level = values.get("cpu_trades")  # b81 trades-all: None in every preset (it follows the quarterback option)
+        self.cpu_trades_mode.setCurrentIndex(0 if trades_level is None else self.cpu_trades_mode.findData(trades_level))
+        self.stock_age_combo.setCurrentIndex(self.stock_age_combo.findData(values.get("stock_age_policy", "preserve_age")))
         boxes = self._boxes()
         applied, skipped = [], []
         self._memory_ticks.clear()  # b780-m64b: the preset replaces the selection
@@ -2979,6 +3442,7 @@ class BuildPanel(QWidget):
             self.ceiling_spin.setValue(int(round(float(values["max_deep_yards"]))))
         def wanted(key):
             return (values[key] == "matte" if key == "helmet_finish" else
+                    values[key] in (True, "modern") if key == "modern_numbers" else  # b81: None, False, "retail" clear
                     values[key] != "retail" if key in ("music_policy", *r62_ui.LEVELS) else
                     bool(values[key]))
         # fx1: the build is exactly the preset. A dependency child whose parent the preset leaves off stays off (it would
@@ -2998,6 +3462,8 @@ class BuildPanel(QWidget):
                     if key in self._memory_locks:
                         self._memory_ticks.add(key)  # b780-m64b: off at 64 MB, back with the preset at 128 MB
                     continue
+                if not want and key not in ("realistic_flight", "arc_by_distance") and self._locked_on(key, box):
+                    continue        # installed on this disc and locked: a preset cannot take it back (b81 W4 class fix)
                 box.setChecked(want)
                 if want and key not in ("realistic_flight", "arc_by_distance"):
                     applied.append(key)
@@ -3016,6 +3482,7 @@ class BuildPanel(QWidget):
             self.cpu_money_downs_level.setCurrentIndex(self.cpu_money_downs_level.findData(preset_money))
             self.cpu_money_downs_level.blockSignals(False)
         self._refresh()
+        self._announce_keep_change(keep_before)
         title = PRESET_LABELS.get(name, name)
         tested = ("" if name == "softdrink_basic"
                   else " Includes experimental changes not yet tested in-game.")
@@ -3042,7 +3509,7 @@ class BuildPanel(QWidget):
         if key == "speed_threshold":  # b780-cv5: a number row, not a check box
             return speed_threshold_ui.CAPTION
         box = self._boxes().get(key)
-        return box.text().replace("&&", "&") if box is not None else key
+        return box.text().replace("&&", "&") if box is not None else PREVIOUS_REBUILD_KEYS.get(key, key)
 
     def _skip_reason(self, key: str) -> str:
         state = str((self._state or {}).get(key))
@@ -3054,9 +3521,10 @@ class BuildPanel(QWidget):
         if state == "applied":
             return "already installed"
         if state == "foreign":
-            return "unrecognized source data"
+            return "not recognized by this Studio; kept as it is on this disc"
         if state == "previous":                 # b780 studio1: it said "full disc required" about a full disc
-            return "the beta 79 version is installed; rebuild from retail to update it"
+            version = "earlier" if key in PREVIOUS_MULTIPLE_RELEASES else "beta 79"
+            return f"the {version} version is installed; rebuild from retail to update it"
         return "full disc required"
 
     def _boxes(self) -> dict[str, QCheckBox]:
@@ -3067,6 +3535,7 @@ class BuildPanel(QWidget):
             **{key: getattr(self, key + "_check") for key in (
                 "scorebug_runtime", "music_policy", "music_unlock", "music_userlist", "music_project", "music_library",
                 "momentum", "momentum_contact", "defensive_try", "zone_drop_cap", "all_stadiums", "team_names_2026", "coverage_slider", "scramble_tuning",
+                "keep_washington_redskins",
                 "music_shuffle", "practice_squad_screen", "abilities", "qb_spy", *BUILD_KEYS)},
             "edge_rename": self.edge_check, "scorebug": self.scorebug_check, "guardian_cap": self.guardian_cap_check, "screen_timing": self.screen_timing_check, "scheme_labels": self.scheme_labels_check,
             "camera": self.camera_check, "kick_rules": self.kick_rules_check, "kick_power": self.kick_power_check,
@@ -3124,6 +3593,7 @@ class BuildPanel(QWidget):
             "modern_goalposts": self.modern_goalposts_check,  # b77-v1
             "modern_coaches": self.modern_coaches_check,  # b77-co1
             "hair_styles": self.hair_styles_check,  # b775-hs1
+            "helmet_side_numbers": self.helmet_side_numbers_check,  # b81 helmet-sides
             "modern_fans": self.modern_fans_check,  # b77-fr1
             "modern_officials": self.modern_officials_check,  # b77-rf1
             "trim_intro_videos": self.trim_intro_videos_check,
@@ -3131,6 +3601,7 @@ class BuildPanel(QWidget):
             "espn25_plan": self.espn25_plan_check, "espn25_rosters": self.espn25_rosters_check,
             "historic_rosters_2026": self.historic_rosters_2026_check,
             "classic_teams": self.classic_teams_check,  # b775-ct1
+            "classic_crowd": self.classic_crowd_check,  # b81-seamen
             "realistic_flight": self.realistic_check, "arc_by_distance": self.arc_by_distance_check,
         }
 
@@ -3157,6 +3628,18 @@ class BuildPanel(QWidget):
                 text += " Player tags are selected, but the star display is off."
         self.star_players_label.setText(text)
 
+    def _sync_classic_crowd(self) -> None:
+        """b81-seamen review N4: the Seamen's crowd is built only with the classic teams; say so on its row."""
+        crowd = getattr(self, "classic_crowd_check", None)
+        if crowd is None or not crowd.isEnabled():
+            return
+        if self.classic_teams_check.isChecked():
+            crowd.setToolTip("")
+            self._set_badge("classic_crowd", "EXPERIMENTAL / UNWITNESSED")
+        else:
+            crowd.setToolTip("Built only with Classic teams in Quick Game: without them this option is skipped.")
+            self._set_badge("classic_crowd", "Needs Classic teams (skipped without them)")
+
     def _sync_keep_olb(self, pools_on: bool) -> None:
         # Beta 65: the EDGE-only pools build always certifies the rosters, so the
         # "Keep Outside Linebackers" compatibility profile is retired. The check box
@@ -3174,6 +3657,7 @@ class BuildPanel(QWidget):
     def plan(self) -> mod_build.BuildPlan:
         plan = mod_build.BuildPlan(
             source=self.source_field.text(), target=self.target_field.text(),
+            my_career_home=self._my_career_home,
             overwrite=self._target_exists(),
             throw=self.throw_check.isChecked(), max_deep_yards=float(self.ceiling_spin.value()),
             arc=float(self.arc_spin.value()) / 100.0,
@@ -3191,6 +3675,8 @@ class BuildPanel(QWidget):
             **{key: box.isChecked() for key, box in self.abilities_lock_checks.items()},
             **{key: box.isChecked() for key, box in self.abilities_star_checks.items()},
             abilities_star_access=self.abilities_star_access(),
+            team_number_scale=dict(self._team_number_scale),
+            stock_age_policy=self.stock_age_combo.currentData(),
             qb_spy=self.qb_spy_check.isChecked(),
             calendar_engine=self.season_cap_check.isChecked(),
             coverage_slider=self.coverage_slider_check.isChecked(),
@@ -3199,6 +3685,7 @@ class BuildPanel(QWidget):
             chop_block_toggle=self.chop_block_toggle_check.isChecked(),
 
             team_names_2026=self.team_names_2026_check.isChecked(),
+            keep_washington_redskins=self.keep_washington_redskins_check.isChecked(),
             catch_slider=self.catch_check.isChecked(), accel_ramp=self.accel_check.isChecked(),
             draft_ai=self.draft_check.isChecked(), edge_rename=self.edge_check.isChecked(),
             returner_fix=self.returner_check.isChecked(), progression=self.progression_check.isChecked(),
@@ -3210,6 +3697,7 @@ class BuildPanel(QWidget):
             espn25_rosters=self.espn25_rosters_check.isChecked(),
             historic_rosters_2026=self.historic_rosters_2026_check.isChecked(),
             classic_teams=self.classic_teams_check.isChecked(),  # b775-ct1
+            classic_crowd=self.classic_crowd_check.isChecked(),  # b81-seamen
             depth_roles=self.depth_roles_check.isChecked(),
             depth_chart_rows=self.depth_chart_rows_check.isChecked(),
             kickoff_alignment=self.kickoff_alignment_check.isChecked(),
@@ -3261,6 +3749,7 @@ class BuildPanel(QWidget):
             modern_goalposts=self._modern_goalposts_changed(),  # b77-v1
             modern_coaches=self._modern_coaches_changed(),  # b77-co1
             hair_styles=self._hair_styles_changed(),  # b775-hs1
+            helmet_side_numbers=self._helmet_side_numbers_changed(),  # b81 helmet-sides
             modern_fans=self._modern_fans_changed(),  # b77-fr1
             modern_officials=self._modern_officials_changed(),  # b77-rf1
             trim_intro_videos=self.trim_intro_videos_check.isChecked(),
@@ -3290,6 +3779,18 @@ class BuildPanel(QWidget):
             plan.depth_roles = plan.depth_roles or state.get("depth_roles") != "applied"
         for key in BUILD_KEYS:
             setattr(plan, key, getattr(self, key + "_check").isChecked())
+        if self.qb_injury_mode.isEnabled():
+            plan.sim_qb_injuries = self.qb_injury_mode.currentData()
+            # b81 qb34: this control also sets the quarterback room rules: the plan leaves them unnamed, so they follow
+            # this choice (Realistic and Custom where depth chart locks and SPECIAL rows are on, Retail off).
+            plan.qb_room = None
+            # b81 trades-all (R6): computer trades at every position, named or (Same as the quarterback option) unnamed.
+            plan.cpu_trades = self.cpu_trades_mode.currentData() if self.cpu_trades_mode.isEnabled() else None
+            if plan.sim_qb_injuries == "custom":
+                plan.sim_qb_injury_rate = self.qb_injury_rate.value()
+            if plan.sim_qb_injuries in ("realistic", "custom"):
+                plan.sim_realism |= self._installed("sim_realism")
+                plan.k128_memory |= self._installed("k128_memory")
         for key in VENUE_BUILD_KEYS:
             box = getattr(self, key + "_check")
             setattr(plan, key, box.isChecked() and box.isEnabled())
@@ -3352,6 +3853,20 @@ class BuildPanel(QWidget):
         Studio, including the released v0.8 disc, every build was refused at its first check (era rules without their
         bases, widescreen menus, the kickoff gate ...). An installed option is replayed as already applied."""
         plan = self.plan()
+        if self._v09_selected(plan):
+            return mod_build.v09_disc_update(plan.source, plan.target, save_list_type_guard=plan.save_list_type_guard,
+                                             modern_injured_reserve=plan.modern_injured_reserve,
+                                             backfield_cards=plan.backfield_cards, gadget_play=plan.gadget_play,
+                                             team_building=plan.team_building,
+                                             sim_qb_injuries=plan.sim_qb_injuries,
+                                             custom_rate=plan.sim_qb_injury_rate, qb_room=plan.qb_room,
+                                             cpu_trades=plan.cpu_trades, overwrite=plan.overwrite,
+                                             name=plan.name, author=plan.author, notes=plan.notes)
+        if self._sim_qb_only_selected(plan):
+            return mod_build.sim_qb_disc_edit(plan.source, plan.target, plan.sim_qb_injuries,
+                                              custom_rate=plan.sim_qb_injury_rate, qb_room=plan.qb_room,
+                                              cpu_trades=plan.cpu_trades, overwrite=plan.overwrite,
+                                              name=plan.name, author=plan.author, notes=plan.notes)
         for name in KEPT_WHEN_INSTALLED:
             if getattr(plan, name, True) is False and self._installed(name):
                 # a sub-option is kept only with its parent in the plan (the build refuses the logo without the facility)
@@ -3363,9 +3878,111 @@ class BuildPanel(QWidget):
         for child, parents in ANNIVERSARY_DEPENDENCIES.items():
             if getattr(plan, child, False):
                 for parent in parents:
-                    if not getattr(plan, parent, False) and self._installed(parent):
+                    # b81 ot-crash review D2: a base installed in its earlier revision ("previous", e.g. the overtime owner
+                    # on the released v0.8 and v0.9 discs) is met too; the build upgrades it in place
+                    previous = parent in PREVIOUS_UPGRADE_KEYS and (self._state or {}).get(parent) == "previous"
+                    if not getattr(plan, parent, False) and (self._installed(parent) or previous):
                         setattr(plan, parent, True)
         return plan
+
+    def _v09_other_selected(self, *_):
+        # b81 relrev M2: the v0.9 disc takes no full build, so a neighbour counts by its value (_v09_selected compares the
+        # plan with the disc as read): one ticked and unticked again, or Console memory chosen again, changes nothing.
+        if (self._state or {}).get("v09_standard_update"):
+            self._refresh()
+
+    def _v09_spin_edited(self, _value):
+        if self.sender().hasFocus():
+            self._v09_other_selected()
+
+    @staticmethod
+    def _v09_companion_choices(plan):
+        values = plan.to_recipe()
+        for key in (*mod_build.V09_UPDATE_CHOICES, "sim_qb_injuries", "sim_qb_injury_rate", "qb_room", "cpu_trades",
+                    "sim_realism", "k128_memory", "name", "author", "notes"):
+            values.pop(key, None)
+        return values
+
+    def _v09_selected(self, plan=None):
+        if (not (self._state or {}).get("v09_standard_update") or self._project_settings_restored
+                or self.softdrink_project_field.text().strip() or self._include_session_project()):
+            return False
+        boxes = self._boxes()
+        return ((any(boxes[key].isChecked() for key in mod_build.V09_UPDATE_CHOICES) or bool(self._sim_qb_injury_change()))
+                and self._v09_companion_choices(plan or self.plan()) == self._v09_source_choices)
+
+    def _sim_qb_in_place_possible(self) -> bool:
+        """The disc can take the single-setting Simulated injuries copy (a standard 128 MB disc with the simulator)."""
+        state = self._state or {}
+        return (not state.get("v09_standard_update") and self.qb_injury_mode.isEnabled()
+                and state.get("sim_realism") in ("applied", "legacy")
+                and (state.get("k128_settings") or {}).get("require_128") is True)
+
+    def _sim_qb_only_selected(self, plan=None) -> bool:
+        """Make my disc runs the single-setting Simulated injuries copy (mod_build.sim_qb_disc_edit).
+
+        Where a full build is possible, an explicit neighbour (even at its default) or a preset keeps the full build. b81
+        relrev M1/M2: where this disc cannot take a full build (rebuild_only_reason, every SOFTDRINK standard disc with the
+        practice field's team logo), a full build is no alternative, so only values count: the copy runs while every other
+        choice is as the disc was read, and a box ticked and unticked again does not lose it. A restored project still
+        needs a full build."""
+        if not self._sim_qb_injury_change() or not self._sim_qb_in_place_possible():
+            return False
+        if self.softdrink_project_field.text().strip():
+            return False
+        if rebuild_only_reason(self._state or {}):
+            if self._project_settings_restored:
+                return False
+        elif self._sim_qb_other_choice or self._sim_qb_authored:
+            return False
+        return self._sim_qb_source_choices == self._sim_qb_companion_choices(plan or self.plan())
+
+    _CHOICE_NAMES = {"max_deep_yards": "Throw ceiling", "arc": "Throw arc", "console_memory": "Console memory",
+                     "helmet_finish": "Helmet finish", "cpu_scrambles": "CPU QB scrambles", "hires_folder": "Hi-res artwork folder",
+                     "stock_age_policy": "Stock player ages", "speed_threshold": speed_threshold_ui.CAPTION}
+
+    def _choice_name(self, key: str) -> str:
+        if key in self._boxes():
+            return self._short_label(key)
+        return self._CHOICE_NAMES.get(key) or key.replace("_", " ").capitalize()
+
+    def _in_place_blocker(self, reason: str) -> str:
+        """b81 relrev M1/M2: ``reason`` (rebuild_only_reason) says why this disc takes no full build. When the disc has an
+        in-place route (the v0.9 update, or the Simulated injuries copy), say what still works, or name what stands in the
+        way of it, so a player who looked around is never left with a sentence that does not say why."""
+        state = self._state or {}
+        if state.get("v09_standard_update"):
+            route = "the v0.9 update"
+            chosen = (any(self._boxes()[key].isChecked() for key in mod_build.V09_UPDATE_CHOICES)
+                      or bool(self._sim_qb_injury_change()))
+            before, now = self._v09_source_choices, self._v09_companion_choices(self.plan())
+        elif self._sim_qb_in_place_possible():
+            route = "the Simulated injuries copy"
+            chosen = bool(self._sim_qb_injury_change())
+            before, now = self._sim_qb_source_choices, self._sim_qb_companion_choices(self.plan())
+        else:
+            return reason
+        if chosen and self.softdrink_project_field.text().strip():
+            return (reason + f" Include SOFTDRINK league artwork is on, and a league project needs a full build. Turn it "
+                    f"off to use {route}.")
+        if chosen and state.get("v09_standard_update") and self._include_session_project():
+            return (reason + f" The open project's edits are included, and they need a full build. Save them and use a "
+                    f"clean session to use {route}.")
+        if chosen and self._project_settings_restored:
+            return (reason + f" A saved project's build settings are loaded, and a project needs a full build, so "
+                    f"{route} is not available with it.")
+        changed = ([] if before is None else
+                   [self._choice_name(key) for key in dict.fromkeys((*now, *before)) if now.get(key) != before.get(key)])
+        if changed:
+            shown = ", ".join(changed[:4]) + (f" and {len(changed) - 4} more" if len(changed) > 4 else "")
+            one = len(changed) == 1
+            goal = "use the update" if state.get("v09_standard_update") else "make that copy"
+            return (reason + f" {shown} {'is' if one else 'are'} not part of {route}. Set {'it' if one else 'them'} back "
+                    f"as {'it was' if one else 'they were'} to {goal}.")
+        if not chosen and not state.get("v09_standard_update"):
+            return (reason + " You can still change only Simulated injuries: choose the mode and leave every other option "
+                    "as it is.")
+        return reason
 
     # ------------------------------------------------------------- b780-m64b: console memory
     def console_memory(self) -> int:
@@ -3374,6 +3991,12 @@ class BuildPanel(QWidget):
         value = combo.currentData() if combo is not None else None
         return value if value in console_memory.CHOICES else console_memory.DEFAULT
 
+    def _console_target_changed(self, _index: int, *, refresh: bool = True) -> None:
+        if self.console_memory() == 128:
+            self._boxes()["edition_save_notes"].setChecked(False)
+        if refresh:
+            self._refresh()
+
     def set_console_memory(self, value, *, keep_ticks: bool = True, refresh: bool = True) -> None:
         """Choose the target. ``keep_ticks=False`` (a project or recipe restore) forgets the ticks 64 MB took away, so
         going back to 128 MB keeps exactly what was restored."""
@@ -3381,10 +4004,13 @@ class BuildPanel(QWidget):
         if not keep_ticks:
             self._memory_ticks.clear()
         combo = self.console_memory_combo
+        changed = combo.currentData() != value
         blocked = combo.blockSignals(True)
         combo.setCurrentIndex(combo.findData(value))
         combo.blockSignals(blocked)
-        if refresh:
+        if keep_ticks and changed:
+            self._console_target_changed(combo.currentIndex(), refresh=refresh)
+        elif refresh:
             self._refresh()
 
     def _memory_label(self, key: str) -> str:
@@ -3463,10 +4089,60 @@ class BuildPanel(QWidget):
                     if key in self._memory_ticks and box is not None and box.isEnabled():
                         box.setChecked(True)
                 self._memory_ticks.clear()
+            if target == 128 and getattr(self, "_recommended_64_applied", False):   # only on the way back from the set
+                self._recommended_64_applied = False
+                self._repair_128_dependencies(boxes)
+            self._set_edition_notes_box(target, boxes)
             self._refresh_memory_display(target)
             self.memory_locks_changed.emit()
         finally:
             self._memory_applying = False
+
+    def _repair_128_dependencies(self, boxes: dict) -> None:
+        """Back at 128 MB after the recommended 64 MB set, a choice the round trip kept gets back what it needs (reviewer 1,
+        12/10; only after that set, so a project or a user's own choices are never changed here: Experimental, the
+        recommended 64 MB set, then 128 MB left Simulated injuries on Realistic without Simulated season realism, Helmet
+        side numbers without Hair styles, and the gadget player without the SPECIAL rows). The same ticks a click on those choices makes; nothing else moves."""
+        mode = getattr(self, "qb_injury_mode", None)
+        if mode is not None and mode.isEnabled() and mode.currentData() in ("realistic", "custom"):
+            for key in ("sim_realism", "k128_memory"):
+                parent = boxes.get(key)
+                if parent is not None and parent.isEnabled() and not parent.isChecked():
+                    parent.setChecked(True)
+                    r62_ui.tick_default_children(key, self._requirement_box)
+        # Helmet side numbers (128 MB only, given back from the memory ticks) need Hair styles, which the set turned off
+        sides, hair = boxes.get("helmet_side_numbers"), boxes.get("hair_styles")
+        if (sides is not None and hair is not None and sides.isChecked() and sides.isEnabled()
+                and not hair.isChecked() and hair.isEnabled()):
+            hair.setChecked(True)
+        gadget, rows = boxes.get("gadget_play"), getattr(self, "depth_chart_rows_check", None)
+        if (gadget is not None and rows is not None and gadget.isChecked() and gadget.isEnabled()
+                and not rows.isChecked() and rows.isEnabled() and not self._installed("depth_chart_rows")):
+            rows.setChecked(True)
+
+    _EDITION_NOTES_128_TIP = ("For the 64 MB edition only: it changes the compact game's Delete and load messages for a "
+                              "128 MB save. Choose Console memory 64 MB to use it.")
+
+    def _set_edition_notes_box(self, target: int, boxes: dict) -> None:
+        """reviewer 1 (12/10): the 64 MB save messages could be ticked at 128 MB and built into a 128 MB disc. Only a box
+        this rule itself disabled is given back at 64 MB; a box the disc read disabled (installed, unavailable) is left as
+        the disc read set it (Gemini review 12/10)."""
+        box = boxes.get("edition_save_notes")
+        if box is None:
+            return
+        if target == 128:
+            if box.isEnabled():
+                self._edition_notes_tip = box.toolTip()
+                self._edition_notes_locked = True
+                box.setChecked(False)
+                box.setEnabled(False)
+                box.setToolTip(self._EDITION_NOTES_128_TIP)
+            elif getattr(self, "_edition_notes_locked", False) and box.isChecked():
+                box.setChecked(False)          # locked by this rule: nothing may tick it at 128 MB
+        elif getattr(self, "_edition_notes_locked", False):
+            self._edition_notes_locked = False
+            box.setEnabled(True)
+            box.setToolTip(getattr(self, "_edition_notes_tip", ""))
 
     def _memory_unlock(self, key: str, boxes: dict) -> None:
         enabled, tip, badge_text = self._memory_locks.pop(key)
@@ -3622,8 +4298,12 @@ class BuildPanel(QWidget):
         """Apply the memory model's recommended 64 MB set to the page (64 MB target; the boxes it turns off or on)."""
         profile = console_memory.recommended_profile(self.plan())
         self.set_console_memory(64)   # the target's own rules first: they remember what they turn off for 128 MB
+        self._recommended_64_applied = True   # the way back to 128 MB repairs what the set's choices leave unmet
         boxes = self._boxes()
         changed_off, changed_on, skipped = [], [], []
+        if "my_career_home" in profile and profile["my_career_home"] != self._my_career_home:
+            self._my_career_home = profile["my_career_home"]
+            (changed_on if self._my_career_home else changed_off).append("my_career_home")
         # plan fields this page sets from a box of another name
         aliases = {"calendar_engine": "season_cap"}
 
@@ -3687,6 +4367,8 @@ class BuildPanel(QWidget):
 
     def has_work(self) -> bool:
         p = self.plan()
+        if self._sim_qb_injury_change():
+            return True
         if any(getattr(p, key) for key in VENUE_BUILD_KEYS):
             return True
         if p.custom_intro:  # b76-i1
@@ -3718,6 +4400,73 @@ class BuildPanel(QWidget):
                     # standalone steps of mod_build the list above never named: ticked alone, each was refused as "nothing is selected"
                     or p.espn25_rosters or bool(p.honors_history) or p.trophy_room)
 
+    def _qb_room_needs_on(self):
+        """b81 qb34: depth chart locks and SPECIAL rows ticked or already on the disc (the room's plan needs)."""
+        return all(getattr(self, key + "_check").isChecked() or self._installed(key)
+                   for key in ("depth_locks", "depth_chart_rows"))
+
+    def _qb_trades_needs_on(self):
+        """b81 qb34 (the trades review's F1): 4b's needs ticked or already on the disc: the 2026 season (its NFL week 9
+        trade deadline), the franchise economy, reserve save compatibility and modern injured reserve."""
+        season = self.season_check.isChecked() or (self._state or {}).get("trade_deadline") == "applied"
+        boxes = {key: getattr(self, key + "_check", None) for key in ("franchise_economy", "practice_squad",
+                                                                        "modern_injured_reserve")}
+        return season and all((box is not None and box.isChecked()) or self._installed(key) for key, box in boxes.items())
+
+    def _sim_qb_injury_change(self):
+        if not self.qb_injury_mode.isEnabled():
+            return ""
+        mode = self.qb_injury_mode.currentData()
+        if mode is None:
+            return ""
+        installed = (self._state or {}).get("sim_qb_injury_settings") or {}
+        # b81 qb34: the control also sets the quarterback room rules, so a disc whose rules differ is a change too.
+        room_status = ((self._state or {}).get("qb_room_settings") or {}).get("status")
+        # An earlier revision's page ("previous") is always a change: the edit upgrades or removes it.
+        room_now = {"applied": "realistic", "previous": "previous"}.get(room_status, "retail")
+        room_wanted = "realistic" if mode in ("realistic", "custom") and self._qb_room_needs_on() else "retail"
+        if room_now == "realistic" and room_wanted == "realistic":
+            # b81 qb34 (D3/D4 hand-over): a disc whose rules carry another stage set (an earlier Studio's Realistic, 67)
+            # is a change too: the edit rewrites the set the Studio installs now.
+            room = mod_build._core_module("nfl2k5_qb_room")
+            above_zero = mode == "realistic" or (mode == "custom" and self.qb_injury_rate.value() > 0)
+            stages_now = ((self._state or {}).get("qb_room_settings") or {}).get("stages")
+            trades = above_zero and self._qb_trades_needs_on()           # 383 where 4b's needs are on, else 367
+            wanted = room.studio_stages(above_zero, True, trades) if trades else room.studio_stages(above_zero, True)
+            if room is not None and stages_now != wanted:
+                room_now = "previous"
+        # An earlier revision (slice 1, quarterbacks only) at the same mode is still a change: Build upgrades it.
+        current = mode == "retail" or installed.get("revision") == _sim_qb_injuries.REVISION
+        if mode == installed.get("mode", "retail") and current and room_now == room_wanted and (
+                mode != "custom" or self.qb_injury_rate.value() == installed.get("custom_rate")):
+            return self._cpu_trades_change(mode)  # b81 trades-all: the copy may still change the computer trades
+        detail = mode.title()
+        if mode == "custom":
+            detail += f", {self.qb_injury_rate.value():.3f}%"
+        return f"Simulated injuries ({detail})"
+
+    def _cpu_trades_wanted(self, mode):
+        """b81 trades-all (R6): what the copy does to computer trades at every position with this quarterback mode:
+        "realistic", "retail" or None (kept, or left out because their needs are off). Unnamed, they follow the
+        quarterback option as mod_build._cpu_trades_plan does: Realistic where the room's who-starts rules ride with
+        injuries above zero, Retail otherwise."""
+        named = self.cpu_trades_mode.currentData() if self.cpu_trades_mode.isEnabled() else None
+        if named is None:
+            if mode is None:
+                return None
+            above_zero = mode == "realistic" or (mode == "custom" and self.qb_injury_rate.value() > 0)
+            room_rules = self._qb_room_needs_on() or not mod_build._piece3_bits()
+            named = "realistic" if above_zero and room_rules else "retail"
+        if named == "realistic" and not self._qb_trades_needs_on():
+            return None  # the build leaves them out with the owner's note
+        return named
+
+    def _cpu_trades_change(self, mode):
+        wanted = self._cpu_trades_wanted(mode)
+        installed = (self._state or {}).get("cpu_trades_settings") or {}
+        now = "realistic" if installed.get("status") == "applied" else "retail"
+        return "" if wanted is None or wanted == now else f"Computer trades ({wanted.title()})"
+
     def _speed_separation_chosen(self) -> int:
         """The Speed separation strength the player set (0 = off).
 
@@ -3735,11 +4484,20 @@ class BuildPanel(QWidget):
         return bool(combo is not None and combo.isEnabled() and state in ("retail", "applied")
                     and combo.currentData() != ("matte" if state == "applied" else "glossy"))
 
+    def _refresh_team_names_details(self, *_args) -> None:
+        """Show the names the option will write for the current Keep Washington Redskins choice (b81 W4)."""
+        label = self._detail_labels.get("team_names_2026")
+        if label is None:
+            return
+        text = self._team_names_details(self.keep_washington_redskins_check.isChecked())
+        label.setText(self._lab_scoped("team_names_2026", text) if "team_names_2026" in LAB_SCOPES else text)
+
     @staticmethod
-    def _team_names_details() -> str:
+    def _team_names_details(keep_washington: bool = False) -> str:
+        """The 2026 names the option writes; ``keep_washington`` shows the plan with Washington left as the retail Redskins."""
         from mod_editor.core import nfl2k5_team_names_2026 as names
         try:
-            data = names.manifest()
+            data = names.manifest(keep_washington=keep_washington)
         except (OSError, ValueError) as exc:
             return "Team-name preview unavailable: " + str(exc)
 
@@ -3747,6 +4505,8 @@ class BuildPanel(QWidget):
             return f"{row['city']} {row['nickname']} ({row['abbreviation']})"
         changed = [team for team in data["teams"] if team["retail"] != team["written"]]
         lines = ["2004 disc name / 2026 name written (code):"]
+        if keep_washington:
+            lines.insert(0, "Keep Washington Redskins is ticked: Washington keeps its retail name, code and menu colours.")
         lines.extend(f"{label(team['retail'])} / {label(team['written'])}" for team in changed)
         books = [team["written"]["label_abbreviation"] for team in changed
                  if team["written"]["label_abbreviation"] != team["written"]["abbreviation"]]
@@ -3760,6 +4520,14 @@ class BuildPanel(QWidget):
     def selected_labels(self) -> list[str]:
         """The short names of every ticked change, in page order."""
 
+        if self._v09_selected():
+            labels = [self._short_label(k) for k in mod_build.V09_UPDATE_CHOICES if self._boxes()[k].isChecked()]
+            medical = self._sim_qb_injury_change()
+            return labels + [medical] if medical else labels
+        if self._sim_qb_only_selected():
+            # b81 relrev M1: the single-setting copy changes the injury option only; the ticked boxes beside it are the
+            # options the disc already carries, which Make my disc? used to list as changes
+            return [self._sim_qb_injury_change()]
         labels = []
         for key, box in self._boxes().items():
             if key in ("realistic_flight", "arc_by_distance"):
@@ -3804,6 +4572,8 @@ class BuildPanel(QWidget):
                     continue
                 if key == "hair_styles" and not self._hair_styles_changed():  # b775-hs1
                     continue
+                if key == "helmet_side_numbers" and not self._helmet_side_numbers_changed():  # b81 helmet-sides
+                    continue
                 if key == "modern_fans" and not self._modern_fans_changed():  # b77-fr1
                     continue
                 if key == "modern_officials" and not self._modern_officials_changed():  # b77-rf1
@@ -3818,6 +4588,9 @@ class BuildPanel(QWidget):
         if self._modern_color_changed() and not self.modern_color_check.isChecked():
             labels.append("Retail colour & lighting (choose the original retail source)")
         strength = self._speed_separation_chosen()
+        qb_label = self._sim_qb_injury_change()
+        if qb_label:
+            labels.append(qb_label)
         if strength:
             labels.append(f"{speed_threshold_ui.CAPTION} ({strength})")
         if self.cpu_scrambles_level.currentData() == "modern":
@@ -3855,8 +4628,8 @@ class BuildPanel(QWidget):
         if self._reading:
             return "Reading disc…"
         reason = rebuild_only_reason(self._state or {})
-        if reason:      # b780 studio1 (Q69): said before Make my disc, not by the engine's first check after it
-            return reason
+        if reason and not self._v09_selected() and not self._sim_qb_only_selected():
+            return self._in_place_blocker(reason)   # b81 relrev M1: the injuries copy is exempt as the v0.9 update is
         if self.softdrink_project_check.isChecked():
             if not self.softdrink_project_field.text().strip() or not platform_compat.io_path(self.softdrink_project_field.text()).is_file():
                 return "Choose an existing SOFTDRINK league project, or turn off Include SOFTDRINK league artwork."
@@ -3869,9 +4642,15 @@ class BuildPanel(QWidget):
             # kickoff, defensive try and overtime boxes unticked as installed) Make my disc was blocked for every choice.
             if child_box.isChecked() and child_box.isEnabled():
                 missing = [getattr(self, key + "_check").text() for key in parents
-                           if not getattr(self, key + "_check").isChecked() and not self._installed(key)]
+                           if not getattr(self, key + "_check").isChecked() and not self._installed(key)
+                           and not (key in PREVIOUS_UPGRADE_KEYS and (self._state or {}).get(key) == "previous")]
                 if missing:
                     return child_box.text() + " requires: " + ", ".join(missing) + "."
+        gadget = self.gadget_play_check   # b81 relrev M3: said here, never by the build after Make my disc?
+        if (gadget.isChecked() and gadget.isEnabled() and not (self._state or {}).get("v09_standard_update")
+                and not self.depth_chart_rows_check.isChecked() and not self._installed("depth_chart_rows")):
+            return ("The gadget player on gadget plays needs SPECIAL: 13 rows (its GAD row). Tick SPECIAL: 13 rows, or "
+                    "untick the gadget player.")
         if self.historic_stock_books_check.isChecked() and self.playbook_pair_check.isChecked():
             return "Choose stock historic books or separate offensive and defensive playbooks."
         if self._include_session_project():
@@ -3939,16 +4718,46 @@ class BuildPanel(QWidget):
         # source, and Play latest then started that retail image. Refuse before any work.
         if (self._state or {}).get("container") == "xiso" and not self.has_work():
             return ("Nothing is selected, so this would only copy your disc unchanged. Choose a preset or tick at "
-                    "least one change, then Make my disc. The Basic, Modern and Experimental presets add gameplay, "
+                    "least one change, then Make my disc. The Basic, Advanced and Experimental presets add gameplay, "
                     "franchise and presentation changes; for the SOFTDRINK 2K28 rosters, uniforms and stadium art, "
                     "use Share > Install SOFTDRINK 2K28.")
         problem = self._memory_blocker()  # b780-m64b: what a 64 MB build cannot carry, or will not fit
         if problem:
             return problem
+        problem = self._plan_rule_blocker()
+        if problem:
+            return problem
+        carousel = self._boxes().get("coach_carousel")
+        if (carousel is not None and carousel.isChecked() and carousel.isEnabled()
+                and (self._state or {}).get("roster_edits") == "retail" and not self.roster_edits_check.isChecked()):
+            return self.COACH_CAROUSEL_RETAIL_ROSTER   # the one case the page already knows (coordinator 12/10)
         problem = mod_build.local_output_problem(target)
         if problem:
             return problem
         return ""
+
+    def _plan_rule_blocker(self) -> str:
+        """Whatever mod_build.validate_plan refuses for the plan this page would build, said here before Make my disc
+        (reviewer 1, 12/10: Jersey choice over 2026 team names, the 64 MB save notes at 128 MB and the 64 MB round trip
+        were refused only after the confirmation). validate_plan also carries the option rules of the engine's first
+        checks (mod_build._option_rule_problems). Cached per plan: it can take a few tenths of a second."""
+        if getattr(self, "_bulk_depth", 0):
+            return ""      # a preset, recipe, project or disc read is being applied: judged once when it ends (review 12/10)
+        try:
+            plan = self._plan_for_build()
+        except (ValueError, TypeError, AttributeError) as exc:
+            return str(exc)
+        key = repr(plan)
+        cached = getattr(self, "_plan_rule_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        try:
+            problems = mod_build.validate_plan(plan)
+        except ValueError as exc:
+            problems = [str(exc)]
+        result = problems[0] if problems else ""
+        self._plan_rule_cache = (key, result)
+        return result
 
     def _flatter_flight_toggled(self, on):
         if on:
@@ -3978,6 +4787,48 @@ class BuildPanel(QWidget):
         self._refresh()
 
     def _refresh(self) -> None:
+        if hasattr(self, "qb_injury_mode"):
+            state = self._state or {}
+            reason = ""
+            if self.console_memory() != 128:
+                reason = "The 64 MB profile uses the original quarterback simulation."
+            elif state.get("container") not in (None, "xiso"):
+                reason = "Open a full Xbox disc image to configure simulated injuries."
+            elif state.get("sim_qb_injuries") == "foreign":
+                reason = "This executable has unrecognized quarterback data. Open a verified source disc."
+            elif state.get("qb_room") == "foreign":  # b81 qb34
+                reason = "This executable has unrecognized quarterback room data. Open a verified source disc."
+            elif state.get("cpu_trades") == "foreign":  # b81 trades-all
+                reason = "This executable has unrecognized computer trades data. Open a verified source disc."
+            elif (state.get("k128_memory") == "applied"
+                  and (state.get("k128_settings") or {}).get("require_128") is False):
+                reason = ("This disc allows a 64 MB boot. Build from your retail disc to select the 128 MB "
+                          "memory requirement for simulated injuries.")
+            elif state.get("sim_realism") in ("foreign", "previous") or state.get("k128_memory") == "foreign":
+                reason = "This disc's simulator or 128 MB memory settings cannot be updated. Open a verified source disc."
+            elif not all(self._available.get(key, True) and state.get(key) != "unavailable"
+                         for key in ("sim_realism", "k128_memory")):
+                reason = "Simulated season realism and the 128 MB memory option must be available in this Studio installation."
+            elif not self._available.get("sim_qb_injuries", True) or state.get("sim_qb_injuries") == "unavailable":
+                reason = "The quarterback simulator option is unavailable in this Studio installation."
+            available = not reason
+            self.qb_injury_mode.setEnabled(available)
+            self.cpu_trades_mode.setEnabled(available)  # b81 trades-all: rides with the quarterback option
+            help_text = reason or getattr(self, "_qb_floor_message", "") or self.qb_injury_mode.toolTip()
+            if self.qb_injury_help.text() != help_text:
+                self.qb_injury_help.setText(help_text)
+            selected = (state.get("sim_qb_injury_settings") or {}).get("mode")
+            label = "Keep the source setting"
+            if selected in ("retail", "realistic", "custom"):
+                rate = state["sim_qb_injury_settings"].get("custom_rate")
+                label += f" (Custom, {rate:.3f}%)" if selected == "custom" and rate is not None else f" ({selected.title()})"
+            if self.qb_injury_mode.itemText(0) != label:
+                self.qb_injury_mode.setItemText(0, label)
+            custom = available and self.qb_injury_mode.currentData() == "custom"
+            for control in (self.qb_injury_rate_label, self.qb_injury_rate, self.qb_injury_rate_help):
+                control.setVisible(custom)
+        if hasattr(self, "stock_age_combo") and hasattr(self, "season_check"):
+            self.stock_age_combo.setVisible(self.progression_check.isChecked() and self.season_check.isChecked())
         if hasattr(self, "uniform_choice_mode"):
             uniform_state = (self._state or {}).get("uniform_choice")
             if uniform_state == "applied":
@@ -4069,7 +4920,8 @@ class BuildPanel(QWidget):
             combo.setEnabled(False)
         else:
             combo.setEnabled(clock.isEnabled() and clock.isChecked())
-        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes"):
+        for key in ("coin_defer", "decided_clock", "historic_teams_quick_game", "kickoff_return_blocking", "espn25_more_moments", "espn25_named_previews", "historic_stock_books", "espn25_era_rules", "k128_memory", "k128_roster_heap", "k128_early", "letter_grades", "honors_page", "team_ratings", "play_art_routes",
+                    "keep_washington_redskins", "front_office_delegation"):
             # b780 n6: a beta-79 install ("previous") is installed too: kept on, and the build upgrades it in place
             if (self._state or {}).get(key) == "applied" or (key in PREVIOUS_UPGRADE_KEYS
                                                              and (self._state or {}).get(key) == "previous"):
@@ -4081,20 +4933,20 @@ class BuildPanel(QWidget):
                 if (self._state or {}).get(key) == "previous":
                     # gate() worded this as a box to select; a locked, ticked box needs no selecting (b780 studio1)
                     reason = rebuild_only_reason(self._state or {})      # b780 studio1 (Q69): no in-place update on such a disc
-                    box.setToolTip(f"The {PREVIOUS_UPGRADE_KEYS[key]} from an older build (beta 79) is installed. "
+                    box.setToolTip(f"The {PREVIOUS_UPGRADE_KEYS[key]} from an older build is installed. "
                                    + (reason or "This build brings it up to this release's revision in place, so it stays ticked."))
         state = self._state or {}
         installed = state.get("decided_clock_settings") or {}
         cutoff = installed.get("settings") or {}
         for widget, key in ((self.decided_clock_margin, "margin"),
                             (self.decided_clock_seconds, "seconds")):
-            if installed.get("status") == "applied":
+            if installed.get("status") in ("applied", "previous"):
                 widget.blockSignals(True)
                 widget.setCurrentIndex(widget.findData(cutoff[key]))
                 widget.blockSignals(False)
             widget.setEnabled(self.decided_clock_check.isEnabled()
                               and self.decided_clock_check.isChecked()
-                              and installed.get("status") != "applied")
+                              and installed.get("status") not in ("applied", "previous"))
         mode = state.get("cpu_scrambles", "unknown")
         if mode == "applied":
             self.cpu_scrambles_level.blockSignals(True)
@@ -4135,7 +4987,7 @@ class BuildPanel(QWidget):
         labels = self.selected_labels()
         if labels:
             shown = ", ".join(labels[:6]) + (f" … (+{len(labels) - 6} more)" if len(labels) > 6 else "")
-            self.summary_label.setText(f"Selected: {len(labels)} change{'s' if len(labels) != 1 else ''} — {shown}.")
+            self.summary_label.setText(f"Selected: {len(labels)} change{'s' if len(labels) != 1 else ''}, {shown}.")
         else:
             self.summary_label.setText("Selected: nothing yet.")
         advice = self.synced_folder_advice()
@@ -4145,6 +4997,7 @@ class BuildPanel(QWidget):
         self._playbook_blockers = refresh_playbook_controls(
             self._boxes(), self._helpers, self._state, self._available)
         self._apply_console_memory()  # b780-m64b: last, so no earlier rule re-enables an option 64 MB turned off
+        self._note_build_time_requirements()  # coordinator 12/10: after the gates, which rewrite some helper lines
         blocker = self.blocker()
         self.cancel_button.setEnabled(self._task is not None)
         self.music_preview_button.setEnabled(bool(
@@ -4190,6 +5043,33 @@ class BuildPanel(QWidget):
         if not on:
             r62_ui.untick_children(parent, self._requirement_box)
         self._refresh()
+
+    def _set_helper_note(self, key, note):
+        """One plain sentence in front of an option's helper line ("" puts the helper back as it was)."""
+        label = self._helpers.get(key)
+        if label is None:
+            return
+        base = self._helper_bases.setdefault(key, label.text())
+        label.setText(f"{note} {base}" if note else base)
+        label.setVisible(bool(note or base))
+
+    def _special_rows_clicked(self, on):
+        """b81 relrev M3: the gadget player is a SPECIAL depth chart row (its GAD row), so a full build needs the rows.
+        REQUIRES cannot hold the rule (the v0.9 update takes the gadget on a disc that already has the rows, 9e378c717), so
+        the page keeps it: unticking the rows unticks the gadget player and says so, instead of a refusal after Make my disc?."""
+        gadget = self.gadget_play_check
+        note = ""
+        if not on and gadget.isChecked() and gadget.isEnabled():
+            gadget.setChecked(False)
+            note = "This also turned off the gadget player on gadget plays, which needs these rows (its GAD row)."
+        self._set_helper_note("depth_chart_rows", note)
+
+    def _gadget_play_clicked(self, on):
+        """b81 relrev M3: ticking the gadget player ticks the SPECIAL rows it needs, as a REQUIRES child ticks its parent."""
+        rows = self.depth_chart_rows_check
+        if on and rows.isEnabled() and not rows.isChecked() and not self._installed("depth_chart_rows"):
+            rows.setChecked(True)
+            self._set_helper_note("depth_chart_rows", "")
 
     def _requirement_parent_clicked(self, parent, on):
         """b780-mem1: a parent the user ticked brings its default children along."""
@@ -4290,7 +5170,8 @@ class BuildPanel(QWidget):
         from mod_editor.core import nfl2k5_marks_store
         self.official_marks_import_button.setEnabled(False)
         self.official_marks_status.setText("Saving SOFTDRINK logos...")
-        task = _Task(lambda progress: nfl2k5_marks_store.register_pack(path))
+        task = _Task(writing(self, "The logos pack", lambda progress: nfl2k5_marks_store.register_pack(path),
+                             self._pool))
         self._marks_task = task
         task.signals.finished.connect(self._official_marks_saved)
         task.signals.failed.connect(self._official_marks_failed)
@@ -4590,6 +5471,12 @@ class BuildPanel(QWidget):
         return bool(self.modern_coaches_check.isEnabled() and state in ("retail", "mixed")
                     and self.modern_coaches_check.isChecked())
 
+    def _helmet_side_numbers_changed(self):  # b81 helmet-sides
+        """Only turning the option on counts: Off leaves a source that has the side numbers as it is."""
+        state = (self._state or {}).get("helmet_side_numbers")
+        return bool(self.helmet_side_numbers_check.isEnabled() and state == "retail"
+                    and self.helmet_side_numbers_check.isChecked())
+
     def _hair_styles_changed(self):  # b775-hs1
         """Only turning the option on counts: Off leaves an already-styled source as it is."""
         state = (self._state or {}).get("hair_styles")
@@ -4818,13 +5705,18 @@ class BuildPanel(QWidget):
         self.softdrink_project_check.show()
         self.softdrink_project_field.show()
         self.softdrink_art_button.show()
-        # b780-m64b: Share > Customize SOFTDRINK 2K28 says which console memory to build for (128 when it says nothing).
-        # Building the pack for 64 MB starts from the recommended 64 MB set; the page lists what it turned off.
         memory = console_memory.of(recipe)
         self.set_console_memory(memory, refresh=False)
         self._refresh()
-        if memory == 64:
+        # Older callers put their conversion request on the envelope, outside the original plan's overrides.
+        if memory == 64 and console_memory.of(plan) != 64:
             self.apply_recommended_64()
+
+    def portrait_build_choices(self) -> tuple[Path | None, bool]:
+        """The league artwork and portrait bank this Build page currently selects."""
+        selected = self.softdrink_project_field.text().strip() if self.softdrink_project_check.isChecked() else ""
+        faces = self.rookie_faces_check.isChecked() or (self._state or {}).get("rookie_faces") in ("applied", "previous")
+        return (Path(selected) if selected else None), faces
 
     def _softdrink_build_settings(self):
         choices = self.project_build_settings()
@@ -4858,23 +5750,34 @@ class BuildPanel(QWidget):
             if dialog is not None:
                 dialog.deleteLater()
 
+    def _announce_keep_change(self, before: bool) -> None:
+        """Panels restore under blocked signals; tell the listeners of the Keep Washington Redskins box (the team-name
+        Details, the Text tab's preview) when the box ended up different from what they last saw."""
+        now = self.keep_washington_redskins_check.isChecked()
+        if now != before:
+            self.keep_washington_redskins_check.toggled.emit(now)
+
     def restore_project_build_settings(self, state):
+        keep_before = self.keep_washington_redskins_check.isChecked()
+        self._project_settings_restored = bool(state)
         from .gameplay_project_ui import restore
         from mod_editor.core import nfl2k5_build_settings as saved
-        self.official_marks_pack_field.setText(saved.build_settings(state).get("official_marks_pack") or "")
-        self.super_bowl_user_art_field.setText(saved.build_settings(state).get("super_bowl_user_art") or "")
+        choices = saved.build_settings(state)
+        self._sim_qb_authored = bool(state)
+        self._my_career_home = choices.get("my_career_home", mod_build.BuildPlan.my_career_home)
+        self.official_marks_pack_field.setText(choices.get("official_marks_pack") or "")
+        self.super_bowl_user_art_field.setText(choices.get("super_bowl_user_art") or "")
         restore(self, state)
-        # b76-i1: the custom intro movie path is not one of the shared path fields
-        from mod_editor.core import nfl2k5_build_settings as saved
-        movie = saved.build_settings(state).get("custom_intro") or ""
-        if movie:
-            self.custom_intro_field.setText(movie)
-            self.custom_intro_check.setChecked(self.custom_intro_check.isEnabled())
-        # b76-u4: the 2026 venue art folder is not one of the shared path fields either
-        venue_art = saved.build_settings(state).get("modern_venues_2026") or ""
-        if venue_art:
-            self.modern_venues_field.setText(venue_art)
-            self.modern_venues_check.setChecked(self.modern_venues_check.isEnabled())
+        self._sim_qb_injury_mode_changed()
+        for key, field, box in (("custom_intro", self.custom_intro_field, self.custom_intro_check),
+                                ("modern_venues_2026", self.modern_venues_field, self.modern_venues_check)):
+            path = choices.get(key) or ""
+            field.setText(path)
+            if box.isEnabled() or self._state is None:     # a disabled box takes its value from the disc state alone (b81 W4)
+                box.setChecked(bool(path))
+            elif path:
+                self._project_wishes[key] = path
+        self._announce_keep_change(keep_before)
 
     def music_build_settings(self):
         document = tt.music_playlist_patch.copy_options(self._music_shuffle_selection)
@@ -5161,6 +6064,8 @@ class BuildPanel(QWidget):
                 lines.append(console_memory.alternate_kit_warning(prediction))
             if console_memory.roster_fit_applies(plan) and not console_memory.roster_fit_problem(plan):
                 lines.append(console_memory.ROSTER_FIT_NOTE)
+        if hires_game_memory_warning_applies(plan):  # b81 P 12/12: on the first screen too, never only under Show Details
+            lines += ["", HIRES_GAME_MEMORY_WARNING]
         lines += ["", "Takes a few minutes. " + XEMU_LINE]
         return "\n".join(lines)
 
@@ -5328,7 +6233,8 @@ class BuildPanel(QWidget):
             if platform_compat.paths_alias(plan.source, self._facade.source_path):
                 from mod_editor.core import nfl2k5_team_names_2026 as names
                 names.catalog_overrides(self._facade.text_catalog_snapshot(progress), enabled=True,
-                                        value_lookup=self._facade.text_value)
+                                        value_lookup=self._facade.text_value,
+                                        keep_washington=plan.keep_washington_redskins)
         if softdrink_project:
             if include_session:
                 raise ValueError("Save the open project's edits, then start a clean session to build the SOFTDRINK source project, or turn off Include SOFTDRINK league artwork.")
@@ -5398,7 +6304,9 @@ class BuildPanel(QWidget):
         self.copy_summary_button.setEnabled(True)
         include_session = self._include_session_project()
         softdrink_project = self.softdrink_project_field.text().strip() if self.softdrink_project_check.isChecked() else None
-        task = _Task(lambda progress: self._build_operation(plan, progress, include_session, softdrink_project))
+        task = _Task(writing(self, "The modded disc",
+                             lambda progress: self._build_operation(plan, progress, include_session, softdrink_project),
+                             self._pool))
         task.signals.progress.connect(self.progress_label.setText)
         task.signals.counts.connect(self._progress_counts)
         task.signals.finished.connect(self._done)
@@ -5419,12 +6327,15 @@ class BuildPanel(QWidget):
         plan = self._plan_for_build()
         include_session = self._include_session_project()
         facade = self._facade
+        artwork = self.softdrink_project_field.text().strip() if self.softdrink_project_check.isChecked() else ""
         labels = {key: box.text().replace("&&", "&") for key, box in self._boxes().items()}
 
         def operation(progress):
             from mod_editor.core import nfl2k5_project_check as project_check
-            project, document, fit_rows, index = None, None, None, None
-            if include_session:
+            project, index = None, None
+            if artwork:
+                project = Path(artwork)
+            elif include_session:
                 from mod_editor.core.equipment_staging import cached_equipment_fit_rows
                 with facade._lock:
                     session = facade._session
@@ -5645,6 +6556,29 @@ class BuildPanel(QWidget):
             self.status_label.setText(plain_failure("make the disc", message))
             show_operation_error(self, "make the disc", message)
         self._refresh()
+
+
+def _judged_once(method):
+    """Gemini review (12/10): a preset toggles ~80 boxes, and every toggle refreshed the page and ran validate_plan; while
+    one of these bulk changes runs the plan-rule blocker waits, and the page refreshes once when the outermost ends."""
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        self._bulk_depth = getattr(self, "_bulk_depth", 0) + 1
+        try:
+            return method(self, *args, **kwargs)
+        finally:
+            self._bulk_depth -= 1
+            if not self._bulk_depth:
+                self._refresh()
+    return wrapper
+
+
+for _name in ("apply_preset", "apply_preset_if_fresh", "load_softdrink_sources", "restore_project_build_settings",
+              "apply_state", "apply_recommended_64"):
+    setattr(BuildPanel, _name, _judged_once(getattr(BuildPanel, _name)))
+del _name
 
 
 __all__ = ["BuildPanel"]

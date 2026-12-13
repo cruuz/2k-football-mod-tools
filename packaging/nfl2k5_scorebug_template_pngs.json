@@ -216,6 +216,12 @@
       "size": 257,
       "width": 128
     },
+    "data/nfl2k5_alt_fields/art/s19_19h7_center_logo.png": {
+      "height": 256,
+      "sha256": "070b1bdd549373d8b4ef2b700d8a35fd09530a9f6b7a5ffc36ea32b3f59dad11",
+      "size": 22258,
+      "width": 256
+    },
     "data/nfl2k5_att_model/art/LIGHT_att_concourse.png": {
       "height": 64,
       "sha256": "9f4cb645d6a1e599a55f53e1cf9d85a40352ea42e2ccd90246e99d4bda7c38bb",
@@ -401,6 +407,36 @@
       "sha256": "baefbb0bd41ea7c00fa594eba1bd71f85717e18615908324b1edc52f963ea042",
       "size": 5526,
       "width": 128
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_1.png": {
+      "height": 64,
+      "sha256": "f08c2ea465e1e445556dca945c05d6f4092267c390cc4c2fdcb37b0ee3bab8b8",
+      "size": 1990,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_2.png": {
+      "height": 64,
+      "sha256": "f696ca8cf98ea07cbab644462916f33e9299d40f068d41d521ef2c5da4a8f1a2",
+      "size": 2004,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_3.png": {
+      "height": 64,
+      "sha256": "21f01065aa2daa1324e7a6be9c26965cccd547436f9d1b1b2f48569c8171c4be",
+      "size": 1973,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_4.png": {
+      "height": 64,
+      "sha256": "abb341d333f8225d654a7d81ed146a88f896588c214a84a013b3c00ae2bfc3d0",
+      "size": 1839,
+      "width": 64
+    },
+    "data/nfl2k5_captain_patch/art/captain_c_5.png": {
+      "height": 64,
+      "sha256": "d8db1b9aed03ab08c640523354b5cc36fc14af8110ce3ff669d14e4861be5cb9",
+      "size": 1679,
+      "width": 64
     },
     "data/nfl2k5_espn_wipes_boards/electricity_background1.png": {
       "height": 64,
@@ -1740,6 +1776,78 @@
       "size": 166,
       "width": 64
     },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_a26_0.png": {
+      "height": 4,
+      "sha256": "7acdec3def235f472094790d042b3d3b8a87d821acd1c196c46c88c6e47b4e1b",
+      "size": 116,
+      "width": 9
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_a26_4.png": {
+      "height": 4,
+      "sha256": "0f867b97ca4cf04c008834cb8cdb6847b5d0f72fe2875e6187f3e4266fce8044",
+      "size": 125,
+      "width": 10
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_h26_0.png": {
+      "height": 5,
+      "sha256": "a80bb6a65c0998eb8dea66044f0742d8d69b6e29b34bd395eb74003463f266a3",
+      "size": 156,
+      "width": 10
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos128_helm_h26_4.png": {
+      "height": 5,
+      "sha256": "2295f949818b1f5202cf2d36ae1c79c4529acf4ce7f876ea1c658df1f0b0f180",
+      "size": 145,
+      "width": 10
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_a26_0.png": {
+      "height": 9,
+      "sha256": "3b0a2c5b91460710592474aecc7ab7fba25ac25ff7f0e325ee2d4ed6de422986",
+      "size": 198,
+      "width": 22
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_a26_4.png": {
+      "height": 10,
+      "sha256": "00a35f772dabf046cfc21b9c32080ef43289dda4892447f7e65d64d218978133",
+      "size": 236,
+      "width": 22
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_h26_0.png": {
+      "height": 9,
+      "sha256": "09a602fbe3d194684d767b0299f944240f554183c4fee1f54db0e5f25fda6a3d",
+      "size": 228,
+      "width": 26
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/card_logos_helm_h26_4.png": {
+      "height": 9,
+      "sha256": "4083002a3600aef3720568bc3febc1f5f8e91dba503a3b684a2beacc99cc288f",
+      "size": 223,
+      "width": 26
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H0_bottom.png": {
+      "height": 7,
+      "sha256": "a20e6c3b4fdf95485c167df2111fb85e5908aeb2dd5d5a6e2be518449784e3c4",
+      "size": 298,
+      "width": 19
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H0_top.png": {
+      "height": 7,
+      "sha256": "774dfa9e0540c5bf9df4fc614feb717f987dca6959dd5f15b456f48264090068",
+      "size": 294,
+      "width": 19
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H4_bottom.png": {
+      "height": 7,
+      "sha256": "529255947febd6d129b969d5feaa5d57e719b6c5c24cf02180014d4f143231a8",
+      "size": 294,
+      "width": 19
+    },
+    "data/nfl2k5_menu_helmet_fixes/seahawks_2026/helmet02_26H4_top.png": {
+      "height": 7,
+      "sha256": "d87218d0b646e7897ffe3f8e47720cdc0e6c9bdf2cfa331dcb92ea21da9e012b",
+      "size": 286,
+      "width": 19
+    },
     "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_column.png": {
       "height": 128,
       "sha256": "019addad81a38f40b3082db96f0d7ddca63384abfba8b573119b9f0ba83565c0",
@@ -1776,10 +1884,70 @@
       "size": 12570,
       "width": 256
     },
-    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_skyline.png": {
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_bronze.png": {
       "height": 64,
-      "sha256": "736fe4512a1a3d2a044de69a0893c33846010151c49c3a4c5da5bb371c1fedac",
-      "size": 3022,
+      "sha256": "4dfb1c4cd7365775ea0b47e8eebc3ec3814988c63a1d2bc2b1fa55fbe4d63c15",
+      "size": 835,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_bronze_n.png": {
+      "height": 64,
+      "sha256": "4b5f6f8c93df6e09dbbff286ba992bab2f8ee2d523aa0daf6940a3b34ced2c1e",
+      "size": 1626,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_glass.png": {
+      "height": 64,
+      "sha256": "a027784dbec45882332d364831f5770eefe049ec308fec4961b0788dcb0d5db1",
+      "size": 965,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_glass_n.png": {
+      "height": 64,
+      "sha256": "000fda195ae30b1fce7befc2b722bf4c90132ece3f94bbf02fac29f5b4e610a8",
+      "size": 1793,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_gold.png": {
+      "height": 16,
+      "sha256": "221ff0ebc3182306bd79317d64d9c0684a46faa5d487040ff3d5d3babf560ca9",
+      "size": 360,
+      "width": 16
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_granite.png": {
+      "height": 64,
+      "sha256": "14f2007ee67ce7adb42ac46a326a5dd5ef03ba61d6dc7e55545f96162dc5bee3",
+      "size": 707,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_granite_n.png": {
+      "height": 64,
+      "sha256": "552e43aec1d0a517d5b86aa50309cafdc4dcdbf394097390a3652c44600bd9a1",
+      "size": 1828,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_resi.png": {
+      "height": 64,
+      "sha256": "125e0fec47076ccb13d0c6687d520732b26fb8b3640525701c678815b6ace6b4",
+      "size": 1137,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_resi_n.png": {
+      "height": 64,
+      "sha256": "b91b1c8faff6b7d044c6f94f5ede03874b9194e8fe7fb4c5d091296a516e42c6",
+      "size": 2671,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_stone.png": {
+      "height": 64,
+      "sha256": "d6da21251ca055cb17b44046b3bf517559ac62e689dc987ef8a3660b3de1eb3b",
+      "size": 795,
+      "width": 64
+    },
+    "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_tw_stone_n.png": {
+      "height": 64,
+      "sha256": "862f4c07d21358526f2cba8131345b290948a2bd6af7ae05412d8c676c1fbea5",
+      "size": 1327,
       "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/LIGHT_mb_window.png": {
@@ -1812,11 +1980,11 @@
       "size": 166,
       "width": 64
     },
-    "data/nfl2k5_mercedes_benz_model/art/mb_dark.png": {
-      "height": 32,
-      "sha256": "cda0ac2d0ae2974c0009f50989a79234292fd275fdf155787052445e2194db3f",
-      "size": 100,
-      "width": 32
+    "data/nfl2k5_mercedes_benz_model/art/mb_frame.png": {
+      "height": 64,
+      "sha256": "7129783332f1036b22096ad9d1152d06fd21c7179d3e30fbc6c0378fc79e10c4",
+      "size": 287,
+      "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_glass_base.png": {
       "height": 64,
@@ -1862,8 +2030,8 @@
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_ring.png": {
       "height": 64,
-      "sha256": "5e80dfaed80072299170ed9a3f8f51a0477c097356a4ea93a932a5fad47280d1",
-      "size": 2640,
+      "sha256": "63d7b8158cd49c52750aa20d19ebfecad1564bf171ec42a196912ec630355890",
+      "size": 4228,
       "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_roof_top.png": {
@@ -1925,6 +2093,12 @@
       "sha256": "9fe99fa88ae48ac327b37dcc35eb953451fbd46ba809faf15bb96ef6689cdb15",
       "size": 243,
       "width": 128
+    },
+    "data/nfl2k5_mercedes_benz_model/art/mb_skylight.png": {
+      "height": 64,
+      "sha256": "d827d3c35e9cfb13e919e4a59803bdbb81f2a1405cba28babf350cfd9292b174",
+      "size": 1784,
+      "width": 64
     },
     "data/nfl2k5_mercedes_benz_model/art/mb_wall.png": {
       "height": 32,
@@ -2132,8 +2306,8 @@
     },
     "data/nfl2k5_modern_metlife/art/s19/field/center_logo.png": {
       "height": 256,
-      "sha256": "070b1bdd549373d8b4ef2b700d8a35fd09530a9f6b7a5ffc36ea32b3f59dad11",
-      "size": 22258,
+      "sha256": "0086057588f1fa49c42174c72ba8704b164fc2f8bd9744683e5aacb19bd3228a",
+      "size": 17123,
       "width": 256
     },
     "data/nfl2k5_modern_metlife/art/s19/field/endzone_N_L.png": {
@@ -2465,6 +2639,24 @@
       "sha256": "4d24b214d28d9b0c8033e0ecf768d2fc09bceb5d9fc3f2f6af500c86d542fcd4",
       "size": 28933,
       "width": 256
+    },
+    "data/nfl2k5_playoff_field_art/AFC_shield.png": {
+      "height": 128,
+      "sha256": "689c5f75de67ca3071f4e2084a8767b4497857ceae0c5772acd4ea4d0ff1e916",
+      "size": 18938,
+      "width": 128
+    },
+    "data/nfl2k5_playoff_field_art/NFC_shield.png": {
+      "height": 128,
+      "sha256": "c6af1e4d47dc32c812c8e348de0eb76a906206060c8adad3ba3c63abe796a854",
+      "size": 19250,
+      "width": 128
+    },
+    "data/nfl2k5_playoff_field_art/playoff_logo.png": {
+      "height": 128,
+      "sha256": "aca2f5be441f1eac4e605f771dea16618fef300dff4b52176a5b0d03801e7efb",
+      "size": 12837,
+      "width": 128
     },
     "data/nfl2k5_practice_field_model/art/LIGHT_pf_clere.png": {
       "height": 32,
@@ -2819,6 +3011,12 @@
       "sha256": "204422fdd52f676c8bdfe82b460875f4e0cc824d8b90eafbeb3245a28d11ef7a",
       "size": 3112,
       "width": 64
+    },
+    "data/nfl2k5_scorebug_mnf/logos/seamen.png": {
+      "height": 64,
+      "sha256": "424a949c64e64ac93d1be12153d4f159c606848f327c119d5762dedbec6f9cf1",
+      "size": 2263,
+      "width": 63
     },
     "data/nfl2k5_scorebug_mnf/logos/sf.png": {
       "height": 64,
@@ -3894,6 +4092,18 @@
       "size": 1163,
       "width": 512
     },
+    "data/nfl2k5_stadium_shared_art/venues/s48/espnwall01.png": {
+      "height": 256,
+      "sha256": "996eb61bf632a25aa3f87f05662e06bbda5d4e39979f498b9b9ba1f30d82e784",
+      "size": 3259,
+      "width": 256
+    },
+    "data/nfl2k5_stadium_shared_art/venues/s48/espnwall01_4x.png": {
+      "height": 1024,
+      "sha256": "bf551953bd0edc6741b26260c5884f80b585d974df4dcb9770d3a754afcc2ee6",
+      "size": 21855,
+      "width": 1024
+    },
     "data/nfl2k5_stadium_shared_art/venues/s48/sign01.png": {
       "height": 256,
       "sha256": "3674ebb2d982c30cbdd75b645bf7ce3be6294c99c3648a0bd64c3fecb6cb4898",
@@ -3929,6 +4139,18 @@
       "sha256": "a9826b40be07f95ebd42bf2dc60afd24fc37c3133d77d457b231807a08f79a17",
       "size": 17625,
       "width": 1024
+    },
+    "data/nfl2k5_stadium_shared_art/venues/s48/wall_fance01.png": {
+      "height": 128,
+      "sha256": "3a18547613b176bacbb8f8687722b2349562df77bd3bf74bb875e5b14fe6dabb",
+      "size": 359,
+      "width": 128
+    },
+    "data/nfl2k5_stadium_shared_art/venues/s48/wall_fance01_4x.png": {
+      "height": 512,
+      "sha256": "dcfe1c6bb397778174244cb3a52ebef2560031808d4530214faabe07cddf390d",
+      "size": 2387,
+      "width": 512
     },
     "data/nfl2k5_stadium_shared_art/venues/s50/adv01.png": {
       "height": 256,

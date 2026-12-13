@@ -314,7 +314,10 @@ class MercedesBenz(sm.SoFi):
                  - max(0.0, prev[-1][0] - du) * g("up_rise") / g("up_tread"))
         rowsu = int(round(g("up_rows")))
         if lp is not None:
-            room = self.facade_depth(lp) - 1.0 - p["rim"]["walk"] * 0.5 - 0.7 - (du + 0.4)
+            # the rows, their walk and the wall behind them up to the roof keep inside the shell (b81 stream-stadium)
+            ytop = yu + fh + gap + rowsu * g("up_rise")
+            reach = min(self.facade_depth(lp) - 1.0, self.shell_depth(lp, [yu] + self.rim_heights(ytop)))
+            room = reach - p["rim"]["walk"] * 0.5 - 0.7 - (du + 0.4)
             rowsu = max(0, min(rowsu, int(room / g("up_tread"))))
             if self.window_zone(lp):
                 rowsu = 0
@@ -324,7 +327,7 @@ class MercedesBenz(sm.SoFi):
             dback = (db if bh > 0.2 else t2[-1][0]) + 0.3
             walk_end = dback + p["rim"]["walk"]
             if lp is not None:
-                walk_end = min(walk_end, self.facade_depth(lp) - 1.0)
+                walk_end = min(walk_end, self.facade_depth(lp) - 1.0, self.shell_depth(lp, self.rim_heights(y)))
             out["rim"] = (dback, y, y + g("back_wall"), max(dback + 0.3, walk_end))
             return out
         out["up_fascia"] = (du, yu, yu + fh)
@@ -344,7 +347,7 @@ class MercedesBenz(sm.SoFi):
         rim = p["rim"]
         walk_end = d + 0.3 + rim["walk"]
         if lp is not None:
-            walk_end = min(walk_end, self.facade_depth(lp) - 1.0)
+            walk_end = min(walk_end, self.facade_depth(lp) - 1.0, self.shell_depth(lp, self.rim_heights(y)))
         out["rim"] = (d + 0.3, y, y + g("back_wall"), max(d + 0.6, walk_end))
         return out
 
@@ -499,9 +502,13 @@ class MercedesBenz(sm.SoFi):
                     continue
                 if len(sub) >= 2:
                     tops = [self.roof_height(*self.at(q_, r_[3], 0.0)[::2]) - 0.3 for q_, r_ in sub]
-                    m4.grid("mb_dark", [[self.at(q_, r_[3], r_[2]) for q_, r_ in sub],
-                                        [self.at(q_, r_[3], t) for (q_, r_), t in zip(sub, tops)]],
-                            [[(q_.s / 8, 1.0) for q_, _r in sub], [(q_.s / 8, 0.0) for q_, _r in sub]], facing=toward_field)
+                    # b81 stream-stadium: the roof edge's translucent panels on their steel (the 2024 interiors: a
+                    # pale band over the 300 level's back rows), 8 m a repeat each way; the black wall here read as
+                    # a hole round the top of the bowl on the stream (0:28:50)
+                    m4.grid("mb_skylight", [[self.at(q_, r_[3], r_[2]) for q_, r_ in sub],
+                                            [self.at(q_, r_[3], t) for (q_, r_), t in zip(sub, tops)]],
+                            [[(q_.s / 8, (t - r_[2]) / 8.0) for (q_, r_), t in zip(sub, tops)],
+                             [(q_.s / 8, 0.0) for q_, _r in sub]], facing=toward_field)
                 sub = []
 
     def _portals(self, m, loop, secs, key, row):
@@ -613,9 +620,12 @@ class MercedesBenz(sm.SoFi):
             out.append((k, "glass_r", [b, (c["base"][0], yb, c["base"][1]), tc]))
         return out
 
-    def facade_section_radius(self, y, angles):
-        """The facade's radius from the layout's centre at height y along each angle (radians, game plan angle
-        atan2(z, x)): the nearest crossing of that bearing with the facade's triangles cut at y."""
+    def _section_segments(self, y):
+        """The facade's triangles cut at height y: [((x0, z0), (x1, z1))] (cached by height)."""
+        cache = self.__dict__.setdefault("_section_cache", {})
+        key = round(float(y), 3)
+        if key in cache:
+            return cache[key]
         segs = []
         for _k, _kind, tri in self.petal_triangles():
             pts = [np.array(p_, float) for p_ in tri]
@@ -628,6 +638,13 @@ class MercedesBenz(sm.SoFi):
                     cut.append((float(q_[0]), float(q_[2])))
             if len(cut) == 2:
                 segs.append(cut)
+        cache[key] = segs
+        return segs
+
+    def facade_section_radius(self, y, angles):
+        """The facade's radius from the layout's centre at height y along each angle (radians, game plan angle
+        atan2(z, x)): the nearest crossing of that bearing with the facade's triangles cut at y."""
+        segs = self._section_segments(y)
         cx, cz = self.petal_layout()["centre"]
         out = []
         for a in angles:
@@ -648,6 +665,62 @@ class MercedesBenz(sm.SoFi):
     def petal_tops(self):
         """[(x, z)] of the eight corners' tops (where the petals turn over the roofline)."""
         return [(c["top"][0], c["top"][2]) for c in self.petal_layout()["corners"]]
+
+    # -- the shell: nothing inside may show through the facade ----------------------------------------------------
+    #: b81 stream-stadium (Noah's 2026-12-02 stream, 0:23:23: "these stadiums, they're not done"): the top
+    #: concourse's dark back wall stood on the OSM outline, but the petals lean in and their chords cut inside it, so
+    #: the wall came through the metal as black slits and blobs in the flyover. Every surface inside now keeps
+    #: ``SHELL_MARGIN`` metres inside the facade's own section at its height.
+    SHELL_MARGIN = 0.8
+
+    def shell_radius(self, x, z, y):
+        """(radius of (x, z) from the layout's centre, the facade's radius along that bearing at height y). Below the
+        glass band's top the shell is the OSM outline (``facade_depth`` keeps the bowl inside it)."""
+        cx, cz = self.petal_layout()["centre"]
+        r = math.hypot(x - cx, z - cz)
+        if y <= GRADE + self.p["facade"]["base"] + 0.5:
+            return r, float("inf")
+        return r, self.facade_section_radius(float(y), [math.atan2(z - cz, x - cx)])[0]
+
+    def pull_inside(self, x, z, y, margin=None):
+        """(x, z) moved toward the layout's centre just far enough to lie ``margin`` inside the shell at height y."""
+        margin = self.SHELL_MARGIN if margin is None else margin
+        r, R = self.shell_radius(x, z, y)
+        if not math.isfinite(R) or r <= R - margin or r < 1e-6:
+            return float(x), float(z)
+        cx, cz = self.petal_layout()["centre"]
+        f = max(0.0, R - margin) / r
+        return float(cx + (x - cx) * f), float(cz + (z - cz) * f)
+
+    def shell_depth(self, lp, ys, margin=None):
+        """How far out along a wall-line point's normal a surface may stand while it keeps ``margin`` inside the shell
+        at every height in ys (at most the OSM outline's ``facade_depth``)."""
+        margin = self.SHELL_MARGIN if margin is None else margin
+        top = self.facade_depth(lp)
+
+        def ok(d):
+            x, z = lp.x + lp.nx * d, lp.z + lp.nz * d
+            for y in ys:
+                r, R = self.shell_radius(x, z, y)
+                if r > R - margin:
+                    return False
+            return True
+        if ok(top):
+            return top
+        lo, hi = 0.0, top
+        for _i in range(28):
+            mid = (lo + hi) / 2
+            if ok(mid):
+                lo = mid
+            else:
+                hi = mid
+        return lo
+
+    def rim_heights(self, y):
+        """The heights a rim at floor height y must clear: its walk, its back wall and the dark wall behind it up to
+        the roof's underside (which meets the facade at the eave)."""
+        top = max(y + 3.0, self.p["roof"]["eave"] + 1.5)
+        return [float(v) for v in np.linspace(y, top, 7)]
 
     def _roof(self):
         """The roof. From below: the fixed roof's dark steel from the eave at the outline up to the opening's edge, and
@@ -903,21 +976,45 @@ class MercedesBenz(sm.SoFi):
         y0 = secs[mid]["rim"][2]
         arc = self.window_arc()
         x0, x1 = arc[0][0], arc[-1][0]
-        tops = [self.roof_height(x, z) - 0.2 for x, z in arc]
         inward = lambda p_: np.array([-p_[0], 0.0, -p_[2]])  # noqa: E731
         u = [(x - x0) / 12.0 for x, _z in arc]
-        m.grid("LIGHT_mb_window", [[(x, y0, z) for x, z in arc], [(x, t, z) for (x, z), t in zip(arc, tops)]],
-               [[(uu, 1.0) for uu in u], [(uu, 0.0) for uu in u]], facing=inward)
+        # b81 stream-stadium: the glass follows the east unit's glass as it leans in (it stood upright on the outline,
+        # and its mullions came through the facade in the flyover); rows up to the roof's underside, each inside the
+        # shell at its height
+        K = 6
+        rows, uvs = [], []
+        for k in range(K + 1):
+            f = k / K
+            row = []
+            for x, z in arc:
+                top = self.roof_height(*self.pull_inside(x, z, y0)) - 0.2
+                y = y0 + (top - y0) * f
+                px, pz = self.pull_inside(x, z, y)
+                if k == K:
+                    y = self.roof_height(px, pz) - 0.2
+                row.append((px, y, pz))
+            rows.append(row)
+            uvs.append([(uu, 1.0 - f) for uu in u])
+        m.grid("LIGHT_mb_window", rows, uvs, facing=inward)
         rim_pts = sorted((loop[i].x + loop[i].nx * secs[i]["rim"][3], loop[i].z + loop[i].nz * secs[i]["rim"][3])
                          for i in range(len(loop) - 1) if loop[i].z > 0 and loop[i].w["S"] > 0.3 and "rim" in secs[i])
         RX = np.array([p_[0] for p_ in rim_pts]); RZ = np.array([p_[1] for p_ in rim_pts])
         inner = [(x, y0 - 0.2, float(np.interp(x, RX, RZ))) for x, _z in arc]
-        outer = [(x, y0 - 0.2, z - 0.2) for x, z in arc]
+        outer = [(px, y0 - 0.2, pz) for px, pz in (self.pull_inside(x, z - 0.2, y0 - 0.2) for x, z in arc)]
         m.grid("mb_concrete", [inner, outer], [[(x / 8.0, 0.0) for x, _z in arc], [(x / 8.0, 1.0) for x, _z in arc]], facing=up)
-        for (xe, ze), (xi, _yi, zi), sgn in ((arc[0], inner[0], 1.0), (arc[-1], inner[-1], -1.0)):
-            ytop = self.roof_height(xe, ze) - 0.3
-            m.quad("mb_dark", (xe, y0 - 0.2, ze), (xi, y0 - 0.2, zi), (xi, ytop, zi), (xe, ytop, ze), (0, 1), (1, 1), (1, 0),
-                   (0, 0), facing=lambda p_, s_=sgn: np.array([s_, 0.0, 0.0]))
+        # the side walls at the glass's ends, from the walk up to the roof, their outer edge inside the shell at every
+        # height; light steel framing (the 2019 Peach Bowl photos), no longer a black slab
+        for (xi, _yi, zi), (xo, _yo, zo), sgn in ((inner[0], outer[0], 1.0), (inner[-1], outer[-1], -1.0)):
+            ytop = self.roof_height(xo, zo) - 0.3
+            pts = []
+            for k in range(K + 1):
+                y = y0 - 0.2 + (ytop - (y0 - 0.2)) * k / K
+                ex, ez = self.pull_inside(xo, zo, y)
+                if k == K:
+                    y = min(self.roof_height(ex, ez), self.roof_height(xi, zi)) - 0.3
+                pts.append(((ex, y, ez), (xi, y, zi)))
+            m.grid("mb_frame", [[a, b] for a, b in pts], [[(0.0, 1.0 - k / K), (1.0, 1.0 - k / K)] for k in range(K + 1)],
+                   facing=lambda p_, s_=sgn: np.array([s_, 0.0, 0.0]))
         # the star on its black panel over the east 200 level's suites, over the end's middle, facing the field (the 2018
         # photo: a black square with the star under the window)
         q = self.p["facade"]
@@ -952,13 +1049,20 @@ class MercedesBenz(sm.SoFi):
         fc = c + face * 0.85
         A, B = fc - right * q["column_w"] / 2, fc + right * q["column_w"] / 2
         m.quad("LIGHT_mb_column", A, B, B + hv, A + hv, (0, 1), (1, 1), (1, 0), (0, 0), facing=lambda p_: face)
-        # the two dark towers either side of the glass and the bridge across it with the venue's name (m69)
+        # the two towers either side of the glass and the bridge across it with the venue's name (m69); b81
+        # stream-stadium: light steel framing (the photos), and their back corners inside the shell at every height
         tw = q["tower_w"]
         for tx in q["towers"]:
             zt = float(np.interp(tx, [a for a, _b in w["arc"]], [b for _a, b in w["arc"]], left=w["arc"][0][1],
                                  right=w["arc"][-1][1])) - tw / 2 - 1.0
             y0t = w["y0"] - 4.0
-            m.box("mb_black", np.array([tx, (y0t + q["tower_y1"]) / 2, zt]), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+            ys = [float(v) for v in np.linspace(y0t, q["tower_y1"], 7)]
+            for _i in range(80):
+                corners = [(tx + sx * tw / 2, zt + tw / 2) for sx in (-1.0, 1.0)]
+                if all(self.pull_inside(x, z, y) == (x, z) for x, z in corners for y in ys):
+                    break
+                zt -= 0.25
+            m.box("mb_frame", np.array([tx, (y0t + q["tower_y1"]) / 2, zt]), ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
                   (tw / 2, (q["tower_y1"] - y0t) / 2, tw / 2), uvscale=0.1, bottom=True)
         xa, xb = min(q["towers"]) + tw / 2, max(q["towers"]) - tw / 2
         zb, yb_, hb = q["bridge_z"], q["bridge_y"], q["bridge_h"]
@@ -1088,25 +1192,101 @@ class MercedesBenz(sm.SoFi):
         self._sky()
 
     def _skyline(self):
-        """Downtown and Midtown's towers (OSM heights, 60 m and taller within 3.8 km): lit boxes to the east and
-        north-east (the window to the city's view, the 2025 rooftop photo of the Bank of America Plaza)."""
+        """Downtown and Midtown's towers (OSM heights, 60 m and taller within 3.8 km, plus the landmark parts OSM keeps
+        as building parts: ``SKYLINE_PARTS``), each on its own OSM outline (simplified to at most a dozen corners), in
+        one of five facades drawn to scale (16 m a repeat each way, so the floors and windows read at their size; by
+        night their lit windows), with a plant room on the roofs of the taller ones and the landmarks' own tops
+        (``SKYLINE_LANDMARKS``: the Bank of America Plaza's gold pyramid and spire, the Westin's drum, Truist Plaza's
+        stepped crown, 191 Peachtree's two pavilions, One Atlantic Center's pyramid, Georgia-Pacific's steps). b81
+        stream-stadium: they were plain boxes, one window texture stretched over their whole height (Noah's
+        2026-12-02 stream, 0:23:23: "some horribly plain skyscraper next to it")."""
         m = self.meshes.setdefault("mb_skyline", Mesh("mb_skyline"))
-        for b in footprint().get("skyline", []):
+        far = self.p["skyline"]["far"]
+        self.skyline_towers = []
+        items = [dict(b, base=0.0) for b in footprint().get("skyline", [])] + [dict(b) for b in SKYLINE_PARTS]
+        for b in items:
             P = [tuple(p) for p in b["points"]]
             if len(P) < 3:
                 continue
             A = np.array(P, float)
             if float(np.max(np.abs(A[:, 0]))) < 140.0 and float(np.max(np.abs(A[:, 1]))) < 170.0:
                 continue
-            height = float(b["height"])
+            height, base = float(b["height"]), float(b.get("base", 0.0))
             d = float(np.max(math.np_hypot(A[:, 0], A[:, 1])))
-            far = self.p["skyline"]["far"]
+            k = 1.0
             if d > far:
                 # pass 3: inside the sky backdrop, along its bearing, the same size seen from the stadium
-                A = A * (far / d)
-                height *= far / d
-            self._extrude(m, _min_rect(A), GRADE, GRADE + height, "LIGHT_mb_skyline", "mb_concrete",
-                          uscale=1 / 30.0)
+                k = far / d
+            A = A * k
+            # near towers keep up to ten corners (sixteen round), the far ones pulled in to the backdrop six (ten)
+            most = (10 if k == 1.0 else 6) + (6 if b.get("way") in SKYLINE_ROUND else 0)
+            poly = _simplify_ring([tuple(p) for p in A], tol=max(0.6, 1.2 * k), most=most)
+            if len(poly) < 3:
+                continue
+            spec = SKYLINE_LANDMARKS.get(b.get("way"), {})
+            style = spec.get("style") or _skyline_style(b)
+            self._tower(m, poly, GRADE + base * k, GRADE + height * k, style, spec, k)
+            self.skyline_towers.append(dict(way=b.get("way"), name=b.get("name"), style=style, height=height * k,
+                                            corners=len(poly), crown=spec.get("crown")))
+
+    def _tower(self, m, poly, y0, y1, style, spec, k):
+        """One tower: its walls (``style``'s facade, UVs in metres from its top so its windows line up), its roof,
+        and its top (``spec["crown"]``: none, a plant room, or a landmark's own)."""
+        crown = spec.get("crown", "plant" if y1 - y0 > 70.0 * k else None)
+        H = y1 - y0
+        body = y1
+        if crown == "bofa":
+            body = y0 + H * 0.80
+        elif crown in ("truist", "pyramid"):
+            body = y0 + H * (0.82 if crown == "truist" else 0.86)
+        elif crown == "pavilions":
+            body = y0 + H * 0.90
+        elif crown == "drum":
+            body = y0 + H * 0.94
+        _prism(m, poly, y0, body, style, "mb_tw_roof", vtop=y1)
+        if crown == "plant":
+            _prism(m, _scale_ring(poly, 0.55), body, body + min(7.0, 0.06 * H), style, "mb_tw_roof", vtop=y1)
+        elif crown == "drum":
+            # the Westin's revolving restaurant: a drum a little wider than the shaft, its glass by night
+            _prism(m, _scale_ring(poly, 1.07), body, y1, style, "mb_tw_roof", vtop=y1)
+        elif crown == "pavilions":
+            # 191 Peachtree: two open pavilions on the roof's ends, each under its own little pyramid
+            c = np.mean(np.array(poly), axis=0)
+            far_pt = max(poly, key=lambda p_: math.hypot(p_[0] - c[0], p_[1] - c[1]))
+            axis = np.array(far_pt) - c
+            axis /= max(1e-9, math.np_norm(axis))
+            span = max(abs(float(math.np_dot(np.array(p_) - c, axis))) for p_ in poly)
+            w = 0.18 * span
+            for sgn in (-1.0, 1.0):
+                cc = c + axis * span * 0.55 * sgn
+                sq = [tuple(cc + np.array(v_) * w) for v_ in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+                _prism(m, sq, body, body + 0.06 * H, style, None, vtop=y1)
+                _pyramid(m, sq, body + 0.06 * H, y1, "LIGHT_mb_tw_gold")
+        elif crown == "truist":
+            # Truist Plaza: four setbacks narrowing to the lit lantern and its spire
+            ring, y = poly, body
+            step = (y1 - body) * 0.85 / 4
+            for _i in range(4):
+                ring = _scale_ring(ring, 0.84)
+                _prism(m, ring, y, y + step, style, "mb_tw_roof", vtop=y1)
+                y += step
+            _pyramid(m, _scale_ring(ring, 0.6), y, y1, "LIGHT_mb_tw_gold")
+        elif crown == "pyramid":
+            # One Atlantic Center: the steep pyramid roof with its finial
+            _pyramid(m, poly, body, y1, "LIGHT_mb_tw_gold")
+        elif crown == "bofa":
+            # the Bank of America Plaza: three short setbacks, the open gold pyramid, then the gold spire
+            ring, y = poly, body
+            for _i in range(3):
+                ring = _scale_ring(ring, 0.86)
+                _prism(m, ring, y, y + H * 0.025, style, "mb_tw_roof", vtop=y1)
+                y += H * 0.025
+            apex = y0 + H * 0.93
+            _pyramid(m, ring, y, apex, "LIGHT_mb_tw_gold")
+            c = np.mean(np.array(ring), axis=0)
+            r = 0.05 * max(math.hypot(p_[0] - c[0], p_[1] - c[1]) for p_ in ring) + 0.4 * k
+            sq = [(float(c[0] + r * a), float(c[1] + r * b_)) for a, b_ in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+            _pyramid(m, sq, apex - 4.0 * k, y1, "LIGHT_mb_tw_gold")
 
     def _sky(self):
         """The sky backdrop (pass 3; ``PARAMS["sky"]``): a cylinder round everything, facing in, its texture the sky of
@@ -1136,9 +1316,178 @@ def _min_rect(A):
     return [tuple(c + u * a + v * b) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
 
 
-#: downtown's towers (the footprint's skyline: OSM heights of 60 m and more) are ``_skyline``'s boxes; the environment
+#: downtown's towers (the footprint's skyline: OSM heights of 60 m and more) are ``_skyline``'s towers; the environment
 #: kit draws the lower blocks
 SKYLINE_MIN_H = 60.0
+
+#: b81 stream-stadium: the towers' five facades (material = texture key; each 64 x 64, 16 m a repeat, a day and a
+#: night drawing): blue-green curtain glass, bronze mirror glass (the Westin, the Equitable), light stone with punched
+#: windows (the federal and state buildings, the Marriott Marquis' white concrete), red-brown granite piers (the Bank
+#: of America Plaza, Truist Plaza, 191 Peachtree, Georgia-Pacific's marble) and the apartment towers' balcony bands
+SKYLINE_STYLES = ("LIGHT_mb_tw_glass", "LIGHT_mb_tw_bronze", "LIGHT_mb_tw_stone", "LIGHT_mb_tw_granite",
+                  "LIGHT_mb_tw_resi")
+#: the metres of facade one repeat of a tower texture covers, each way
+SKYLINE_REPEAT_M = 16.0
+#: the landmarks by OSM way (the Commons skyline photos and the buildings' own articles): facade and top
+SKYLINE_LANDMARKS = {
+    39449840: dict(style="LIGHT_mb_tw_granite", crown="bofa"),          # Bank of America Plaza, 311.8 m
+    192939493: dict(style="LIGHT_mb_tw_bronze", crown="drum"),          # The Westin Peachtree Plaza (its part), 220 m
+    41390676: dict(style="LIGHT_mb_tw_granite", crown="truist"),        # Truist Plaza, 265 m
+    261043963: dict(style="LIGHT_mb_tw_granite", crown="pavilions"),    # 191 Peachtree Tower, 234.7 m
+    39450314: dict(style="LIGHT_mb_tw_granite", crown="pyramid"),       # One Atlantic Center, 250 m
+    479134202: dict(style="LIGHT_mb_tw_granite", crown=None),           # Georgia-Pacific Tower's three steps
+    479134203: dict(style="LIGHT_mb_tw_granite", crown=None),
+    479134204: dict(style="LIGHT_mb_tw_granite", crown=None),
+    536787107: dict(style="LIGHT_mb_tw_stone", crown="plant"),          # Atlanta Marriott Marquis (its tower part)
+    262879645: dict(style="LIGHT_mb_tw_glass"),                         # Centennial Tower
+    345615605: dict(style="LIGHT_mb_tw_stone"),                         # State of Georgia Building
+    1389861153: dict(style="LIGHT_mb_tw_bronze"),                       # Equitable Building
+    39447200: dict(style="LIGHT_mb_tw_stone"),                          # Richard B. Russell Federal Building
+    884917712: dict(style="LIGHT_mb_tw_stone"),                         # Sam Nunn Atlanta Federal Center
+    1458151700: dict(style="LIGHT_mb_tw_resi"),                         # The Mitchell (Centennial Yards)
+    1458151701: dict(style="LIGHT_mb_tw_resi"),                         # its neighbour (19 levels, Centennial Yards)
+}
+#: round towers keep more corners
+SKYLINE_ROUND = {192939493, 536787107}
+#: the landmarks OpenStreetMap keeps only as building parts (way, name, height and base in metres, outline in this
+#: frame; OSM ways 192939493, 479134202 to 479134204 and 536787107, fetched 2026-12-03, ODbL 1.0): the Westin's
+#: cylinder, Georgia-Pacific's three steps and the Marriott Marquis' tower, which the 60 m skyline query missed
+SKYLINE_PARTS = (
+    dict(way=192939493, name="The Westin Peachtree Plaza", height=220.4, base=0.0,
+         points=[[243.8, 1214.5], [247.3, 1211.3], [250.6, 1206.0], [252.1, 1199.1], [251.6, 1192.3], [248.3, 1186.2],
+                 [243.2, 1181.6], [236.7, 1179.0], [229.8, 1178.8], [223.2, 1180.9], [217.8, 1185.2], [214.1, 1191.1],
+                 [212.7, 1197.9], [213.6, 1204.8], [217.0, 1210.4], [222.2, 1215.0], [228.3, 1217.3], [235.5, 1217.7]]),
+    dict(way=479134202, name="Georgia-Pacific Tower", height=150.0, base=0.0,
+         points=[[12.4, 1275.9], [-20.4, 1249.5], [-28.0, 1289.7], [-29.7, 1298.2], [-17.7, 1300.5], [-19.3, 1309.1],
+                 [-7.6, 1311.5], [-9.3, 1320.7], [3.5, 1323.1], [5.2, 1314.0], [7.0, 1305.0], [9.1, 1293.5]]),
+    dict(way=479134203, name="Georgia-Pacific Tower", height=200.0, base=150.0,
+         points=[[12.4, 1275.9], [-20.4, 1249.5], [-28.0, 1289.7], [-16.0, 1292.1], [-17.7, 1300.5], [-6.0, 1302.6],
+                 [-7.6, 1311.5], [5.2, 1314.0], [7.0, 1305.0], [9.1, 1293.5]]),
+    dict(way=479134204, name="Georgia-Pacific Tower", height=212.0, base=200.0,
+         points=[[12.4, 1275.9], [-20.4, 1249.5], [-26.3, 1280.5], [-14.2, 1282.9], [-16.0, 1292.1], [-4.4, 1294.4],
+                 [-6.0, 1302.6], [7.0, 1305.0], [9.1, 1293.5]]),
+    dict(way=536787107, name="Atlanta Marriott Marquis", height=168.9, base=0.0,
+         points=[[383.3, 1619.5], [414.4, 1625.9], [428.1, 1615.6], [438.0, 1600.2], [442.5, 1584.3], [442.0, 1566.3],
+                 [436.6, 1552.4], [429.6, 1543.4], [398.5, 1537.1], [385.9, 1547.2], [375.9, 1562.5], [371.2, 1578.7],
+                 [371.6, 1595.7], [378.3, 1613.9]]),
+)
+
+
+def _skyline_style(b):
+    """A tower's facade where no landmark entry names one: apartments and hotels the balcony bands, the rest by its
+    way (a stable choice, so every build draws the same city)."""
+    name = (b.get("name") or "").lower()
+    if any(w in name for w in ("apartment", "condo", "loft", "residence", "house", "tower i", "lilli", "luxe", "azure",
+                               "altitude", "metropolis", "skyhouse", "registry", "viewpoint", "the m ", "modera",
+                               "alexan", "vireo", "rambler", "standard", "sora", "nine15", "piedmont", "crest",
+                               "windsor", "renaissance lofts", "city heights", "the mix", "bethel", "maa ")):
+        return "LIGHT_mb_tw_resi"
+    return ("LIGHT_mb_tw_glass", "LIGHT_mb_tw_stone", "LIGHT_mb_tw_glass", "LIGHT_mb_tw_bronze",
+            "LIGHT_mb_tw_resi")[int(b.get("way") or 0) % 5]
+
+
+def _ring_area(P):
+    return 0.5 * sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P)))
+
+
+def _simplify_ring(P, tol=0.6, most=12):
+    """A closed outline with its near-collinear corners dropped (Douglas-Peucker, widened until at most ``most``
+    corners stay), counter-clockwise in (x, z), without repeated points."""
+    P = [tuple(float(v) for v in p) for p in P]
+    if len(P) > 1 and math.dist(P[0], P[-1]) < 1e-6:
+        P = P[:-1]
+    if len(P) < 3:
+        return P
+
+    def seg_dist(p, a, b):
+        ax, az, bx, bz, px, pz = a[0], a[1], b[0], b[1], p[0], p[1]
+        L2 = (bx - ax) * (bx - ax) + (bz - az) * (bz - az)
+        if L2 < 1e-12:
+            return math.dist(p, a)
+        t = max(0.0, min(1.0, ((px - ax) * (bx - ax) + (pz - az) * (bz - az)) / L2))
+        return math.dist(p, (ax + (bx - ax) * t, az + (bz - az) * t))
+
+    def dp(pts, eps):
+        if len(pts) < 3:
+            return list(pts)
+        i, dmax = 0, -1.0
+        for k in range(1, len(pts) - 1):
+            dd = seg_dist(pts[k], pts[0], pts[-1])
+            if dd > dmax:
+                i, dmax = k, dd
+        if dmax <= eps:
+            return [pts[0], pts[-1]]
+        return dp(pts[:i + 1], eps)[:-1] + dp(pts[i:], eps)
+
+    # split the ring at its two farthest-apart points so both halves simplify as open chains
+    a = 0
+    b = max(range(len(P)), key=lambda k: math.dist(P[0], P[k]))
+    eps = tol
+    for _i in range(24):
+        h1 = dp(P[a:b + 1], eps)
+        h2 = dp(P[b:] + [P[0]], eps)
+        out = h1[:-1] + h2[:-1]
+        if len(out) <= most:
+            break
+        eps *= 1.4
+    if len(out) < 3:
+        out = _min_rect(P)
+    if _ring_area(out) < 0:
+        out = out[::-1]
+    return [(float(x), float(z)) for x, z in out]
+
+
+def _scale_ring(P, f):
+    c = np.mean(np.array(P, float), axis=0)
+    return [(float(c[0] + (x - c[0]) * f), float(c[1] + (z - c[1]) * f)) for x, z in P]
+
+
+def _prism(m, P, y0, y1, material, top=None, vtop=None):
+    """Walls round a counter-clockwise outline from y0 to y1, facing out, UVs in metres (``SKYLINE_REPEAT_M`` a repeat;
+    v from ``vtop`` down, so stacked parts keep one window grid), and a flat roof of ``top`` when given."""
+    vtop = y1 if vtop is None else vtop
+    n = len(P)
+    s = 0.0
+    rep = SKYLINE_REPEAT_M
+    ccw = _ring_area(P) > 0
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]
+        L = math.dist(a, b)
+        if L < 1e-6:
+            continue
+        ex, ez = b[0] - a[0], b[1] - a[1]
+        out = np.array([ez, 0.0, -ex]) if ccw else np.array([-ez, 0.0, ex])
+        m.quad(material, (a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1]),
+               (s / rep, (vtop - y0) / rep), ((s + L) / rep, (vtop - y0) / rep), ((s + L) / rep, (vtop - y1) / rep),
+               (s / rep, (vtop - y1) / rep), facing=lambda p_, o_=out: o_)
+        s += L
+    if top:
+        # the roof's corners once, its triangles sharing them
+        ids = [m.v((x, y1, z), (x / 20.0, z / 20.0), (0, 1, 0)) for x, z in P]
+        for i0, i1, i2 in sm._triangulate(P):
+            a, b, c = (np.array((P[i][0], y1, P[i][1])) for i in (i0, i1, i2))
+            nrm = np.cross(b - a, c - a)
+            m.strip(top, [ids[i0], ids[i1], ids[i2]] if nrm[1] > 0 else [ids[i0], ids[i2], ids[i1]])
+
+
+def _pyramid(m, P, y0, apex_y, material):
+    """A pyramid from an outline at y0 to a point over its centre at ``apex_y``, each face its own normal."""
+    c = np.mean(np.array(P, float), axis=0)
+    apex = np.array([c[0], apex_y, c[1]])
+    n = len(P)
+    for i in range(n):
+        a = np.array([P[i][0], y0, P[i][1]])
+        b = np.array([P[(i + 1) % n][0], y0, P[(i + 1) % n][1]])
+        nrm = np.cross(b - a, apex - a)
+        mid = (a + b) / 2 - np.array([c[0], y0, c[1]])
+        if float(math.np_dot(nrm, mid)) < 0:
+            a, b = b, a
+            nrm = -nrm
+        nrm = nrm / max(1e-9, math.np_norm(nrm))
+        L = math.dist((a[0], a[2]), (b[0], b[2]))
+        ids = [m.v(tuple(a), (0.0, 1.0), tuple(nrm)), m.v(tuple(b), (L / 8.0, 1.0), tuple(nrm)),
+               m.v(tuple(apex), (L / 16.0, 0.0), tuple(nrm))]
+        m.strip(material, ids)
 
 
 def build(venue=VENUE, params=None):
@@ -1158,7 +1507,8 @@ MATERIALS = {
     "mb_seat_back": ("mb_seat_back", CLASS_OPAQUE), "mb_concrete": ("mb_concrete", CLASS_OPAQUE),
     "mb_wall": ("mb_wall", CLASS_OPAQUE), "LIGHT_mb_ribbon": ("LIGHT_mb_ribbon", CLASS_OPAQUE),
     "LIGHT_mb_glass": ("LIGHT_mb_glass", CLASS_OPAQUE), "LIGHT_mb_concourse": ("LIGHT_mb_concourse", CLASS_OPAQUE),
-    "mb_portal": ("mb_portal", CLASS_OPAQUE), "mb_dark": ("mb_dark", CLASS_OPAQUE), "mb_black": ("mb_black", CLASS_OPAQUE),
+    "mb_portal": ("mb_portal", CLASS_OPAQUE), "mb_skylight": ("mb_skylight", CLASS_OPAQUE),
+    "mb_frame": ("mb_frame", CLASS_OPAQUE), "mb_black": ("mb_black", CLASS_OPAQUE),
     "mb_roof_under": ("mb_roof_under", CLASS_OPAQUE), "mb_ring": ("mb_ring", CLASS_OPAQUE),
     "mb_roof_top": ("mb_roof_top", CLASS_OPAQUE), "LIGHT_mb_lights": ("LIGHT_mb_lights", CLASS_OPAQUE),
     "LIGHT_mb_halo": ("LIGHT_mb_halo", CLASS_OPAQUE), "LIGHT_mb_window": ("LIGHT_mb_window", CLASS_ALPHA),
@@ -1166,7 +1516,9 @@ MATERIALS = {
     "mb_panel_top": ("mb_panel", CLASS_OPAQUE), "mb_pinwheel": ("mb_pinwheel", CLASS_OPAQUE),
     "mb_star": ("mb_star", CLASS_ALPHA), "mb_sign": ("mb_sign", CLASS_ALPHA), "mb_name": ("mb_name", CLASS_OPAQUE),
     "LIGHT_mb_column": ("LIGHT_mb_column", CLASS_OPAQUE),
-    "mb_plaza": ("mb_plaza", CLASS_OPAQUE), "LIGHT_mb_skyline": ("LIGHT_mb_skyline", CLASS_OPAQUE),
+    "mb_plaza": ("mb_plaza", CLASS_OPAQUE),
+    **{k: (k, CLASS_OPAQUE) for k in SKYLINE_STYLES}, "LIGHT_mb_tw_gold": ("LIGHT_mb_tw_gold", CLASS_OPAQUE),
+    "mb_tw_roof": ("mb_concrete", CLASS_OPAQUE),
     "mb_sky": ("mb_sky", CLASS_OPAQUE), "mb_glass_base": ("mb_glass_base", CLASS_OPAQUE),
     **env.materials(VENUE),
 }
@@ -1178,7 +1530,7 @@ BASE = {
     "mb_seat_front": (212, 206, 198), "mb_seat_mid": (212, 206, 198), "mb_seat_back": (212, 206, 198),
     "crowd": (222, 216, 210), "mb_concrete": (206, 200, 192), "mb_wall": (230, 224, 220),
     "LIGHT_mb_ribbon": (255, 255, 255), "LIGHT_mb_glass": (196, 190, 255), "LIGHT_mb_concourse": (214, 208, 255),
-    "mb_portal": (160, 156, 150), "mb_dark": (190, 186, 180), "mb_black": (200, 196, 190),
+    "mb_portal": (160, 156, 150), "mb_skylight": (196, 194, 190), "mb_frame": (196, 192, 186), "mb_black": (200, 196, 190),
     "mb_roof_under": (230, 222, 150), "mb_ring": (200, 194, 150), "mb_roof_top": (236, 226, 110),
     "LIGHT_mb_lights": (255, 255, 255), "LIGHT_mb_halo": (255, 255, 255), "jumbo_tron": (255, 255, 255),
     # pass 3 (main: "silver-grey metal, not white"): the petals at about their texture's own grey by day (the game draws
@@ -1187,8 +1539,13 @@ BASE = {
     "LIGHT_mb_window": (240, 232, 255), "mb_panel": (146, 138, 120), "mb_glass_out": (214, 200, 110),
     "mb_panel_top": (176, 166, 110), "mb_pinwheel": (226, 214, 120), "mb_glass_base": (214, 200, 110),
     "mb_star": (240, 232, 150), "mb_sign": (236, 226, 140), "mb_name": (236, 230, 220), "LIGHT_mb_column": (255, 255, 255),
-    "mb_plaza": (226, 210, 120), "LIGHT_mb_skyline": (214, 204, 255),
+    "mb_plaza": (226, 210, 120),
+    # the towers by day and in the afternoon at their facades' own tones under the sun (LIGHT_: by night each draws its
+    # night drawing at full strength, the lit windows); the landmarks' gold tops a little brighter
+    **{k: (214, 204, 255) for k in SKYLINE_STYLES}, "LIGHT_mb_tw_gold": (236, 224, 255), "mb_tw_roof": (200, 186, 70),
 }
+#: the textures with a night drawing of their own (``<key>_n.png``): the towers' lit windows
+NIGHT_ART = frozenset(SKYLINE_STYLES)
 #: the sun over Atlanta (DESIGN): by day high in the south (bearing 180: game angle about -100 degrees, -x a little -z,
 #: high), in the afternoon low in the west (bearing 250: -z, a little -x)
 SUN = {"d": (-0.40, 0.86, -0.07), "a": (-0.22, 0.48, -0.85), "n": None}
@@ -1196,7 +1553,7 @@ TINT = {"d": (1.0, 1.0, 1.0), "a": (1.0, 0.95, 0.88), "n": (0.97, 0.99, 1.03)}
 #: rain and snow grey only what is outside: under the closed roof every weather looks dry
 OVERCAST = {"r": (0.80, 0.83, 0.88), "s": (0.90, 0.92, 0.96)}
 OUTSIDE = {"mb_roof_top", "mb_panel", "mb_panel_top", "mb_pinwheel", "mb_glass_out", "mb_glass_base", "mb_star",
-           "mb_sign", "mb_plaza", "LIGHT_mb_skyline"}
+           "mb_sign", "mb_plaza", *SKYLINE_STYLES, "LIGHT_mb_tw_gold", "mb_tw_roof"}
 #: inside the roof the light is the stadium's own: one level for every surface, whatever the sun outside (AT&T's rule)
 INSIDE_LIGHT = 0.96
 
@@ -1280,8 +1637,11 @@ def _textures(venue, tod, weather):
     art = ART_DIR
     # MATERIALS order (deterministic across processes); the environment kit draws its own
     keys = [k for k in dict.fromkeys(k for k, _c in MATERIALS.values()) if not k.startswith("env_")]
-    out = {key: _rgba(art / (f"mb_sky_{sky_kind(tod, weather)}.png" if key == "mb_sky" else f"{key}.png"))
-           for key in keys}
+    def name(key):
+        if key == "mb_sky":
+            return f"mb_sky_{sky_kind(tod, weather)}.png"
+        return f"{key}_n.png" if tod == "n" and key in NIGHT_ART else f"{key}.png"
+    out = {key: _rgba(art / name(key)) for key in keys}
     out.update(env.textures(venue, tod, weather))
     return out
 
@@ -1728,13 +2088,17 @@ CAMERA_COMPONENTS_PRESENT = ({"x", "y", "z", "pitch", "yaw"}, {"x", "y", "z", "p
 
 #: DESIGN, pass 1: the Mercedes-Benz Stadium flyover, one shot per retail camera, each wanting 0 wherever its camera
 #: carries nothing.
-#: 1: outside from the east (Centennial Olympic Park's side), sliding across the window to the city, the star left of it
-#:    and the sign right of it, downtown behind the camera;
+#: 1: outside from the north-east (Centennial Olympic Park's side), sliding across the east and north-east faces, the
+#:    sign on the north-east petal, downtown behind the camera;
 #: 2: a crane rising in the west end zone toward the Halo and the closed pinwheel;
 #: 3 (level): the Halo close, gliding along it at its height;
 #: 4 (level): outside from the south-west at the petals' mid-height, gliding east along the metal and glass;
 #: 5 (on the axis): field level in the west end zone, looking east down the field to the window, drifting forward.
-_OUTSIDE = dict(eye=(-60.0, 50.0, 420.0), target=(0.0, 40.0, 120.0), fov=38.0, rates=dict(x=6.0, z=-4.0))
+#: b81 stream-stadium: camera 1 stands on Centennial Olympic Park's side (bearing about 55 degrees, the 2018 view from
+#: Centennial Olympic Park Drive); it stood south of east, in the Gulch, where Centennial Yards' two 19-storey towers
+#: (The Mitchell and its neighbour, OSM ways 1458151700 and 1458151701) filled half its frame (Noah's 2026-12-02
+#: stream, 0:23:23)
+_OUTSIDE = dict(eye=(170.0, 45.0, 400.0), target=(0.0, 38.0, 110.0), fov=38.0, rates=dict(x=-6.0, z=3.0))
 _CRANE = dict(eye=(6.0, 8.0, -58.0), target=(0.0, 62.0, 40.0), fov=46.0, rates=dict(y=2.4, pitch=0.6))
 _HALO = dict(eye=(30.0, 62.0, -20.0), target=(-60.0, 62.0, 40.0), fov=44.0, rates=dict(x=-2.0, z=3.0, yaw=-2.5))
 _PASS = dict(eye=(-300.0, 40.0, -260.0), target=(0.0, 40.0, -20.0), fov=40.0, rates=dict(x=8.0, z=5.0, yaw=0.6))
@@ -1887,7 +2251,8 @@ HELP_TEXT = (
     "day: the red bowl with its 200 level, suites and tall 300 level, the Halo board round the roof's opening with the "
     "live feed and the score, the eight-panel pinwheel roof closed over the field, the window to the city at the east end "
     "with downtown beyond it, the metal and glass petals of the facade with the Mercedes-Benz star and the venue's sign "
-    "where the building shows them, the site, and a new pregame flyover with exterior passes. The field is turf in 5-yard "
+    "where the building shows them, the site with downtown's towers on their real outlines (the Bank of America Plaza's "
+    "gold top, the Westin, Truist Plaza), and a new pregame flyover with exterior passes. The field is turf in 5-yard "
     "bands with the 2026 venue art's Falcons end zones and midfield when that option is on. The row reads Mercedes-Benz "
     "Stadium, Atlanta, GA; the roof stays closed (no rain or snow falls, as retail). The 2026 venue art leaves the "
     "Falcons' packages to it. Off in every preset; appearance in game is unwitnessed."

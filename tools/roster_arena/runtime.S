@@ -44,12 +44,6 @@ size_adapter:
  ret 4
 .section .note.GNU-stack,"",@progbits
 
-.section .text.retail_export,"ax",@progbits
-.global retail_export
-retail_export:
- sub esp, 0x1c
- mov eax, ecx
- jmp 0xC0B95
 .section .text.retail_import,"ax",@progbits
 .global retail_import
 retail_import:

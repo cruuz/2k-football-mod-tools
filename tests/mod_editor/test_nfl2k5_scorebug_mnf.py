@@ -36,7 +36,8 @@ class OwnerCodeTests(unittest.TestCase):
         content, labels = runtime.code_for(code_va, data_va)
         self.assertEqual(len(content), runtime.CODE_SIZE)
         used = len(content.rstrip(b"\xcc"))
-        self.assertLess(used, runtime.CODE_SIZE - 8)
+        # b81 stream-ui-text I17a: the punt-kind test takes the last spare bytes; the owner is exact, not padded.
+        self.assertEqual(used, runtime.CODE_SIZE)
         for side in (0, 1):
             at = labels[f"dash_callback{side}"] - code_va
             self.assertEqual(content[at:at + 2], b"\xc7\x05")

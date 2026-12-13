@@ -464,7 +464,14 @@ class SelectionProofTests(unittest.TestCase):
             source.write_bytes(self.retail)
             receipt=mod_build.build(mod_build.BuildPlan(str(source),str(target),camera=True,
                 name='Far selection',notes='EXPERIMENTAL / UNWITNESSED'))
-            self.assertEqual(target.read_bytes(),self.patched)
+            # Since eba400864 (12/03) every build also applies the b81 text fit (fixed clipped-text strings in .string_,
+            # no option; TextFitWiringTests in test_b81_ui_text_stream pins it in throw_tuning._apply_all). So a
+            # camera-only plan is exactly the direct camera patch plus that fit, and nothing else.
+            from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
+            self.assertEqual(target.read_bytes(),b81_text_fit.apply(self.patched)[0])
+            fit=next(step['b81_text_fit_patch'] for step in receipt['steps'] if 'b81_text_fit_patch' in step)
+            self.assertEqual((fit['status'],fit['upgraded_from']),('applied','retail'))
+            self.assertGreater(fit['changed_bytes'],0)
             self.assertEqual(source.read_bytes(),self.retail)
             # camera rides the final grown pass with the allocator, so its receipt is on that step
             self.assertEqual(next(step['camera'] for step in receipt['steps'] if 'camera' in step),'applied')

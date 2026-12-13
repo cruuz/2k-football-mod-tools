@@ -566,13 +566,17 @@ def compile_resource(selector, raw, *, strict=True, document=None, cache=None):
                               changed_bytes=sum(p["changed_bytes"] for p in parts), parts=parts)
 
 
-def selectors(document=None):
+def selectors(document=None, *, keep_washington=False):
+    from .nfl2k5_keep_redskins import is_washington_selector
     document = document or spec()
-    return sorted({r["selector"] for r in document["textures"]})
+    return sorted({r["selector"] for r in document["textures"]
+                   if not (keep_washington and is_washington_selector(r["selector"]))})
 
 
-def apply_to_image(path, *, strict=False, document=None):
-    """Studio uniform finish pass (after the uf3 kit finish): only the pinned kit chunk spans are written."""
+def apply_to_image(path, *, strict=False, document=None, keep_washington=False):
+    """Studio uniform finish pass (after the uf3 kit finish): only the pinned kit chunk spans are written.
+    ``keep_washington`` (b81 W4) leaves Washington's 29H0/29A0/29H9/29A9 packages at retail: their retail bump map
+    matches this pass's input pin, so without it the Redskins would take the 2026 pants hem."""
     document = document or spec()
     try:
         with bump._Image.open(Path(path), writable=False) as source:
@@ -582,7 +586,7 @@ def apply_to_image(path, *, strict=False, document=None):
         if strict:
             raise
         return dict(state="other_image", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
-    wanted = selectors(document)
+    wanted = selectors(document, keep_washington=keep_washington)
     if not strict and not all(s + ".IFF" in names for s in wanted):
         return dict(state="other_uniform", written_spans=0, written_bytes=0, changed_bytes=0, kits=[])
     kits, written, written_bytes = [], 0, 0

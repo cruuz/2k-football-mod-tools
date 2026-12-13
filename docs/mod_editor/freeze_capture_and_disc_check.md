@@ -1,37 +1,31 @@
 # When the game freezes: check your disc, then capture the freeze
 
-Some freezes look the same from the outside: the picture stops, and the commentators repeat the same words
-over and over. That sound is the sound card replaying its last bit of audio after the game has stopped. Two
-very different things cause it:
-
-* **A damaged or incomplete copy of the disc.** The game reads commentary and other files from the disc all
-  through a game, including between plays. A copy that was cut short or damaged (an SD card, a transfer that
-  stopped early, a drive that filled up while installing) stops the game at the first read that fails.
-* **A real game problem.** Then the useful thing to know is where the game stopped.
-
-Two small tools tell these apart. Neither changes your disc or your saves.
+When the picture stops, commentary may repeat the last audio the emulator played. That symptom can accompany an incomplete copy, a custom edit, a particular save, an emulator issue or a game bug. Check your disc first. If the freeze repeats, capture where it happens and include the save, game mode and emulator settings you used.
 
 ## 1. Check your SOFTDRINK disc
 
-This compares your disc image with the released SOFTDRINK 2K28 disc, file by file, and says either that it
-matches or which file is damaged and where.
+In Studio, open **Help → Check my SOFTDRINK disc…** and select your finished game image. Studio compares the game files with its list of released discs. You can copy the result into a bug report.
 
 Linux, Steam Deck and macOS (open a terminal in the 2K5 Mod Studio folder):
 
-    python3 -m mod_editor.core.nfl2k5_disc_check "/path/to/SOFTDRINK 2K28 v0.8.xiso.iso"
+    python3 -m mod_editor.core.nfl2k5_disc_check "/path/to/SOFTDRINK 2K28 v0.10.xiso.iso"
 
 Windows (installed Studio: open a Command Prompt in the Studio's `app` folder):
 
-    ..\runtime\python.exe -m mod_editor.core.nfl2k5_disc_check "D:\Games\SOFTDRINK 2K28 v0.8.xiso.iso"
+    ..\runtime\python.exe -m mod_editor.core.nfl2k5_disc_check "D:\Games\SOFTDRINK 2K28 v0.10.xiso.iso"
 
-It takes a few minutes (it reads the whole disc). The answer is one of:
+The check reads the game files across the entire disc and can take several minutes.
 
-* **matches**: the copy is good. A freeze on it is a real problem; capture it (below) and report it.
-* **damaged or incomplete copy**: it names the files and the places (in MiB) that differ, or says the file
-  ends early. Install or copy the disc again (Install SOFTDRINK 2K28 in the Studio, or a fresh download) and
-  check again.
-* **a different disc**: most of it differs. That is normal for a disc made with Customize SOFTDRINK or other
-  Build options, so the check cannot judge it. To test the released disc, install it and check that image.
+* **The files match.** If the game freezes, include the screen and last input in your report.
+* **A file is cut short.** The image ends before the game can read the whole file. Install from your clean disc again and check the new image.
+* **Some files differ.** The report names the files and shows the affected ranges in MiB. An intentional edit to a playbook or the game executable can produce this result. Compare it with your Build summary. If you expected the official game, use **Install SOFTDRINK 2K28** and check the new image.
+* **The disc differs more broadly.** Customize and other build options can change file sizes or contents. To check the release, select an image made with the official patch.
+* **It is the retail disc.** An image whose game file (default.xbe) is the original ESPN NFL 2K5 (USA) one is checked against the retail disc instead. A clean copy is named as the retail disc; use **Install SOFTDRINK 2K28** with it. If other files differ from retail, the report lists them: make a new copy of your disc before you install.
+* **The Xbox Live update programs are missing.** update.xbe and dashupdate.xbe are on every pressed disc, but many good dumps leave them out or carry a small stand-in. 2K5 Mod Studio does not read them, and the game uses them only in its Xbox Live code. When they are missing or not the original size the report names them and the disc still matches; **Install SOFTDRINK 2K28** works with it. If one of them is the original size but its bytes differ, the report lists it as a difference: the game's Xbox Live code can restart the console into dashupdate.xbe when the console's own dashboard is missing or older, so make a new copy if you did not change it yourself.
+
+For a script, pass `--json` to the same command. The existing `damaged` state covers both small differences and truncation. A nonempty `cut_short` list identifies a file that actually runs past the end of the image.
+
+The report also names the **NFL history games** count and whether the **Anniversary field art** files are present. These explain the difference between the 128 MB SOFTDRINK install (50 games, 51 field files), the 64 MB edition and a Build & Share preset (25 games, original fields) without calling a smaller edition damaged. See [Only 25 NFL history games, or missing field art](troubleshooting_history_field_art.md).
 
 ## 2. Capture a freeze
 

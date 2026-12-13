@@ -47,7 +47,9 @@ simming"; "add a category for offensive lineman in League Leaders that tracks th
   PRS and QBH added at the end; a new eighth tab, Offensive Line, lists # NAME TEAM PA HA SA. The tab list of the League
   Leaders spreadsheet (0x54A13C, null-terminated, read by the spreadsheet's own walker 0x174D00) takes the new tab in its
   old terminator slot 0x54A158; the next word (0x54A15C, alignment padding) is the new terminator. The new tab uses the
-  Special Teams header (filter index 6: any player with a value in one of the tab's columns), so only linemen appear.
+  Special Teams header (filter index 6). Its shortlist admits linemen with games played, including zero allowed,
+  and retains the lowest 40 totals for the selected blocking stat. Each new sort starts with the fewest allowed.
+  Player Stats and Rookie Watch use the same columns with their native club and rookie filters.
 * Simulated draws moved from PFR's charting level to PFF's (the counts players quote): prs_rush_share 0.71 -> 1.2, QB hits
   kept at the NFL's official level (prs_hit_share 0.53 -> 0.33), interior linemen 0.15 + 1.80 -> 0.20 + 2.40, the line's
   charge 4.3 -> 6.8 a game, line QB hits 0.45 -> 0.33, line sacks 60% -> 40% of the team's sacks (worst linemen
@@ -63,8 +65,8 @@ from . import nfl2k5_pass_rush_stats_code as runtime
 
 OWNER = "nfl2k5_pass_rush_stats"
 EVIDENCE = "EXPERIMENTAL"
-CODE_SIZE = 3328
-READ_ONLY_SIZE = 3584
+CODE_SIZE = 4096                  # beta 81 review: + the qualifying-lineman games floor (3,988 bytes)
+READ_ONLY_SIZE = 4096
 DATA_SIZE = 1152
 REQUESTS = ((OWNER, "code", CODE_SIZE, 16), (OWNER, "read_only", READ_ONLY_SIZE, 16), (OWNER, "data", DATA_SIZE, 16))
 
@@ -89,16 +91,18 @@ TARGETS_FIELD = 50
 STATE_COUNTERS_OFF = 0x24         # u8 cnt[136][5], index = play-log player code (0xBBAA0), order PRS QBH PA HA SA
 STATE_DIAGNOSTICS = ("live", "throws", "sacks", "sheds", "credits", "last_defenders", "last_min_mm", "commits", "rng")
 NCODE, NSTAT = 136, 5
-STATE_SIZE = 4 * len(STATE_DIAGNOSTICS) + NCODE * NSTAT + NCODE + 2 * NCODE + 16   # + the card cell text (b780 b5-sim)
+STATE_SIZE = 4 * len(STATE_DIAGNOSTICS) + NCODE * NSTAT + NCODE + 2 * NCODE + 16 + 8 + 4   # + card text, view cache, ol_desc
 
 # Tunables: (label, value). The template holds the same values; code_for() writes these.
 # Positions are in centimetres (91.44 a yard: 210 uses of 91.44 in the retail XBE; xemu RAM of prsA2/prsA3).
 # b780 b5-sim: simulated draws at PFF's level (2023 Hutchinson 101, Parsons and Bosa over 100; 2024 Garrett and
 # Hendrickson 83, Greenard 80, Verse 77, tenth about 63), QB hits at the official level (nflverse def_qb_hits leaders
 # 36-47); calibrated on two simulated seasons (sim/calib_prs.py, calib_ol.py in the b5-sim scratch).
+# I10: prs_ol_per_game 6.8 -> 10.0 and prs_ol_sack_share 0.40 -> 0.50 with linear PBK weighting bring starter PA
+# totals into the PFF range (~28-40 mean, 45-65 worst, 10-14 worst sacks allowed) instead of ~14.5 mean.
 TUNING = (("prs_hurry_mm2", 182.88 ** 2), ("prs_hit_mm2", 91.44 ** 2), ("prs_rush_share", 1.2),
-          ("prs_hit_share", 0.33), ("prs_ol_per_game", 6.8), ("prs_ol_hit_share", 0.33),
-          ("prs_ol_sack_share", 0.40))
+          ("prs_hit_share", 0.33), ("prs_ol_per_game", 10.0), ("prs_ol_hit_share", 0.33),
+          ("prs_ol_sack_share", 0.50))
 
 # (label, VA, retail bytes, entry label, kind) - kind "call" = call rel32, "jmp" = jmp rel32 + NOP padding
 SITE_TABLE = (
@@ -112,6 +116,12 @@ SITE_TABLE = (
     # b780 b5-sim: the stats sheets' row pickers ("cmp edx, 0xE9" at each entry), ids 106-110 to this owner's reader
     ("leaders_filter", 0x003216A0, bytes.fromhex("81fae9000000"), "prs_leader_a", "jmp"),
     ("leaders_sort", 0x003216C0, bytes.fromhex("81fae9000000"), "prs_leader_c", "jmp"),
+    ("player_count_eligible", 0x00321940, bytes.fromhex("e85bfdffff"), "prs_shortlist_eligible", "call"),
+    ("rookie_count_eligible", 0x003219D1, bytes.fromhex("e8cafcffff"), "prs_shortlist_eligible", "call"),
+    ("player_row_eligible", 0x00321B90, bytes.fromhex("e80bfbffff"), "prs_shortlist_eligible", "call"),
+    ("rookie_row_eligible", 0x00321C41, bytes.fromhex("e85afaffff"), "prs_shortlist_eligible", "call"),
+    ("shortlist_eligible", 0x00321CEC, bytes.fromhex("e8aff9ffff"), "prs_shortlist_eligible", "call"),
+    ("shortlist_value", 0x00321DE6, bytes.fromhex("e8d5f8ffff"), "prs_shortlist_value", "call"),
 )
 # 0x320C28[i]: the card's screen entries this owner takes over (label, entry VA, retail target, stub label)
 CARD_JUMPS = (("card_wr", 0x00320C34, 0x00320BD2, "prs_card_wr"),
@@ -146,11 +156,21 @@ DEFENSE_TAB_SLOT, NEW_TAB_SLOT, TABS_TERMINATOR = 0x0054A148, 0x0054A158, 0x0054
 DEFENSE_TAB, SPECIAL_TEAMS_TAB = 0x00548188, 0x00548438
 TAB_HEADER = 0x9C
 TAB_TITLE_OFF, TAB_FILTER_OFF, TAB_SORT_OFF = 0x08, 0x20, 0x94
+TAB_SORT_DIRECTION = 0x98
 JERSEY, NAME_COLUMN, TEAM_NAME = 0x00540998, 0x00543928, 0x005439D8
 DEFENSE_COLUMNS = (JERSEY, NAME_COLUMN, TEAM_NAME, 0x00544FD8, 0x00545088, 0x00545138, 0x005451E8, 0x00545298,
                    0x00545348, 0x005453F8, 0x005454A8, 0x00545608, 0x005456B8, 0x00545CE8, 0x00545768, 0x00545818,
                    0x005458C8)    # # NAME TEAM TKL AST SACK YDS AVG PD INT YDS AVG LNG TD TFL FF FR, then FBK (0x548268)
 OL_TAB_TITLE = "Offensive Line"
+# Each native spreadsheet ends its tab array with two zero words. Retain its own team and rookie row callbacks.
+# key, first tab pointer, Special Teams template
+OL_STATS_TABS = (("player", 0x00549F0C, 0x00549080), ("rookie", 0x0054A024, 0x00547E40))
+# I14: Rookie Watch Passing (0x547918) and Player Stats Passing (0x548B58) end with the shared 2PT column
+# (0x544848, selector 82 -> field 72 = all 2PT conversions scored), which admits 0-attempt rookie RBs who scored
+# a rushing 2PT. Zero-terminating col[12] matches League Leaders Passing (0x547F10) without touching rushing/receiving 2PT.
+PASSING_2PT_COL = 0x00544848
+PASSING_2PT_SLOTS = (("rookie_passing_drop_2pt", 0x005479E4, PASSING_2PT_COL),
+                     ("player_passing_drop_2pt", 0x00548C24, PASSING_2PT_COL))
 OL_LEADER_KEYS = ("pa", "ha")     # SA's leader column already exists (LEADER_KEYS)
 # new columns: (key, abbreviation, long name, stat id)
 COLUMNS = (("tgt", "TGT", "Targets", TARGETS_SELECTOR),
@@ -171,12 +191,21 @@ GUARDS = (
     ("shed caller", 0x00234725, 0x6A), ("release call", 0x002DB2B0, 0x23), ("sack branches", 0x000CE29C, 0xA3),
     ("commit tail", 0x00134E11, 0x1F), ("card selector", 0x00320B95, 0xC0), ("card getter", 0x00320430, 0x2C),
     # b780 b5-sim: the League Leaders tabs this owner copies, and the padding word that becomes the tab list's terminator
+    ("player stats tab", 0x00549080, TAB_HEADER), ("rookie watch tab", 0x00547E40, TAB_HEADER),
+    ("player stats tab end", 0x00549F24, 4), ("player stats padding", 0x00549F2C, 4),
+    ("rookie watch tab end", 0x0054A03C, 4), ("rookie watch padding", 0x0054A044, 4),
     ("defense tab header", 0x00548188, 0x9C), ("defense tab columns", 0x00548224, 0x44),
     ("special teams tab header", 0x00548438, 0x9C), ("tab list padding", 0x0054A15C, 0x4),
     ("leader getters", 0x003216A6, 0x2D), ("tab walker", 0x00174D00, 0x2D),
 )
 
 GUARD_SHA256_PINNED = {
+    "player stats tab": "643bc368bfc57e092903e504f051c50442f3e89e29574851416ad247319babb8",
+    "rookie watch tab": "227d71c76a906f4dc6ceb09d7b8325a449f1aa2331198e2a533937231fbecbd2",
+    "player stats tab end": "c4c550ec4144cc2407ba2262c60c7a8dad72b438181d4d47e4a8c19625675dc4",
+    "player stats padding": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+    "rookie watch tab end": "50b547fe79a5ff00387afaba35a281430aef22d8119170cfe767102fedc4c799",
+    "rookie watch padding": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
     "live code": "cff8e37c309bcd7591a790e627fa90435365161736a1ae5460511ddb1f5de27f",
     "live arrays": "347de136b17b08efb5206b0415188dc8efad2f58c125d923c105ad65b75dd5ee",
     "live next": "faa90367a2072a3eea71a9318233475beee234180063d22304f2b1d0806286be",
@@ -212,23 +241,23 @@ def _require(ok, message):
         raise PassRushStatsError(message)
 
 
-def labels(code_va):
-    return {name: code_va + off for name, off in runtime.LABELS.items()}
+def labels(code_va, rt=runtime):
+    return {name: code_va + off for name, off in rt.LABELS.items()}
 
 
-def code_for(code_va, data_va, read_only_va):
+def code_for(code_va, data_va, read_only_va, rt=runtime):
     symbols = {"code": code_va, "state": data_va}
-    out = bytearray(runtime.CODE)
-    for off, kind, symbol, value in runtime.RELOCATIONS:
+    out = bytearray(rt.CODE)
+    for off, kind, symbol, value in rt.RELOCATIONS:
         target = symbols[symbol] + value + struct.unpack_from("<i", out, off)[0]
         if kind == 2:
             target -= code_va + off
         struct.pack_into("<I", out, off, target & 0xFFFFFFFF)
     for label, value in TUNING:
-        struct.pack_into("<f", out, runtime.LABELS[label], value)
+        struct.pack_into("<f", out, rt.LABELS[label], value)
     lay = read_only_layout(read_only_va)
     for key in ("rb", "wr", "def", "ol"):
-        struct.pack_into("<I", out, runtime.LABELS["prs_list_" + key], lay["list_" + key])
+        struct.pack_into("<I", out, rt.LABELS["prs_list_" + key], lay["list_" + key])
     _require(len(out) <= CODE_SIZE, "the pass rush runtime exceeds its fixed budget")
     return bytes(out).ljust(CODE_SIZE, b"\xcc")
 
@@ -268,6 +297,11 @@ def read_only_layout(read_only_va):
     at += TAB_HEADER + 4 * (len(DEFENSE_COLUMNS) + 4)       # + FBK, PRS, QBH and the terminator
     out["tab_ol"] = at
     at += TAB_HEADER + 4 * 7                                # # NAME TEAM PA HA SA and the terminator
+    out["sort_stats_ol"] = at
+    at += 8
+    for key, _tabs, _template in OL_STATS_TABS:
+        out["tab_" + key + "_ol"] = at
+        at += TAB_HEADER + 4 * 6                            # # NAME PA HA SA and the terminator
     out["end"] = at
     _require(at - read_only_va <= READ_ONLY_SIZE, "the pass rush read-only block exceeds its budget")
     return out
@@ -342,7 +376,7 @@ def source_lists(payload):
     return {k: image.read(va, LIST_POINTERS_OFF + 4 * LIST_SLOTS) for k, va in vas.items()}
 
 
-def read_only_bytes(image, code_va, read_only_va, source_lists):
+def read_only_bytes(image, code_va, read_only_va, source_lists, rt=runtime):
     """The read-only block: strings, the six column descriptors and the four spliced column lists."""
     lay = read_only_layout(read_only_va)
     buf = bytearray(READ_ONLY_SIZE)
@@ -355,7 +389,8 @@ def read_only_bytes(image, code_va, read_only_va, source_lists):
         put(lay["s_" + key], _utf16(abbr))
         put(lay["l_" + key], _utf16(long_name))
     template = image.read(REC, DESCRIPTOR_SIZE)
-    getter = labels(code_va)["prs_card_text"]
+    at = labels(code_va, rt)
+    getter = at["prs_card_text"]
     for key, _abbr, _long, sid in COLUMNS:
         # b780 b5-sim: text columns (type 8, the card's Yr / TEAM kind) through prs_card_text, so a season from before
         # the franchise began shows blank instead of 0; same cookie 0x200B3 (row index, stat id)
@@ -369,12 +404,16 @@ def read_only_bytes(image, code_va, read_only_va, source_lists):
     put(lay["list_ol"], _list_copy(lists["def"], _ol_pointers(def_pointers, lay)))
     leader_template = image.read(FBK, DESCRIPTOR_SIZE)
     _require(struct.unpack_from("<I", leader_template, 0x08)[0] == LEADER_GETTER, "the FBK leaders column is not retail")
-    leader = labels(code_va)["prs_leader_value"]
+    leader = at["prs_leader_value"]
     field_of = {"prs": "pressures", "qbh": "qb_hits", "sa": "sacks_allowed", "pa": "pressures_allowed",
                 "ha": "qb_hits_allowed"}
     for key in LEADER_KEYS + OL_LEADER_KEYS:
-        put(lay["ld_" + key], _descriptor(leader_template, leader, lay["s_" + key], lay["l_" + key],
-                                          FIELDS[field_of[key]], cookie=0x307BA))
+        column = bytearray(_descriptor(leader_template, leader, lay["s_" + key], lay["l_" + key],
+                                       FIELDS[field_of[key]], cookie=0x307BA))
+        if key in ("pa", "ha", "sa"):
+            for event in (0x20, 0x38):
+                struct.pack_into("<I", column, event, at["prs_sort_allowed"])
+        put(lay["ld_" + key], column)
     for va, data in league_leader_tabs(image, lay):
         put(va, data)
     return bytes(buf)
@@ -393,15 +432,29 @@ def league_leader_tabs(image, lay):
     _require(struct.unpack_from("<3I", header, TAB_FILTER_OFF - 8) == (0x0027CCD0, 0x10000, 6),
              "the League Leaders special teams tab is not retail")
     struct.pack_into("<I", header, TAB_TITLE_OFF, lay["t_ol"])
-    struct.pack_into("<I", header, TAB_SORT_OFF, lay["sort_ol"])
+    # I10: clear the retail pre-click rebuild (0x321820 at +0x64/+0x7C) on tab_ol so prs_sort_allowed rebuilds the
+    # 40-row shortlist AFTER deciding the new column and sort direction (ascending = 40 lowest, descending = 40 highest).
+    struct.pack_into("<II", header, 0x64, 0, 0)
+    struct.pack_into("<II", header, 0x7C, 0, 0)
+    struct.pack_into("<II", header, TAB_SORT_OFF, lay["sort_ol"], 0)
     tab_ol = bytes(header) + struct.pack("<7I", JERSEY, NAME_COLUMN, TEAM_NAME, lay["ld_pa"], lay["ld_ha"], lay["ld_sa"], 0)
-    return [(lay["t_ol"], _utf16(OL_TAB_TITLE)), (lay["sort_ol"], struct.pack("<2i", 3, -999)),
-            (lay["tab_def"], tab_def), (lay["tab_ol"], tab_ol)]
+    result = [(lay["t_ol"], _utf16(OL_TAB_TITLE)), (lay["sort_ol"], struct.pack("<2i", 3, -999)),
+              (lay["tab_def"], tab_def), (lay["tab_ol"], tab_ol),
+              (lay["sort_stats_ol"], struct.pack("<2i", 2, -999))]
+    for key, tabs, template in OL_STATS_TABS:
+        _require(image.read(tabs + 6 * 4, 4) == struct.pack("<I", template) and image.read(tabs + 8 * 4, 4) == bytes(4),
+                 f"the {key} stats tab terminator or template changed")
+        header = bytearray(image.read(template, TAB_HEADER))
+        struct.pack_into("<I", header, TAB_TITLE_OFF, lay["t_ol"])
+        struct.pack_into("<II", header, TAB_SORT_OFF, lay["sort_stats_ol"], 0)
+        cols = (JERSEY, NAME_COLUMN, lay["ld_pa"], lay["ld_ha"], lay["ld_sa"], 0)
+        result.append((lay["tab_" + key + "_ol"], bytes(header) + struct.pack("<6I", *cols)))
+    return result
 
 
-def sites(code_va):
+def sites(code_va, rt=runtime):
     """Every code edit as (label, VA, retail bytes, patched bytes)."""
-    at = labels(code_va)
+    at = labels(code_va, rt)
     out = []
     for label, va, before, entry, kind in SITE_TABLE:
         op = b"\xe9" if kind == "jmp" else b"\xe8"
@@ -411,9 +464,9 @@ def sites(code_va):
     return out
 
 
-def data_edits(code_va, read_only_va=0):
+def data_edits(code_va, read_only_va=0, rt=runtime):
     """The table edits: the card jump table and screen bytes (.text), the League Leaders slots (.rdata)."""
-    at = labels(code_va)
+    at = labels(code_va, rt)
     lay = read_only_layout(read_only_va) if read_only_va else None
     out = [(label, va, struct.pack("<I", retail), struct.pack("<I", at[stub])) for label, va, retail, stub in CARD_JUMPS]
     out.append(("card_ol_screens", CARD_POSITION_TABLE + OL_POSITIONS[0], bytes([6, 6, 6]), bytes([4, 4, 4])))
@@ -423,6 +476,11 @@ def data_edits(code_va, read_only_va=0):
     out.append(("leaders_defense_tab", DEFENSE_TAB_SLOT, struct.pack("<I", DEFENSE_TAB),
                 struct.pack("<I", lay["tab_def"] if lay else 0)))
     out.append(("leaders_offensive_line_tab", NEW_TAB_SLOT, bytes(4), struct.pack("<I", lay["tab_ol"] if lay else 0)))
+    for key, tabs, _template in OL_STATS_TABS:
+        out.append((key + "_offensive_line_tab", tabs + 7 * 4, bytes(4),
+                    struct.pack("<I", lay["tab_" + key + "_ol"] if lay else 0)))
+    for label, va, retail in PASSING_2PT_SLOTS:
+        out.append((label, va, struct.pack("<I", retail), bytes(4)))
     return out
 
 
@@ -441,6 +499,7 @@ def allocations(payload):
 
 
 def _guard_digest(image, va, size):
+    from . import nfl2k5_history_pool as history_pool
     content = bytearray(image.read(va, size))
     # mask this owner's own edits back to retail
     for label, sva, before, _e, _k in SITE_TABLE:
@@ -455,6 +514,10 @@ def _guard_digest(image, va, size):
         a = CARD_POSITION_TABLE + pos
         if va <= a < va + size:
             content[a - va] = 6
+    for _label, sva, before, _after in history_pool.applied_sites(image):
+        lo, hi = max(va, sva), min(va + size, sva + len(before))
+        if lo < hi:
+            content[lo - va:hi - va] = before[lo - sva:hi - sva]
     return hashlib.sha256(bytes(content)).hexdigest()
 
 
@@ -469,7 +532,7 @@ def _check_guards(image):
         _require(_guard_digest(image, va, size) == GUARD_SHA256_PINNED[label], f"pass rush dependency changed: {label}")
 
 
-def _recognize(payload):
+def _recognize(payload, rt=runtime):
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_cave_oracle import XbeImage
     image = XbeImage(payload)
@@ -479,35 +542,53 @@ def _recognize(payload):
     code_va = rows["code"]["va"] if rows else 0
     ro_va = rows["read_only"]["va"] if rows else 0
     states = set()
-    for _l, va, before, after in sites(code_va):
+    for _l, va, before, after in sites(code_va, rt):
         got = image.read(va, len(before))
         states.add("retail" if got == before else "applied" if rows and got == after else "foreign")
-    for _l, va, before, after in data_edits(code_va, ro_va):
+    for _l, va, before, after in data_edits(code_va, ro_va, rt):
         got = image.read(va, len(before))
         states.add("retail" if got == before else "applied" if rows and got == after else "foreign")
     if rows:
         code = image.read(code_va, CODE_SIZE)
         states.add("retail" if code == b"\xcc" * CODE_SIZE else
-                   "applied" if code == code_for(code_va, rows["data"]["va"], ro_va) else "foreign")
+                   "applied" if code == code_for(code_va, rows["data"]["va"], ro_va, rt) else "foreign")
         ro = image.read(ro_va, READ_ONLY_SIZE)
         if ro != bytes(READ_ONLY_SIZE):
-            states.add("applied" if ro == read_only_bytes(image, code_va, ro_va, source_lists(payload)) else "foreign")
+            states.add("applied" if ro == read_only_bytes(image, code_va, ro_va, source_lists(payload), rt) else "foreign")
     _require(states in ({"retail"}, {"applied"}), "foreign or mixed pass rush stats bytes")
     return next(iter(states))
 
 
-# b780 n6: beta-79 / SOFTDRINK 2K28 v0.8 carries the smaller revision (read-only tables 2,816 bytes, no card cell text).
-# Its exact install (as e8c1de3a8's recognizer, frozen in nfl2k5_pass_rush_stats_b779, accepts it) reads "previous";
-# this release's tables do not fit its allocations, so apply() refuses to update it in place.
-PREVIOUS_REVISION = "beta-79"
-PREVIOUS_REFUSAL = ("Pass rush stats on this disc are the beta 79 revision. This release's version needs more room than "
-                    "the earlier build gave it, so it cannot be updated in place. Rebuild from your retail game, or turn "
-                    "Pass rush stats off to keep the beta 79 version.")
+def _is_b81prev(payload):
+    try:
+        from . import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        return _recognize(payload, b81prev) == "applied"
+    except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
+        return False
+
+
+def can_upgrade_in_place(payload):
+    """True when the executable carries the same-size beta-81 preview pass-rush revision (upgradeable in place)."""
+    return _is_b81prev(payload)
+
+
+# Both older layouts have smaller allocations. Their frozen templates verify code, tables and sites before a rebuild is suggested.
+PREVIOUS_REVISION = "beta-79/beta-80"
+PREVIOUS_REFUSAL = ("This disc has an earlier Pass rush stats layout (beta 79 or beta 80). "
+                    "Rebuild from your retail game to install the updated Offensive Line menus.")
 
 
 def status(payload):
     try:
         return _recognize(payload)
+    except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
+        pass
+    if _is_b81prev(payload):
+        return "previous"
+    try:
+        from . import nfl2k5_pass_rush_stats_b780 as beta80
+        if beta80._recognize(payload) == "applied":
+            return "previous"
     except (ValueError, TypeError, KeyError, IndexError, struct.error, OverflowError, UnicodeError, OSError):
         pass
     try:
@@ -518,13 +599,15 @@ def status(payload):
 
 
 def apply(payload):
-    """Install, or replay an identical installation. Needs a sealed scale-out image or retail."""
+    """Install, upgrade in place from beta-81 preview, or replay an identical installation."""
     from . import nfl2k5_xbe_space as space
     from .nfl2k5_bump_strength import _sections, section_digest
     from .nfl2k5_cave_oracle import XbeImage
     state = status(payload)
     _require(state != "foreign", "the source executable is not retail or pass rush stats")
-    _require(state != "previous", PREVIOUS_REFUSAL)   # b780 n6
+    upgrading = state == "previous" and _is_b81prev(payload)
+    if state == "previous" and not upgrading:
+        _require(False, PREVIOUS_REFUSAL)   # b780 n6
     common = dict(owner=OWNER, experimental=True, runtime_witnessed=False, fields=dict(FIELDS),
                   targets_field=TARGETS_FIELD)
     if state == "applied":
@@ -540,17 +623,26 @@ def apply(payload):
     rows = allocations(payload)
     code_va, ro_va, data_va = rows["code"]["va"], rows["read_only"]["va"], rows["data"]["va"]
     image = XbeImage(payload)
-    ro = read_only_bytes(image, code_va, ro_va, source_lists(payload))
-    payload, _ = space.install_code(payload, OWNER, code_for(code_va, data_va, ro_va))
-    payload, _ = space.install_read_only(payload, OWNER, ro)
+    lists = source_lists(payload)
+    ro = read_only_bytes(image, code_va, ro_va, lists)
+    prev_code = prev_ro = None
+    prev_map = {}
+    if upgrading:
+        from . import nfl2k5_pass_rush_stats_code_b81prev as b81prev
+        prev_code = code_for(code_va, data_va, ro_va, b81prev)
+        prev_ro = read_only_bytes(image, code_va, ro_va, lists, b81prev)
+        prev_map = {va: after for _l, va, _old, after in sites(code_va, b81prev) + data_edits(code_va, ro_va, b81prev)}
+    payload, _ = space.install_code(payload, OWNER, code_for(code_va, data_va, ro_va), previous=prev_code)
+    payload, _ = space.install_read_only(payload, OWNER, ro, previous=prev_ro)
     image = XbeImage(payload)
     buf = bytearray(payload)
     edits = []
     for label, va, old, new in sites(code_va) + data_edits(code_va, ro_va):
-        off = image.offset(va, len(old))
-        _require(bytes(buf[off:off + len(old)]) == old, f"pass rush site {va:#x} is not retail")
+        expected = prev_map.get(va, old) if upgrading else old
+        off = image.offset(va, len(expected))
+        _require(bytes(buf[off:off + len(expected)]) == expected, f"pass rush site {va:#x} is not expected")
         buf[off:off + len(new)] = new
-        edits.append(dict(label=label, va=hex(va), before=old.hex(), after=new.hex()))
+        edits.append(dict(label=label, va=hex(va), before=expected.hex(), after=new.hex()))
     for section in _sections(buf):
         buf[section.header_offset + 36:section.header_offset + 56] = section_digest(buf, section)
     result = bytes(buf)
@@ -561,7 +653,8 @@ def apply(payload):
                         after_sha256=hashlib.sha256(result).hexdigest(),
                         changed_bytes=space.count_differing_bytes(before, result),
                         file_growth=len(result) - len(before), allocation=allocation_receipt, edits=edits,
-                        reservations=[r for r in space.reservations(result) if r["owner"] == OWNER])
+                        reservations=[r for r in space.reservations(result) if r["owner"] == OWNER],
+                        **({"upgraded_from": "b81prev"} if upgrading else {}))
 
 
 

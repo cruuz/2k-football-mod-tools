@@ -17,13 +17,16 @@ from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 import hashlib
+import stat
+import threading
 from typing import Any
 
 from PyQt5.QtCore import QObject, QRunnable, Qt, QThreadPool, pyqtSignal
-from mod_editor.gui.task_delivery import roomy_pool  # b780 CI: 8 MiB worker stacks (macOS)
+from mod_editor.gui.task_delivery import READ_WAIT_MS, roomy_pool, writes_in_progress, writing  # b780 CI: 8 MiB worker stacks (macOS)
 from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QDoubleSpinBox,
     QFileDialog,
     QFrame,
@@ -77,22 +80,49 @@ class _TaskSignals(QObject):
     finished = pyqtSignal()
 
 
+class _Cancelled(Exception):
+    """The panel stopped a read-only task at its next progress step."""
+
+
 class _Task(QRunnable):
-    def __init__(self, operation: Callable[[ProgressSink], object]) -> None:
+    """One background operation.
+
+    b81 (B3batch 12/11 segfault): a ``cancellable`` task (the read-only identity
+    check and entry-table read) stops at its next progress step once
+    ``cancelled`` is set, so BumpPanel.shutdown() can stop a multi-gigabyte hash
+    within one 16 MiB chunk and wait for it.  Writes are never cancelled: the
+    shutdown waits for them to finish.  A stopped task reports no result and
+    no error, only ``finished``."""
+
+    def __init__(self, operation: Callable[[ProgressSink], object], *,
+                 cancellable: bool = False) -> None:
         super().__init__()
         self.operation = operation
         self.signals = _TaskSignals()
+        self.cancellable = cancellable
+        self.cancelled = threading.Event()
         self.setAutoDelete(False)
 
     def run(self) -> None:
+        signals = self.signals   # one strong reference for the whole run
+
+        def progress(stage: str, completed: int, total: int) -> None:
+            if self.cancellable and self.cancelled.is_set():
+                raise _Cancelled
+            signals.progress.emit(stage, completed, total)
+
         try:
-            result = self.operation(self.signals.progress.emit)
+            result = self.operation(progress)
+        except _Cancelled:
+            pass
         except BaseException as exc:
-            self.signals.error.emit(str(exc).strip() or exc.__class__.__name__)
+            if not self.cancelled.is_set():
+                signals.error.emit(str(exc).strip() or exc.__class__.__name__)
         else:
-            self.signals.result.emit(result)
+            if not self.cancelled.is_set():
+                signals.result.emit(result)
         finally:
-            self.signals.finished.emit()
+            signals.finished.emit()
 
 
 # A full 4.7 GB SHA-256 every time a source or target is re-picked is the
@@ -101,13 +131,64 @@ class _Task(QRunnable):
 # from the cache, and any rewrite moves the identity and re-hashes.  Bounded,
 # because a long session may visit many images.
 _RETAIL_PROBE_CACHE_LIMIT = 16
-_RETAIL_PROBE_CACHE: "OrderedDict[tuple[str, int, int], bool]" = OrderedDict()
+# Key: (resolved path, size, mtime_ns, device, inode), so a same-size, same-mtime replacement is hashed again.
+# b81: the disc open stores verdicts from the GUI thread while this page's pool thread reads and stores them,
+# so every access goes through _RETAIL_PROBE_CACHE_LOCK.
+_RETAIL_PROBE_CACHE: "OrderedDict[tuple[str, int, int, int, int], bool]" = OrderedDict()
+_RETAIL_PROBE_CACHE_LOCK = threading.Lock()
 
 
 def clear_retail_probe_cache() -> None:
     """Forget every memoized retail-image verdict (tests and fresh sessions)."""
 
-    _RETAIL_PROBE_CACHE.clear()
+    with _RETAIL_PROBE_CACHE_LOCK:
+        _RETAIL_PROBE_CACHE.clear()
+
+
+def _cached_verdict(key: tuple[str, int, int, int, int]) -> bool | None:
+    with _RETAIL_PROBE_CACHE_LOCK:
+        cached = _RETAIL_PROBE_CACHE.get(key)
+        if cached is not None:
+            _RETAIL_PROBE_CACHE.move_to_end(key)
+        return cached
+
+
+def _store_verdict(key: tuple[str, int, int, int, int], verdict: bool) -> None:
+    with _RETAIL_PROBE_CACHE_LOCK:
+        _RETAIL_PROBE_CACHE[key] = verdict
+        _RETAIL_PROBE_CACHE.move_to_end(key)
+        while len(_RETAIL_PROBE_CACHE) > _RETAIL_PROBE_CACHE_LIMIT:
+            _RETAIL_PROBE_CACHE.popitem(last=False)
+
+
+def file_identity(path: Path) -> tuple[str, int, int, int, int] | None:
+    """(resolved path, size, mtime_ns, device, inode) of a regular file, or None."""
+
+    try:
+        resolved = path.expanduser().resolve(strict=True)
+        info = resolved.stat()
+        if not stat.S_ISREG(info.st_mode):
+            return None
+        return (str(resolved), info.st_size, info.st_mtime_ns, info.st_dev, info.st_ino)
+    except OSError:
+        return None
+
+
+def remember_whole_image_digest(path: Path, before: tuple[str, int, int, int, int] | None,
+                                digest: object) -> bool:
+    """Reuse a whole-file SHA-256 that the disc open just computed, so this page does not hash the image again.
+
+    ``before`` is the file's identity taken before the open started. The verdict is stored only if the
+    file is still the same file (same resolved path, size, mtime_ns, device and inode) now that the open
+    has finished, under the key this page's own check uses; a file that changed is hashed again."""
+
+    if not isinstance(digest, str) or before is None:
+        return False
+    now = file_identity(path)
+    if now is None or now != before or now[1] != RETAIL_XISO_SIZE:
+        return False            # a different size never reaches the hash, so there is nothing to reuse
+    _store_verdict(now, digest.lower() == RETAIL_XISO_SHA256)
+    return True
 
 
 def _retail_probe(path: Path, progress: ProgressSink) -> bool:
@@ -116,11 +197,12 @@ def _retail_probe(path: Path, progress: ProgressSink) -> bool:
     info = path.stat()
     if info.st_size != RETAIL_XISO_SIZE:
         return False
-    key = (str(path.expanduser().resolve(strict=True)), info.st_size,
-           info.st_mtime_ns)
-    cached = _RETAIL_PROBE_CACHE.get(key)
+    key = file_identity(path)
+    if key is None or key[1] != info.st_size:
+        key = (str(path.expanduser().resolve(strict=True)), info.st_size,
+               info.st_mtime_ns, info.st_dev, info.st_ino)
+    cached = _cached_verdict(key)
     if cached is not None:
-        _RETAIL_PROBE_CACHE.move_to_end(key)
         return cached
     digest = hashlib.sha256()
     read = 0
@@ -131,10 +213,7 @@ def _retail_probe(path: Path, progress: ProgressSink) -> bool:
             read += len(chunk)
             progress("Checking image identity", read, size)
     result = digest.hexdigest() == RETAIL_XISO_SHA256
-    _RETAIL_PROBE_CACHE[key] = result
-    _RETAIL_PROBE_CACHE.move_to_end(key)
-    while len(_RETAIL_PROBE_CACHE) > _RETAIL_PROBE_CACHE_LIMIT:
-        _RETAIL_PROBE_CACHE.popitem(last=False)
+    _store_verdict(key, result)
     return result
 
 
@@ -160,10 +239,19 @@ class BumpPanel(QWidget):
         self._preview_png_path: Path | None = None
         self._target_is_retail = False
         self._syncing_strengths = False
+        # b81: the open-disc hook's latest source while a task is still running, and the request
+        # generation a source result must match to be shown (a stale one is dropped).
+        self._pending_source: Path | None = None
+        self._source_generation = 0
         self.setObjectName("bumpPanel")
         self._build_ui()
         self._connect()
         self._refresh_controls()
+        app = QApplication.instance()
+        if app is not None:
+            # Also on a quit that no window close preceded (update_ui ends the loop itself).
+            # A bound method of a QObject: PyQt holds the panel weakly and drops the slot with it.
+            app.aboutToQuit.connect(self.shutdown)
         initial_source = getattr(facade, "source_path", None)
         if isinstance(initial_source, Path) and initial_source.is_file():
             self._load_source(initial_source)
@@ -171,6 +259,25 @@ class BumpPanel(QWidget):
     @property
     def operation_in_progress(self) -> bool:
         return self._busy
+
+    def shutdown(self, timeout_ms: int = -1) -> bool:
+        """Stop the read-only tasks at their next 16 MiB step and wait for every task; True when idle.
+
+        The Studio calls this when its window close is accepted and when the application
+        quits. Without it the identity check (a full SHA-256 of a 4.7-6.3 GB image, minutes
+        on a busy drive) kept running after the window was gone and emitted progress on a
+        signal object that Python had already destroyed: B3batch 12/11, "Fatal Python error:
+        Segmentation fault" in _retail_probe while the main thread was elsewhere. A write in
+        progress is not cancelled; this waits for it to finish."""
+        self._pending_source = None
+        for task in tuple(self._tasks):
+            if task.cancellable:
+                task.cancelled.set()
+        if writes_in_progress(self):
+            timeout_ms = -1                 # a write is always waited for
+        elif timeout_ms < 0:
+            timeout_ms = READ_WAIT_MS       # a read is waited for briefly, then let go
+        return bool(self._pool.waitForDone(timeout_ms))
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -406,19 +513,27 @@ class BumpPanel(QWidget):
         self,
         operation: Callable[[ProgressSink], object],
         on_success: Callable[[object], None],
+        *,
+        cancellable: bool = False,
+        writes: bool = True,
+        on_error: Callable[[str], None] | None = None,
     ) -> None:
         if self._busy:
             return
+        if cancellable:
+            writes = False          # only read-only work is ever cancellable
+        if writes:
+            operation = writing(self, "The bump map", operation, self._pool)
         self._busy = True
         self.operation_state_changed.emit(True)
         self.progress_bar.setRange(0, 0)
         self.progress_bar.show()
         self._refresh_controls()
-        task = _Task(operation)
+        task = _Task(operation, cancellable=cancellable)
         self._tasks.add(task)
         task.signals.progress.connect(self._progress)
         task.signals.result.connect(bound(self, on_success))
-        task.signals.error.connect(self._failed)
+        task.signals.error.connect(bound(self, on_error) if on_error is not None else self._failed)
 
         def finished() -> None:
             self._tasks.discard(task)
@@ -427,6 +542,8 @@ class BumpPanel(QWidget):
                 self.operation_state_changed.emit(False)
             self.progress_bar.hide()
             self._refresh_controls()
+            if self._pending_source is not None and not self._tasks:
+                self._start_pending_source()
 
         task.signals.finished.connect(bound(self, finished))
         try:
@@ -498,6 +615,7 @@ class BumpPanel(QWidget):
             IMAGE_FILTER,
         )
         if chosen:
+            self._source_generation += 1
             self._load_source(Path(chosen))
 
     def load_source(self, path: Path | str) -> None:
@@ -506,11 +624,29 @@ class BumpPanel(QWidget):
         A disc this page cannot read is reported on its status line, never as a dialog: the
         hook runs for every page at once and nobody asked this page a question."""
 
-        if not self._busy:
-            self._quiet_failure = True
-            self._load_source(Path(path))
+        # b81: a disc opened while this page is still busy used to be ignored, so the page kept
+        # showing the previous disc. Now the newest source waits for the running task: a read-only
+        # check is cancelled at its next 16 MiB step, a write is allowed to finish, and the new
+        # source is read as soon as the page is free.
+        self._pending_source = Path(path)
+        self._source_generation += 1
+        if self._busy:
+            for task in tuple(self._tasks):
+                if task.cancellable:
+                    task.cancelled.set()
+            return
+        self._start_pending_source()
+
+    def _start_pending_source(self) -> None:
+        path, self._pending_source = self._pending_source, None
+        if path is None:
+            return
+        self._quiet_failure = True
+        self._load_source(path)
 
     def _load_source(self, path: Path) -> None:
+        generation = self._source_generation
+
         def load(progress: ProgressSink) -> dict[str, object]:
             is_retail = _retail_probe(path, progress)
             rows = list_packages(path)
@@ -518,6 +654,8 @@ class BumpPanel(QWidget):
 
         def done(result: object) -> None:
             assert isinstance(result, dict)
+            if generation != self._source_generation or self._pending_source is not None:
+                return      # a newer disc was opened meanwhile: this answer is for a source no longer current
             self._quiet_failure = False
             self.retail_warning.setVisible(bool(result["retail"]))
             self.source_field.setText(str(result["path"]))
@@ -530,8 +668,13 @@ class BumpPanel(QWidget):
             suffix = " — retail image is read-only" if result["retail"] else ""
             self._set_status(f"{len(self._packages)} uniform package(s) found{suffix}")
 
+        def failed(message: str) -> None:
+            if generation != self._source_generation or self._pending_source is not None:
+                return      # a failure for a disc that is no longer current: no status, no dialog
+            self._failed(message)
+
         self._set_status("Reading the entry table…")
-        self._run(load, done)
+        self._run(load, done, cancellable=True, on_error=failed)
 
     def _show_packages(self) -> None:
         self.package_table.setRowCount(len(self._packages))
@@ -567,7 +710,7 @@ class BumpPanel(QWidget):
             else:
                 self._set_status("Working copy set.")
 
-        self._run(lambda progress: _retail_probe(target, progress), done)
+        self._run(lambda progress: _retail_probe(target, progress), done, cancellable=True)
 
     def _package_selected(self) -> None:
         package = self._selected_package()
@@ -602,7 +745,7 @@ class BumpPanel(QWidget):
                 f"{len(chunks)} bump chunk(s)"
             )
 
-        self._run(lambda progress: package_bump_slots(source, outer_index), done)
+        self._run(lambda progress: package_bump_slots(source, outer_index), done, writes=False)
 
     def _slot_selected(self) -> None:
         name = self._selected_slot_name()
@@ -633,7 +776,7 @@ class BumpPanel(QWidget):
                 f"{metadata['mip_levels']} distance images. {scope} Experimental / unwitnessed."
             )
 
-        self._run(lambda progress: export_bump(source, outer_index, name), done)
+        self._run(lambda progress: export_bump(source, outer_index, name), done, writes=False)   # in-memory preview
 
     def _export_clicked(self) -> None:
         name = self._selected_slot_name()
@@ -697,7 +840,7 @@ class BumpPanel(QWidget):
 
         self._run(
             lambda progress: preview_import(source, outer_index, name, png_path),
-            done,
+            done, writes=False
         )
 
     def _write_clicked(self) -> None:
@@ -835,7 +978,7 @@ class BumpPanel(QWidget):
                 "sleeve share one float; sock is fixed at 0."
             )
 
-        self._run(lambda progress: read_strengths(source), done)
+        self._run(lambda progress: read_strengths(source), done, writes=False)
 
     def _choose_xbe_out(self) -> None:
         chosen, _filter = QFileDialog.getSaveFileName(

@@ -499,5 +499,19 @@ class NewcomerPolishTests(unittest.TestCase):
             panel.deleteLater()
 
 
+def tearDownModule():
+    # b81: a Build page's 200/250 ms estimate timers can still start a pool task while the deleted pages are
+    # torn down; stop them and wait, so no pool thread emits on a signal object interpreter exit destroyed
+    # (it printed "wrapped C/C++ object of type _Signals has been deleted" at exit).
+    from PyQt5 import sip
+    for widget in QApplication.allWidgets():
+        if isinstance(widget, BuildPanel) and not sip.isdeleted(widget):
+            widget.shutdown()
+    APP.processEvents()
+    for widget in QApplication.allWidgets():
+        if isinstance(widget, BuildPanel) and not sip.isdeleted(widget):
+            widget.shutdown()
+
+
 if __name__ == "__main__":
     unittest.main()

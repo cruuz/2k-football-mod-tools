@@ -30,7 +30,11 @@ CODE = bytes.fromhex(
     "eb833d00000000010f85dafeffff833da076e500020f85cdfeffff85ed0f84b6feffff85d20f84ae"
     "feffff8b850001000083f8200f839ffeffff3954c5000f8595feffff833d103aa800000f8588feff"
     "ff833db0bdbd00010f857bfeffffa1a0bdbd0085c00f8449feffff83f8070f8440feffff83f8080f"
-    "8437feffffe957feffff"
+    "8437feffffe957feffffe8fcffffff9c60e8b7fbffff833d00000000017563833d0800000000755a"
+    "833d0c000000017551833da076e500027548833db0bdbd0001753f833dbcbdbd000074368b2da4bd"
+    "bd0085ed742ca1a0bdbd0085c0740a83f807740583f8087519c7054400000001000000e80d000000"
+    "c7054400000000000000619dc3519c60e9effdffff833d44000000010f85dbfcffffb802000000c2"
+    "1800"
 )
 RELOCATIONS = (
     (2, 1, 'state', 0),
@@ -92,6 +96,13 @@ RELOCATIONS = (
     (1012, 1, 'state', 0),
     (1034, 1, 'state', 0),
     (1043, 1, 'state', 0),
+    (1171, 2, 'mark_sim_native', 0),
+    (1184, 1, 'state', 0),
+    (1193, 1, 'state', 0),
+    (1202, 1, 'state', 0),
+    (1267, 1, 'state', 0),
+    (1282, 1, 'state', 0),
+    (1303, 1, 'state', 0),
     (240, 2, 'camera_size_native', 0),
     (283, 2, 'load_continue', 0),
     (332, 2, 'league_native', 0),
@@ -103,6 +114,10 @@ LABELS = {
     'allocate': 124,
     'allocate_done': 160,
     'attempt_done': 1010,
+    'auto_dialog_1': 1301,
+    'auto_dialog_2': 1301,
+    'auto_dialog_3': 1301,
+    'auto_dialog_4': 1301,
     'career_complete': 1027,
     'close_device': 985,
     'desk': 562,
@@ -137,7 +152,11 @@ LABELS = {
     'save_slot': 958,
     'serialize': 163,
     'serialize_done': 192,
-    'simulated': 70,
+    'simulated': 1170,
+    'simulated_attempt': 1293,
+    'simulated_done': 1290,
+    'simulated_save': 1265,
+    'simulated_witnessed': 70,
     'slot_loop': 902,
     'success_dialog': 514,
     'success_not_franchise': 546,

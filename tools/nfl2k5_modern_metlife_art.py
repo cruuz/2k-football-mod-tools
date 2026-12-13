@@ -582,15 +582,40 @@ def jets_endzones(args):
     return [im.crop((k * 256 * S, 0, (k + 1) * 256 * S, H * S)) for k in range(3)]
 
 
-#: The Jets' midfield as painted for 2026 home games (newyorkjets.com gallery "MetLife Stadium Ready for the Jets
-#: White Out", 2026-09-20): the 2024 logo with its colours reversed (a white oval, a thin green ring just inside
-#: the white rim, green JETS and plane), about 14.8 yards along the field (measured against the yard lines around
-#: it) and 8.85 across: the logo keeps its own 1.67:1 oval, which the hash rows at 10 ft 3 in confirm. The retail center_logo quad is 10 x 9.26 yards; the s19 quad rule makes it 15.2 x 9.26.
+#: The Jets' standard midfield at MetLife Stadium (green oval with white outer rim, white JETS and plane),
+#: about 14.8 yards along the field (measured against the yard lines around it) and 8.85 across: the logo keeps
+#: its own 1.67:1 oval, which the hash rows at 10 ft 3 in confirm. The retail center_logo quad is 10 x 9.26 yards;
+#: the s19 quad rule makes it 15.2 x 9.26. The whiteout reversal is kept in jets_midfield_whiteout() for W3.
 JETS_MIDFIELD_YD = (14.8, 8.85)
 JETS_QUAD_YD = (7.6, 4.63)             # half extents: along, across
 
 
 def jets_midfield(args):
+    """Standard Jets green-oval midfield with white outer rim and white JETS lettering."""
+    from scipy import ndimage as ndi
+    logo = np.asarray(load_mark(Path(args.logos) / "New_York_Jets_2024.png"), dtype=np.float64)
+    a = logo[..., 3] / 255.0
+    ys, xs = np.where(a > 0.5)
+    logo, a = logo[ys.min():ys.max() + 1, xs.min():xs.max() + 1], a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    white = (logo[..., :3].min(-1) > 180) & (a > 0.5)
+    inside = ndi.binary_fill_holes((a > 0.5) & ~white)            # the green interior with the letters in it
+    letters = white & inside
+    green = np.array([17, 87, 64], float)
+    rgb = np.empty(logo.shape[:2] + (3,))
+    rgb[:] = (245, 246, 244)
+    m = ndi.gaussian_filter((inside & ~letters).astype(float), 1.0)[..., None]
+    rgb = rgb * (1 - m) + green * m
+    mark = Image.fromarray(np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8), "RGBA")
+    W, H = 256 * S, 256 * S
+    w = int(round(W * JETS_MIDFIELD_YD[0] / (2 * JETS_QUAD_YD[0])))
+    h = int(round(H * JETS_MIDFIELD_YD[1] / (2 * JETS_QUAD_YD[1])))
+    im = canvas(256, 256, (0, 0, 0, 0))
+    im.alpha_composite(mark.resize((w, h), Image.LANCZOS), ((W - w) // 2, (H - h) // 2))
+    return im
+
+
+def jets_midfield_whiteout(args):
+    """Alternate Jets White Out midfield (white oval, thin green ring, green JETS and plane; W3)."""
     from scipy import ndimage as ndi
     logo = np.asarray(load_mark(Path(args.logos) / "New_York_Jets_2024.png"), dtype=np.float64)
     a = logo[..., 3] / 255.0

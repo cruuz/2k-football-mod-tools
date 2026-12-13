@@ -187,6 +187,18 @@ class RetailTests(unittest.TestCase):
         corners19 = receipt19["geometry"][0]["corners_m"]
         self.assertEqual(sorted((round(abs(x), 3), round(abs(z), 3)) for x, y, z in corners19), [(4.234, 6.949)] * 4)
 
+    def test_jets_default_midfield_is_standard_green_oval(self):
+        """I34: Jets default MetLife midfield is the standard green oval with white lettering, not whiteout."""
+        import numpy as np
+        from PIL import Image
+        path = mm.DATA_DIR / "art/s19/field/center_logo.png"
+        rgba = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float64)
+        opaque = rgba[..., 3] > 200
+        # Green oval interior dominates: green channel clearly exceeds red, and mean red < 120 (whiteout was ~185).
+        r_mean, g_mean, b_mean = rgba[opaque, :3].mean(axis=0)
+        self.assertLess(r_mean, 120.0, f"expected green-oval midfield, got mean RGB ({r_mean:.1f}, {g_mean:.1f}, {b_mean:.1f})")
+        self.assertGreater(g_mean - r_mean, 30.0)
+
     @requires_real_pack("modern_metlife")
     def test_stadium_system_bytes_change_only_in_collapsed_lanes_and_moved_markers(self):
         import struct

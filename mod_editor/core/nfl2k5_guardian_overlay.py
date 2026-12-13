@@ -155,6 +155,17 @@ def _inspect(payload):
                          and (moments.status(payload) == "applied" or moments.Probe.status(payload) == "applied"),
                          "foreign Guardian historic star dependency")
                 blob[start:start + len(star_retail)] = star_retail
+        # b81 (reviewer 1, 12/10): Helmet side numbers rewrites the 4-byte route-table address at 0x8F044 inside the
+        # player builder's helmet block, which this guard spans. Normalize it only after that owner's complete status
+        # reads applied (its own sites, page and table verified); any other change there stays foreign.
+        from . import nfl2k5_helmet_side_numbers as sides
+        route_va, route_retail = sides.ROUTE_SITE, sides.ROUTE_RETAIL
+        if va <= route_va and route_va + len(route_retail) <= va + size:
+            start = route_va - va
+            if blob[start:start + len(route_retail)] != route_retail:
+                _require(blob[start:start + 3] == route_retail[:3] and sides.status(payload) == "applied",
+                         "foreign Guardian helmet number route dependency")
+                blob[start:start + len(route_retail)] = route_retail
         _require(hashlib.sha256(blob).hexdigest() == digest, f"foreign Guardian dependency at {va:#x}")
     state, practice = "retail", True
     labels = {name: 0 for name in HOOKS}

@@ -159,6 +159,10 @@ class PackExtentResolverTests(unittest.TestCase):
             def repair_awards_timing(xbe: bytes) -> tuple[bytes, dict]:  # b771 v1i: already repaired, nothing written
                 return xbe, {"already_applied": True}
 
+            @staticmethod
+            def repair_injury_season_end(xbe: bytes) -> tuple[bytes, dict]:  # b81 sportscenter: already moved
+                return xbe, {"already_applied": True}
+
         class Deadline:  # b778-tr1: reads the retail trade-deadline sites the stubbed bytes cannot carry
             @staticmethod
             def status(_xbe: bytes) -> str:
@@ -208,7 +212,9 @@ class PackExtentResolverTests(unittest.TestCase):
             return {}
 
         target = self.tmp / "built.iso"
-        plan = mod_build.BuildPlan(str(self.image), str(target), season_2026=True)
+        # b81 integration (#32 merge): modern jersey numbers follow season_2026 and would read this fixture's stubbed
+        # executable (b"XBEH") as foreign; the test isolates the schedule writer, so the box is left clear
+        plan = mod_build.BuildPlan(str(self.image), str(target), season_2026=True, modern_numbers=False)
         with (
             mock.patch.object(mod_build, "_core_module", core),
             mock.patch.object(mod_build, "_tools_module", tools),
@@ -218,6 +224,18 @@ class PackExtentResolverTests(unittest.TestCase):
             # books. The scoring gate has its own real/synthetic archive tests.
             mock.patch.object(mod_build, "_check_playbook_scoring", return_value={"synthetic": True}),
             mock.patch("mod_editor.core.nfl2k5_unc_bowl_uniforms.apply_to_image", return_value={"synthetic": True}),
+            # b81 stream-art I34: the modern playoff field art step opens pack 0 as the real outer archive (a table of
+            # 288 stadium bundles). This fixture's pack 0 is 32 KiB of counting bytes, not an archive, so the step
+            # is stubbed like the other archive writers; a raw-dump layout with a REAL outer archive is proven in
+            # test_playoff_field_art_finds_pack0_on_a_raw_dump_through_the_directory below.
+            mock.patch("mod_editor.core.nfl2k5_playoff_field_art.apply_image",
+                       return_value={"status": "synthetic", "venues": 32, "updated": 0, "skipped": 288}),
+            # b81 stream-art W3 / W2: the alternate field art and captain patch steps read the real executable and
+            # the kit archive, which this fixture's stubbed b"XBEH" and counting bytes are not either.
+            mock.patch("mod_editor.core.nfl2k5_alt_fields.apply_image",
+                       return_value={"status": "synthetic", "xbe": None, "kits": 0}),
+            mock.patch("mod_editor.core.nfl2k5_captain_patch.apply_to_image",
+                       return_value={"status": "synthetic", "xbe": None}),
             # b775-int1: sb1's franchise Super Bowl hosts step (season_2026 on a disc image) reads the real ROST; this
             # fixture has random pack bytes, so stub it like the other late image steps.
             mock.patch("mod_editor.core.nfl2k5_super_bowl_hosts.apply_to_image",
@@ -251,6 +269,47 @@ class PackExtentResolverTests(unittest.TestCase):
                 self.assertTrue(built.read(len(chunk))==expected,
                                 f'nothing outside the two template writes may change: block {at:#x}')
                 at+=len(chunk)
+
+    def test_playoff_field_art_finds_pack0_on_a_raw_dump_through_the_directory(self) -> None:
+        """The playoff field art step is not a raw-dump problem: it opens pack 0 through the XDVDFS directory.
+
+        The fixture above carries counting bytes as pack 0, which is no outer archive, so the step cannot run on it
+        (it is stubbed there). Here pack 0 is a REAL outer archive holding one retail stadium bundle, on a plain
+        xiso and again behind a redump-style game-partition base: the same bundle bytes must result either way.
+        """
+
+        retail = os.environ.get("NFL2K5_RETAIL_XISO")
+        if not retail or not Path(retail).is_file():
+            self.skipTest("NFL2K5_RETAIL_XISO not set")
+        from mod_editor.core import nfl2k5_historic_styles as hs, nfl2k5_modern_metlife as mm
+        from mod_editor.core import nfl2k5_playoff_field_art as pfa
+        from tests.nfl2k5_xiso_fixture import SyntheticXiso
+
+        with hs.Source(Path(retail)) as source:
+            raw = source.get("s06dd.iff")
+        expected, _ = pfa.apply_bundle(raw)
+        self.assertNotEqual(expected, raw)
+        fixture = SyntheticXiso(self.tmp, [(mm.name_id("s06dd.iff"), raw)], pack_sizes=(0x200000,), pack_sectors=(64,))
+        raw_dump = self.tmp / "raw-dump.iso"
+        with raw_dump.open("wb") as stream:       # the same game partition, behind the XGD2 video partition
+            stream.seek(REDUMP_BASE)
+            stream.write(fixture.image)
+        for label, path, base in (("xiso", fixture.path, 0), ("raw dump", raw_dump, REDUMP_BASE)):
+            with self.subTest(layout=label):
+                work = path                       # temp files of this test; built in place like a Studio copy
+                fd = os.open(work, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+                try:
+                    self.assertEqual(xiso.locate_xdvdfs_base(fd, os.fstat(fd).st_size), base)
+                    self.assertEqual(xiso.pack_extent(fd, os.fstat(fd).st_size, "0")[0], base + 64 * SECTOR)
+                finally:
+                    os.close(fd)
+                receipt = pfa.apply_image(work)
+                self.assertEqual((receipt["status"], receipt["updated"], receipt["skipped"]), ("applied", 1, 287))
+                with open(work, "rb") as built:
+                    built.seek(base + 64 * SECTOR + fixture.entry_offsets[0])
+                    self.assertEqual(built.read(len(raw)), expected)
+                    built.seek(base + 64 * SECTOR + fixture.entry_offsets[0])
+                    self.assertNotEqual(built.read(len(raw)), raw)
 
     def test_mod_build_refuses_an_image_whose_pack0_is_not_retail_sized(self) -> None:
         fd = os.open(self.image, os.O_RDWR | getattr(os, "O_BINARY", 0))

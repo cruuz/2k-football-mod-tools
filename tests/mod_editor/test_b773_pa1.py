@@ -206,7 +206,7 @@ class ShippedData(unittest.TestCase):
 class Build(unittest.TestCase):
     def test_build_runs_it_after_the_uf3_finish(self):
         source = (ROOT / "mod_editor/core/mod_build.py").read_text(encoding="utf-8")
-        self.assertLess(source.index("kit_fixes.apply_finish(target)"), source.index('_core_module("nfl2k5_pants_hem_2026")'))
+        self.assertLess(source.index("kit_fixes.apply_finish(target"), source.index('_core_module("nfl2k5_pants_hem_2026")'))
         self.assertLess(source.index('_core_module("nfl2k5_menu_icon_uf3")'),
                         source.index('_core_module("nfl2k5_pants_hem_2026")'))
 

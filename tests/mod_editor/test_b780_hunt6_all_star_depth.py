@@ -117,20 +117,29 @@ class UpgradeTests(unittest.TestCase):
         patched, receipt = locks.apply(data)
         self.assertEqual(locks.read_any(patched)["status"], "applied")
         self.assertEqual((receipt["revision"], receipt["upgraded_from"]), (locks.REVISION, 4))
-        # b780 sub1 (revision 6) also rewrites the KR arm; its bytes are checked as that site's own run below
-        self.assertEqual(sorted(e["label"] for e in receipt["edits"]), ["screen_kr", "screen_swap", "weekly_all_star_skip"])
+        # b780 sub1 (rev 6) rewrites the KR arm; b81 #47k (rev 7) updates compactor, rank stage and weekly sort
+        self.assertEqual(sorted(e["label"] for e in receipt["edits"]),
+                         ["compactor", "screen_kr", "screen_swap", "weekly_all_star_skip",
+                          "weekly_rank_stage", "weekly_sort_release"])
         image = XbeImage(patched)
         text = strength._section_for_offset(strength._sections(patched), image.offset(locks.ALL_STAR_VA, 5))
         ranges = _ranges(data, patched)
         owned = {image.offset(locks.ALL_STAR_SKIP_VA, 17): 17, image.offset(locks.ALL_STAR_VA + 1, 3): 3}
         digest = range(text.header_offset + 36, text.header_offset + 56)
-        kr = range(image.offset(locks.KR_SET_VA, 1), image.offset(locks.KR_SET_VA, 1) + len(locks.RETAIL_KR_SET))
-        # exactly the 17-byte check, the call's three changed displacement bytes, the KR arm and the .text section
-        # digest (b780 st1: a digest byte that happens to stay equal splits the digest's run, so the digest and the
-        # KR arm are checked as fields)
-        self.assertEqual({lo: n for lo, n in ranges if lo not in digest and lo not in kr}, owned)
-        self.assertTrue(all(lo + n <= kr.stop for lo, n in ranges if lo in kr))
+        extra_sites = (
+            (locks.KR_SET_VA, len(locks.RETAIL_KR_SET)),
+            (locks.COMPACT_VA, len(locks.RETAIL_COMPACT)),
+            (locks.RANK_STAGE_VA, len(locks.RETAIL_RANK_STAGE)),
+            (locks.SORT_VA, len(locks.RETAIL_SORT)),
+        )
+        extra_ranges = [range(image.offset(va, 1), image.offset(va, 1) + sz) for va, sz in extra_sites]
+        def _in_extra(lo, n):
+            return any(lo in r and lo + n <= r.stop for r in extra_ranges)
+        self.assertEqual({lo: n for lo, n in ranges if lo not in digest and not _in_extra(lo, n)}, owned)
         self.assertEqual(image.read(locks.KR_SET_VA, len(locks.PATCHED_KR_SET)), locks.PATCHED_KR_SET)
+        self.assertEqual(image.read(locks.COMPACT_VA, len(locks.PATCHED_COMPACT)), locks.PATCHED_COMPACT)
+        self.assertEqual(image.read(locks.RANK_STAGE_VA, len(locks.PATCHED_RANK_STAGE)), locks.PATCHED_RANK_STAGE)
+        self.assertEqual(image.read(locks.SORT_VA, len(locks.PATCHED_SORT)), locks.PATCHED_SORT)
         self.assertTrue(all(lo + n <= digest.stop for lo, n in ranges if lo in digest))
         self.assertNotEqual(patched[digest.start:digest.stop], data[digest.start:digest.stop])
         self.assertEqual(image.read(locks.ALL_STAR_SKIP_VA, 17), locks.ALL_STAR_SKIP)

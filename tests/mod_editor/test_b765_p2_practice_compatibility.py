@@ -14,6 +14,7 @@ from mod_editor.core import nfl2k5_practice_squad_screen as screen
 from mod_editor.core import nfl2k5_franchise_practice as practice
 from mod_editor.core import nfl2k5_xbe_space as space
 from mod_editor.core import nfl2k5_rdata_sites as sites
+from mod_editor.core import nfl2k5_b81_text_fit as b81_text_fit
 from mod_editor.core.nfl2k5_cave_oracle import XbeImage
 from tests.nfl2k5_practice_squad_screen_fixture import XBE, composed
 from tools.b765 import p1_repair
@@ -74,8 +75,11 @@ class DispatcherTests(unittest.TestCase):
         self.assertEqual(XbeImage(result).read(code['va'], code['size']), b'\xcc' * code['size'])
 
     def test_without_reserve_compatibility_no_screen_repair_is_selected(self):
+        # Since eba400864 (12/03) every build applies the b81 text fit (fixed strings, no option); nothing else may
+        # change: the historic screen and the reserve sites stay exactly as they were.
         result, receipt = build(self.legacy)
-        self.assertEqual(result, self.legacy)
+        self.assertEqual(result, b81_text_fit.apply(self.legacy)[0])
+        self.assertGreater(receipt['b81_text_fit_patch']['changed_bytes'], 0)
         self.assertNotIn('practice_squad_patch', receipt)
         self.assertNotIn('practice_squad_screen_patch', receipt)
 

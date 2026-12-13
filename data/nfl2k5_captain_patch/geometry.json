@@ -1,0 +1,62 @@
+{
+ "schema": "nfl2k5_captain_patch/geometry/v1",
+ "material": "CAPTAIN_patch",
+ "scenes": {
+  "o3c114": {
+   "vertex_count": 7396,
+   "strides": [
+    10,
+    6,
+    8
+   ],
+   "vertices": 9,
+   "strips": [
+    [
+     0,
+     3,
+     1,
+     4,
+     2,
+     5
+    ],
+    [
+     3,
+     6,
+     4,
+     7,
+     5,
+     8
+    ]
+   ],
+   "records_b64": "wfKYQD4CDoDOceaX8adFAP/Lv/4AgBzGaPWSQOEB1mjMctIL8adFAOhbfecAWF3N/PeSQEcB1mjMcr5/8adFAOhbfecAWF3NsPLnPdcCV/eEfOaX2BFFAPHTwBQAkB/sZfXnPaMCt9BEfNIL2BFFAO8jv+kAmJ/s+ffnPSoCt9BEfL5/2BE2AO8jv+kAmJ/ssPJTO0ADV/eEfOaXvns2APHTwBQAkB/sZfVSOwoDt9BEfNILvns2AO8jv+kAmJ/s5/dyO/4C9EdPcL5/vns2AP8zQAEAGBzD"
+  },
+  "o3c113": {
+   "vertex_count": 5065,
+   "strides": [
+    10,
+    6,
+    8
+   ],
+   "vertices": 9,
+   "strips": [
+    [
+     0,
+     3,
+     1,
+     4,
+     2,
+     5
+    ],
+    [
+     3,
+     6,
+     4,
+     7,
+     5,
+     8
+    ]
+   ],
+   "records_b64": "WPOuOBgCJICPbwnn8adpAP5zP/wA8NvB4PWsOKUB3qgObpIa8adpAOfDvOcAONzDV/isOAcB3qgObhtO8adRAOfDvOcAONzDRvMZNrECWO+EfAnn1hFpAPHTwBQAkB/s3PUZNoACt9BEfJIa1hFpAO8jv+kAmJ/sVPgZNgwCt9BEfBtO1hFRAO8jv+kAmJ/sRvOiMxUDWO+EfAnnuntRAPHTwBQAkB/s3PWhM+ECt9BEfJIauntRAO8jv+kAmJ/sQvi/M9cC9EdPcBtOuntRAP8zQAEAGBzD"
+  }
+ }
+}

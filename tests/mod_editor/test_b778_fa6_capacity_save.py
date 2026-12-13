@@ -237,8 +237,12 @@ class CapacitySavePathTests(unittest.TestCase):
         # every byte before the old tail is the save's own (records, names, history pool, tables) ...
         self.assertEqual(new_arena[:old_block - 16], old_arena[:old_block - 16])
         # ... the descriptor and block sit before the new end, the auxiliary tail at the end, zeros between
-        self.assertEqual(new_arena[new_block - 16:new_block + arena.BLOCK_SIZE],
-                         old_arena[old_block - 16:old_block + arena.BLOCK_SIZE])
+        # (b81 squads, PS5: the runtime turned the capacity layout's reserves on as the save loaded: the block's mask,
+        # flags and seal, words 20-31, differ; everything else in it moved as it was)
+        self.assertEqual(new_arena[new_block - 16:new_block + 20], old_arena[old_block - 16:old_block + 20])
+        self.assertEqual(new_arena[new_block + 32:new_block + arena.BLOCK_SIZE],
+                         old_arena[old_block + 32:old_block + arena.BLOCK_SIZE])
+        self.assertEqual(struct.unpack_from('<II', new_arena, new_block + 24), (0xFFFFFFFF, 0x100))
         if aux:
             self.assertEqual(new_arena[-aux:], old_arena[-aux:])
         # the whole 0x400 tail keeps its distance from the end (hn1's 448 spare bytes included) ...

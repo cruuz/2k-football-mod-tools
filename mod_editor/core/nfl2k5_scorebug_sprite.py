@@ -162,7 +162,7 @@ def load_layout(folder=None):
         require(all(r.get(k)==variants[0].get(k) for r in variants for k in ('box','pin','opacity','material','z')), 'Watermark variants must share one quad and placement.')
     for row in spec['fields']:
         require(row['source'] in SOURCES and row['glyph_set'] in spec['glyph_sets'], 'Unknown scorebug data source or glyph set.')
-        require(type(row['slots'])==int and 1<=row['slots']<=16, 'Each field needs 1–16 quads.')
+        require(type(row['slots'])==int and 1<=row['slots']<=16, 'Each field needs 1-16 quads.')
         require(row['alignment'] in ('left','center','right'), 'Unknown field alignment.')
         require(len(row['anchor'])==2 and all(_number(v) and 0<=v<=limit for v,limit in zip(row['anchor'],(1920,1080))), 'Invalid field anchor.')
         # Only the possession arrow and the TIMEOUT tab (sb) move between two positions: away at the anchor, home at
@@ -178,7 +178,7 @@ def load_layout(folder=None):
         require(0<len(gset['glyphs'])<=128, 'Too many glyphs in '+name)
         require(_number(gset.get('cap_height')) and 1<=gset['cap_height']<=110, 'Invalid glyph set cap height.')
         for token,row in gset['glyphs'].items():
-            require(1<=len(token)<=4 and all(0<ord(c)<128 for c in token), 'Glyph tokens must have 1–4 ASCII characters.')
+            require(1<=len(token)<=4 and all(0<ord(c)<128 for c in token), 'Glyph tokens must have 1-4 ASCII characters.')
             require(row['cell'] in spec['cells'] and len(row['size'])==2 and all(_number(v) and 0<=v<=256 for v in row['size']), 'Invalid glyph cell or size.')
             require(_number(row['advance']) and 0<row['advance']<=256 and _number(row.get('raise',0)), 'Invalid glyph advance.')
     if spec.get('team_accents'):
@@ -478,7 +478,9 @@ def reserved_colours(compiled):
     return tuple(result)
 
 
-def appendix(pack,folder=None,widescreen=False,watermark="auto"):
+def appendix(pack,folder=None,widescreen=False,watermark="auto",keep_washington=False):
+    """The appended scorebug resources. ``keep_washington`` (b81 W4) draws Washington's panel from the disc's own
+    retail Redskins logo instead of the shipped Commanders W; the pack must then carry that logo at retail."""
     from . import nfl2k5_scorebug_resources as art, nfl2k5_scorebug_ingame as scene
     from .nfl2k5_scorebug_assets import texture_chunk
     c=compile_folder(folder,widescreen,watermark)
@@ -491,14 +493,20 @@ def appendix(pack,folder=None,widescreen=False,watermark="auto"):
         palette=teams.load()
         plate_tints={name:t['plate'] for name,t in palette.items()}
         wing_tints={name:t['wing'] for name,t in palette.items()}
-    for team,rec in sorted(art.TEAM_LOGOS.items()):chunks.append(('TXTR','sb'+rec['asset_code']+'h0',art.mnf_panel_span(template,team,'home',plate_tints=plate_tints,logo_fit=c.spec.get('logo_fit'),wing_tints=wing_tints)))
+    kept=None
+    if keep_washington:
+        try:kept=art.retail_team_mark(pack,KEPT_TEAM)
+        except ValueError as exc:raise SpriteError("Keep Washington Redskins needs Washington's retail team logo on the disc ("+str(exc)+").") from exc
+    for team,rec in sorted(art.TEAM_LOGOS.items()):chunks.append(('TXTR','sb'+rec['asset_code']+'h0',art.mnf_panel_span(template,team,'home',plate_tints=plate_tints,logo_fit=c.spec.get('logo_fit'),wing_tints=wing_tints,logo_image=kept if team==KEPT_TEAM else None)))
+    # b81-seamen: the classic teams' own panels, which the engine names by identity (the Seamen: sbSEh0)
+    for key in sorted(art.CLASSIC_PANELS):chunks.append(('TXTR','sb'+key+'h0',art.classic_panel_span(template,key,plate_tints=plate_tints,logo_fit=c.spec.get('logo_fit'),wing_tints=wing_tints)))
     chunks.append(('TXTR','score_buga',texture_chunk('score_buga',c.atlas,template,alpha_aware=True,
         reserved_colours=reserved_colours(c))[0]))
     chunks.append(('SCNE','score_bug',scene_span(scene.pinned(sources['score_bug'],art.RESOURCES['score_bug']),c)))
     receipts=[dict(kind=k,name=n,size=len(b),sha256=hashlib.sha256(b).hexdigest()) for k,n,b in chunks]
     data=b''.join(b for _,_,b in chunks)
     require(len(data)<MAX_APPEND,'The scorebug exceeds the 0.4 MB resource limit; reduce the atlas or scene.')
-    return data,dict(version=VERSION,watermark=watermark,display=DISPLAY[bool(widescreen)]['name'],components=receipts,appended_bytes=len(data),font_count=0,texture_count=34,scene_count=1,quads=len(c.quads),native_heap_bytes=sum((len(b)+127)//128*128 for _,_,b in chunks))
+    return data,dict(version=VERSION,watermark=watermark,display=DISPLAY[bool(widescreen)]['name'],components=receipts,appended_bytes=len(data),font_count=0,texture_count=sum(k=='TXTR' for k,_,_ in chunks),scene_count=1,quads=len(c.quads),native_heap_bytes=sum((len(b)+127)//128*128 for _,_,b in chunks))
 
 
 def probe_sizes(folder=None):
@@ -514,14 +522,22 @@ def probe_sizes(folder=None):
         from . import nfl2k5_scorebug_teams as teams
         table_size += len(teams.load())*teams.ENTRY.size+teams.FOOTER.size
     scene_size=(TABLE_OFFSET+table_size+127)//128*128+32
-    appended=32*5280+2208+math.prod(spec['atlas'])+1184+scene_size
+    panels=len(art.TEAM_LOGOS)+len(art.CLASSIC_PANELS)   # b81-seamen: 32 club panels and the classic teams' own
+    appended=panels*5280+2208+math.prod(spec['atlas'])+1184+scene_size
     require(appended<MAX_APPEND,'The scorebug exceeds the 0.4 MB resource limit.')
     growth=((art.HUD_SIZE+appended+2047)//2048-(art.HUD_SIZE+2047)//2048)*2048
-    return 34,appended,growth
+    return panels+2,appended,growth
 
 
-def pack_status(pack,folder=None,widescreen=None,watermark=None):
-    """'retail', 'applied' or 'foreign'; widescreen=None accepts a collection built for either display."""
+#: the club whose panel keeps its retail mark when the build keeps Washington (b81 W4)
+KEPT_TEAM='WAS'
+
+
+def pack_status(pack,folder=None,widescreen=None,watermark=None,keep_washington=None):
+    """'retail', 'applied' or 'foreign'; widescreen=None accepts a collection built for either display.
+
+    ``keep_washington`` None accepts the Commanders panel or the kept retail Redskins panel; True or False
+    requires exactly that one, so a build never mistakes the other for its own."""
     from . import nfl2k5_scorebug_resources as art,nfl2k5_scorebug_ingame as scene
     import nfl_outer as outer
     try:
@@ -547,7 +563,8 @@ def pack_status(pack,folder=None,widescreen=None,watermark=None):
             from .nfl2k5_indicator_names import canonical_hud
             have=canonical_hud(have)
             modes=(False,True) if widescreen is None else (bool(widescreen),)
-            if not any(have==appendix(pack,folder,w,mark)[0] for w in modes for mark in (WATERMARK_MODES if watermark is None else (watermark,))) or any(pack[start+added:outer.align_up(start+added)]):return 'foreign'
+            keeps=(False,True) if keep_washington is None else (bool(keep_washington),)
+            if not any(have==appendix(pack,folder,w,mark,keep)[0] for keep in keeps for w in modes for mark in (WATERMARK_MODES if watermark is None else (watermark,))) or any(pack[start+added:outer.align_up(start+added)]):return 'foreign'
         return 'applied' if grown else 'retail'
     except (ValueError,KeyError,IndexError,struct.error,OSError):return 'foreign'
 
@@ -750,21 +767,44 @@ def gamedata_status(read,size,folder=None,widescreen=None,watermark=None):
         have=canonical_hud(have)
         modes=(False,True) if widescreen is None else (bool(widescreen),)
         marks=WATERMARK_MODES if watermark is None else (watermark,)
-        return 'applied' if any(have==appendix(view,folder,w,m)[0] for w in modes for m in marks) else 'foreign'
+        built={}
+        for w in modes:
+            for m in marks:
+                built[w,m]=appendix(view,folder,w,m)
+                if have==built[w,m][0]:return 'applied'
+        # b81 W4: a kept Washington differs from the default only in its own panel's pixels. This reader sees the
+        # HUD outer alone (not the team-logo outer), so it cannot rebuild the Redskins mark; it accepts the layout
+        # whose every other resource is exact and whose Washington panel keeps its name, size and plate/wing words.
+        return 'applied' if any(_only_kept_panel_differs(have,data,receipt) for data,receipt in built.values()) else 'foreign'
     except (ValueError,KeyError,IndexError,struct.error,OSError):return 'foreign'
 
 
-def compile_collection(pack,folder=None,widescreen=False,watermark="auto"):
+def _only_kept_panel_differs(have,expected,receipt):
+    """True when ``have`` is ``expected`` except for the pixels of the KEPT_TEAM panel (its first 96 bytes agree)."""
+    from . import nfl2k5_scorebug_resources as art
+    if len(have)!=len(expected):return False
+    name='sb'+art.TEAM_LOGOS[KEPT_TEAM]['asset_code']+'h0';at=0;seen=False
+    for row in receipt['components']:
+        size=row['size'];a=have[at:at+size];b=expected[at:at+size];at+=size
+        if row['name']==name and row['kind']=='TXTR':
+            if a[:96]!=b[:96] or a==b:return False
+            seen=True
+        elif a!=b:return False
+    return seen
+
+
+def compile_collection(pack,folder=None,widescreen=False,watermark="auto",keep_washington=False):
     from . import nfl2k5_scorebug_resources as art,nfl2k5_scorebug_assets as assets
-    state=pack_status(pack,folder,widescreen,watermark)
+    keep=bool(keep_washington)
+    state=pack_status(pack,folder,widescreen,watermark,keep)
     require(state!='foreign','Foreign or mixed sprite scorebug resources; rebuild from the supported base.')
     if state=='applied':return pack,dict(status='already_applied',changed_bytes=0,growth=0)
-    data,receipt=appendix(pack,folder,widescreen,watermark)
+    data,receipt=appendix(pack,folder,widescreen,watermark,keep)
     read=lambda count,offset:bytes(pack[offset:offset+count])
     parts,growth=assets.grow_pack(read,len(pack),{art.HUD_OUTER_INDEX:[data]})
     result=art.join_views([(source if isinstance(source,bytes) else pack,offset,size) for source,offset,size in parts])
-    require(pack_status(result,folder,widescreen,watermark)=='applied','Sprite collection read-back failed.')
-    return result,dict(receipt,resources=receipt['components'],probe='sprite',fonts=[],outer_index=art.HUD_OUTER_INDEX,outer_size_before=art.HUD_SIZE,outer_size_after=art.HUD_SIZE+len(data),status='applied',growth=len(result)-len(pack),sha256_before=art.pack_digest(pack),sha256_after=art.pack_digest(result),hud_espn_marks=hud_espn_marks(pack[art.HUD_START:art.HUD_START+art.HUD_SIZE]),runtime_witnessed=False,experimental=True)
+    require(pack_status(result,folder,widescreen,watermark,keep)=='applied','Sprite collection read-back failed.')
+    return result,dict(receipt,resources=receipt['components'],probe='sprite',fonts=[],outer_index=art.HUD_OUTER_INDEX,outer_size_before=art.HUD_SIZE,outer_size_after=art.HUD_SIZE+len(data),status='applied',growth=len(result)-len(pack),sha256_before=art.pack_digest(pack),sha256_after=art.pack_digest(result),hud_espn_marks=hud_espn_marks(pack[art.HUD_START:art.HUD_START+art.HUD_SIZE]),runtime_witnessed=False,experimental=True,keep_washington=keep)
 
 
 STANDARD_STATE = dict(away='DEN', home='KC', away_score=7, home_score=7,
@@ -789,11 +829,11 @@ def normalize_state(state=None):
     require(state['possession'] in ('home','away'),'Possession must be home or away.')
     require(state['event'] in ('standard','FLAG','FUMBLE','hang time','ball on','score slabs','hidden play clock'),'Unknown retail event state.')
     require(state['broadcast'] in ('play_now','monday_night','sunday_night','monday_afternoon'),'Unknown broadcast slot.')
-    # Franchise records are counted by the owner at setup from a synthetic season (W, L, T per side, 16 games at most).
+    # Both retail and modern-season previews feed the game's schedule reader.
     for key in ('home_record','away_record'):
         record=state[key]
         require(record is None or (isinstance(record,(list,tuple)) and len(record)==3 and all(type(v)==int and v>=0 for v in record)
-                and sum(record)<=16),'A preview record is null or [wins, losses, ties] with at most 16 games.')
+                and sum(record)<=17),'A preview record is null or [wins, losses, ties] with at most 17 games.')
     require(state['season'] in SEASONS,'Unknown season stage.')
     require(type(state['phase'])==int and state['phase'] in PHASES,'The play phase is 0 to 4.')
     # Beta 76 sb: a previous down one lower shows the interim label; a timeout called by one side shows its tab.
