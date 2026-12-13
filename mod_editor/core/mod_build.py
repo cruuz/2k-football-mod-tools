@@ -2734,11 +2734,60 @@ TEAM_BUILDING_LEFT_OUT = ("CPU team building was left out: it needs the draft AI
                           "both on to include it.")
 
 
+def _has_rank_memo(economy):
+    """b81 triage T: the economy module carries the rank memo (a stand-in module without it is left alone)."""
+    return economy is not None and isinstance(getattr(economy, "MEMO_DAY_VA", None), int)
+
+
+def _without_economy_rank_memo(payload):
+    """b81 triage T: the executable with the economy's rank memo taken off, before CPU team building is installed (its
+    pace page does the same job and calls the day routine the memo hooks), so the result is byte for byte the executable
+    built with team building from the start. Unchanged without the memo."""
+    economy = _core_module("nfl2k5_franchise_economy")
+    if not _has_rank_memo(economy) or economy.rank_memo_status(payload) != "applied":
+        return payload
+    return economy.without_rank_memo(payload)
+
+
+def _economy_rank_memo(payload):
+    """b81 triage T (12/12): an executable whose franchise economy reads applied and which has no CPU team building gets
+    the economy's rank memo (nfl2k5_franchise_economy.with_rank_memo: the free-agency day's ratings memoized, as team
+    building's pace page does when that owner is installed; stage 3 -> 4 on the released v0.9 with this economy fell from
+    21.4e9 emulated instructions). An executable with team building (the v0.10 release disc) or without this economy is
+    returned unchanged. Returns (payload, receipt or None)."""
+    economy, team_building = _core_module("nfl2k5_franchise_economy"), _core_module("nfl2k5_team_building")
+    if not _has_rank_memo(economy) or economy.status(payload) != "applied":
+        return payload, None
+    if team_building is not None and team_building.status(payload) in ("applied", "previous"):
+        return payload, None
+    if economy.rank_memo_status(payload) != "absent":
+        return payload, None
+    patched, receipt = economy.with_rank_memo(payload)
+    return patched, {k: v for k, v in receipt.items() if k != "edits"}
+
+
+def _apply_economy_rank_memo(target: Path, receipt: dict, progress) -> None:
+    """b81 triage T: _economy_rank_memo on the build's executable (where team building is left out)."""
+    original = _xbe_bytes(target)
+    patched, memo = _economy_rank_memo(original)
+    if memo is None:
+        return
+    progress("Franchise: free agency's player ratings kept for each day (economy)", 0, 0)
+    _write_xbe_bytes(target, patched)
+    final = _xbe_bytes(target)
+    economy = _core_module("nfl2k5_franchise_economy")
+    if final != patched or economy.rank_memo_status(final) != "applied" or economy.status(final) != "applied":
+        raise RuntimeError("Franchise economy: the rank memo does not read back as applied")
+    receipt["steps"].append({"step": "economy_rank_memo", **memo})
+
+
 @_core_step("team_building")
 def _apply_team_building(plan: "BuildPlan", target: Path, receipt: dict, progress) -> None:
     """b81 team building: after the draft AI and the economy (the xbe step) and the late owners. b81 #45: it reserves its
-    pace page (one fixed late page, nfl2k5_team_building_pace) when the executable has none."""
+    pace page (one fixed late page, nfl2k5_team_building_pace) when the executable has none. b81 triage T: where team
+    building is not installed, the economy's rank memo (_economy_rank_memo) takes its place."""
     if not plan.team_building:
+        _apply_economy_rank_memo(target, receipt, progress)
         return
     if getattr(plan, "console_memory", None) == 64:   # b81 #45 F1, as helmet side numbers and the crowd (#43 ruling 2)
         raise ValueError(TEAM_BUILDING_NEEDS_128)
@@ -2754,9 +2803,10 @@ def _apply_team_building(plan: "BuildPlan", target: Path, receipt: dict, progres
             receipt["user_notes"].append(TEAM_BUILDING_LEFT_OUT)
         receipt["steps"].append({"step": "team_building", "status": "left_out"})
         receipt["result"]["team_building"] = "left_out"
+        _apply_economy_rank_memo(target, receipt, progress)   # b81 triage T
         return
     progress("Franchise: CPU clubs draft and sign to their weakest starters", 0, 0)
-    payload, tb_receipt = module.apply(original)
+    payload, tb_receipt = module.apply(_without_economy_rank_memo(original))   # b81 triage T: the memo off first
     _write_xbe_bytes(target, payload)
     final = _xbe_bytes(target)
     if final != payload or module.status(final) != "applied":
@@ -3779,7 +3829,7 @@ def _team_building_edit_payload(original):
             raise ValueError("This disc's draft AI is older than CPU team building needs. Build a new disc with CPU team "
                              "building on (a released v0.9 disc takes it through the v0.9 update).")
         raise ValueError(TEAM_BUILDING_NEEDS_ECONOMY)
-    payload, receipt = module.apply(payload)
+    payload, receipt = module.apply(_without_economy_rank_memo(payload))   # b81 triage T: the memo off first
     return payload, economy_receipt, receipt
 
 
@@ -4659,6 +4709,9 @@ def _squads_upgrade(payload):
     if economy is not None and economy.status(payload) == "legacy":
         payload, step = economy.apply(payload)
         receipt["franchise_economy"] = {k: step.get(k) for k in ("revision", "upgraded_from", "changed_bytes")}
+    payload, memo = _economy_rank_memo(payload)   # b81 triage T: an in-place copy without team building, as a full build
+    if memo is not None:
+        receipt["economy_rank_memo"] = memo
     return payload, (receipt or None)
 
 
@@ -4684,6 +4737,9 @@ def _apply_squads_in_place(target, receipt, progress):
             or ("franchise_economy" in upgrade
                 and _core_module("nfl2k5_franchise_economy").status(patched) != "applied")):
         raise RuntimeError("The practice squads update did not read back as applied.")
+    if set(upgrade) == {"economy_rank_memo"}:     # b81 triage T: only the economy's rank memo was added
+        receipt["steps"].append({"step": "economy_rank_memo", **upgrade["economy_rank_memo"]})
+        return
     receipt["steps"].append({"step": "practice_squads", **upgrade})
     receipt["result"]["practice_squads"] = "applied"
 
@@ -5524,7 +5580,8 @@ def _update_v09_disc(plan, progress, *, preflight, project):
         team_building = _core_module("nfl2k5_team_building")
         if team_building is None or not team_building.needs_met(expected):
             raise ValueError("CPU team building needs the draft AI and the franchise economy on this disc.")
-        expected, _ = team_building.apply(expected)
+        expected, _ = team_building.apply(_without_economy_rank_memo(expected))
+    expected, _ = _economy_rank_memo(expected)   # b81 triage T: without team building (as _apply_team_building writes it)
     if plan.sim_qb_injuries is not None:
         if plan.sim_realism:
             expected, _ = _core_module("nfl2k5_sim_realism").apply(expected)

@@ -379,7 +379,67 @@ def generate():
     # b81 #45: price_group (the position -> price group table) for the team-building owner's pace page
     lines += [")", "SYMBOLS = " + repr({k: v for k, v in symbols.items()
                                         if k.startswith("economy_") or k in ("price_group", "rank_twice")}), ""]
+    lines += generate_memo(blobs)
     return "\n".join(lines)
+
+
+# b81 triage T (12/12): the rank memo for an executable with this economy and without CPU team building
+# (tools/franchise_economy/rank_memo.c, hand-written pieces; nfl2k5_franchise_economy.with_rank_memo installs them). Each
+# piece goes into the 0xCC tail of one of this economy's own windows (after the window's code, which keeps its bytes),
+# the body stub into the day routine's own 11 nops at 0x324615; generate_memo checks every piece against the tail it
+# takes. (piece section, window name, or None for the day routine's padding)
+MEMO_PIECES = (("memo_p1", "sq_b"), ("memo_p2", "picks"), ("memo_p3", "r10_faa20"), ("memo_p4", "r10_c4930"),
+               ("memo_p5", "r10_3c8e00"), ("memo_p6", "r17_a"), ("memo_p7", "roster_q"), ("memo_p8", "roster_t"),
+               ("memo_p9", "week"), ("memo_p10", "r10_1646e0"), ("memo_body", None))
+MEMO_BODY_VA, MEMO_BODY_ROOM = 0x324615, 11           # the retail nops after the day routine's tail jump
+MEMO_NATIVE = {"n_rating": 0x246D80, "n_fa_signings": 0x324060, "n_fa_day_rest": 0x324606}
+
+
+def generate_memo(blobs):
+    """The rank memo's pieces and entries, appended to the generated module (MEMO_PIECES, MEMO_SYMBOLS)."""
+    places = {}
+    for section, window in MEMO_PIECES:
+        if window is None:
+            places[section] = (MEMO_BODY_VA, MEMO_BODY_ROOM)
+        else:
+            address, limit = WINDOWS[window]
+            places[section] = (address + len(blobs[window]), limit - len(blobs[window]))
+    with tempfile.TemporaryDirectory(prefix="fc-memo-") as tmp:
+        d = Path(tmp)
+        obj, elf = d / "rank_memo.o", d / "rank_memo.elf"
+        subprocess.run(["gcc", "-m32", "-ffreestanding", "-fno-pic", "-fno-pie", "-Wall", "-Wextra", "-Werror", "-c",
+                        str(ROOT / "tools/franchise_economy/rank_memo.c"), "-o", str(obj)], check=True)
+        script = "SECTIONS {\n" + "\n".join(f".{name} {address:#x} : {{ *(.{name}) }}"
+                                              for name, (address, _room) in places.items())
+        script += "\n/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }\n"
+        script += "".join(f"{name} = {address:#x};\n" for name, address in MEMO_NATIVE.items())
+        (d / "link.ld").write_text(script)
+        subprocess.run(["ld", "-m", "elf_i386", "-T", str(d / "link.ld"), "-o", str(elf), str(obj)], check=True)
+        sections = subprocess.check_output(["objdump", "-h", str(obj)], text=True)
+        for line in sections.splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[1] in (".text", ".data", ".bss", ".rodata") and int(parts[2], 16):
+                raise ValueError(f"rank memo: {parts[1]} holds {int(parts[2], 16)} bytes outside every piece")
+        symbol_text = subprocess.check_output(["nm", "-n", str(elf)], text=True)
+        symbols = {line.split()[2]: int(line.split()[0], 16) for line in symbol_text.splitlines()
+                   if len(line.split()) == 3}
+        if symbols.get("memo_rate") != places["memo_p1"][0] or symbols.get("memo_day") != places["memo_p7"][0] \
+                or symbols.get("memo_body") != MEMO_BODY_VA:
+            raise ValueError("rank memo: an entry is not at its piece's first byte")
+        pieces = {}
+        for name, (address, room) in places.items():
+            path = d / (name + ".bin")
+            subprocess.run(["objcopy", "-O", "binary", "--only-section=." + name, str(elf), str(path)], check=True)
+            code = path.read_bytes()
+            if not code or len(code) > room:
+                raise ValueError(f"rank memo {name}: {len(code)} bytes, room {room} at {address:#x}")
+            pieces[address] = (name, code, room)
+    lines = ["# b81 triage T: the rank memo (tools/franchise_economy/rank_memo.c), installed only without CPU team building;",
+             "# each piece in the 0xCC tail of an economy window (the body in the day routine's padding)", "MEMO_PIECES = {"]
+    for address, (name, code, room) in sorted(pieces.items()):
+        lines += [f"    {address:#x}: bytes.fromhex(\"{code.hex()}\"),  # {name}: {len(code)}/{room} bytes"]
+    lines += ["}", "MEMO_SYMBOLS = " + repr({k: symbols[k] for k in ("memo_day", "memo_rate", "memo_body")}), ""]
+    return lines
 
 
 def main():

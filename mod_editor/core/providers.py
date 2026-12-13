@@ -629,7 +629,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "f43099d9d9dfd9eadf9b9de046236177e077e84c607650e543767f3d21334fa6",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "9f8e90e437d05d14f6de619d1f254cae9e7401be7bc100c47c096b60eb6d85ca",
+        "mod_editor/core/mod_build.py": "43ab09f6fc10ac6308ffad918eb9acf95e970eeb30bce9a7674c590aec289990",
         "mod_editor/core/nfl2k5_console_memory.py": "562c848563f6a80c510ecd2f55b17c8e2e5bb3de644394248cebd3d3d7a0cd41",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "e9c0c3ee7e396ee3039ce337f0d8ee65654ed830713de79f9a6c89f6e44985a8",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -961,8 +961,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_preseason.py": "5e18c2bba83005798237cc3c85b0e10ee9f7dd8f4e179f52a430f46ed02c951b",
         "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
-        "mod_editor/core/nfl2k5_franchise_economy.py": "85ac9838be1f68130aaee0385a5d90d3c25b171635ffbbb5b05159efd8c38b65",
-        "mod_editor/core/nfl2k5_franchise_economy_code.py": "f58a5365f6c86427714e32f48a65f64879cd6e168039a0df9bed914c9944dc81",
+        "mod_editor/core/nfl2k5_franchise_economy.py": "e54755677b5c93f2cdfb4c5615c81508c57d6c29e803f2712b0327b7855e3da9",
+        "mod_editor/core/nfl2k5_franchise_economy_code.py": "821f8a37962db392c360edaa5fce3db2de3a300b045ecfb684419a2af975348c",
         "mod_editor/core/nfl2k5_progression.py": "8cf0b10fa5fe1aefe7c3515685dd4f7bf047e194d6201edaea268b56696db174",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",

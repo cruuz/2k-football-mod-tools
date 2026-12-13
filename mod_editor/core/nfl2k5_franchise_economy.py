@@ -14,6 +14,7 @@ import struct
 from .nfl2k5_bump_strength import _sections, _section_for_offset, section_digest
 from .nfl2k5_cave_oracle import XbeImage
 from .nfl2k5_franchise_economy_code import WINDOWS, ROOKIE_TABLE, ROOKIE_TABLE_VA, SYMBOLS
+from .nfl2k5_franchise_economy_code import MEMO_PIECES, MEMO_SYMBOLS
 
 BUILD_CAPTION = "2026 franchise economy (experimental, real-dollar display)"
 REAL_CAP_DOLLARS = 301_200_000
@@ -912,7 +913,11 @@ def _standalone_status(payload: bytes) -> str:
     (Gemini's r17 review, defect 1): foreign bytes there are foreign; and an image that already carries economy_fb17 must
     read "applied" as it stands, so a corrupted revision-17 image, a retail image with the window written, or an older
     image (revision 16 or before) with the window written all read foreign. The chain's own upgrade steps write the window
-    and recurse into _standalone_chain, which this check does not touch."""
+    and recurse into _standalone_chain, which this check does not touch. b81 triage T: an executable with the rank memo
+    reads as it does without it (a partial memo is foreign)."""
+    if rank_memo_status(payload) == "foreign":
+        return "foreign"
+    payload = _without_rank_memo(payload)
     try:
         image = XbeImage(payload)
         window = {_site_state(image, site) for site in sites() if site.va in REVISION_17_NEW}
@@ -1173,16 +1178,144 @@ def _status_before_7(image: XbeImage, revision_6: frozenset) -> str:
         return "foreign"
 
 
+# b81 triage T (12/12; the owner decided the free-agency slowdown is fixed in beta 81): the rank memo. From revision 10
+# every price ranks the player among every rostered man of his position group (rank_twice -> rank_club), rating the whole
+# group again with 0x246D80 for every price; only team building's pace page (#45, rank_any above) memoized those ratings,
+# so an executable with this economy and without team building ran the offseason's free agency (stage 3 -> 4, 45 days in
+# one call) in 21.4e9 emulated instructions (released v0.9 + this economy; about 80 s in the emulator; v0.9 itself 1.8e9,
+# with team building 8.9e9). tools/franchise_economy/rank_memo.c: the day routine's entry 0x324600 jumps to memo_day,
+# which keeps a direct-mapped memo (1,024 entries) of each player's native rating for the day on its own 6,152-byte stack
+# frame (emptied when the day starts, dead when it ends; the pointer is retail .bss 0xCC3850, inside the text buffer of
+# the unreferenced retail function the economy took as window r10_36f380), and the two rating calls of the economy's
+# rank (rank_twice's, rank_club's) go to memo_rate. The same ratings, ranks and prices come out (pace.c and REVIEW_45:
+# nothing inside a day writes a rating's inputs; the rank is still counted over the live active lists). Every memo byte
+# lies in this economy's own spare bytes (the 0xCC tails of its windows), the day routine's own padding, its first six
+# bytes or the two rating calls, so its absent form is known without retail code: without_rank_memo restores it exactly.
+# Installed ONLY on an executable with this economy and without team building (with_rank_memo; mod_build calls it where
+# team building is left out, and takes it off before installing team building, so every executable with team building,
+# the v0.10 release disc included, keeps its bytes). _standalone_status() reads an executable with the memo as it reads the
+# same executable without it; a partial memo is foreign. No revision change: revisions 7 to 17 read and upgrade as before.
+MEMO_DAY_VA = 0x324600                                   # the free-agency day routine (one day; ECX = the menu)
+MEMO_DAY_RETAIL = bytes.fromhex("51e85afaffff")          # push ecx; call 0x324060 (the day's signings)
+MEMO_DAY_HOOK = b"\xe9" + struct.pack("<i", MEMO_SYMBOLS["memo_day"] - MEMO_DAY_VA - 5) + b"\x90"
+MEMO_BODY_VA = 0x324615                                  # the day routine's padding after its tail jump: 11 retail nops
+MEMO_STATE_VA = 0xCC3850                                 # the day's memo pointer (runtime only; retail .bss)
+MEMO_FRAME_BYTES = 6152                                  # memo_day's frame: magic, 1,024 u16 tags, 1,024 floats
+MEMO_RATING = 0x246D80                                   # the native rating the two calls below make without the memo
+MEMO_RATING_CALLS = (0x87DE1, 0x3C98F6)                  # rank_twice's call (window r10_87dc0), rank_club's (r10_3c98c0)
+
+
+def _call_bytes(va: int, target: int) -> bytes:
+    return b"\xe8" + struct.pack("<i", target - va - 5)
+
+
+def _memo_absent_bytes(va: int, size: int) -> bytes:
+    return b"\x90" * size if va == MEMO_BODY_VA else b"\xcc" * size
+
+
+def rank_memo_sites() -> tuple[tuple[int, bytes], ...]:
+    """(VA, bytes) of every write the rank memo makes over a current economy: the day hook, the two rating calls (inside
+    the economy's own rank windows), the body stub (the day routine's padding) and the pieces (the 0xCC tails of the
+    economy's own windows)."""
+    out = [(MEMO_DAY_VA, MEMO_DAY_HOOK)]
+    out += [(va, _call_bytes(va, MEMO_SYMBOLS["memo_rate"])) for va in MEMO_RATING_CALLS]
+    out += sorted(MEMO_PIECES.items())
+    return tuple(sorted(out))
+
+
+def _memo_absent_sites() -> tuple[tuple[int, bytes], ...]:
+    """The same sites as an executable without the memo has them (the retail entry, the native calls, the retail
+    padding and the economy's 0xCC)."""
+    out = [(MEMO_DAY_VA, MEMO_DAY_RETAIL)] + [(va, _call_bytes(va, MEMO_RATING)) for va in MEMO_RATING_CALLS]
+    out += [(va, _memo_absent_bytes(va, len(code))) for va, code in MEMO_PIECES.items()]
+    return tuple(sorted(out))
+
+
+def rank_memo_status(payload: bytes) -> str:
+    """applied (every memo site as with_rank_memo writes it) | absent (the day entry and the day routine's padding
+    retail, and no other memo site as the memo writes it) | foreign (anything else: a partial memo, foreign entry bytes)."""
+    try:
+        image = XbeImage(payload)
+        memo = [image.read(va, len(data)) == data for va, data in rank_memo_sites()]
+        entry = image.read(MEMO_DAY_VA, len(MEMO_DAY_RETAIL))
+        body = image.read(MEMO_BODY_VA, len(MEMO_PIECES[MEMO_BODY_VA]))
+    except (ValueError, struct.error, IndexError, KeyError):
+        return "foreign"
+    if all(memo):
+        return "applied"
+    if not any(memo) and entry == MEMO_DAY_RETAIL and body == _memo_absent_bytes(MEMO_BODY_VA, len(body)):
+        return "absent"
+    return "foreign"
+
+
+def _rewrite(payload: bytes, pieces) -> bytes:
+    image, out = XbeImage(payload), bytearray(payload)
+    sections, touched = _sections(payload), set()
+    for va, data in pieces:
+        offset = image.offset(va, len(data))
+        out[offset:offset + len(data)] = data
+        touched.add(_section_for_offset(sections, offset).index)
+    for section in sections:
+        if section.index in touched:
+            offset = section.header_offset + 36
+            out[offset:offset + 20] = section_digest(bytes(out), section)
+    return bytes(out)
+
+
+def without_rank_memo(payload: bytes) -> bytes:
+    """The executable with the rank memo taken off (every memo byte back to its form without the memo, section digests
+    repinned): byte for byte the executable before with_rank_memo. Unchanged when the memo is absent; a partial memo is
+    refused."""
+    state = rank_memo_status(payload)
+    if state == "absent":
+        return payload
+    if state != "applied":
+        raise EconomyError("the economy's rank memo sites are foreign; refusing to patch")
+    return _rewrite(payload, _memo_absent_sites())
+
+
+def _without_rank_memo(payload: bytes) -> bytes:
+    """without_rank_memo for the readers: an executable without the memo (or a foreign one) unchanged."""
+    return without_rank_memo(payload) if rank_memo_status(payload) == "applied" else payload
+
+
+def with_rank_memo(payload: bytes) -> tuple[bytes, dict]:
+    """The rank memo on an executable whose economy reads applied and which has no CPU team building (whose pace page
+    does the same job); unchanged with already_applied when the memo is there."""
+    memo = rank_memo_status(payload)
+    if memo == "applied":
+        return payload, {"already_applied": True, "changed_bytes": 0}
+    if memo != "absent":
+        raise EconomyError("the economy's rank memo sites are foreign; refusing to patch")
+    if status(payload) != "applied":
+        raise EconomyError("the rank memo needs this release's franchise economy")
+    from . import nfl2k5_team_building as team_building
+    if team_building.status(payload) in ("applied", "previous"):
+        raise EconomyError("CPU team building's pace page already memoizes the ratings; the rank memo is not needed")
+    image = XbeImage(payload)
+    if any(image.read(va, len(data)) != data for va, data in _memo_absent_sites()):
+        raise EconomyError("the rank memo's spare bytes are not free; refusing to patch")
+    result = _rewrite(payload, rank_memo_sites())
+    if rank_memo_status(result) != "applied" or status(result) != "applied" or without_rank_memo(result) != payload:
+        raise EconomyError("rank memo post-apply verification failed")
+    return result, {"evidence": "PROVED OFFLINE", "changed_bytes": sum(a != b for a, b in zip(payload, result)),
+                    "edits": [{"va": hex(va), "bytes": len(data)} for va, data in rank_memo_sites()],
+                    "memo_frame_bytes": MEMO_FRAME_BYTES, "resident_bytes": 0}
+
+
 def status(payload: bytes) -> str:
     from . import nfl2k5_roster_fill_composition as composition
-    try:
-        return _standalone_status(composition.project(payload, "economy"))
+    try:                                      # b81 triage T: an executable with the memo reads as it does without it
+        if rank_memo_status(payload) == "foreign":
+            return "foreign"
+        return _standalone_status(composition.project(_without_rank_memo(payload), "economy"))
     except (ValueError, KeyError, TypeError, struct.error, IndexError, StopIteration):
         return "foreign"
 
 
 def revert(payload: bytes, retail: bytes) -> tuple[bytes, dict]:
     from . import nfl2k5_roster_fill_composition as composition
+    payload = _without_rank_memo(payload)        # b81 triage T: the memo goes first
     return composition.revert(payload, retail, "economy")
 
 

@@ -470,6 +470,14 @@ class Recorder:
         self.reserve(0xB4A60, 16, "nfl2k5_penalties", "shared host allocation including stub padding")
         self.reserve(0xB4A70, 32, "nfl2k5_prospect_names", "shared host allocation")
         self.reserve(0x2BA840, 32, "nfl2k5_position_pools", "complete helper allocation including trailing padding")
+        # b81 triage T: the economy's rank memo, written only where team building is not installed (never in this union;
+        # in a build with the economy and without team building): the day routine's entry (6 B) and padding (11 B), the
+        # two rating calls and the pieces (inside the economy's own windows, reserved whole above), and its day pointer
+        # in retail .bss (runtime only, invisible to a byte diff). reserve_unowned: another owner's byte there fails.
+        if economy.status(final) == "applied":
+            for va, data in economy.rank_memo_sites():
+                self.reserve_unowned(va, len(data), "nfl2k5_franchise_economy", "rank memo site (without team building)")
+            self.reserve_unowned(economy.MEMO_STATE_VA, 4, "nfl2k5_franchise_economy", "rank memo day pointer (.bss)")
         # RC reviewer 2 (12/10): the fixed sites of the owners neither build here records (declared_owner_sites).
         self.reserve_declared_sites()
         unique ={(s["start"], s["end"], s["owner"], s["basis"]): s for s in self.spans}
