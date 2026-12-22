@@ -143,8 +143,15 @@ class PlanningTests(unittest.TestCase):
                 self.assertEqual(after['file_size'], expected_size)
                 if label == 'budget':
                     self.assertEqual(before['file_size'], budget_size)
-                    self.assertEqual(self.pool_pages(before), 2)
-                    self.assertEqual(self.pool_pages(after), 5)
+                    # Counted from the rows, not by hand: the promotion adds exactly the pages its spilled owners stand on,
+                    # and the pages in use before it are those of the owners that never had room in v3. The limit itself is
+                    # the file size above: nothing may lie past the last fixed page.
+                    grown = self.pool_pages(after) - self.pool_pages(before)
+                    self.assertTrue(grown)
+                    self.assertLessEqual(grown, {page for row in after['allocations']
+                                                 if (row['owner'], row['kind'], row.get('owner_offset', 0)) in spilled
+                                                 for page in self.pages(row)})
+                    self.assertLess(max(self.pool_pages(after)), (space.SIM_INT_TAIL_VA + space.SIM_INT_TAIL_SIZE) // space.PAGE)
                     fixed = {**space.LINEUP_SLOT_VA, space.QB_INJURY_REQUEST[:2]: injury_va,
                              space.QB_ROOM_REQUEST[:2]: space.QB_ROOM_VA,
                              space.QB_TRADES_REQUEST[:2]: space.QB_TRADES_VA,
@@ -169,14 +176,17 @@ class PlanningTests(unittest.TestCase):
                     self.assertEqual(len(after['regions']), 6)
 
     @staticmethod
-    def pool_pages(report):
-        """Pool pages used by the directory page and the spills, leaving out the rows at fixed pool addresses."""
+    def pages(row):
+        return range(row['va'] // space.PAGE, (row['va'] + row['size'] - 1) // space.PAGE + 1)
+
+    @classmethod
+    def pool_pages(cls, report):
+        """The pool pages used by the directory page and the spills, leaving out the rows at fixed pool addresses."""
         # b81 integration: every owner at a fixed pool address (the lanes' pages included), not a hand-kept list
         fixed = {*space.LINEUP_SLOT_VA, space.QB_INJURY_REQUEST[:2]}
         fixed |= {(owner, kind) for owner in space.FIXED_PAGE_OWNERS for kind in ("code", "data", "read_only")}
-        ends = [a['va'] + a['size'] for a in report['allocations']
-                if a['va'] >= space.POOL_VA and (a['owner'], a['kind']) not in fixed]
-        return -(-(max(ends, default=space.POOL_VA) - space.POOL_VA) // space.PAGE)
+        return {page for a in report['allocations'] if a['va'] >= space.POOL_VA and (a['owner'], a['kind']) not in fixed
+                for page in cls.pages(a)}
 
     def test_separate_rw_request_is_fixed_and_capacity_is_not_borrowed(self):
         for request in ((mode.EXTRA_OWNER, 'data', 8192, 16),

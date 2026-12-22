@@ -24,7 +24,7 @@ from mod_editor.studio import session
 
 REPLACEMENT_NAME = f".team-kit-{'a' * 32}-{'b' * 64}.png"
 REPORTED_PARENT = PureWindowsPath(
-    r"C:\Users\glenwood.edwards\.local\share\2k5-mod-studio\sessions"
+    r"C:\Users\somebody.example\.local\share\2k5-mod-studio\sessions"
     r"\9c8d849e-762d-475f-ae3f-b67adee4b6ab\replacements"
 )
 PAYLOAD = b"\x00\r\n\n\r\x1a\xff" * 64  # Detect Windows CRT text translation.

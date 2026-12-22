@@ -48,7 +48,7 @@ class SessionRootPlatformTests(unittest.TestCase):
 
     def test_windows_uses_localappdata_not_dot_local(self):
         os.environ.pop("XDG_DATA_HOME", None)
-        os.environ["LOCALAPPDATA"] = r"C:\Users\glenwood.edwards\AppData\Local"
+        os.environ["LOCALAPPDATA"] = r"C:\Users\somebody.example\AppData\Local"
         with patch.object(platform_compat, "IS_WINDOWS", True):
             root = session_module.default_session_root()
         text = str(root)

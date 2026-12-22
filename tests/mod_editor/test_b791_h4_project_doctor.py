@@ -311,11 +311,11 @@ class DoctorReportShape(unittest.TestCase):
 class Scrub(unittest.TestCase):
     def test_written_reports_hide_the_home_folder_in_every_spelling(self):
         from pathlib import PureWindowsPath
-        line = ('File "C:\\Users\\glenwood.edwards\\Desktop\\x.py" '
-                + json.dumps("C:\\Users\\glenwood.edwards\\y") + " C:/Users/glenwood.edwards/z")
-        with mock.patch.object(pc.Path, "home", return_value=PureWindowsPath("C:/Users/glenwood.edwards")):
+        line = ('File "C:\\Users\\somebody.example\\Desktop\\x.py" '
+                + json.dumps("C:\\Users\\somebody.example\\y") + " C:/Users/somebody.example/z")
+        with mock.patch.object(pc.Path, "home", return_value=PureWindowsPath("C:/Users/somebody.example")):
             text = pc.scrub(line)
-        self.assertNotIn("glenwood", text)
+        self.assertNotIn("somebody", text)
         self.assertEqual(text.count("~"), 3)
 
 

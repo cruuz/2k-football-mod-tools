@@ -80,7 +80,7 @@ LEDGER, LEDGER_CURSOR = 0xE3F070, 0xE3F06C
 LAYOUT = {1: 1, 2: 1, 3: 6, 4: 6, 5: 2, 6: 2, 7: 3, 8: 1, 9: 3, 10: 3, 11: 3, 12: 2, 13: 4, 14: 4, 15: 5, 16: 5}
 ROSTER_CONTRACT, FREE_AGENT_CONTRACT = 0x03000002, 0x01000001
 # QB_ROOM_TEST_OLD_CODE=1 enters every case through the retail call bytes (the old code) to show which tests fail
-# there; the evidence run in .b77-scratch/b81/qb34/evidence/native keeps that output.
+# there.
 OLD_CODE = os.environ.get("QB_ROOM_TEST_OLD_CODE") == "1"
 
 

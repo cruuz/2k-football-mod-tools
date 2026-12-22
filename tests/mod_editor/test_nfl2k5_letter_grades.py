@@ -204,32 +204,11 @@ class AllocatorTests(unittest.TestCase):
         # which the native repairs append after F4 and so never exist without it
         later = space.LATE_OWNERS[space.LATE_OWNERS.index(lg.OWNER):]
         without = tuple(r for r in union if r[0] not in later)
-        # Includes five fixed tap/draft/H-back/rating slot requests; b775 mo2: + the moment context state; b775-ct1: +
-        # the classic teams read-only helpers; b778 ai6: + the late-traffic code and its 8-byte state; b778 st2: +
-        # star career's code and data; b778 ai8: + third-down code (the five rows this test's pin predates);
-        # b779-hn1: + the Super Bowl champions owner (after honors); b779-fixD (4c89ebbb2): + return coverage (1 row)
-        # and the module loader (2 rows), which dormant_union() now lists to match the manifest builder.
-        # Beta 81 reserves the two gadget slots and the Coach Matchup cards after those owners, and e70b25819 adds the
-        # simulated quarterback injury bank (one 16 KiB code row, a late owner placed after the card slot); b81 qb34:
-        # + the quarterback room's fixed page (one 12 KiB row at 0x1529000, the last late owner); b81 qb34 4b (C20): + the
-        # quarterback trades' fixed page (one 4 KiB row at 0x152C000, a late owner after the room); b81 helmet sides: + its
-        # fixed page (one 4 KiB row at 0x152D000); b81 CPU trades: + its two fixed pages (one 8 KiB row at 0x152E000, the
-        # last late owner).
-        # fixed page (one 4 KiB row at 0x152D000, the last late owner); b81 sportscenter: + its fixed page (one 4 KiB
-        # row at 0x1533000, a late owner placed before the quarterback room).
-        # fixed page (one 4 KiB row at 0x152D000); b81 awards: + the award vote's fixed page (one 4 KiB row at 0x1531000,
-        # the last late owner).
-        # b81 integration: each page lane counted 35 = 34 + its own page; merged, the union carries all four fixed
-        # requests after letter grades (CPU trades, the award vote, the classic crowd, SportsCenter news): 38;
-        # b81 integration task 7: + the modern numbers, simulated outcomes and franchise ownership fixed pages: 41;
-        # b81 #45: + team building's pace page (seven fixed pages at 0x1535000): 42
-        # b81 sim kickoff (SC3): + the CPU kicker range helper (one 192-byte pool row): 43
-        # b81 sim kickoff (SC3b): + the CPU long field goals decision helper (one 320-byte pool row): 44
-        # b81 sim kickoff (R3-1..R3-3): + the 288-byte sim_outcomes_r3 helper (one pool row): 45
-        # b81 W^X separation: + 5 fixed pages (0x153D000..0x1541000): 50
-        # integrator round 3: + stream-art's two (0x1544000, 0x1545000) and comp picks' two (0x1546000, 0x1547000): 54
-        # b81 sim-int-tail: + the interception roll's fixed page (0x1550000): 55
-        self.assertEqual(len(union) - len(without), 55)
+        # The owners after letter grades are counted from the code: every row the union requests for them is placed exactly
+        # once below, and nothing else is added. (A hand-kept count here had to be raised with every new owner.)
+        requested = sorted((r[0], r[1]) for r in union if r[0] in later)
+        self.assertEqual(len(set(requested)), len(requested))
+        self.assertLessEqual({(lg.OWNER, "code"), (lg.OWNER, "read_only"), (lg.PROGRESS_OWNER, "code")}, set(requested))
         plan_with, plan_without = space.plan(union), space.plan(without)
         # b778 xs1/bd3: a union that no longer fits the v3 runs is a v4 image, which adds a second
         # allocator-directory row at POOL_VA; owner_offset keeps the two pages apart.
@@ -248,50 +227,7 @@ class AllocatorTests(unittest.TestCase):
         self.assertEqual([(a["size"], a["va"], a["raw"]) for a in new_directory],
                          [(1104, space.SCALE_DIRECTORY_VA, space.SCALE_DIRECTORY), (4096, space.POOL_VA, space.POOL_RAW)])
         added = sorted((k[0], k[1]) for k in new if k not in old and k[0] != space.DIRECTORY_OWNER)
-        self.assertEqual(added, sorted([(lg.OWNER, "code"), (lg.OWNER, "read_only"), (lg.PROGRESS_OWNER, "code"),
-                                        ("nfl2k5_gadget_proof", "code"), ("nfl2k5_gadget_proof", "read_only"),
-                                        ("nfl2k5_backfield_cards", "code"),
-                                        ("nfl2k5_sim_qb_injuries", "code"),  # e70b25819
-                                        ("nfl2k5_qb_room", "code"),  # b81 qb34: the room's fixed page
-                                        ("nfl2k5_qb_trades", "code"),  # b81 qb34 4b (C20): the trades page
-                                        ("nfl2k5_helmet_side_numbers", "code"),  # b81 helmet sides: its fixed page
-                                        ("nfl2k5_cpu_trades", "code"),  # b81 CPU trades: its two fixed pages
-                                        ("nfl2k5_classic_crowd", "code"),  # b81-seamen: its fixed page
-                                        ("nfl2k5_sportscenter_news", "code"),  # b81 sportscenter: its fixed page
-                                        ("nfl2k5_awards", "code"),  # b81 awards: the award vote's fixed page
-                                        ("nfl2k5_modern_numbers", "code"),  # b81 integration task 7: its fixed page
-                                        ("nfl2k5_sim_outcomes", "code"),  # b81 integration task 7: its fixed page
-                                        ("nfl2k5_franchise_ownership", "code"),  # b81 integration task 7: its page
-                                        ("nfl2k5_team_building_pace", "code"),  # b81 #45: the pace page's seven pages
-                                        ("nfl2k5_cpu_kick_range", "code"),  # b81 sim kickoff (SC3): one pool row
-                                        ("nfl2k5_cpu_long_fg", "code"),  # b81 sim kickoff (SC3b): one pool row
-                                        ("nfl2k5_sim_outcomes_r3", "code"),  # b81 R3-1..R3-3: one 256-byte pool row
-                                        ("nfl2k5_sim_outcomes_state", "data"),  # b81 W^X: 0x153D000
-                                        ("nfl2k5_cpu_trades_state", "data"),  # b81 W^X: 0x153E000
-                                        ("nfl2k5_helmet_side_numbers_state", "data"),  # b81 W^X: 0x153F000
-                                        ("nfl2k5_gadget_proof_state", "data"),  # b81 W^X: 0x1540000
-                                        ("nfl2k5_qb_room_tail", "code"),  # b81 W^X: 0x1541000
-                                        ("s47art_alt_field", "code"),  # b81 stream-art W3: 0x1544000
-                                        ("s47art_captain_patch", "code"),  # b81 stream-art W2: 0x1545000
-                                        ("s47comp_picks", "code"),  # b81 W1: 0x1546000
-                                        ("s47comp_picks_state", "data"),  # b81 W1: 0x1547000
-                                        ("s47int_tail", "code"),  # b81 sim-int-tail: 0x1550000
-                                        ("nfl2k5_period_goalposts", "code"), ("nfl2k5_period_goalposts", "read_only"),
-                                        ("nfl2k5_honors", "code"), ("nfl2k5_honors", "data"),
-                                        ("nfl2k5_champions", "code"),  # b779-hn1
-                                        ("nfl2k5_coach_ai", "code"), ("nfl2k5_coach_ai", "data"),
-                                        ("nfl2k5_moment_coaches", "code"), ("nfl2k5_moment_coaches", "data"),
-                                        ("nfl2k5_moment_context", "data"),  # b775 mo2
-                                        ("nfl2k5_classic_teams", "read_only"),  # b775-ct1
-                                        ("nfl2k5_human_tap_burst_spill", "code"),
-                                        ("nfl2k5_draft_picks_spill", "code"), ("nfl2k5_hback_spill", "code"),
-                                        ("nfl2k5_team_ratings_spill", "code"), ("nfl2k5_team_ratings_spill", "read_only"),
-                                        ("nfl2k5_cpu_money_downs_late", "code"),  # b778 ai6
-                                        ("nfl2k5_cpu_money_downs_late_state", "data"),
-                                        ("nfl2k5_star_career", "code"), ("nfl2k5_star_career", "data"),  # b778 st2
-                                        ("nfl2k5_cpu_third_down", "code"),  # b778 ai8
-                                        ("nfl2k5_return_coverage", "code"),  # b779-fixD: dormant_union lists it
-                                        ("nfl2k5_module_loader", "code"), ("nfl2k5_module_loader", "data")]))
+        self.assertEqual(added, requested)
         # b779-km1: K128's 1,536-byte request no longer fits the legacy code tail, so it moves whole to the v4
         # pool and letter grades takes the free tail; both stay late owners, K128 still placed first.
         # b780 pres2 (Q51, 9b9d86f38): the 6,336-byte sprite scorebug no longer fits the v3 run and spills whole to the
