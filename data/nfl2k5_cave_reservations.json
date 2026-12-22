@@ -188,6 +188,8 @@
     "speed_threshold": 0,
     "scramble_blocking": false,
     "alien_prospect": true,
+    "majestic13": true,
+    "majestic13_super_bowl": false,
     "sportscenter_lineup": true,
     "backfield_cards": true,
     "gadget_play": true,
@@ -384,8 +386,8 @@
   "seven_on_seven_book": "applied",
   "disc_size": 6300499968,
   "disc_xbe_sha256": "73105b17a3161c546fea792a1c84ce37f9966a67c416f474cdbfab74b911a4a9",
-  "preset_xbe_sha256": "f898574fa56f03880b5411fa2a1ce0b5fc0aaf1d008638702ab7ed809978dec6",
-  "stack_xbe_sha256": "5741543d27875f5349f4b873f69907a121f7a8f6aedeb869404d3898a63568c8",
+  "preset_xbe_sha256": "9bd3fffa95316bfa5c9f6710ebced89cae8af567bb37ffc44fa97f30e004d3d4",
+  "stack_xbe_sha256": "0dd79480fca2241bb266686c5266eaa96b2befc485a4f494c1f85b2038284180",
   "section_digests_verified": true,
   "allocator_layout": {
     "status": "applied",
@@ -1523,6 +1525,15 @@
         "align": 4096,
         "va": 22347776,
         "raw": 12582912,
+        "owner_offset": 0
+      },
+      {
+        "owner": "nfl2k5_majestic13_rig",
+        "kind": "code",
+        "size": 1120,
+        "align": 16,
+        "va": 22265856,
+        "raw": 12500992,
         "owner_offset": 0
       },
       {
@@ -3707,8 +3718,14 @@
         "raw": 12500992,
         "flags": 7,
         "size": 4096,
-        "free_bytes": 4096,
-        "children": []
+        "free_bytes": 2976,
+        "children": [
+          {
+            "owner": "nfl2k5_majestic13_rig",
+            "start": 22265856,
+            "end": 22266976
+          }
+        ]
       },
       {
         "kind": "pool",
@@ -4254,9 +4271,9 @@
       "pool": {
         "pages": 70,
         "capacity_bytes": 282624,
-        "requested_bytes": 170392,
+        "requested_bytes": 171512,
         "by_kind": {
-          "code": 132976,
+          "code": 134096,
           "data": 24616,
           "read_only": 12800
         },
@@ -4338,6 +4355,7 @@
     "super_bowl_hosts",
     "sportscenter_lines",
     "super_bowl_booth",
+    "majestic13",
     "stadium_welcome",
     "stale_speech",
     "run_blocking",
@@ -4411,7 +4429,7 @@
     "all_stadiums"
   ],
   "source_sha256": {
-    "mod_editor/core/mod_build.py": "6bead81561de1ee5d76e71423751aca91606ecfbbce70fe27f6c54a6dc479638",
+    "mod_editor/core/mod_build.py": "5d51a591e1b3304c35f2d66ae794dad701b461dcd959da72bc43c1ce64c4dcc9",
     "mod_editor/core/nfl2k5_abilities_runtime.py": "97092be1e9c457950822e7ee734a90a52341cf20412ac610712d0f03f5886e1d",
     "mod_editor/core/nfl2k5_abilities_runtime_code.py": "efb55d5e000379eea7ab1e48f5810256a18d0534125de20f9884c723aa4f554b",
     "mod_editor/core/nfl2k5_accel_ramp.py": "95014c753d46faed2e75e545d992794bb62965a9bbe6407057d3626395c6e862",
@@ -4425,6 +4443,7 @@
     "mod_editor/core/nfl2k5_animation_math.py": "2b0c8cd4f700a6426e6fc83d605f4db8d14488f2825acd540da0a79586a4ed7e",
     "mod_editor/core/nfl2k5_animation_xbe.py": "3a384b0e5c731e4ec4d11f78ad74223990b0130f99914d1bc5385d1d1da186ad",
     "mod_editor/core/nfl2k5_anniversary_kickoff.py": "dec2efcb8209787e101cfcf0a6513e44a495ec3990ba6a145e91dfb39895cc76",
+    "mod_editor/core/nfl2k5_anniversary_pack.py": "3e88ec99b02064d65fe511ee8dcb4ee2099371b05472bd81adbb25ed1bfcc75c",
     "mod_editor/core/nfl2k5_att_model.py": "b6e460856e148855803c52afb9461d442644e9d3546ae74f0f6ca4fc48a03071",
     "mod_editor/core/nfl2k5_att_venue.py": "8b2ffc6f8bcf7459dc74047a055086073db5f53764a511df4621cbbb4e0460b7",
     "mod_editor/core/nfl2k5_audible_legend.py": "a441d13947fd09d7dcd82f79f80f66642e29148484b40fdab8525aee14161b20",
@@ -4449,7 +4468,7 @@
     "mod_editor/core/nfl2k5_boot_logo.py": "9ee25b1fb49859951ba4780ec2b4a3d71773f7199d5a308338acf51f84bdb257",
     "mod_editor/core/nfl2k5_broadcast_greens.py": "1819a3085508cfc6493241ee87b6f53fed1a1b8ed6aaa64eaada77603eee7802",
     "mod_editor/core/nfl2k5_build_service.py": "37814a33f901f5f394a8a4d2d73068daead3305caa438e67e5405c3548261198",
-    "mod_editor/core/nfl2k5_build_settings.py": "7099fcbc5fe622f263a213a50700986a815b3a56238c8b7bf4180e8c98390320",
+    "mod_editor/core/nfl2k5_build_settings.py": "7f89ea7a188ad3a466f2bb8e58942e4419c02209f57b416f420aad90d27c0de1",
     "mod_editor/core/nfl2k5_bump_strength.py": "79f9264fbe0813db9be66f22e35f8944e35b92ae415132d819eda50920e41bb0",
     "mod_editor/core/nfl2k5_bump_texture_writer.py": "a6044fe22a734e44f9e4e997e7f8032806efdf0aea28bae12ca525768755efb9",
     "mod_editor/core/nfl2k5_calendar_engine.py": "3085f0ba5466ead94a3f102cbbdc614aa6f0479cecbc73c5dd1ff9d5a9918859",
@@ -4494,7 +4513,7 @@
     "mod_editor/core/nfl2k5_cpu_kick_aim.py": "cc41567cdd80d6149af319cb2502b62f8d8ff32ea9263b1cdeee388bb9463f99",
     "mod_editor/core/nfl2k5_cpu_kick_range.py": "9448726ee8bcc9c906c498b9a04c9e659b32b6cb06f09e84d517176895408365",
     "mod_editor/core/nfl2k5_cpu_long_fg.py": "cf550388e5a7dd21fb8586170aede10ac1247dc5c2db628919ad0ec7b9dd4f63",
-    "mod_editor/core/nfl2k5_cpu_money_downs.py": "f4f6eedc9a2dfbd58cfcb0fb82cdc42f0a697d90f231b2ae6241976826018ac1",
+    "mod_editor/core/nfl2k5_cpu_money_downs.py": "45ba811d5316c93c4ddc5c1b20a6566c9a8bfb05060e9f10eb76f09cfb5ec5b7",
     "mod_editor/core/nfl2k5_cpu_money_downs_code.py": "75006f464c59eb82522931b1d7763dcbedc69c726196eb4a11e4ce7424413199",
     "mod_editor/core/nfl2k5_cpu_passer_iq.py": "e569d49c3b72b9bb21f3b6101e05daa52471b72a3c06b9a30d74d73442182aca",
     "mod_editor/core/nfl2k5_cpu_passer_iq_code.py": "8f9e07127306df30acb5e5f65cb2c299da1cc8b0fb06e29f1459e3b7d9d209bc",
@@ -4537,8 +4556,8 @@
     "mod_editor/core/nfl2k5_draft_picks.py": "cfed6dedb6bf1e65167d8e5cdeffbd6a11a25dd39cd526342b20cf9cb7807675",
     "mod_editor/core/nfl2k5_dynamic_kickoff.py": "4c61ac7e4cd39ef48594864b6ffc215ca39fb7beb62ad3575a2e8f45025c8451",
     "mod_editor/core/nfl2k5_dynamic_kickoff_relocated.py": "65965dcc61ca1ebe85b4532be99a6ae64e504bad13f0d438223c9e5193d6261e",
-    "mod_editor/core/nfl2k5_edge_badge.py": "709632f6a084aef959aee9d77f82fc2b492dcf24ef3999e66503f79ddaa3cf95",
-    "mod_editor/core/nfl2k5_edge_rename.py": "15988431bed0b4c80ec26860bee79f9e993e54747b8f0b2bae6def6c38c16dc5",
+    "mod_editor/core/nfl2k5_edge_badge.py": "3cf65274b5946b50126e3ab59abb885fa6761ec46fd6df9db8b0b9ec022a8e90",
+    "mod_editor/core/nfl2k5_edge_rename.py": "7fa66d049e06a9f2a6f03e3e744254a588c8986318128d84678643058954509d",
     "mod_editor/core/nfl2k5_edition_save_notes.py": "d321ef80273c081bdfc4871c11fa52d3733a604f3b7968149be9b4ab84268d05",
     "mod_editor/core/nfl2k5_elbow_options.py": "cd6921f1d7b2942f81c1415fab45eb18f3c4487e3e0aac1fda3a9dbd82760a1f",
     "mod_editor/core/nfl2k5_equipment_import_intent.py": "d1d5839e46be4dbc53f3709bc053830e4320fff1cc4a5f87a7391baf0355da68",
@@ -4576,12 +4595,12 @@
     "mod_editor/core/nfl2k5_franchise_practice.py": "941f16e83b5205c36bba517b6fd20f0079e435f8c50b6a52d2b119ee58025c84",
     "mod_editor/core/nfl2k5_front_office_delegation.py": "94618d1537115ca67a6dbed8d348ecf8683f3e854a5f2030548eb051501e46a6",
     "mod_editor/core/nfl2k5_front_schemes.py": "a03ff7d5636feb259c3cb9dddd4ac2c00875748f14525fb9024a7634e4894e91",
-    "mod_editor/core/nfl2k5_gadget_play.py": "e01b9b57aaeab1bf8528d41e9cc2abec8e3eff6b0798261fdc6171733b875f31",
+    "mod_editor/core/nfl2k5_gadget_play.py": "7bb663ab8f27bcd8241e383707ee5a7144e1f388df0f933cf9c4a997777c04d7",
     "mod_editor/core/nfl2k5_gadget_play_code.py": "a2cc58d132653e556dc414ff97e7f678e5d5f5f99333cc2dbc027def2583093a",
     "mod_editor/core/nfl2k5_gameplay_lever.py": "21fbc88ec891fed1798905f26932d812906c5ce62485bffc1e3b47c9aa9b31f3",
     "mod_editor/core/nfl2k5_gillette_model.py": "45d7b5188dfb3cd62e759d210c3acba5f7a8c4f45a458ab5beb863ec1a08426b",
     "mod_editor/core/nfl2k5_gillette_venue.py": "a2fc078b343140004d17875f06849d9484b9155f6d6d033380112f73f8a88ba4",
-    "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "742778a8d48be55fb8dd220bde86929b32ecabb7fa81569bcce9ccabb8db3851",
+    "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "0b46a77b2788ec2d8c12e3495a950b156120f7697017a7a087b1a2c215185efb",
     "mod_editor/core/nfl2k5_guardian_cap.py": "10d04364c41bd7522f74109a3031df05a5cd9ef3ea80193daaf93a455943b5a8",
     "mod_editor/core/nfl2k5_guardian_overlay.py": "92519dc85579767035b547b558903118c12e0fd19f4c0bf1801afb09d68010e6",
     "mod_editor/core/nfl2k5_guardian_overlay_code.py": "019075c8fa333bd5be8d240c86038a3ab89527af11921ddfd6935b06eab08cf6",
@@ -4631,13 +4650,13 @@
     "mod_editor/core/nfl2k5_jaguars_logo_2026.py": "1ea158528d57431278a484b2432c295e403611cab19e15f9195510ddd9977434",
     "mod_editor/core/nfl2k5_jukebox_list.py": "3752a85731a7190cda9e429ed26a6c8810be35b45b31db1710e31e82f4408eb7",
     "mod_editor/core/nfl2k5_k128.py": "778c6b1835fe22ba87972d81098d7bffb3ef927205bf56627370ab163af821b5",
-    "mod_editor/core/nfl2k5_keep_redskins.py": "f58b3dbc826f4dbca43e0a9d0a7b012dfbdb1f1859ff7ff9b822693fd70bc6a8",
+    "mod_editor/core/nfl2k5_keep_redskins.py": "652710468b376066e465106243ff0adb8b1e5821fae15af0c889a36c180a5422",
     "mod_editor/core/nfl2k5_kick_laces.py": "a495864f35b60f335855b17f8a12ec304f78ecf3c363a597bb0e519e64790754",
     "mod_editor/core/nfl2k5_kick_meter_2026.py": "dbeedf792953adf8f22f5635ca2b9b9252ad4d8d44fb8d2c37e6223d26c0cebc",
     "mod_editor/core/nfl2k5_kick_rules.py": "885525ea94351521fc5e22c1c40c17ef3f374d665862e5920c4d9a644cd53be2",
     "mod_editor/core/nfl2k5_kickoff_blocking.py": "310ef53a004045f4daaedf8502100f60b050f0ae76a005eac0807b20e0090707",
     "mod_editor/core/nfl2k5_kickoff_returns.py": "d1f30bac8fd709f64be20e060027649a43fc04b82c7bd09b48082e8e66e5220f",
-    "mod_editor/core/nfl2k5_kit_fixes_2026.py": "5d11b957fca49954320d65fdbb54fc1937a8d2de60b26d8a23702308b413b361",
+    "mod_editor/core/nfl2k5_kit_fixes_2026.py": "8b5b748d786d7f57404adea3f83ad11c26a30af105792a51da04870a9d30a768",
     "mod_editor/core/nfl2k5_kit_rule_fill.py": "cc53076d5a2f8015bf0503ba39b995226eac848a95afbc334a523827b40ffe5a",
     "mod_editor/core/nfl2k5_lambeau_model.py": "3aad96173fbf2b9f5caf10eb80b7e7cc0b2a1b3552be33f1024cff8cb324e217",
     "mod_editor/core/nfl2k5_lambeau_venue.py": "6e66f5f4872438c13d3d77df0980e5b3b76c7851601b449a093d546482b39af8",
@@ -4656,20 +4675,24 @@
     "mod_editor/core/nfl2k5_loader_wakeup.py": "5472678b2d69adf05cafde4df80ae24fbba5d67397367f4195ec241e099aad6a",
     "mod_editor/core/nfl2k5_lucas_oil_model.py": "049d676aa1c0bd32545089eea2b30380bd71c8652d1ac65e2a4ce26062ceabc3",
     "mod_editor/core/nfl2k5_lucas_oil_venue.py": "106be9ee3376742f2ca9caddf6467f5ccd88f74955010936666047e0c54e1bac",
+    "mod_editor/core/nfl2k5_majestic13_model.py": "6b673d73be5a4f6033e80524a7486ca63031374daca488dff574cfa9fd77d8c2",
+    "mod_editor/core/nfl2k5_majestic13_rig.py": "2f75e453225819a4216fd9740feeb970bf363a194a2d4488ccd25d50a61325ec",
+    "mod_editor/core/nfl2k5_majestic13_venue.py": "11bf6286ecdfe911f56b5ffbc098b706a1b593ab82aec84d142b35919c8f7872",
+    "mod_editor/core/nfl2k5_majestic13_xbe.py": "d6a8d486bd1aa2f8d57ce255d85ac3f2a2e1d863856de81e6f9ea73262a68a51",
     "mod_editor/core/nfl2k5_marks_store.py": "911a8b18e8bc3b058a71448b0f1bb73803323cf2c9cf1c654c4640087de8d3d6",
     "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
-    "mod_editor/core/nfl2k5_menu_helmet_fixes.py": "96ff5561b3f17c22a88c45aac9460920bcc4cb4c5cb9d2a85d7b360dcc2f4054",
+    "mod_editor/core/nfl2k5_menu_helmet_fixes.py": "a3886b0facc8620d2967b38b906b7c2bcabfe5c7af8922d8f2c9ec6bdb3f156d",
     "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
     "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
     "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
-    "mod_editor/core/nfl2k5_mercedes_benz_model.py": "840fd8659e52618294220df63aab18aea0adb5ecb637e45876c5968d502c7d56",
+    "mod_editor/core/nfl2k5_mercedes_benz_model.py": "405ee3bc95ccf69c54a377ba48b51dd2c755c9ad60288be488dab0a498189616",
     "mod_editor/core/nfl2k5_mercedes_benz_venue.py": "a35ced58f2c17e3eb0a088a79ddbcfbbd47a8d40b59d79af84a83051f39b2d21",
     "mod_editor/core/nfl2k5_metlife_model.py": "19db233bd7035e3da5382c2f73fc6870a457d85d531a8542965f560287e4c8ec",
     "mod_editor/core/nfl2k5_model_fan_art.py": "5d1ae475fc1be8d5d987a04d8906a3cb2c84cc1ba21fb3b5e7cf0f3b0abc805f",
     "mod_editor/core/nfl2k5_models.py": "8b2e86bd0e6f2ba8d192bcdb452bc8e45fc38a4a0af8a95350a0e2f816bc6176",
     "mod_editor/core/nfl2k5_modern_arrowhead.py": "0bd6686db5572940b95b0c75211a89ddfb1c8d30aeb278a5ccf6921fca524b17",
     "mod_editor/core/nfl2k5_modern_coaches.py": "6611224f1c7f4853826d7d1530e2debd0f1bb03647e775a1a7e77014716dab27",
-    "mod_editor/core/nfl2k5_modern_color.py": "07ba4a7667d28c989cb59d12da91e0e0e8189c68e8c1a971d39289ee0d03617e",
+    "mod_editor/core/nfl2k5_modern_color.py": "ecc194326213e103ef01f06c84fc341b4b824c9518ec94f5e45db2a73c46274a",
     "mod_editor/core/nfl2k5_modern_fans.py": "7ff0dac39ab6432418613dc8c5e572b596cf72fcfd01b1923a6ee24eaa2df6c3",
     "mod_editor/core/nfl2k5_modern_goalposts.py": "7592034b261b8dc0b7e61a792b265965ba814f93c618471e722e4aa7ebe6ca13",
     "mod_editor/core/nfl2k5_modern_helmets.py": "4caf414080eef3d09b0d9f166b2e6de2b02b489f70255abbaa71ba092443633a",
@@ -4704,7 +4727,7 @@
     "mod_editor/core/nfl2k5_my_career_code.py": "0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b",
     "mod_editor/core/nfl2k5_my_career_home.py": "852747c8b6ae3b94bc61a3f0d8b7a3060bde155901667e71021a8346c291a0ab",
     "mod_editor/core/nfl2k5_my_career_home_code.py": "c23c0177432f74ec2d8c51b99400bd47c9160fc6e563b8aca05eebd12d7ac485",
-    "mod_editor/core/nfl2k5_my_career_mode.py": "2a18e038e3cfadc4b7a938ad0ae79d1ad2dab957f38acd107227b452be9611bf",
+    "mod_editor/core/nfl2k5_my_career_mode.py": "1f7ab7ffba3e60219e4ad416258cef39a1be2cb489256a1098ccb9b7116b5611",
     "mod_editor/core/nfl2k5_my_career_mode_code.py": "cacc87e7d843b39d002ff6a881c253e2a37abb729ec616295d7e9c0a22182f2f",
     "mod_editor/core/nfl2k5_my_career_mode_code_b779.py": "9774a72e254da1609e82a53d2d5b74701e1d2acec484b6588256fc9b256c0355",
     "mod_editor/core/nfl2k5_my_career_mode_code_b780.py": "e29173a94e1dd4cea73149f9f0ebfe945c7fb6ebef386e2f3ddf89ec77932ee6",
@@ -4759,7 +4782,7 @@
     "mod_editor/core/nfl2k5_preseason_warning.py": "44647523c32291820e98b2dad0a9c44af27fe6bca13626104551dc3647bcc6f2",
     "mod_editor/core/nfl2k5_presentation_standalone.py": "c420f31fca02c60c0176eb36f571794d91e9de0ce57ac2cc009a9aa756701ca6",
     "mod_editor/core/nfl2k5_probowl_order.py": "6e61b983f57f7e01695c7626b51854aea2242e1c7879049f8bb3a85a44b3cf9f",
-    "mod_editor/core/nfl2k5_progression.py": "8cf0b10fa5fe1aefe7c3515685dd4f7bf047e194d6201edaea268b56696db174",
+    "mod_editor/core/nfl2k5_progression.py": "56f239e5253b78bd7d69dcd800e86e3c6a142b9b29f191efc09555c8092bb69b",
     "mod_editor/core/nfl2k5_project_fit.py": "a0184fba0e2b544861fb127ee50f7492c29f9d0667963a492d5cda60fa8ea5fc",
     "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
     "mod_editor/core/nfl2k5_protection_calls.py": "3b22fb81f3d641e51fa849156910d39190d4a34a8f1ac36297c4e8c849fa5730",
@@ -4789,7 +4812,7 @@
     "mod_editor/core/nfl2k5_read_option_runtime.py": "f4b3c0126f270dc6ed4aae33d75ab0d6ab25dbe389d803002045cede1f7363dd",
     "mod_editor/core/nfl2k5_read_option_runtime_code.py": "2f58745ddc7ad4cf28adf3223d3a85661ca79d0252a7bb7d27a7a19e90bcc69a",
     "mod_editor/core/nfl2k5_real_portraits.py": "f85bf8a8501546eb07b109bfc67af73e3704f189e61eb2f023ba3cba663ef911",
-    "mod_editor/core/nfl2k5_relief_2026.py": "5c0b7bba0b8168a98d031e958a17c910ef2cf6429139f52e86460a00a0b119cb",
+    "mod_editor/core/nfl2k5_relief_2026.py": "2a42cc6b9c72c6b48f90fe5f151663c6e88c6cb78f1f86326c328ad1ddb30482",
     "mod_editor/core/nfl2k5_resign_speech.py": "8b160e75bc37c88ca6359f75c0471ec7ffe2ffd05d32e000ece051fde88eeaea",
     "mod_editor/core/nfl2k5_resource_growth.py": "d33b9b3a6571852e13297050efd5364ab411f10efbaee32b6b087f01e41725fa",
     "mod_editor/core/nfl2k5_resource_load_guard.py": "b679bb7dea16b1ea9bcc04b599760012d350acffb6ebd5a37ebfe857d726c9dc",
@@ -4870,10 +4893,10 @@
     "mod_editor/core/nfl2k5_stadium_shadow.py": "ad5cea85c20ac80caa4c00bcb237e6701096254a9c5c3717e3fab3c05a39b87b",
     "mod_editor/core/nfl2k5_stadium_shared_art.py": "9d589e5177557775797156e0849e739b5818586ed965e8dac0fb0b0f8461d6b0",
     "mod_editor/core/nfl2k5_stadium_studio.py": "6b4456f70acaa620f36a2496b2e2af75948cd83f93dae49e3c189b0e3edb8988",
-    "mod_editor/core/nfl2k5_stadium_texture_writer.py": "bf456928ad0565095805f9c39e270d50f49ee24f2aec1a8206937659f61cdc92",
-    "mod_editor/core/nfl2k5_stadium_welcome.py": "0307986570d51413c73eacfc008fd4cb2353807a8637768559b2acf9365509d3",
+    "mod_editor/core/nfl2k5_stadium_texture_writer.py": "42cc73d988b0c48071d0ff2da9e36a4d01e69157f58020a11a723a9183770b69",
+    "mod_editor/core/nfl2k5_stadium_welcome.py": "4c1318cd68c2bb13e9202786b2bbe89599282b527c005e77fcc17767374984aa",
     "mod_editor/core/nfl2k5_stage_cache.py": "4e78b766d57fc320d2448cd7b2ade0ff4ad08a37f45e74f41cbfe9868c6df72a",
-    "mod_editor/core/nfl2k5_stale_speech.py": "7167956b24fdafcf0f5a781ada56c00e526bd269db829e4b9cb4e8e834634bf8",
+    "mod_editor/core/nfl2k5_stale_speech.py": "379189ec201ca00ab3546b2fea6332947efcb702d9eec4786195712a760ac6c2",
     "mod_editor/core/nfl2k5_standings_records.py": "175712ff8aff730b035aab671bf2208322ba52ec1fef758afad7d24263485c1c",
     "mod_editor/core/nfl2k5_standings_records_code.py": "b5fa55b20ca61daf797ba9433ec4a950c14efccd71a0ec90a132a03102aa1e5e",
     "mod_editor/core/nfl2k5_star_career.py": "7566d95c90278fcb87d6e525edcc802fe4d4d4a939877843a1a8cd059cd78d8b",
@@ -4899,13 +4922,13 @@
     "mod_editor/core/nfl2k5_team_ratings.py": "e05796dc1523a76c74fd074b576b4aa0ad18c378e16237328ca2970afe2aafd0",
     "mod_editor/core/nfl2k5_team_sleeves.py": "836ec194e8ad5a8caa34ea81f01b9a78b12b2087efe7a48ea50f2fa139bc4476",
     "mod_editor/core/nfl2k5_throw_arc.py": "0fbf33d12fe27a0f940fb7e13f375390b88701c4ccb7e89a1de895d8f66b9c3c",
-    "mod_editor/core/nfl2k5_throw_tuning.py": "25eaa42d56b48a939bf15fa6b972a9bb928d93bdb012c8302ad6f82cb42152ac",
+    "mod_editor/core/nfl2k5_throw_tuning.py": "0f2c7782a77445379ca32450e24e6e7d8c49ca70b1ac3e2e4e9e3102bf708790",
     "mod_editor/core/nfl2k5_trade_deadline.py": "6d06124670e0c360c9c9600ee7010d8afd239df7cd6352e18dd3762fc72297f4",
     "mod_editor/core/nfl2k5_trophy_room.py": "568a4d3291f3b5378f1785531f04873f420c2a7cdb73a5338b3af91787d7795a",
     "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
     "mod_editor/core/nfl2k5_uniform_choice.py": "d618e2d8ebeae1443b0e9846e4f26d53cbc8d74314253798b860ddf8e9c312d9",
     "mod_editor/core/nfl2k5_uniform_equipment_writer.py": "0a81203ec407acd35c9685d158d75ba2fb56872f4f52cc58dd7d841b5d6dfb11",
-    "mod_editor/core/nfl2k5_uniform_fixes_b81s.py": "2e82fb1023cbb80f8c9a250af925639f39f1773d5a57e0f9c523b407e8954708",
+    "mod_editor/core/nfl2k5_uniform_fixes_b81s.py": "bdcc232dad16e5d5ac31d8b8b5f79677f506f073be00e2e07218c3a269f87a70",
     "mod_editor/core/nfl2k5_uniform_slots.py": "6430c34ee1ff62489b049a83d379a420615f8ed1f490a8fa91541077f4f9d3a1",
     "mod_editor/core/nfl2k5_universal_asset_index.py": "9df3c0a754abcb60fa4db3afd0f9b8af364f60551014d259e2713f5387491421",
     "mod_editor/core/nfl2k5_usbank_model.py": "dd3ea4f79880242f9489723b44d45602304fc52f216e6e57029351e2d7269d7c",
@@ -4920,7 +4943,7 @@
     "mod_editor/core/nfl2k5_weekly_progression.py": "ffa0dd1a265f21a345d3784020e4f3882c1aa3544dd474d839a23dd0d1d1178c",
     "mod_editor/core/nfl2k5_widescreen.py": "98e3fd35f5c45a35143e678055872fe405447a735b211cd2897119d3ed801b4c",
     "mod_editor/core/nfl2k5_widescreen_menus.py": "a72a4d2387e023c0552c9bfb6c5b3330a689bbe00ed5619853260a7c13012701",
-    "mod_editor/core/nfl2k5_xbe_space.py": "cb410a854c7d1afb06bf8c6a648a56c3f674fe6058fd584ae5c78c1a3e9a1b75",
+    "mod_editor/core/nfl2k5_xbe_space.py": "60763d8ce17591564bd22a9cde3f4dd44bc640f56561a80ded057f742244a56c",
     "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
     "tools/nfl2k5_commentary_swap.py": "d12b0a4595155acf97545b01fa82791b43357e5a07a1569a58b1135e9faa965d",
     "tools/nfl2k5_franchise_schedule.py": "955453f541e1bd7e3813a65121d1e76f1eb4d6523a3ea5b4a0be1af2db16e8a6",
@@ -32548,10 +32571,63 @@
       ]
     },
     {
-      "owner": "nfl2k5_run_blocking",
+      "owner": "nfl2k5_majestic13_xbe",
       "function": "apply",
       "before_sha256": "7ec6ec3feff6d505f6e90af81f36204132c7e9a6b7ffd9e8a9e113d8d8ba9c87",
-      "after_sha256": "9188f1e01c7a46c851df955cdf8235a405172ab255bd01242d7354877fea8790",
+      "after_sha256": "40efba4edf66bb2830c621eb7e0e947d8d61ca608135886a3a6e6354a87cde6a",
+      "changed_bytes": 184,
+      "file_runs": [
+        [
+          "0x394",
+          "0x3a8"
+        ],
+        [
+          "0x1f0e5",
+          "0x1f0f0"
+        ],
+        [
+          "0x53fb0",
+          "0x53fe7"
+        ],
+        [
+          "0x54d87",
+          "0x54d89"
+        ],
+        [
+          "0x8a1e0",
+          "0x8a1e4"
+        ],
+        [
+          "0x8a1e5",
+          "0x8a1eb"
+        ],
+        [
+          "0x8a1ec",
+          "0x8a1f9"
+        ],
+        [
+          "0x8a1fa",
+          "0x8a1fb"
+        ],
+        [
+          "0x8a1fc",
+          "0x8a217"
+        ],
+        [
+          "0x8e0c0",
+          "0x8e0e0"
+        ],
+        [
+          "0x8e102",
+          "0x8e10f"
+        ]
+      ]
+    },
+    {
+      "owner": "nfl2k5_run_blocking",
+      "function": "apply",
+      "before_sha256": "40efba4edf66bb2830c621eb7e0e947d8d61ca608135886a3a6e6354a87cde6a",
+      "after_sha256": "0ae30a3bd860ac863c24dff84fdc6eddff89c2c74d94552f0b67937dca6a44f7",
       "changed_bytes": 286,
       "file_runs": [
         [
@@ -32603,8 +32679,8 @@
     {
       "owner": "nfl2k5_pass_protection",
       "function": "apply",
-      "before_sha256": "9188f1e01c7a46c851df955cdf8235a405172ab255bd01242d7354877fea8790",
-      "after_sha256": "41f6001073a8208c2054aae6936bfb5dbfcc518ffb233802262fb53f8a1679d4",
+      "before_sha256": "0ae30a3bd860ac863c24dff84fdc6eddff89c2c74d94552f0b67937dca6a44f7",
+      "after_sha256": "c8556eef5df88ce08c63777d807bb963775a1ee2501211f23b0e4c27d0105335",
       "changed_bytes": 601,
       "file_runs": [
         [
@@ -32732,8 +32808,8 @@
     {
       "owner": "nfl2k5_pass_rush_stats",
       "function": "apply",
-      "before_sha256": "41f6001073a8208c2054aae6936bfb5dbfcc518ffb233802262fb53f8a1679d4",
-      "after_sha256": "1d1c1cb63cd42cfb1c27d941d8bd757d8cf57ca3d73544ebded688d6a555b490",
+      "before_sha256": "c8556eef5df88ce08c63777d807bb963775a1ee2501211f23b0e4c27d0105335",
+      "after_sha256": "1c0d919624be41ea1e88928df41ed1e0fac5cccc6651c9021dcb6e24f7ec2a44",
       "changed_bytes": 5268,
       "file_runs": [
         [
@@ -34513,8 +34589,8 @@
     {
       "owner": "nfl2k5_qb_accuracy",
       "function": "apply",
-      "before_sha256": "1d1c1cb63cd42cfb1c27d941d8bd757d8cf57ca3d73544ebded688d6a555b490",
-      "after_sha256": "44a1c5036d65ebb5f0d5576980d1a742fac3e4413f9c9bc1cfdcf2d01c74f445",
+      "before_sha256": "1c0d919624be41ea1e88928df41ed1e0fac5cccc6651c9021dcb6e24f7ec2a44",
+      "after_sha256": "144b087010e0940f69938b7efab54da2399ebb5333ef4411874963bac9d50828",
       "changed_bytes": 622,
       "file_runs": [
         [
@@ -34574,8 +34650,8 @@
     {
       "owner": "nfl2k5_formation_art_spacing",
       "function": "apply",
-      "before_sha256": "44a1c5036d65ebb5f0d5576980d1a742fac3e4413f9c9bc1cfdcf2d01c74f445",
-      "after_sha256": "d8d2487003af963d7dcf980f1b0e2e2ed1c5cb128a95ff08065121b88d4313fc",
+      "before_sha256": "144b087010e0940f69938b7efab54da2399ebb5333ef4411874963bac9d50828",
+      "after_sha256": "573d63e798b3a0cc067bdc84a9a7a75db8bca4f5b2e17687107dde2f7bcd2675",
       "changed_bytes": 1142,
       "file_runs": [
         [
@@ -34623,8 +34699,8 @@
     {
       "owner": "nfl2k5_force_out",
       "function": "apply",
-      "before_sha256": "d8d2487003af963d7dcf980f1b0e2e2ed1c5cb128a95ff08065121b88d4313fc",
-      "after_sha256": "ec436eef6fac2f379a4f60368c74a663ee9cb877effbfde202968b33a0ec239b",
+      "before_sha256": "573d63e798b3a0cc067bdc84a9a7a75db8bca4f5b2e17687107dde2f7bcd2675",
+      "after_sha256": "33092512fe876bd39360920e8379d7bbc48031ac56ff69421f8306f4c22fedd6",
       "changed_bytes": 200,
       "file_runs": [
         [
@@ -34668,8 +34744,8 @@
     {
       "owner": "nfl2k5_front_office_delegation",
       "function": "apply",
-      "before_sha256": "ec436eef6fac2f379a4f60368c74a663ee9cb877effbfde202968b33a0ec239b",
-      "after_sha256": "6fb17199d64373fe70345d535de00d7712e4532dfa129d6b54eecaa8df9f418e",
+      "before_sha256": "33092512fe876bd39360920e8379d7bbc48031ac56ff69421f8306f4c22fedd6",
+      "after_sha256": "79acb0f1b76f03005865c893fbced5dce9f58430d32427af4c77895043f4e6d1",
       "changed_bytes": 1023,
       "file_runs": [
         [
@@ -34749,8 +34825,8 @@
     {
       "owner": "nfl2k5_practice_injuries",
       "function": "apply",
-      "before_sha256": "6fb17199d64373fe70345d535de00d7712e4532dfa129d6b54eecaa8df9f418e",
-      "after_sha256": "053c1e7f36df824d51bdd78639796f782d5169566cf52e7b900db3d29b83e603",
+      "before_sha256": "79acb0f1b76f03005865c893fbced5dce9f58430d32427af4c77895043f4e6d1",
+      "after_sha256": "9358a58540eb3158ea6900ef98ad01c1e5848db3b0921241d1af2da282d656a0",
       "changed_bytes": 180,
       "file_runs": [
         [
@@ -34786,8 +34862,8 @@
     {
       "owner": "nfl2k5_sportscenter_lineup",
       "function": "apply",
-      "before_sha256": "053c1e7f36df824d51bdd78639796f782d5169566cf52e7b900db3d29b83e603",
-      "after_sha256": "0e62a468a27385e798ed15e1ca70cd6c50f0cc951e2d357ea53120fc15abb4b5",
+      "before_sha256": "9358a58540eb3158ea6900ef98ad01c1e5848db3b0921241d1af2da282d656a0",
+      "after_sha256": "441f9178f30d76c7d9c4cfba38c3d743ec5ecd9c91c04269cdecafc95adfb1e4",
       "changed_bytes": 126,
       "file_runs": [
         [
@@ -34807,8 +34883,8 @@
     {
       "owner": "nfl2k5_ball_carrier_ai",
       "function": "apply",
-      "before_sha256": "0e62a468a27385e798ed15e1ca70cd6c50f0cc951e2d357ea53120fc15abb4b5",
-      "after_sha256": "9d0666f859cc5dd6f95e87ecc025bc0183ef04ffb461cd998b9932f6acf2de75",
+      "before_sha256": "441f9178f30d76c7d9c4cfba38c3d743ec5ecd9c91c04269cdecafc95adfb1e4",
+      "after_sha256": "4864aa5ea8e166ba672482cee335cf39ac679768fa3799528fc9b0d1954df83c",
       "changed_bytes": 303,
       "file_runs": [
         [
@@ -34848,8 +34924,8 @@
     {
       "owner": "nfl2k5_star_retention",
       "function": "apply",
-      "before_sha256": "9d0666f859cc5dd6f95e87ecc025bc0183ef04ffb461cd998b9932f6acf2de75",
-      "after_sha256": "d7ee9c958f6e73bd9912b00590cf65bf1f0dabaa00776d6a3156947c70cb0d11",
+      "before_sha256": "4864aa5ea8e166ba672482cee335cf39ac679768fa3799528fc9b0d1954df83c",
+      "after_sha256": "045eddbc4ba4e83ad2315f5fc0fdbd6aa40063223ddea6c855b69a3db1603344",
       "changed_bytes": 190,
       "file_runs": [
         [
@@ -34889,16 +34965,12 @@
     {
       "owner": "nfl2k5_star_career",
       "function": "apply",
-      "before_sha256": "d7ee9c958f6e73bd9912b00590cf65bf1f0dabaa00776d6a3156947c70cb0d11",
-      "after_sha256": "87544d87b5cf5021bb003d6048b50818c40d167122ac00da243a77fe13f6031b",
-      "changed_bytes": 2009,
+      "before_sha256": "045eddbc4ba4e83ad2315f5fc0fdbd6aa40063223ddea6c855b69a3db1603344",
+      "after_sha256": "4c98c693e255e7043828f18b03c9ebab20e082895dbc4886096db255b0628578",
+      "changed_bytes": 2010,
       "file_runs": [
         [
           "0x394",
-          "0x395"
-        ],
-        [
-          "0x396",
           "0x3a8"
         ],
         [
@@ -34970,8 +35042,8 @@
     {
       "owner": "nfl2k5_draft_clock",
       "function": "apply",
-      "before_sha256": "51e527cc35099457debcaad18e77f7c002c4b3a85bb8cbf451045c7b569b2703",
-      "after_sha256": "9ed0396f9c2573c617caafe27841c3a396ca7cadae96ef154af2f86488f3a29c",
+      "before_sha256": "b9cf938b42555850acfc868825e28835067ee066a768ee17fbbb88fb49deab54",
+      "after_sha256": "28129549ab74cf8c588ddc59f174d0af66fb5f083e78a76851d7ba3e9af66138",
       "changed_bytes": 704,
       "file_runs": [
         [
@@ -35023,8 +35095,8 @@
     {
       "owner": "nfl2k5_player_progress_screen",
       "function": "apply",
-      "before_sha256": "9ed0396f9c2573c617caafe27841c3a396ca7cadae96ef154af2f86488f3a29c",
-      "after_sha256": "ef22a1ee7a827575dfb4d23605c6ed7b731ca83497c3d1c637ded7b71d1ba0a3",
+      "before_sha256": "28129549ab74cf8c588ddc59f174d0af66fb5f083e78a76851d7ba3e9af66138",
+      "after_sha256": "b1c99b8a0e2c46a0e0c400a7c9146e9d5890de88d474896911e213866211482f",
       "changed_bytes": 208,
       "file_runs": [
         [
@@ -35064,8 +35136,8 @@
     {
       "owner": "nfl2k5_contract_college_guard",
       "function": "apply",
-      "before_sha256": "ef22a1ee7a827575dfb4d23605c6ed7b731ca83497c3d1c637ded7b71d1ba0a3",
-      "after_sha256": "b64e4e345dfb961be9d885aeda04233ee991409f70b54af493312f70f10f91bc",
+      "before_sha256": "b1c99b8a0e2c46a0e0c400a7c9146e9d5890de88d474896911e213866211482f",
+      "after_sha256": "23c7454b1b3ceef56a4e42630ba84ed7c835a88430fe4355982f155828352bb7",
       "changed_bytes": 149,
       "file_runs": [
         [
@@ -35101,8 +35173,8 @@
     {
       "owner": "nfl2k5_coach_career_fix",
       "function": "apply",
-      "before_sha256": "b64e4e345dfb961be9d885aeda04233ee991409f70b54af493312f70f10f91bc",
-      "after_sha256": "7b95298a8fdcbeac2316c2085649fe39674ddd6ad144b8af4e47b72e37a256cd",
+      "before_sha256": "23c7454b1b3ceef56a4e42630ba84ed7c835a88430fe4355982f155828352bb7",
+      "after_sha256": "683b5c4e04a102fb02a613d62e1090e414dcf1df5c20617fc1e05d3a2fb9513f",
       "changed_bytes": 246,
       "file_runs": [
         [
@@ -35154,8 +35226,8 @@
     {
       "owner": "nfl2k5_history_pool",
       "function": "apply",
-      "before_sha256": "7b95298a8fdcbeac2316c2085649fe39674ddd6ad144b8af4e47b72e37a256cd",
-      "after_sha256": "3b14bf38376d5863e742a1422f9208593acb71e9d0ea353b37d40bdcd75c8647",
+      "before_sha256": "683b5c4e04a102fb02a613d62e1090e414dcf1df5c20617fc1e05d3a2fb9513f",
+      "after_sha256": "6b278e2c4fe3d2f23053c611fa94b82716e04d76fff7ff59e4fda1384f85f6f0",
       "changed_bytes": 2130,
       "file_runs": [
         [
@@ -35439,8 +35511,8 @@
     {
       "owner": "nfl2k5_load_user_team_guard",
       "function": "apply",
-      "before_sha256": "3b14bf38376d5863e742a1422f9208593acb71e9d0ea353b37d40bdcd75c8647",
-      "after_sha256": "43f568e793f9e161a8d96a099f2fd3938bcd435eddf93ee19d8a5a8cd3bb40a7",
+      "before_sha256": "6b278e2c4fe3d2f23053c611fa94b82716e04d76fff7ff59e4fda1384f85f6f0",
+      "after_sha256": "5db279c6434754737407f8476f7f46512b1b0362d55294fa98c6b1ccbb4c4eea",
       "changed_bytes": 53,
       "file_runs": [
         [
@@ -35468,8 +35540,8 @@
     {
       "owner": "nfl2k5_save_list_type_guard",
       "function": "apply",
-      "before_sha256": "43f568e793f9e161a8d96a099f2fd3938bcd435eddf93ee19d8a5a8cd3bb40a7",
-      "after_sha256": "156c416590e79e986f02853b0c5a9457829b5fd329c1b4a4d89255ed2b5b20b3",
+      "before_sha256": "5db279c6434754737407f8476f7f46512b1b0362d55294fa98c6b1ccbb4c4eea",
+      "after_sha256": "366af51ababccc2a8cea4fd465dd71d2c4e27c131445b4ae2aec712a22ddd820",
       "changed_bytes": 133,
       "file_runs": [
         [
@@ -35537,8 +35609,8 @@
     {
       "owner": "nfl2k5_show_block_guard",
       "function": "apply",
-      "before_sha256": "156c416590e79e986f02853b0c5a9457829b5fd329c1b4a4d89255ed2b5b20b3",
-      "after_sha256": "3af770a191b9a3f21327560f956e176e9e286e3d4562b687025143d68d92dd57",
+      "before_sha256": "366af51ababccc2a8cea4fd465dd71d2c4e27c131445b4ae2aec712a22ddd820",
+      "after_sha256": "f081e90e0999c85fa8dbc6d9c936ce2d5236c6af19ef7503a8e895633257689c",
       "changed_bytes": 721,
       "file_runs": [
         [
@@ -35662,8 +35734,8 @@
     {
       "owner": "nfl2k5_sim_cb_tackles",
       "function": "apply",
-      "before_sha256": "3af770a191b9a3f21327560f956e176e9e286e3d4562b687025143d68d92dd57",
-      "after_sha256": "92e054608e413b02257517fbdd283d277a8194dc480bb4c63c9d25e2e7f4e22c",
+      "before_sha256": "f081e90e0999c85fa8dbc6d9c936ce2d5236c6af19ef7503a8e895633257689c",
+      "after_sha256": "0b0f72622b314810db3465b4f7b838c19026264f7fe02c19a653178284ea1112",
       "changed_bytes": 357,
       "file_runs": [
         [
@@ -35715,8 +35787,8 @@
     {
       "owner": "nfl2k5_sim_stats",
       "function": "apply",
-      "before_sha256": "92e054608e413b02257517fbdd283d277a8194dc480bb4c63c9d25e2e7f4e22c",
-      "after_sha256": "303215e201c5da002518d14ee7e1c4d458fe1c7fcc54e8963314228c809a0872",
+      "before_sha256": "0b0f72622b314810db3465b4f7b838c19026264f7fe02c19a653178284ea1112",
+      "after_sha256": "f554b769bfbea039ba3e8e1118ea58e19a092ecf7a48dba502201753d831c2e7",
       "changed_bytes": 187,
       "file_runs": [
         [
@@ -35752,12 +35824,16 @@
     {
       "owner": "nfl2k5_quick_long_release",
       "function": "apply",
-      "before_sha256": "303215e201c5da002518d14ee7e1c4d458fe1c7fcc54e8963314228c809a0872",
-      "after_sha256": "753aabb71a5472ac0a78ae785526780a5dde605f04fcd2cf04ec81556dde0ef0",
-      "changed_bytes": 36,
+      "before_sha256": "f554b769bfbea039ba3e8e1118ea58e19a092ecf7a48dba502201753d831c2e7",
+      "after_sha256": "2244dd6344c904af858cd034944d8c486c3d9c50ecdb2e8f4bb6d2e9a90d4727",
+      "changed_bytes": 35,
       "file_runs": [
         [
           "0x394",
+          "0x398"
+        ],
+        [
+          "0x399",
           "0x3a8"
         ],
         [
@@ -35801,8 +35877,8 @@
     {
       "owner": "nfl2k5_option_defaults",
       "function": "apply",
-      "before_sha256": "753aabb71a5472ac0a78ae785526780a5dde605f04fcd2cf04ec81556dde0ef0",
-      "after_sha256": "e0051a6fe30431297505d1a811b35a168937af9a623b921384c337c7e02ae62d",
+      "before_sha256": "2244dd6344c904af858cd034944d8c486c3d9c50ecdb2e8f4bb6d2e9a90d4727",
+      "after_sha256": "53116939b589f59538ef5db3002903807fc7eee5537dc006ef0ee14b1e1380b4",
       "changed_bytes": 29,
       "file_runs": [
         [
@@ -35822,12 +35898,12 @@
     {
       "owner": "nfl2k5_clock_led",
       "function": "apply",
-      "before_sha256": "e0051a6fe30431297505d1a811b35a168937af9a623b921384c337c7e02ae62d",
-      "after_sha256": "4c6e5cf1f1e6c95e664eb7f4efb7b3b245afd47948282fc2043b1de72d580d91",
-      "changed_bytes": 591,
+      "before_sha256": "53116939b589f59538ef5db3002903807fc7eee5537dc006ef0ee14b1e1380b4",
+      "after_sha256": "04ffc06b9a39dcd418096a60b1c19420bec551aa81412fbb59d7d20115540a4f",
+      "changed_bytes": 592,
       "file_runs": [
         [
-          "0x395",
+          "0x394",
           "0x3a8"
         ],
         [
@@ -35863,8 +35939,8 @@
     {
       "owner": "nfl2k5_inbox_standings",
       "function": "apply",
-      "before_sha256": "4c6e5cf1f1e6c95e664eb7f4efb7b3b245afd47948282fc2043b1de72d580d91",
-      "after_sha256": "281906c6b5588eba8fd2c9577ee91208c994834c8fa806de1055f27a094105d1",
+      "before_sha256": "04ffc06b9a39dcd418096a60b1c19420bec551aa81412fbb59d7d20115540a4f",
+      "after_sha256": "444c769f40cc1c3fea03f0a88b10e247f14d26b1b3fa50880661b97f156dbf90",
       "changed_bytes": 23,
       "file_runs": [
         [
@@ -35880,8 +35956,8 @@
     {
       "owner": "nfl2k5_return_coverage",
       "function": "apply",
-      "before_sha256": "281906c6b5588eba8fd2c9577ee91208c994834c8fa806de1055f27a094105d1",
-      "after_sha256": "6854f4f2569c54c4e0fa380a840bedb629277e985f37c404c528ea818101f788",
+      "before_sha256": "444c769f40cc1c3fea03f0a88b10e247f14d26b1b3fa50880661b97f156dbf90",
+      "after_sha256": "ce4c729dc96f303ee621b3fdcfb8db9089e44da0404db0abae2549c523564de8",
       "changed_bytes": 319,
       "file_runs": [
         [
@@ -35921,8 +35997,8 @@
     {
       "owner": "nfl2k5_preseason_warning",
       "function": "apply",
-      "before_sha256": "6854f4f2569c54c4e0fa380a840bedb629277e985f37c404c528ea818101f788",
-      "after_sha256": "9ec1ce86ce9ee3db12015e18e568ac1a5eb1fd85f15b153227dfd529bdd037c7",
+      "before_sha256": "ce4c729dc96f303ee621b3fdcfb8db9089e44da0404db0abae2549c523564de8",
+      "after_sha256": "8b352f33d89b1e3c50a316026b599c936968f06eed95c08f212e60a1a7cbeae0",
       "changed_bytes": 382,
       "file_runs": [
         [
@@ -35978,8 +36054,8 @@
     {
       "owner": "nfl2k5_sim_rb_injuries",
       "function": "apply",
-      "before_sha256": "9ec1ce86ce9ee3db12015e18e568ac1a5eb1fd85f15b153227dfd529bdd037c7",
-      "after_sha256": "463f89c018d0970137f88cebe95fe294e4d959e7f06dada48674283487f23ea8",
+      "before_sha256": "8b352f33d89b1e3c50a316026b599c936968f06eed95c08f212e60a1a7cbeae0",
+      "after_sha256": "df994c42c0c760545ea9a06cc8b669da13bc8c5389fca395c6dbf5b266faf712",
       "changed_bytes": 630,
       "file_runs": [
         [
@@ -36035,8 +36111,8 @@
     {
       "owner": "nfl2k5_sim_realism",
       "function": "apply",
-      "before_sha256": "463f89c018d0970137f88cebe95fe294e4d959e7f06dada48674283487f23ea8",
-      "after_sha256": "7873bc258319531c3226c39d5f42fac5932a71a7e4b0b82beb98a2598e205a45",
+      "before_sha256": "df994c42c0c760545ea9a06cc8b669da13bc8c5389fca395c6dbf5b266faf712",
+      "after_sha256": "747685120db0f4d161f0855eb24cfa93e7ed417400f9b3e0362a4f851d73b812",
       "changed_bytes": 1049,
       "file_runs": [
         [
@@ -36120,8 +36196,8 @@
     {
       "owner": "nfl2k5_sim_outcomes",
       "function": "apply",
-      "before_sha256": "7873bc258319531c3226c39d5f42fac5932a71a7e4b0b82beb98a2598e205a45",
-      "after_sha256": "b0229156393bf99f51214b1c52c242fee4c535a0b44d83113715f888cfd37618",
+      "before_sha256": "747685120db0f4d161f0855eb24cfa93e7ed417400f9b3e0362a4f851d73b812",
+      "after_sha256": "49bb896fd51cb9463cd94e1264bad89d0acb2b194311b7efb7f3a8e5b23f4220",
       "changed_bytes": 50276,
       "file_runs": [
         [
@@ -36285,8 +36361,8 @@
     {
       "owner": "nfl2k5_franchise_footer",
       "function": "apply",
-      "before_sha256": "b0229156393bf99f51214b1c52c242fee4c535a0b44d83113715f888cfd37618",
-      "after_sha256": "0bdfe329ef4783f84d1728da8c700c22b2c53434cb14d58dcb99f5f6551126be",
+      "before_sha256": "49bb896fd51cb9463cd94e1264bad89d0acb2b194311b7efb7f3a8e5b23f4220",
+      "after_sha256": "1022bb59701108e31d9022584f3fcb6cc5b4d5b0945403b9c98f41c5e3f779d5",
       "changed_bytes": 2623,
       "file_runs": [
         [
@@ -36350,8 +36426,8 @@
     {
       "owner": "nfl2k5_history",
       "function": "apply",
-      "before_sha256": "0bdfe329ef4783f84d1728da8c700c22b2c53434cb14d58dcb99f5f6551126be",
-      "after_sha256": "0b4b1e06530628d48646f394562cd54e132e8fcf1e741fdf6ac7c8206d9277af",
+      "before_sha256": "1022bb59701108e31d9022584f3fcb6cc5b4d5b0945403b9c98f41c5e3f779d5",
+      "after_sha256": "7b59eb051ebf93a85a08ae4b51605dd205831cd310deda1eebfe5d70a5754e25",
       "changed_bytes": 12162,
       "file_runs": [
         [
@@ -36491,8 +36567,8 @@
     {
       "owner": "nfl2k5_standings_records",
       "function": "apply",
-      "before_sha256": "6ea26616f5fd089744ef9560c27e205c34775bd87c268d49450aeb07292f201d",
-      "after_sha256": "38be397693a82e6e0edb1f2f287ac08eaad6c690892bccecf93e3fe002335ed0",
+      "before_sha256": "cac1fc4be95ff4be9b0b617c24f96ccf26dff16e7a803a79d9f2a384d5b181cb",
+      "after_sha256": "a3ee4f111adb0b5a42a81b5c130376f2aa4d14045b2da1693832f925e548b4fc",
       "changed_bytes": 2369,
       "file_runs": [
         [
@@ -36580,16 +36656,12 @@
     {
       "owner": "nfl2k5_cpu_passer_iq",
       "function": "apply",
-      "before_sha256": "38be397693a82e6e0edb1f2f287ac08eaad6c690892bccecf93e3fe002335ed0",
-      "after_sha256": "6ded683a83933b335cc426d721b6361af841bb5e3819f5e4b4e7d299586df7c9",
-      "changed_bytes": 408,
+      "before_sha256": "a3ee4f111adb0b5a42a81b5c130376f2aa4d14045b2da1693832f925e548b4fc",
+      "after_sha256": "46bfc665c0c7886998d6a075f8c304d991719d74d863af23eeb72d9e07ec56d9",
+      "changed_bytes": 409,
       "file_runs": [
         [
           "0x394",
-          "0x39c"
-        ],
-        [
-          "0x39d",
           "0x3a8"
         ],
         [
@@ -36669,8 +36741,8 @@
     {
       "owner": "nfl2k5_cpu_clock2",
       "function": "apply",
-      "before_sha256": "6ded683a83933b335cc426d721b6361af841bb5e3819f5e4b4e7d299586df7c9",
-      "after_sha256": "c42a5378aa73b08d8cb7889e9ae19c68f680f88becc26ec07f8067e6e57ca753",
+      "before_sha256": "46bfc665c0c7886998d6a075f8c304d991719d74d863af23eeb72d9e07ec56d9",
+      "after_sha256": "a48566c45a319308f9f82693bacc4569fbe377306038279e01486e2d2b5d2d58",
       "changed_bytes": 1345,
       "file_runs": [
         [
@@ -36746,8 +36818,8 @@
     {
       "owner": "nfl2k5_protection_calls",
       "function": "apply",
-      "before_sha256": "c42a5378aa73b08d8cb7889e9ae19c68f680f88becc26ec07f8067e6e57ca753",
-      "after_sha256": "3017068ea8749cbbd299e856c055fc1bf69cea845718689e90e3b2955e7bfd93",
+      "before_sha256": "a48566c45a319308f9f82693bacc4569fbe377306038279e01486e2d2b5d2d58",
+      "after_sha256": "b0b100e87b019f2ec79d0da79466c342ecdacaacf4af9edd06b0ca313f4f2d44",
       "changed_bytes": 405,
       "file_runs": [
         [
@@ -36795,8 +36867,8 @@
     {
       "owner": "nfl2k5_audible_legend",
       "function": "apply",
-      "before_sha256": "3017068ea8749cbbd299e856c055fc1bf69cea845718689e90e3b2955e7bfd93",
-      "after_sha256": "610e9260e3c877a69fe4aa4dc0eefcc5ea0907b5f0089d169139507ed09b9f50",
+      "before_sha256": "b0b100e87b019f2ec79d0da79466c342ecdacaacf4af9edd06b0ca313f4f2d44",
+      "after_sha256": "726e3a9f1c40397e760737fdc766c78afaf4f6ac407cfd72c72cf0b557b4f80c",
       "changed_bytes": 1214,
       "file_runs": [
         [
@@ -36836,8 +36908,8 @@
     {
       "owner": "nfl2k5_lineup_roles",
       "function": "apply",
-      "before_sha256": "610e9260e3c877a69fe4aa4dc0eefcc5ea0907b5f0089d169139507ed09b9f50",
-      "after_sha256": "3031dfefbe71d442688a443b26e3c17c4bde977e4648f13efd1e43b51466aaf1",
+      "before_sha256": "726e3a9f1c40397e760737fdc766c78afaf4f6ac407cfd72c72cf0b557b4f80c",
+      "after_sha256": "d8f2250c75573c387cba20b00743290abed8210f9d81689fb97b9d065b0f3666",
       "changed_bytes": 1423,
       "file_runs": [
         [
@@ -36901,12 +36973,16 @@
     {
       "owner": "nfl2k5_intro_autoskip",
       "function": "apply",
-      "before_sha256": "3031dfefbe71d442688a443b26e3c17c4bde977e4648f13efd1e43b51466aaf1",
-      "after_sha256": "1fae4109681a8013c99b95b7ebd9fe56e6b56a1297fb06a5c46ef755ccfccb0d",
-      "changed_bytes": 188,
+      "before_sha256": "d8f2250c75573c387cba20b00743290abed8210f9d81689fb97b9d065b0f3666",
+      "after_sha256": "d5ba941537234e224f32145d3753cdbb26db25e2a926168873310087d8cd433c",
+      "changed_bytes": 187,
       "file_runs": [
         [
           "0x394",
+          "0x3a4"
+        ],
+        [
+          "0x3a5",
           "0x3a8"
         ],
         [
@@ -36938,8 +37014,8 @@
     {
       "owner": "nfl2k5_franchise_ownership",
       "function": "apply",
-      "before_sha256": "1fae4109681a8013c99b95b7ebd9fe56e6b56a1297fb06a5c46ef755ccfccb0d",
-      "after_sha256": "5ad5afb4f3bb92000018b6128234b231d5214663cceaa6a16916dfd4cde398d2",
+      "before_sha256": "d5ba941537234e224f32145d3753cdbb26db25e2a926168873310087d8cd433c",
+      "after_sha256": "069f63eed494f32abdc0b6fc402479b6fa893a876cdae96c302c79678ea3104f",
       "changed_bytes": 4196,
       "file_runs": [
         [
@@ -36987,8 +37063,8 @@
     {
       "owner": "nfl2k5_injured_reserve",
       "function": "apply",
-      "before_sha256": "1fae4109681a8013c99b95b7ebd9fe56e6b56a1297fb06a5c46ef755ccfccb0d",
-      "after_sha256": "895c447b6b32db64ded5dcfe87f1c69c7e5f7b4cc59049e66253742b6c94e177",
+      "before_sha256": "d5ba941537234e224f32145d3753cdbb26db25e2a926168873310087d8cd433c",
+      "after_sha256": "cb0d7fce102137bf43157b4029af2b11834f36a1df3b15aa5660450204e9da20",
       "changed_bytes": 10484,
       "file_runs": [
         [
@@ -37164,8 +37240,8 @@
     {
       "owner": "nfl2k5_backfield_cards",
       "function": "apply",
-      "before_sha256": "895c447b6b32db64ded5dcfe87f1c69c7e5f7b4cc59049e66253742b6c94e177",
-      "after_sha256": "adab4f0274830f3c30bbc706c42a97a421e3922c5dd13ecca4df65f8b9d400db",
+      "before_sha256": "cb0d7fce102137bf43157b4029af2b11834f36a1df3b15aa5660450204e9da20",
+      "after_sha256": "4b2c470b561c3742b4190bdd028bc718b70406f370b9d845900ddb1b1b835c9a",
       "changed_bytes": 3233,
       "file_runs": [
         [
@@ -37289,16 +37365,12 @@
     {
       "owner": "nfl2k5_sim_qb_injuries",
       "function": "apply",
-      "before_sha256": "adab4f0274830f3c30bbc706c42a97a421e3922c5dd13ecca4df65f8b9d400db",
-      "after_sha256": "1da7e814445683196fe65caf71b4421841db32a9fc2bbfaf1ada9fef2389f3aa",
-      "changed_bytes": 15192,
+      "before_sha256": "4b2c470b561c3742b4190bdd028bc718b70406f370b9d845900ddb1b1b835c9a",
+      "after_sha256": "062b6ef6a5fb0be9ad709fdaaa0d5103f54e89f07f74551a6a71cdcbcabf03c2",
+      "changed_bytes": 15193,
       "file_runs": [
         [
           "0x394",
-          "0x3a3"
-        ],
-        [
-          "0x3a4",
           "0x3a8"
         ],
         [
@@ -37674,8 +37746,8 @@
     {
       "owner": "nfl2k5_qb_room",
       "function": "apply",
-      "before_sha256": "c238c781a54ceae66e9da249098e5fb7f379aa1919eb2ec3eb6ed398a0f303f0",
-      "after_sha256": "97bd87182a94061369a4bd203ed696b42f61660b04d091efcb37b6042d46f076",
+      "before_sha256": "ade6e02751601c0b593d53980c152e1534688b65cb7e05b0bb0fe780eb511ea9",
+      "after_sha256": "b2d276f8372f9ea584892520fde55b076e83aa2da8a864d4d8b8e48fcab7b611",
       "changed_bytes": 16776,
       "file_runs": [
         [
@@ -37759,8 +37831,8 @@
     {
       "owner": "nfl2k5_qb_room",
       "function": "apply",
-      "before_sha256": "1da7e814445683196fe65caf71b4421841db32a9fc2bbfaf1ada9fef2389f3aa",
-      "after_sha256": "c238c781a54ceae66e9da249098e5fb7f379aa1919eb2ec3eb6ed398a0f303f0",
+      "before_sha256": "062b6ef6a5fb0be9ad709fdaaa0d5103f54e89f07f74551a6a71cdcbcabf03c2",
+      "after_sha256": "ade6e02751601c0b593d53980c152e1534688b65cb7e05b0bb0fe780eb511ea9",
       "changed_bytes": 27565,
       "file_runs": [
         [
@@ -40384,16 +40456,12 @@
     {
       "owner": "nfl2k5_cpu_trades",
       "function": "apply",
-      "before_sha256": "c238c781a54ceae66e9da249098e5fb7f379aa1919eb2ec3eb6ed398a0f303f0",
-      "after_sha256": "0d4e776926ff479e3d7944fcf3d6261264071884e193c99ebcd7a27c87325bdf",
-      "changed_bytes": 7786,
+      "before_sha256": "ade6e02751601c0b593d53980c152e1534688b65cb7e05b0bb0fe780eb511ea9",
+      "after_sha256": "ba0fbce8ac2d21cbcea5ff935888caeaa5f782d1c404c8bd8a728b40071ddb1e",
+      "changed_bytes": 7787,
       "file_runs": [
         [
           "0x394",
-          "0x399"
-        ],
-        [
-          "0x39a",
           "0x3a8"
         ],
         [
@@ -41961,8 +42029,8 @@
     {
       "owner": "nfl2k5_helmet_side_numbers",
       "function": "apply",
-      "before_sha256": "0d4e776926ff479e3d7944fcf3d6261264071884e193c99ebcd7a27c87325bdf",
-      "after_sha256": "e06cf39ce054a26f9f17d2c3c6c51716d11801a57c5b6f664889c57e94954401",
+      "before_sha256": "ba0fbce8ac2d21cbcea5ff935888caeaa5f782d1c404c8bd8a728b40071ddb1e",
+      "after_sha256": "3c3edf52ba6f42ef83492624ae169e48f0d8d59be7d8913a3b3840a51506cdae",
       "changed_bytes": 4997,
       "file_runs": [
         [
@@ -42194,8 +42262,8 @@
     {
       "owner": "nfl2k5_sportscenter_news",
       "function": "apply",
-      "before_sha256": "e06cf39ce054a26f9f17d2c3c6c51716d11801a57c5b6f664889c57e94954401",
-      "after_sha256": "331d187abf6531bb04ca7955e1b0e5c6516ff65aedcd046ccf7239175e6fe535",
+      "before_sha256": "3c3edf52ba6f42ef83492624ae169e48f0d8d59be7d8913a3b3840a51506cdae",
+      "after_sha256": "ca0b263c96052568ceba642490f4fd4c5345f00ad378ff429631adba172e973c",
       "changed_bytes": 5222,
       "file_runs": [
         [
@@ -42455,8 +42523,8 @@
     {
       "owner": "nfl2k5_gadget_proof",
       "function": "apply",
-      "before_sha256": "cdc02764d1499c2fe6aa81c8053780f365fad1b878f1c20c87903b530b5ddbb1",
-      "after_sha256": "67d5afd3d8b484919881134ba403304a4cee3d7cbd5698d776a683921785e0e1",
+      "before_sha256": "3c1a72aca194dffdf873a5bb67d2e251cd584d8f3302353791d7335cd875060e",
+      "after_sha256": "56a91f2a1b303bb91cc9fe4a9185a8263c49a1c6dac0e9c55f7ab7a153cf727f",
       "changed_bytes": 10721,
       "file_runs": [
         [
@@ -53756,8 +53824,8 @@
     {
       "owner": "nfl2k5_modern_numbers",
       "function": "apply",
-      "before_sha256": "67d5afd3d8b484919881134ba403304a4cee3d7cbd5698d776a683921785e0e1",
-      "after_sha256": "9eda4c018debe20acdb2a03231b917af9d3be348d77d1c4c1f3599718e797820",
+      "before_sha256": "56a91f2a1b303bb91cc9fe4a9185a8263c49a1c6dac0e9c55f7ab7a153cf727f",
+      "after_sha256": "2f2fc5fc4f247204da9f02d7193cac5561200aabd5a2f8e3e801c72aa3531055",
       "changed_bytes": 4181,
       "file_runs": [
         [
@@ -54829,8 +54897,8 @@
     {
       "owner": "nfl2k5_cpu_kick_range",
       "function": "apply",
-      "before_sha256": "344f1083f3c8c2d6f6037cd485cfc88295b29fc19fc5ac394b16667af378975d",
-      "after_sha256": "d4a91dff9bc278dbc0ac0ee903317d22452b8307496cfddf791d07ca50000366",
+      "before_sha256": "77e7c9926b9f32d6dd10d41dcfbc3e873298b933e044def033612f708685dd0c",
+      "after_sha256": "2a06d9e97f89d58c7a81734d8c71e23c0afff348a1ca99934cf88b8269154807",
       "changed_bytes": 1343,
       "file_runs": [
         [
@@ -54926,12 +54994,16 @@
     {
       "owner": "nfl2k5_cpu_long_fg",
       "function": "apply",
-      "before_sha256": "d4a91dff9bc278dbc0ac0ee903317d22452b8307496cfddf791d07ca50000366",
-      "after_sha256": "918215279bee44f76f382db6e7eafa2267fc72a592b48ed795e3993c7be0bb9f",
-      "changed_bytes": 1460,
+      "before_sha256": "2a06d9e97f89d58c7a81734d8c71e23c0afff348a1ca99934cf88b8269154807",
+      "after_sha256": "42b2f08170214ffa7dab4d1fa5179679d60b0e331738f999be98bcfed52207cc",
+      "changed_bytes": 1459,
       "file_runs": [
         [
           "0x394",
+          "0x398"
+        ],
+        [
+          "0x399",
           "0x3a8"
         ],
         [
@@ -55015,8 +55087,8 @@
     {
       "owner": "nfl2k5_sim_outcomes_r3",
       "function": "apply",
-      "before_sha256": "918215279bee44f76f382db6e7eafa2267fc72a592b48ed795e3993c7be0bb9f",
-      "after_sha256": "549d2966eec182c2fbb3cf6c268a8cd9c72b6923d6b8487eb6a2173233cc1fb0",
+      "before_sha256": "42b2f08170214ffa7dab4d1fa5179679d60b0e331738f999be98bcfed52207cc",
+      "after_sha256": "d1942661ca4c056799608c8e241f7f189c4ffc281af3cc3f91fdb0ee0bd47d0b",
       "changed_bytes": 1491,
       "file_runs": [
         [
@@ -55128,8 +55200,8 @@
     {
       "owner": "s47int_tail",
       "function": "apply",
-      "before_sha256": "549d2966eec182c2fbb3cf6c268a8cd9c72b6923d6b8487eb6a2173233cc1fb0",
-      "after_sha256": "f898574fa56f03880b5411fa2a1ce0b5fc0aaf1d008638702ab7ed809978dec6",
+      "before_sha256": "d1942661ca4c056799608c8e241f7f189c4ffc281af3cc3f91fdb0ee0bd47d0b",
+      "after_sha256": "e33f95ce8866d3756f1a80961fcaf8e848d4a4ac9dc83ed4e5fceadbff8036c8",
       "changed_bytes": 37028,
       "file_runs": [
         [
@@ -55183,6 +55255,95 @@
         [
           "0xbf8000",
           "0xc01000"
+        ]
+      ]
+    },
+    {
+      "owner": "nfl2k5_majestic13_rig",
+      "function": "apply",
+      "before_sha256": "e33f95ce8866d3756f1a80961fcaf8e848d4a4ac9dc83ed4e5fceadbff8036c8",
+      "after_sha256": "9bd3fffa95316bfa5c9f6710ebced89cae8af567bb37ffc44fa97f30e004d3d4",
+      "changed_bytes": 2173,
+      "file_runs": [
+        [
+          "0x394",
+          "0x3a8"
+        ],
+        [
+          "0x90c",
+          "0x920"
+        ],
+        [
+          "0x97c",
+          "0x990"
+        ],
+        [
+          "0x9b4",
+          "0x9c8"
+        ],
+        [
+          "0xdb4",
+          "0xdd4"
+        ],
+        [
+          "0x54202",
+          "0x54207"
+        ],
+        [
+          "0x54256",
+          "0x5425b"
+        ],
+        [
+          "0x542bd",
+          "0x542c2"
+        ],
+        [
+          "0xba1700",
+          "0xba1712"
+        ],
+        [
+          "0xba1720",
+          "0xba1738"
+        ],
+        [
+          "0xba1740",
+          "0xba1754"
+        ],
+        [
+          "0xba1760",
+          "0xba1774"
+        ],
+        [
+          "0xba1780",
+          "0xba1798"
+        ],
+        [
+          "0xba1800",
+          "0xba1901"
+        ],
+        [
+          "0xba1902",
+          "0xba1a21"
+        ],
+        [
+          "0xba1a22",
+          "0xba1b60"
+        ],
+        [
+          "0xbb600c",
+          "0xbb602c"
+        ],
+        [
+          "0xbbb008",
+          "0xbbb009"
+        ],
+        [
+          "0xbbb023",
+          "0xbbb030"
+        ],
+        [
+          "0xbbb038",
+          "0xbbb440"
         ]
       ]
     },
@@ -74703,7 +74864,7 @@
       "owner": "nfl2k5_xbe_space",
       "function": "apply",
       "before_sha256": "7b7fd4ec05f4a8910464b66ebbf02c2bee154ad837de80179aa8e297d3a2bcf7",
-      "after_sha256": "d89bbd6be70d36f9128ec553b5ec6d18e2e19cc8c3ae6fcb2ca4aa032d71039f",
+      "after_sha256": "f092ac727a82053b26da3b4b25a3a7c9a1b56588e04235491eeaf44d34f92ffa",
       "changed_bytes": 566597,
       "file_runs": [
         [
@@ -75227,24 +75388,24 @@
     {
       "owner": "nfl2k5_seven_on_seven",
       "function": "apply",
-      "before_sha256": "d89bbd6be70d36f9128ec553b5ec6d18e2e19cc8c3ae6fcb2ca4aa032d71039f",
-      "after_sha256": "d89bbd6be70d36f9128ec553b5ec6d18e2e19cc8c3ae6fcb2ca4aa032d71039f",
+      "before_sha256": "f092ac727a82053b26da3b4b25a3a7c9a1b56588e04235491eeaf44d34f92ffa",
+      "after_sha256": "f092ac727a82053b26da3b4b25a3a7c9a1b56588e04235491eeaf44d34f92ffa",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_espn25_rosters",
       "function": "apply_xbe",
-      "before_sha256": "d89bbd6be70d36f9128ec553b5ec6d18e2e19cc8c3ae6fcb2ca4aa032d71039f",
-      "after_sha256": "d89bbd6be70d36f9128ec553b5ec6d18e2e19cc8c3ae6fcb2ca4aa032d71039f",
+      "before_sha256": "f092ac727a82053b26da3b4b25a3a7c9a1b56588e04235491eeaf44d34f92ffa",
+      "after_sha256": "f092ac727a82053b26da3b4b25a3a7c9a1b56588e04235491eeaf44d34f92ffa",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_franchise_autosave",
       "function": "apply",
-      "before_sha256": "d89bbd6be70d36f9128ec553b5ec6d18e2e19cc8c3ae6fcb2ca4aa032d71039f",
-      "after_sha256": "1abbd6826e338f2014a4a11c8cd106eecf151709f23cc8f29d6736e13ba91993",
+      "before_sha256": "f092ac727a82053b26da3b4b25a3a7c9a1b56588e04235491eeaf44d34f92ffa",
+      "after_sha256": "2891cad8f2aeb62cc68a5dac137d0a0762a77bb6dc8ccc2316d30ad78d616226",
       "changed_bytes": 1755,
       "file_runs": [
         [
@@ -75968,8 +76129,8 @@
     {
       "owner": "nfl2k5_coverage_trail",
       "function": "apply",
-      "before_sha256": "1abbd6826e338f2014a4a11c8cd106eecf151709f23cc8f29d6736e13ba91993",
-      "after_sha256": "f70c1c9002bdde227a9d1d5b55863e769226047218fbd9b39a37d82cfb6f4296",
+      "before_sha256": "2891cad8f2aeb62cc68a5dac137d0a0762a77bb6dc8ccc2316d30ad78d616226",
+      "after_sha256": "6b86fcabdddb4d4d914faefc972ae49469b0ac4959942178f216690309e88311",
       "changed_bytes": 719,
       "file_runs": [
         [
@@ -76009,8 +76170,8 @@
     {
       "owner": "nfl2k5_deep_zone",
       "function": "apply",
-      "before_sha256": "f70c1c9002bdde227a9d1d5b55863e769226047218fbd9b39a37d82cfb6f4296",
-      "after_sha256": "0b2b6e20f6fe15394ab8e6a8e91a003786a5cf2eb640a7532172b87e686fca5e",
+      "before_sha256": "6b86fcabdddb4d4d914faefc972ae49469b0ac4959942178f216690309e88311",
+      "after_sha256": "33190d92a23c7e6ada233da4231fa288a30eeec0121ba8957566203f9279bda3",
       "changed_bytes": 1750,
       "file_runs": [
         [
@@ -76066,8 +76227,8 @@
     {
       "owner": "nfl2k5_playbook_pair",
       "function": "apply",
-      "before_sha256": "0b2b6e20f6fe15394ab8e6a8e91a003786a5cf2eb640a7532172b87e686fca5e",
-      "after_sha256": "b07524b336d91291b5e5c01df109167c5fb4e90e00e97680b4bf47c9fdd95080",
+      "before_sha256": "33190d92a23c7e6ada233da4231fa288a30eeec0121ba8957566203f9279bda3",
+      "after_sha256": "e3a324d2712c67ac6f43bf7b7fa5cb338db864da3aa30d56fdc6020847dcfd77",
       "changed_bytes": 6907,
       "file_runs": [
         [
@@ -80923,8 +81084,8 @@
     {
       "owner": "nfl2k5_weekly_prep",
       "function": "apply",
-      "before_sha256": "b07524b336d91291b5e5c01df109167c5fb4e90e00e97680b4bf47c9fdd95080",
-      "after_sha256": "4b4ec3be5cba282845b71944c5c2900b5f88a0e507d8c845f7ca697b022d80f5",
+      "before_sha256": "e3a324d2712c67ac6f43bf7b7fa5cb338db864da3aa30d56fdc6020847dcfd77",
+      "after_sha256": "ed60e80e349be5f2bc122f02fd264caaedfc3354112ab8800ed4ea0a7cc045bf",
       "changed_bytes": 839,
       "file_runs": [
         [
@@ -80988,8 +81149,8 @@
     {
       "owner": "nfl2k5_cpu_money_downs",
       "function": "apply",
-      "before_sha256": "4b4ec3be5cba282845b71944c5c2900b5f88a0e507d8c845f7ca697b022d80f5",
-      "after_sha256": "beab6e666dc1c647958580510e879c7a90611bf759c665660a7fda32d61233b7",
+      "before_sha256": "ed60e80e349be5f2bc122f02fd264caaedfc3354112ab8800ed4ea0a7cc045bf",
+      "after_sha256": "67cc012915d3951f1b964d8b1b636d6e1e8539d533da3c5511a77ec79c27bd26",
       "changed_bytes": 2697,
       "file_runs": [
         [
@@ -81085,9 +81246,9 @@
     {
       "owner": "nfl2k5_coach_ai",
       "function": "apply",
-      "before_sha256": "beab6e666dc1c647958580510e879c7a90611bf759c665660a7fda32d61233b7",
-      "after_sha256": "f45d384757313b4004fbc28c28f85c7bbd20c9f44914bcb56a948a6fbb80f197",
-      "changed_bytes": 4931,
+      "before_sha256": "67cc012915d3951f1b964d8b1b636d6e1e8539d533da3c5511a77ec79c27bd26",
+      "after_sha256": "06a06855ea54d17e1aefa173fe2427a902ad5e5c1fd38db3366c4c4161a65547",
+      "changed_bytes": 4932,
       "file_runs": [
         [
           "0x394",
@@ -81099,10 +81260,6 @@
         ],
         [
           "0x97c",
-          "0x97e"
-        ],
-        [
-          "0x97f",
           "0x990"
         ],
         [
@@ -81178,8 +81335,8 @@
     {
       "owner": "nfl2k5_cpu_third_down",
       "function": "apply",
-      "before_sha256": "f45d384757313b4004fbc28c28f85c7bbd20c9f44914bcb56a948a6fbb80f197",
-      "after_sha256": "8108a78846514c921bb6377e5c3f3f4759a296ea546a6c6d61f08105b4a9d8b5",
+      "before_sha256": "06a06855ea54d17e1aefa173fe2427a902ad5e5c1fd38db3366c4c4161a65547",
+      "after_sha256": "15442cc1513c2f5863704d7b393398e69233bf6abcb9f7e4dde2f8ae20eed5a3",
       "changed_bytes": 279,
       "file_runs": [
         [
@@ -81219,8 +81376,8 @@
     {
       "owner": "nfl2k5_accelerated_clock",
       "function": "apply",
-      "before_sha256": "8108a78846514c921bb6377e5c3f3f4759a296ea546a6c6d61f08105b4a9d8b5",
-      "after_sha256": "9f9e75b9f69b53671ca41e7d56a24432f43b3d6a267c5bd1d0a863ff0ad6a4ef",
+      "before_sha256": "15442cc1513c2f5863704d7b393398e69233bf6abcb9f7e4dde2f8ae20eed5a3",
+      "after_sha256": "e1adbb32d198d276be882e74f892c1db9e929b62902170a4c31f83e5035295e0",
       "changed_bytes": 690,
       "file_runs": [
         [
@@ -81276,16 +81433,16 @@
     {
       "owner": "nfl2k5_position_row",
       "function": "apply",
-      "before_sha256": "9f9e75b9f69b53671ca41e7d56a24432f43b3d6a267c5bd1d0a863ff0ad6a4ef",
-      "after_sha256": "9f9e75b9f69b53671ca41e7d56a24432f43b3d6a267c5bd1d0a863ff0ad6a4ef",
+      "before_sha256": "e1adbb32d198d276be882e74f892c1db9e929b62902170a4c31f83e5035295e0",
+      "after_sha256": "e1adbb32d198d276be882e74f892c1db9e929b62902170a4c31f83e5035295e0",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_franchise_edit_player",
       "function": "apply",
-      "before_sha256": "9f9e75b9f69b53671ca41e7d56a24432f43b3d6a267c5bd1d0a863ff0ad6a4ef",
-      "after_sha256": "1da9772e34f8cc463d716698e55ea980671db1a59d5eeeedf6b3b64c5484bde3",
+      "before_sha256": "e1adbb32d198d276be882e74f892c1db9e929b62902170a4c31f83e5035295e0",
+      "after_sha256": "6637f34f8422d8eedf04660dd5e27d4cea3cb0e9b8bd5b307ec26f64d7d366a5",
       "changed_bytes": 353,
       "file_runs": [
         [
@@ -81953,8 +82110,8 @@
     {
       "owner": "nfl2k5_camera",
       "function": "apply",
-      "before_sha256": "1da9772e34f8cc463d716698e55ea980671db1a59d5eeeedf6b3b64c5484bde3",
-      "after_sha256": "6db8f93163d93dd66ba21cf6ebaf4ed2c3726ad9077038a0e585a8adac69909d",
+      "before_sha256": "6637f34f8422d8eedf04660dd5e27d4cea3cb0e9b8bd5b307ec26f64d7d366a5",
+      "after_sha256": "72b73e49baf3549f69639306fb9685c451514d747a335a990a5bdf6edac2f3ab",
       "changed_bytes": 1349,
       "file_runs": [
         [
@@ -81975,14 +82132,14 @@
         ],
         [
           "0x97c",
-          "0x987"
-        ],
-        [
-          "0x988",
           "0x990"
         ],
         [
           "0xdb4",
+          "0xdba"
+        ],
+        [
+          "0xdbb",
           "0xdd4"
         ],
         [
@@ -82554,8 +82711,8 @@
     {
       "owner": "nfl2k5_helmet_finish",
       "function": "apply",
-      "before_sha256": "6db8f93163d93dd66ba21cf6ebaf4ed2c3726ad9077038a0e585a8adac69909d",
-      "after_sha256": "1dc1ae67227fd7f5e3498532ac69f189a9a9db60c9e96d133ccadb1fe7d5c5ab",
+      "before_sha256": "72b73e49baf3549f69639306fb9685c451514d747a335a990a5bdf6edac2f3ab",
+      "after_sha256": "1e610d5e4016298dfbbbf5fd08913e97da474ca2a22917fbb7d2d126980eac61",
       "changed_bytes": 23,
       "file_runs": [
         [
@@ -82579,8 +82736,8 @@
     {
       "owner": "nfl2k5_weather_haze",
       "function": "apply",
-      "before_sha256": "1dc1ae67227fd7f5e3498532ac69f189a9a9db60c9e96d133ccadb1fe7d5c5ab",
-      "after_sha256": "1c544ce1cbe1054b2e0fab7c6dc83f797a0a0dafa61851273f1a5ac3f59fb3a4",
+      "before_sha256": "1e610d5e4016298dfbbbf5fd08913e97da474ca2a22917fbb7d2d126980eac61",
+      "after_sha256": "a8ff7010322a2047847d2c9de47da5600513185b348d96bafa6989f4faf04c7f",
       "changed_bytes": 23,
       "file_runs": [
         [
@@ -82594,10 +82751,144 @@
       ]
     },
     {
+      "owner": "nfl2k5_majestic13_xbe",
+      "function": "apply",
+      "before_sha256": "a8ff7010322a2047847d2c9de47da5600513185b348d96bafa6989f4faf04c7f",
+      "after_sha256": "e47c4c16a9a6ead74924f3b3eb3f54565841ccffc166e35375048629aee80392",
+      "changed_bytes": 205,
+      "file_runs": [
+        [
+          "0x394",
+          "0x3a8"
+        ],
+        [
+          "0x6a4",
+          "0x6b8"
+        ],
+        [
+          "0x1f0e5",
+          "0x1f0f0"
+        ],
+        [
+          "0x53fb0",
+          "0x53fe7"
+        ],
+        [
+          "0x54d87",
+          "0x54d89"
+        ],
+        [
+          "0x8a1e0",
+          "0x8a1e4"
+        ],
+        [
+          "0x8a1e5",
+          "0x8a1eb"
+        ],
+        [
+          "0x8a1ec",
+          "0x8a1f9"
+        ],
+        [
+          "0x8a1fa",
+          "0x8a1fb"
+        ],
+        [
+          "0x8a1fc",
+          "0x8a217"
+        ],
+        [
+          "0x8e0c0",
+          "0x8e0e0"
+        ],
+        [
+          "0x8e102",
+          "0x8e10f"
+        ],
+        [
+          "0xb0822c",
+          "0xb0822d"
+        ]
+      ]
+    },
+    {
+      "owner": "nfl2k5_majestic13_rig",
+      "function": "apply",
+      "before_sha256": "e47c4c16a9a6ead74924f3b3eb3f54565841ccffc166e35375048629aee80392",
+      "after_sha256": "a7434ac9ecb97cc81209a4295582a7f282235c141ad6c46cb78e414fe8032d07",
+      "changed_bytes": 1107,
+      "file_runs": [
+        [
+          "0x394",
+          "0x3a8"
+        ],
+        [
+          "0x97c",
+          "0x990"
+        ],
+        [
+          "0x9b4",
+          "0x9c8"
+        ],
+        [
+          "0xdb4",
+          "0xdd4"
+        ],
+        [
+          "0x54202",
+          "0x54207"
+        ],
+        [
+          "0x54256",
+          "0x5425b"
+        ],
+        [
+          "0x542bd",
+          "0x542c2"
+        ],
+        [
+          "0xbb604c",
+          "0xbb606c"
+        ],
+        [
+          "0xbec000",
+          "0xbec012"
+        ],
+        [
+          "0xbec020",
+          "0xbec038"
+        ],
+        [
+          "0xbec040",
+          "0xbec054"
+        ],
+        [
+          "0xbec060",
+          "0xbec074"
+        ],
+        [
+          "0xbec080",
+          "0xbec098"
+        ],
+        [
+          "0xbec100",
+          "0xbec201"
+        ],
+        [
+          "0xbec202",
+          "0xbec321"
+        ],
+        [
+          "0xbec322",
+          "0xbec460"
+        ]
+      ]
+    },
+    {
       "owner": "nfl2k5_number_kerning",
       "function": "apply",
-      "before_sha256": "1c544ce1cbe1054b2e0fab7c6dc83f797a0a0dafa61851273f1a5ac3f59fb3a4",
-      "after_sha256": "d6fed277603658e17c0528868be4b508d2d93406f463b09cb7aa0ae42db28a60",
+      "before_sha256": "a7434ac9ecb97cc81209a4295582a7f282235c141ad6c46cb78e414fe8032d07",
+      "after_sha256": "1e95bfcd3698343bf8f64be7c31dcb96d5bc8d1188626eee4ae8ff1e281a6b66",
       "changed_bytes": 220,
       "file_runs": [
         [
@@ -82633,8 +82924,8 @@
     {
       "owner": "nfl2k5_team_names_2026",
       "function": "apply_xbe",
-      "before_sha256": "d6fed277603658e17c0528868be4b508d2d93406f463b09cb7aa0ae42db28a60",
-      "after_sha256": "52a6c9b07f025367f9f64b81ec8f32c5349e61b59fddba8e6b519e79ef07fcf8",
+      "before_sha256": "1e95bfcd3698343bf8f64be7c31dcb96d5bc8d1188626eee4ae8ff1e281a6b66",
+      "after_sha256": "6213735a5b56b2bfb39c8987d713405a2c9d8ef135ee3321da2ec27b96f2b5c5",
       "changed_bytes": 925,
       "file_runs": [
         [
@@ -83746,8 +84037,8 @@
     {
       "owner": "nfl2k5_modern_color",
       "function": "apply",
-      "before_sha256": "52a6c9b07f025367f9f64b81ec8f32c5349e61b59fddba8e6b519e79ef07fcf8",
-      "after_sha256": "1ca8caa84227dda5b5b5befa20b6351fdc543127d3c00e443a0acf3f06551ce7",
+      "before_sha256": "6213735a5b56b2bfb39c8987d713405a2c9d8ef135ee3321da2ec27b96f2b5c5",
+      "after_sha256": "75a2bf1e7264e144eee722e3a784f1aa9726a9e5474b3cfce99497079be964a0",
       "changed_bytes": 307,
       "file_runs": [
         [
@@ -84115,9 +84406,9 @@
     {
       "owner": "nfl2k5_coin_defer",
       "function": "apply",
-      "before_sha256": "1ca8caa84227dda5b5b5befa20b6351fdc543127d3c00e443a0acf3f06551ce7",
-      "after_sha256": "b20780cb5751a034a2139609edb623bf154e44b518cb894c8ec2055d2f786e99",
-      "changed_bytes": 477,
+      "before_sha256": "75a2bf1e7264e144eee722e3a784f1aa9726a9e5474b3cfce99497079be964a0",
+      "after_sha256": "c4ec1cecb1a7e3bdc232dc4b56dd0a84ea9255c2a9da2ec72891332407d5bc38",
+      "changed_bytes": 478,
       "file_runs": [
         [
           "0x394",
@@ -84133,10 +84424,6 @@
         ],
         [
           "0xdb4",
-          "0xdcb"
-        ],
-        [
-          "0xdcc",
           "0xdd4"
         ],
         [
@@ -84336,16 +84623,12 @@
     {
       "owner": "nfl2k5_decided_clock",
       "function": "apply",
-      "before_sha256": "b20780cb5751a034a2139609edb623bf154e44b518cb894c8ec2055d2f786e99",
-      "after_sha256": "f6b1470c5391993abf2663faed6ee8ac6c808d391a5f00167f6ca44e2bceff6b",
-      "changed_bytes": 385,
+      "before_sha256": "c4ec1cecb1a7e3bdc232dc4b56dd0a84ea9255c2a9da2ec72891332407d5bc38",
+      "after_sha256": "ba851a48936e6fbdbc2e1ade385bc54fddb953a639db02aaadaf65977bafa1fc",
+      "changed_bytes": 386,
       "file_runs": [
         [
           "0x394",
-          "0x3a2"
-        ],
-        [
-          "0x3a3",
           "0x3a8"
         ],
         [
@@ -84397,8 +84680,8 @@
     {
       "owner": "nfl2k5_cpu_scrambles",
       "function": "apply",
-      "before_sha256": "f6b1470c5391993abf2663faed6ee8ac6c808d391a5f00167f6ca44e2bceff6b",
-      "after_sha256": "d660bb4303baf767ad5ab667e1964b2e122dffc6f3deb3db8a2fd01014b6ebc8",
+      "before_sha256": "ba851a48936e6fbdbc2e1ade385bc54fddb953a639db02aaadaf65977bafa1fc",
+      "after_sha256": "418854e4c028d4b17253962c0f8e1989ada0617be8fb080b0954fe540951b1d2",
       "changed_bytes": 284,
       "file_runs": [
         [
@@ -84438,8 +84721,8 @@
     {
       "owner": "nfl2k5_roster_storage",
       "function": "apply",
-      "before_sha256": "d660bb4303baf767ad5ab667e1964b2e122dffc6f3deb3db8a2fd01014b6ebc8",
-      "after_sha256": "0e38600b94f83d90eda9b4e469ace445f5173de6ed257e7312bb7a8e78521480",
+      "before_sha256": "418854e4c028d4b17253962c0f8e1989ada0617be8fb080b0954fe540951b1d2",
+      "after_sha256": "2440bb6f9e0e07cb8e478cdb8ae3e2da159b3f107756add8781d7bbaed6ad16d",
       "changed_bytes": 224,
       "file_runs": [
         [
@@ -84511,8 +84794,8 @@
     {
       "owner": "nfl2k5_defensive_try",
       "function": "apply",
-      "before_sha256": "0e38600b94f83d90eda9b4e469ace445f5173de6ed257e7312bb7a8e78521480",
-      "after_sha256": "a163b1f2ae1e1a78f828c8a38e5ec2e20410bf13b6841f21bddb33609fb487b1",
+      "before_sha256": "2440bb6f9e0e07cb8e478cdb8ae3e2da159b3f107756add8781d7bbaed6ad16d",
+      "after_sha256": "717c2806bb6e68cd8a7797eccf34353b0350414323069a56cde10ae9cda23fb0",
       "changed_bytes": 3056,
       "file_runs": [
         [
@@ -86280,8 +86563,8 @@
     {
       "owner": "nfl2k5_zone_drop",
       "function": "apply",
-      "before_sha256": "a163b1f2ae1e1a78f828c8a38e5ec2e20410bf13b6841f21bddb33609fb487b1",
-      "after_sha256": "74fdea0661a12c04401597bd1c7d04b2ca8178eb32f875cab8d45700bd262a28",
+      "before_sha256": "717c2806bb6e68cd8a7797eccf34353b0350414323069a56cde10ae9cda23fb0",
+      "after_sha256": "9003fb4f2dc6d99167af3de100441a82fcd352f8719ac13584ab34590d7e5c2c",
       "changed_bytes": 206,
       "file_runs": [
         [
@@ -86317,8 +86600,8 @@
     {
       "owner": "nfl2k5_dynamic_kickoff_relocated",
       "function": "apply",
-      "before_sha256": "74fdea0661a12c04401597bd1c7d04b2ca8178eb32f875cab8d45700bd262a28",
-      "after_sha256": "8758fa03ef7b01d9dd1913afaaaf57892f02060a8a3724d5eb4c3066db29f4c4",
+      "before_sha256": "9003fb4f2dc6d99167af3de100441a82fcd352f8719ac13584ab34590d7e5c2c",
+      "after_sha256": "a812da5ab07ebf03dbecc0e3d1eb859eeae3b2608b06fae08c828e02d8f8feab",
       "changed_bytes": 2140,
       "file_runs": [
         [
@@ -86442,24 +86725,24 @@
     {
       "owner": "nfl2k5_boot_logo",
       "function": "apply",
-      "before_sha256": "8758fa03ef7b01d9dd1913afaaaf57892f02060a8a3724d5eb4c3066db29f4c4",
-      "after_sha256": "8758fa03ef7b01d9dd1913afaaaf57892f02060a8a3724d5eb4c3066db29f4c4",
+      "before_sha256": "a812da5ab07ebf03dbecc0e3d1eb859eeae3b2608b06fae08c828e02d8f8feab",
+      "after_sha256": "a812da5ab07ebf03dbecc0e3d1eb859eeae3b2608b06fae08c828e02d8f8feab",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_scorebug_ingame",
       "function": "apply_xbe",
-      "before_sha256": "8758fa03ef7b01d9dd1913afaaaf57892f02060a8a3724d5eb4c3066db29f4c4",
-      "after_sha256": "8758fa03ef7b01d9dd1913afaaaf57892f02060a8a3724d5eb4c3066db29f4c4",
+      "before_sha256": "a812da5ab07ebf03dbecc0e3d1eb859eeae3b2608b06fae08c828e02d8f8feab",
+      "after_sha256": "a812da5ab07ebf03dbecc0e3d1eb859eeae3b2608b06fae08c828e02d8f8feab",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_scorebug_runtime",
       "function": "apply",
-      "before_sha256": "8758fa03ef7b01d9dd1913afaaaf57892f02060a8a3724d5eb4c3066db29f4c4",
-      "after_sha256": "64a634a17f433b5900aad1fc801c619f585900b77dc25cb0b7f2a5428f5b09b0",
+      "before_sha256": "a812da5ab07ebf03dbecc0e3d1eb859eeae3b2608b06fae08c828e02d8f8feab",
+      "after_sha256": "0c39e06bfa7620525f30b7629be2ff7d2d4f9a8ba62fe4fc870c5d1d76db732d",
       "changed_bytes": 6594,
       "file_runs": [
         [
@@ -86671,9 +86954,9 @@
     {
       "owner": "nfl2k5_momentum",
       "function": "apply",
-      "before_sha256": "64a634a17f433b5900aad1fc801c619f585900b77dc25cb0b7f2a5428f5b09b0",
-      "after_sha256": "be3a8efec58eaf441d5be06175468119ef16815c9dc9bd7b577e8c5e08250fb0",
-      "changed_bytes": 1566,
+      "before_sha256": "0c39e06bfa7620525f30b7629be2ff7d2d4f9a8ba62fe4fc870c5d1d76db732d",
+      "after_sha256": "9dc4951f5a5df4b897d93d92ec48401adcf6b90fcf1539fa12207345bbba95d2",
+      "changed_bytes": 1565,
       "file_runs": [
         [
           "0x394",
@@ -86693,6 +86976,10 @@
         ],
         [
           "0xdb4",
+          "0xdc0"
+        ],
+        [
+          "0xdc1",
           "0xdd4"
         ],
         [
@@ -86752,16 +87039,12 @@
     {
       "owner": "nfl2k5_coverage_slider",
       "function": "apply",
-      "before_sha256": "be3a8efec58eaf441d5be06175468119ef16815c9dc9bd7b577e8c5e08250fb0",
-      "after_sha256": "c754bfbe0a20614e48459eca7a88fea77b9b376a199ce6862dadd8f5430a3ac4",
+      "before_sha256": "9dc4951f5a5df4b897d93d92ec48401adcf6b90fcf1539fa12207345bbba95d2",
+      "after_sha256": "0dc5c2e99ca2d05099407b7d3886c97b33b90d444dd5dab6c6db733f92f329e7",
       "changed_bytes": 138,
       "file_runs": [
         [
           "0x394",
-          "0x399"
-        ],
-        [
-          "0x39a",
           "0x3a8"
         ],
         [
@@ -86770,6 +87053,10 @@
         ],
         [
           "0x97c",
+          "0x988"
+        ],
+        [
+          "0x989",
           "0x990"
         ],
         [
@@ -86801,9 +87088,9 @@
     {
       "owner": "nfl2k5_scramble_tuning",
       "function": "apply",
-      "before_sha256": "c754bfbe0a20614e48459eca7a88fea77b9b376a199ce6862dadd8f5430a3ac4",
-      "after_sha256": "6279b1309404612b2a57564e056c53a1992a744b9980c32f6619768384bbe3e8",
-      "changed_bytes": 239,
+      "before_sha256": "0dc5c2e99ca2d05099407b7d3886c97b33b90d444dd5dab6c6db733f92f329e7",
+      "after_sha256": "55711aa487e1e7e7040c83bce27325aa0abb08290ee43d571285e4600458bdea",
+      "changed_bytes": 241,
       "file_runs": [
         [
           "0x394",
@@ -86819,10 +87106,6 @@
         ],
         [
           "0xdb4",
-          "0xdcc"
-        ],
-        [
-          "0xdce",
           "0xdd4"
         ],
         [
@@ -86854,9 +87137,9 @@
     {
       "owner": "nfl2k5_music_playlist",
       "function": "apply",
-      "before_sha256": "6279b1309404612b2a57564e056c53a1992a744b9980c32f6619768384bbe3e8",
-      "after_sha256": "fc45676a45ceac81f4d195f5cfb6c3b1028080b6d559ac5a54caac46ce867169",
-      "changed_bytes": 2338,
+      "before_sha256": "55711aa487e1e7e7040c83bce27325aa0abb08290ee43d571285e4600458bdea",
+      "after_sha256": "fbba345fb19fbad146d292991c2d9976d00187addf3f020acf23bdb133217c2a",
+      "changed_bytes": 2337,
       "file_runs": [
         [
           "0x394",
@@ -86868,6 +87151,10 @@
         ],
         [
           "0x97c",
+          "0x981"
+        ],
+        [
+          "0x982",
           "0x990"
         ],
         [
@@ -87499,16 +87786,16 @@
     {
       "owner": "nfl2k5_practice_squad",
       "function": "apply",
-      "before_sha256": "fc45676a45ceac81f4d195f5cfb6c3b1028080b6d559ac5a54caac46ce867169",
-      "after_sha256": "fc45676a45ceac81f4d195f5cfb6c3b1028080b6d559ac5a54caac46ce867169",
+      "before_sha256": "fbba345fb19fbad146d292991c2d9976d00187addf3f020acf23bdb133217c2a",
+      "after_sha256": "fbba345fb19fbad146d292991c2d9976d00187addf3f020acf23bdb133217c2a",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_practice_squad_screen",
       "function": "apply",
-      "before_sha256": "fc45676a45ceac81f4d195f5cfb6c3b1028080b6d559ac5a54caac46ce867169",
-      "after_sha256": "cc8dd3cf3476b0d5be1dd96058b140492e6062cc5df45330d47a291e19bc5993",
+      "before_sha256": "fbba345fb19fbad146d292991c2d9976d00187addf3f020acf23bdb133217c2a",
+      "after_sha256": "981ce03cdf334df3d1fde6f3e80231efbbb80a757b26ca287bd9092d3126673c",
       "changed_bytes": 3649,
       "file_runs": [
         [
@@ -87584,8 +87871,8 @@
     {
       "owner": "nfl2k5_abilities_runtime",
       "function": "apply",
-      "before_sha256": "cc8dd3cf3476b0d5be1dd96058b140492e6062cc5df45330d47a291e19bc5993",
-      "after_sha256": "0b34d9c6bffaf7f55d08e0684948e5e877b5782c3788a3f5ba75f72b88f0523e",
+      "before_sha256": "981ce03cdf334df3d1fde6f3e80231efbbb80a757b26ca287bd9092d3126673c",
+      "after_sha256": "c5f5b14b21a410cada0e96b840b1b2578092765f580ba94e2611c17a9dca1aa8",
       "changed_bytes": 1885,
       "file_runs": [
         [
@@ -87689,9 +87976,9 @@
     {
       "owner": "nfl2k5_qb_spy",
       "function": "apply",
-      "before_sha256": "0b34d9c6bffaf7f55d08e0684948e5e877b5782c3788a3f5ba75f72b88f0523e",
-      "after_sha256": "ed0f54c33d9691fd5dc87d2c0e170a001955d878aaa73da7fd99cdab6198ba48",
-      "changed_bytes": 2048,
+      "before_sha256": "c5f5b14b21a410cada0e96b840b1b2578092765f580ba94e2611c17a9dca1aa8",
+      "after_sha256": "d0a22c7c5c7cd91ea8b2210fe0127bc929aea80ebdb7674094af5fb1a0410b94",
+      "changed_bytes": 2047,
       "file_runs": [
         [
           "0x394",
@@ -87707,6 +87994,10 @@
         ],
         [
           "0xdb4",
+          "0xdd0"
+        ],
+        [
+          "0xdd1",
           "0xdd4"
         ],
         [
@@ -87798,8 +88089,8 @@
     {
       "owner": "nfl2k5_season_cap",
       "function": "apply",
-      "before_sha256": "ed0f54c33d9691fd5dc87d2c0e170a001955d878aaa73da7fd99cdab6198ba48",
-      "after_sha256": "eda323bc864b4197232c18f8bf884a6293b01e45be8da0eab389856911bb084a",
+      "before_sha256": "d0a22c7c5c7cd91ea8b2210fe0127bc929aea80ebdb7674094af5fb1a0410b94",
+      "after_sha256": "841e0995a275320940436ab8ee488c41fe3949b8afd40430d9f752b6848ae725",
       "changed_bytes": 21,
       "file_runs": [
         [
@@ -87815,8 +88106,8 @@
     {
       "owner": "nfl2k5_calendar_engine",
       "function": "apply",
-      "before_sha256": "ed0f54c33d9691fd5dc87d2c0e170a001955d878aaa73da7fd99cdab6198ba48",
-      "after_sha256": "f2e3b378d7b9febeb867f39bb58cac474e017ba9c0b98a4f19323faa8cda0af7",
+      "before_sha256": "d0a22c7c5c7cd91ea8b2210fe0127bc929aea80ebdb7674094af5fb1a0410b94",
+      "after_sha256": "f7b67f3999ee02cee7ad0c4a2574887ab1d5d46845e347b7b8c3fe8a813ad266",
       "changed_bytes": 3382,
       "file_runs": [
         [
@@ -89480,8 +89771,8 @@
     {
       "owner": "nfl2k5_read_option_runtime",
       "function": "apply",
-      "before_sha256": "f2e3b378d7b9febeb867f39bb58cac474e017ba9c0b98a4f19323faa8cda0af7",
-      "after_sha256": "62bfa59b2e4af5d7652ab424d45d2301a5b492651ef5f67686fa05929427e6c6",
+      "before_sha256": "f7b67f3999ee02cee7ad0c4a2574887ab1d5d46845e347b7b8c3fe8a813ad266",
+      "after_sha256": "cc060fed65b9cf313a466e9197e6a138b31bc0c8849a9caf19c1278551bb12c8",
       "changed_bytes": 2246,
       "file_runs": [
         [
@@ -89569,8 +89860,8 @@
     {
       "owner": "nfl2k5_franchise_2026",
       "function": "apply",
-      "before_sha256": "62bfa59b2e4af5d7652ab424d45d2301a5b492651ef5f67686fa05929427e6c6",
-      "after_sha256": "86ad84b5d3cca419bcb45d8f1415a9eaccefa892529ba0019ab919f655e37049",
+      "before_sha256": "cc060fed65b9cf313a466e9197e6a138b31bc0c8849a9caf19c1278551bb12c8",
+      "after_sha256": "fbe28046997d76ebb990a4a7f3bf3781b6806c88da3fc2675abdda1d2ac12842",
       "changed_bytes": 5122,
       "file_runs": [
         [
@@ -89622,8 +89913,8 @@
     {
       "owner": "nfl2k5_senior_bowl",
       "function": "apply",
-      "before_sha256": "86ad84b5d3cca419bcb45d8f1415a9eaccefa892529ba0019ab919f655e37049",
-      "after_sha256": "19531b5a0e1be49dee66daeb890ce3af1413650fc90a7e186aa5b630dde47ddd",
+      "before_sha256": "fbe28046997d76ebb990a4a7f3bf3781b6806c88da3fc2675abdda1d2ac12842",
+      "after_sha256": "7da20e2fb7c988b85ee281bcff1afe8e35076753885c893a6145734add934f25",
       "changed_bytes": 1280,
       "file_runs": [
         [
@@ -89667,8 +89958,8 @@
     {
       "owner": "nfl2k5_animation_xbe",
       "function": "apply",
-      "before_sha256": "19531b5a0e1be49dee66daeb890ce3af1413650fc90a7e186aa5b630dde47ddd",
-      "after_sha256": "be6b3bdd96ccf697c066a9aca7604af885a8305abd6007280fd0714c031091be",
+      "before_sha256": "7da20e2fb7c988b85ee281bcff1afe8e35076753885c893a6145734add934f25",
+      "after_sha256": "64b98c2715b9c65931ef19f86d468665ec17e4a5a31cb7176d89643f7f503f8c",
       "changed_bytes": 21,
       "file_runs": [
         [
@@ -89684,8 +89975,8 @@
     {
       "owner": "nfl2k5_guardian_overlay",
       "function": "apply",
-      "before_sha256": "be6b3bdd96ccf697c066a9aca7604af885a8305abd6007280fd0714c031091be",
-      "after_sha256": "dced0e390f3b79f29c2b5500a468777f789e1b8822472c8340e85c965df814a9",
+      "before_sha256": "64b98c2715b9c65931ef19f86d468665ec17e4a5a31cb7176d89643f7f503f8c",
+      "after_sha256": "5c7f8201781bde2c594eecf58a3b012e437be479338ea6cadb9c9ff1af4ed77e",
       "changed_bytes": 627,
       "file_runs": [
         [
@@ -89733,9 +90024,9 @@
     {
       "owner": "nfl2k5_my_career",
       "function": "apply",
-      "before_sha256": "dced0e390f3b79f29c2b5500a468777f789e1b8822472c8340e85c965df814a9",
-      "after_sha256": "bf679e2ee7d3b2a39af48e89e76a271265fd4e5cfcd3db481cd5d49990c0d989",
-      "changed_bytes": 20763,
+      "before_sha256": "5c7f8201781bde2c594eecf58a3b012e437be479338ea6cadb9c9ff1af4ed77e",
+      "after_sha256": "45ff5a50badb9153950df0eff6990822743b6abd0e8a224ecaba2fa59918d997",
+      "changed_bytes": 20762,
       "file_runs": [
         [
           "0x394",
@@ -89754,7 +90045,7 @@
           "0x990"
         ],
         [
-          "0xdb4",
+          "0xdb5",
           "0xdd4"
         ],
         [
@@ -90142,8 +90433,8 @@
     {
       "owner": "nfl2k5_lineman_rating",
       "function": "apply",
-      "before_sha256": "bf679e2ee7d3b2a39af48e89e76a271265fd4e5cfcd3db481cd5d49990c0d989",
-      "after_sha256": "c0e0ad3b08483f1ad7980453d4c8dfac3b13d892ff02058f97ae7b798e083f7d",
+      "before_sha256": "45ff5a50badb9153950df0eff6990822743b6abd0e8a224ecaba2fa59918d997",
+      "after_sha256": "5fb20fc7d584ead58df4c164ab2c17c3fbbf57f0cba439d5c4f478bcc52c3f37",
       "changed_bytes": 85,
       "file_runs": [
         [
@@ -90167,8 +90458,8 @@
     {
       "owner": "nfl2k5_elbow_options",
       "function": "apply",
-      "before_sha256": "c0e0ad3b08483f1ad7980453d4c8dfac3b13d892ff02058f97ae7b798e083f7d",
-      "after_sha256": "b924786955a79c4ef3c455c91881b1d650b50685b2178d31ad5452c98f5ceb0e",
+      "before_sha256": "5fb20fc7d584ead58df4c164ab2c17c3fbbf57f0cba439d5c4f478bcc52c3f37",
+      "after_sha256": "f63f24189380f62cd4ad5b9f06774c27f375be3672637bc37517be6a7f106ab4",
       "changed_bytes": 28,
       "file_runs": [
         [
@@ -90204,8 +90495,8 @@
     {
       "owner": "nfl2k5_music_policy",
       "function": "apply",
-      "before_sha256": "b924786955a79c4ef3c455c91881b1d650b50685b2178d31ad5452c98f5ceb0e",
-      "after_sha256": "d08f87f8af9ac6103457d31402ab21e92ef31050cf29e0e44fd646cdc0fc4932",
+      "before_sha256": "f63f24189380f62cd4ad5b9f06774c27f375be3672637bc37517be6a7f106ab4",
+      "after_sha256": "b05fef62d8089026ae1d180fd2cd22b91b5e34d263350345fe8ea9233a0567eb",
       "changed_bytes": 53,
       "file_runs": [
         [
@@ -90289,8 +90580,8 @@
     {
       "owner": "nfl2k5_crib_reclaim",
       "function": "apply",
-      "before_sha256": "d08f87f8af9ac6103457d31402ab21e92ef31050cf29e0e44fd646cdc0fc4932",
-      "after_sha256": "7092104ba647b6c895a70073ffc34620670dd884e0f5b215d7ae6b944fd775a9",
+      "before_sha256": "b05fef62d8089026ae1d180fd2cd22b91b5e34d263350345fe8ea9233a0567eb",
+      "after_sha256": "cf6b6946d97a542958b22f0a8ca7923f2cd33ed5faf31b7028e407f35f5bb882",
       "changed_bytes": 25,
       "file_runs": [
         [
@@ -90306,17 +90597,17 @@
     {
       "owner": "nfl2k5_crib_trophy_room",
       "function": "apply",
-      "before_sha256": "7092104ba647b6c895a70073ffc34620670dd884e0f5b215d7ae6b944fd775a9",
-      "after_sha256": "7092104ba647b6c895a70073ffc34620670dd884e0f5b215d7ae6b944fd775a9",
+      "before_sha256": "cf6b6946d97a542958b22f0a8ca7923f2cd33ed5faf31b7028e407f35f5bb882",
+      "after_sha256": "cf6b6946d97a542958b22f0a8ca7923f2cd33ed5faf31b7028e407f35f5bb882",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_screen_hooks",
       "function": "apply",
-      "before_sha256": "7092104ba647b6c895a70073ffc34620670dd884e0f5b215d7ae6b944fd775a9",
-      "after_sha256": "744f316c8a8bce2bbb7f53f34aa7c303d7554677602955b20fdf2a13231c171f",
-      "changed_bytes": 745,
+      "before_sha256": "cf6b6946d97a542958b22f0a8ca7923f2cd33ed5faf31b7028e407f35f5bb882",
+      "after_sha256": "ab63db621aeee8fce3ff25ed8a0af29d8117c64289df8e31801d0c3b779138d6",
+      "changed_bytes": 747,
       "file_runs": [
         [
           "0x394",
@@ -90332,14 +90623,6 @@
         ],
         [
           "0xdb4",
-          "0xdbb"
-        ],
-        [
-          "0xdbc",
-          "0xdbf"
-        ],
-        [
-          "0xdc0",
           "0xdd4"
         ],
         [
@@ -90367,12 +90650,16 @@
     {
       "owner": "nfl2k5_roster_arena_growth",
       "function": "apply",
-      "before_sha256": "744f316c8a8bce2bbb7f53f34aa7c303d7554677602955b20fdf2a13231c171f",
-      "after_sha256": "7ffe99391d94927c83105f1eb22460659738a35a549939b11b921598f6639e32",
-      "changed_bytes": 8205,
+      "before_sha256": "ab63db621aeee8fce3ff25ed8a0af29d8117c64289df8e31801d0c3b779138d6",
+      "after_sha256": "f62cfa6fce9c163f77a769d72f4fa32bb3c2f55719088d0a2c567f2fbe3805aa",
+      "changed_bytes": 8204,
       "file_runs": [
         [
           "0x394",
+          "0x39f"
+        ],
+        [
+          "0x3a0",
           "0x3a8"
         ],
         [
@@ -90592,16 +90879,12 @@
     {
       "owner": "nfl2k5_historic_teams_quick_game",
       "function": "apply",
-      "before_sha256": "7ffe99391d94927c83105f1eb22460659738a35a549939b11b921598f6639e32",
-      "after_sha256": "a6f60b54481e8063bed24ab5282d0a0ba1e008b5ea0c8d93b559e1bcbd6b7e76",
-      "changed_bytes": 1378,
+      "before_sha256": "f62cfa6fce9c163f77a769d72f4fa32bb3c2f55719088d0a2c567f2fbe3805aa",
+      "after_sha256": "68f9b061e34c6c952b51a705b54f06d56eb6e23f4559ca281261262e4df1b540",
+      "changed_bytes": 1380,
       "file_runs": [
         [
           "0x394",
-          "0x3a2"
-        ],
-        [
-          "0x3a3",
           "0x3a8"
         ],
         [
@@ -90614,10 +90897,6 @@
         ],
         [
           "0xdb4",
-          "0xdc4"
-        ],
-        [
-          "0xdc5",
           "0xdd4"
         ],
         [
@@ -90661,8 +90940,8 @@
     {
       "owner": "nfl2k5_espn25_more_moments",
       "function": "apply",
-      "before_sha256": "a6f60b54481e8063bed24ab5282d0a0ba1e008b5ea0c8d93b559e1bcbd6b7e76",
-      "after_sha256": "890d5ae97ac219e4abeb3d3539847030455de4ff179f5fb3c105dc41d5bdffd3",
+      "before_sha256": "68f9b061e34c6c952b51a705b54f06d56eb6e23f4559ca281261262e4df1b540",
+      "after_sha256": "b34f9da540bb2fce1f6d83b4d8697243a02226ef00d4bcdff8572a239ee186c6",
       "changed_bytes": 2780,
       "file_runs": [
         [
@@ -90786,9 +91065,9 @@
     {
       "owner": "nfl2k5_moment_coaches",
       "function": "apply",
-      "before_sha256": "890d5ae97ac219e4abeb3d3539847030455de4ff179f5fb3c105dc41d5bdffd3",
-      "after_sha256": "9c2f5a3b9c956913f71ea2ce18c9191aabc17c721f69272a29843c11562de188",
-      "changed_bytes": 416,
+      "before_sha256": "b34f9da540bb2fce1f6d83b4d8697243a02226ef00d4bcdff8572a239ee186c6",
+      "after_sha256": "251cf3d2691fb3a82014b3d99506b787282d7dbbc36e039c489f00bda671d6c0",
+      "changed_bytes": 415,
       "file_runs": [
         [
           "0x394",
@@ -90804,6 +91083,10 @@
         ],
         [
           "0xdb4",
+          "0xdb7"
+        ],
+        [
+          "0xdb8",
           "0xdd4"
         ],
         [
@@ -90823,9 +91106,9 @@
     {
       "owner": "nfl2k5_draft_picks",
       "function": "apply",
-      "before_sha256": "9c2f5a3b9c956913f71ea2ce18c9191aabc17c721f69272a29843c11562de188",
-      "after_sha256": "5b2ed8ec0e9d2b21a76f8fb7347d17df1a34b7f442732a609c25ab9d916383e4",
-      "changed_bytes": 593,
+      "before_sha256": "251cf3d2691fb3a82014b3d99506b787282d7dbbc36e039c489f00bda671d6c0",
+      "after_sha256": "b245283a61ce947817f9d88862a7ca85be2cfb2b5cf76668aaf27bbc54c46e06",
+      "changed_bytes": 592,
       "file_runs": [
         [
           "0x394",
@@ -90837,6 +91120,10 @@
         ],
         [
           "0xdb4",
+          "0xdc7"
+        ],
+        [
+          "0xdc8",
           "0xdd4"
         ],
         [
@@ -90864,8 +91151,8 @@
     {
       "owner": "nfl2k5_hback",
       "function": "apply",
-      "before_sha256": "5b2ed8ec0e9d2b21a76f8fb7347d17df1a34b7f442732a609c25ab9d916383e4",
-      "after_sha256": "b294f62244df1a9a11008f59af80d8980b8928d647ff19e9258ce3ecd7e97635",
+      "before_sha256": "b245283a61ce947817f9d88862a7ca85be2cfb2b5cf76668aaf27bbc54c46e06",
+      "after_sha256": "b5d0177539854b0f4befbd9419ebc994accf1f32badc1f58a67eedf70700c160",
       "changed_bytes": 648,
       "file_runs": [
         [
@@ -91037,9 +91324,9 @@
     {
       "owner": "nfl2k5_team_ratings",
       "function": "apply",
-      "before_sha256": "b294f62244df1a9a11008f59af80d8980b8928d647ff19e9258ce3ecd7e97635",
-      "after_sha256": "b32511635ccb969573cac89880d640ae5adbc738304eb18291ac28090c72801d",
-      "changed_bytes": 635,
+      "before_sha256": "b5d0177539854b0f4befbd9419ebc994accf1f32badc1f58a67eedf70700c160",
+      "after_sha256": "cf2a24c90d0f6ffab9288f597e0a636dd322a4c0495d9a754c17c78e9fa4a359",
+      "changed_bytes": 634,
       "file_runs": [
         [
           "0x394",
@@ -91051,6 +91338,10 @@
         ],
         [
           "0xdb4",
+          "0xdc2"
+        ],
+        [
+          "0xdc3",
           "0xdd4"
         ],
         [
@@ -91318,12 +91609,20 @@
     {
       "owner": "nfl2k5_moment_context",
       "function": "apply",
-      "before_sha256": "b32511635ccb969573cac89880d640ae5adbc738304eb18291ac28090c72801d",
-      "after_sha256": "88c2909cad2808dc7332a9751aa4823d760ca7f78cc1d2c1f0ee31bc07d90b5d",
-      "changed_bytes": 433,
+      "before_sha256": "cf2a24c90d0f6ffab9288f597e0a636dd322a4c0495d9a754c17c78e9fa4a359",
+      "after_sha256": "8a65e846bd94e6dfe9099891a813bc931e8256f9885fc81609ace97363707c01",
+      "changed_bytes": 431,
       "file_runs": [
         [
           "0x394",
+          "0x395"
+        ],
+        [
+          "0x396",
+          "0x3a4"
+        ],
+        [
+          "0x3a5",
           "0x3a8"
         ],
         [
@@ -91383,8 +91682,8 @@
     {
       "owner": "nfl2k5_moment_booth",
       "function": "apply",
-      "before_sha256": "88c2909cad2808dc7332a9751aa4823d760ca7f78cc1d2c1f0ee31bc07d90b5d",
-      "after_sha256": "2a953ce5e8f533b9f0076cece3fa130640b2fab4fa5245f36cc04e50340b1153",
+      "before_sha256": "8a65e846bd94e6dfe9099891a813bc931e8256f9885fc81609ace97363707c01",
+      "after_sha256": "0dfc262e0ef831a530b77a3b031215d61b409bd23bdbabe877e47b1842dbb77d",
       "changed_bytes": 241,
       "file_runs": [
         [
@@ -91408,16 +91707,12 @@
     {
       "owner": "nfl2k5_indicator_names",
       "function": "apply_xbe",
-      "before_sha256": "2a953ce5e8f533b9f0076cece3fa130640b2fab4fa5245f36cc04e50340b1153",
-      "after_sha256": "1dc4fc44e22c310f755c34b801ffe05f8c43f63478a6963c51e3ee4f65e7f816",
-      "changed_bytes": 192,
+      "before_sha256": "0dfc262e0ef831a530b77a3b031215d61b409bd23bdbabe877e47b1842dbb77d",
+      "after_sha256": "52e921e1397ad630868d37a76fb2d01af0bebeeafc547026fb8de248aa3d259c",
+      "changed_bytes": 193,
       "file_runs": [
         [
           "0x394",
-          "0x39c"
-        ],
-        [
-          "0x39d",
           "0x3a8"
         ],
         [
@@ -91441,8 +91736,8 @@
     {
       "owner": "nfl2k5_anniversary_kickoff",
       "function": "apply",
-      "before_sha256": "1dc4fc44e22c310f755c34b801ffe05f8c43f63478a6963c51e3ee4f65e7f816",
-      "after_sha256": "8e7670854ec4543301c85e51e74792ece98f508ebc1c7085946d89c11b4fe4c7",
+      "before_sha256": "52e921e1397ad630868d37a76fb2d01af0bebeeafc547026fb8de248aa3d259c",
+      "after_sha256": "19f8e593a0cb09401c2bcefc924e4abba2252669feda3964dce7d57af10620aa",
       "changed_bytes": 3185,
       "file_runs": [
         [
@@ -91630,8 +91925,8 @@
     {
       "owner": "nfl2k5_widescreen_menus",
       "function": "apply",
-      "before_sha256": "8e7670854ec4543301c85e51e74792ece98f508ebc1c7085946d89c11b4fe4c7",
-      "after_sha256": "a95f2ff77ce42185b5b9dfa9af71f7a0de00ebf03843ef80f25c5c28de803a99",
+      "before_sha256": "19f8e593a0cb09401c2bcefc924e4abba2252669feda3964dce7d57af10620aa",
+      "after_sha256": "f629c0e9da3119cd565eeb677b12d9746903b8e3949df81bd232d8db360b1048",
       "changed_bytes": 213,
       "file_runs": [
         [
@@ -91667,9 +91962,9 @@
     {
       "owner": "nfl2k5_team_logo_swap",
       "function": "apply",
-      "before_sha256": "a95f2ff77ce42185b5b9dfa9af71f7a0de00ebf03843ef80f25c5c28de803a99",
-      "after_sha256": "3b8d0aa726ce689a1810df8cd6262465608d197011fecdc274d626d2880f7c5d",
-      "changed_bytes": 159,
+      "before_sha256": "f629c0e9da3119cd565eeb677b12d9746903b8e3949df81bd232d8db360b1048",
+      "after_sha256": "8d40588ba029b38307bd1350e95cc0c44b7d185e029deb725a2a45212fbaf24f",
+      "changed_bytes": 160,
       "file_runs": [
         [
           "0x394",
@@ -91677,10 +91972,6 @@
         ],
         [
           "0x97c",
-          "0x985"
-        ],
-        [
-          "0x986",
           "0x990"
         ],
         [
@@ -91768,8 +92059,8 @@
     {
       "owner": "nfl2k5_k128",
       "function": "apply",
-      "before_sha256": "3b8d0aa726ce689a1810df8cd6262465608d197011fecdc274d626d2880f7c5d",
-      "after_sha256": "bd89c6c6f4150e681d2c2d3626713a28d351337aef76ddfdb8bf535f0eb0b38a",
+      "before_sha256": "8d40588ba029b38307bd1350e95cc0c44b7d185e029deb725a2a45212fbaf24f",
+      "after_sha256": "2e4f226b17c5c29b37fe9d0f82a2e660574ed5223bc160650d2dc773a3b41a31",
       "changed_bytes": 484,
       "file_runs": [
         [
@@ -91778,10 +92069,6 @@
         ],
         [
           "0x394",
-          "0x39b"
-        ],
-        [
-          "0x39c",
           "0x3a8"
         ],
         [
@@ -91794,6 +92081,10 @@
         ],
         [
           "0xdb4",
+          "0xdb5"
+        ],
+        [
+          "0xdb6",
           "0xdd4"
         ],
         [
@@ -91833,8 +92124,8 @@
     {
       "owner": "nfl2k5_letter_grades_progress",
       "function": "apply",
-      "before_sha256": "69ed188f317c82193246afd6894fdde89df1b32c1b46b6d878e24820095de0a6",
-      "after_sha256": "db8b8ece4622c04956e1023345b76f41b03d20bef3ea4308d877b01792b52fee",
+      "before_sha256": "6c8f6b3e0b0c3f2d31624eca7ca71b3ca452d29cbdb220c8510b0fed55eb7e0a",
+      "after_sha256": "f48c444b8ffe8b51388e5a85d216abfb88d32c63c5269c42bdee819f94b0c616",
       "changed_bytes": 149,
       "file_runs": [
         [
@@ -91874,16 +92165,12 @@
     {
       "owner": "nfl2k5_letter_grades_attributes",
       "function": "apply",
-      "before_sha256": "db8b8ece4622c04956e1023345b76f41b03d20bef3ea4308d877b01792b52fee",
-      "after_sha256": "3f99ff2e28f4ee9ce5f7e0a004b32303c67dc08e688164c2384411d6fadd1d2a",
-      "changed_bytes": 270,
+      "before_sha256": "f48c444b8ffe8b51388e5a85d216abfb88d32c63c5269c42bdee819f94b0c616",
+      "after_sha256": "da12490e10f86187a8268496517ee9f7b4cae37cff62f225d23142ab8e5fbc96",
+      "changed_bytes": 271,
       "file_runs": [
         [
           "0x394",
-          "0x397"
-        ],
-        [
-          "0x398",
           "0x3a8"
         ],
         [
@@ -92259,8 +92546,8 @@
     {
       "owner": "nfl2k5_letter_grades",
       "function": "apply",
-      "before_sha256": "bd89c6c6f4150e681d2c2d3626713a28d351337aef76ddfdb8bf535f0eb0b38a",
-      "after_sha256": "3f99ff2e28f4ee9ce5f7e0a004b32303c67dc08e688164c2384411d6fadd1d2a",
+      "before_sha256": "2e4f226b17c5c29b37fe9d0f82a2e660574ed5223bc160650d2dc773a3b41a31",
+      "after_sha256": "da12490e10f86187a8268496517ee9f7b4cae37cff62f225d23142ab8e5fbc96",
       "changed_bytes": 671,
       "file_runs": [
         [
@@ -93268,8 +93555,8 @@
     {
       "owner": "nfl2k5_kick_meter_2026",
       "function": "apply_xbe",
-      "before_sha256": "3f99ff2e28f4ee9ce5f7e0a004b32303c67dc08e688164c2384411d6fadd1d2a",
-      "after_sha256": "b10eb4b44269af9a90c5049d74edb6e9df9333907784143cc7c6ce161c39768a",
+      "before_sha256": "da12490e10f86187a8268496517ee9f7b4cae37cff62f225d23142ab8e5fbc96",
+      "after_sha256": "a2873dbb095f46f16f074ee69c3d5b309a9abbd2cc94d5721544899f4a217896",
       "changed_bytes": 21,
       "file_runs": [
         [
@@ -93285,8 +93572,8 @@
     {
       "owner": "nfl2k5_period_goalposts",
       "function": "apply",
-      "before_sha256": "b10eb4b44269af9a90c5049d74edb6e9df9333907784143cc7c6ce161c39768a",
-      "after_sha256": "cc655d2906ad601f4e5725d17bc8acc10f4ffcd47a7164678a39d6431369e7c5",
+      "before_sha256": "a2873dbb095f46f16f074ee69c3d5b309a9abbd2cc94d5721544899f4a217896",
+      "after_sha256": "86dd590e2c121afd0462cc78c4aef5bf23155ccd325887285c9f9ce273e58a97",
       "changed_bytes": 370,
       "file_runs": [
         [
@@ -93354,16 +93641,16 @@
     {
       "owner": "nfl2k5_modern_goalposts",
       "function": "apply_xbe",
-      "before_sha256": "cc655d2906ad601f4e5725d17bc8acc10f4ffcd47a7164678a39d6431369e7c5",
-      "after_sha256": "cc655d2906ad601f4e5725d17bc8acc10f4ffcd47a7164678a39d6431369e7c5",
+      "before_sha256": "86dd590e2c121afd0462cc78c4aef5bf23155ccd325887285c9f9ce273e58a97",
+      "after_sha256": "86dd590e2c121afd0462cc78c4aef5bf23155ccd325887285c9f9ce273e58a97",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_franchise_economy",
       "function": "apply",
-      "before_sha256": "cc655d2906ad601f4e5725d17bc8acc10f4ffcd47a7164678a39d6431369e7c5",
-      "after_sha256": "6a2fbacbe6ec2ce9c0db14217ddc8de3916873a68f33db5203d26c319ce004c5",
+      "before_sha256": "86dd590e2c121afd0462cc78c4aef5bf23155ccd325887285c9f9ce273e58a97",
+      "after_sha256": "37d6f41f42c9e1576d2f77f2242f6e707def0a3b005a5e0c8d0e9ce62e87d6cf",
       "changed_bytes": 15006,
       "file_runs": [
         [
@@ -94763,9 +95050,9 @@
     {
       "owner": "nfl2k5_team_building",
       "function": "apply",
-      "before_sha256": "6a2fbacbe6ec2ce9c0db14217ddc8de3916873a68f33db5203d26c319ce004c5",
-      "after_sha256": "040b30a8216573818ce409078312e4b3d01dce8335e8c6736f6fce3b207329ed",
-      "changed_bytes": 29564,
+      "before_sha256": "37d6f41f42c9e1576d2f77f2242f6e707def0a3b005a5e0c8d0e9ce62e87d6cf",
+      "after_sha256": "00a35467d02491c7fa2f41a9ac1d557b6483e7add2c067f532d910e366ef3cfa",
+      "changed_bytes": 29566,
       "file_runs": [
         [
           "0x394",
@@ -94773,18 +95060,10 @@
         ],
         [
           "0x97c",
-          "0x983"
-        ],
-        [
-          "0x984",
           "0x990"
         ],
         [
           "0x9b4",
-          "0x9c2"
-        ],
-        [
-          "0x9c3",
           "0x9c8"
         ],
         [
@@ -95156,9 +95435,9 @@
     {
       "owner": "nfl2k5_backfield_cards",
       "function": "apply",
-      "before_sha256": "040b30a8216573818ce409078312e4b3d01dce8335e8c6736f6fce3b207329ed",
-      "after_sha256": "aaef7692e57e629eae970f5699756c1f9478b906f9d141f2db5eadae5818ac7d",
-      "changed_bytes": 300,
+      "before_sha256": "00a35467d02491c7fa2f41a9ac1d557b6483e7add2c067f532d910e366ef3cfa",
+      "after_sha256": "3afd658528a973c1bed0054b7372b3f32b5c68a46117985ac630777958dde5c6",
+      "changed_bytes": 299,
       "file_runs": [
         [
           "0x394",
@@ -95170,6 +95449,10 @@
         ],
         [
           "0x9b4",
+          "0x9c0"
+        ],
+        [
+          "0x9c1",
           "0x9c8"
         ],
         [
@@ -112197,8 +112480,8 @@
     {
       "owner": "nfl2k5_my_career_home",
       "function": "apply",
-      "before_sha256": "aaef7692e57e629eae970f5699756c1f9478b906f9d141f2db5eadae5818ac7d",
-      "after_sha256": "2b4efe6088001e3597d53b0102e00f138114b67cc22e84d696089734b44116a8",
+      "before_sha256": "3afd658528a973c1bed0054b7372b3f32b5c68a46117985ac630777958dde5c6",
+      "after_sha256": "def51fccb72b9171f09a3822fb0beaa12e9e168cff46277294998ad139e8173a",
       "changed_bytes": 6552,
       "file_runs": [
         [
@@ -116326,12 +116609,16 @@
     {
       "owner": "nfl2k5_module_loader",
       "function": "apply",
-      "before_sha256": "2b4efe6088001e3597d53b0102e00f138114b67cc22e84d696089734b44116a8",
-      "after_sha256": "48bc30930b92edbc56585ad873dda4cac3533ace4bbf387bb02a620d886d55d9",
-      "changed_bytes": 345,
+      "before_sha256": "def51fccb72b9171f09a3822fb0beaa12e9e168cff46277294998ad139e8173a",
+      "after_sha256": "b99f16bc55f307b26ff3cb803b12944fb2d191763212b16fe2c0ef785085adeb",
+      "changed_bytes": 344,
       "file_runs": [
         [
           "0x394",
+          "0x399"
+        ],
+        [
+          "0x39a",
           "0x3a8"
         ],
         [
@@ -117122,16 +117409,16 @@
     {
       "owner": "nfl2k5_xbe_space",
       "function": "apply",
-      "before_sha256": "aaef7692e57e629eae970f5699756c1f9478b906f9d141f2db5eadae5818ac7d",
-      "after_sha256": "aaef7692e57e629eae970f5699756c1f9478b906f9d141f2db5eadae5818ac7d",
+      "before_sha256": "3afd658528a973c1bed0054b7372b3f32b5c68a46117985ac630777958dde5c6",
+      "after_sha256": "3afd658528a973c1bed0054b7372b3f32b5c68a46117985ac630777958dde5c6",
       "changed_bytes": 0,
       "file_runs": []
     },
     {
       "owner": "nfl2k5_music_metadata",
       "function": "apply",
-      "before_sha256": "aaef7692e57e629eae970f5699756c1f9478b906f9d141f2db5eadae5818ac7d",
-      "after_sha256": "5741543d27875f5349f4b873f69907a121f7a8f6aedeb869404d3898a63568c8",
+      "before_sha256": "3afd658528a973c1bed0054b7372b3f32b5c68a46117985ac630777958dde5c6",
+      "after_sha256": "0dd79480fca2241bb266686c5266eaa96b2befc485a4f494c1f85b2038284180",
       "changed_bytes": 18515,
       "file_runs": [
         [
@@ -135891,49 +136178,28 @@
       "start": "0x10394",
       "end": "0x10395",
       "size": 1,
-      "owner": "nfl2k5_star_career",
+      "owner": "nfl2k5_moment_context",
       "basis": "observed byte diff"
     },
     {
       "start": "0x10394",
-      "end": "0x10397",
-      "size": 3,
-      "owner": "nfl2k5_letter_grades_attributes",
+      "end": "0x10398",
+      "size": 4,
+      "owner": "nfl2k5_cpu_long_fg",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x10398",
+      "size": 4,
+      "owner": "nfl2k5_quick_long_release",
       "basis": "observed byte diff"
     },
     {
       "start": "0x10394",
       "end": "0x10399",
       "size": 5,
-      "owner": "nfl2k5_coverage_slider",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x10399",
-      "size": 5,
-      "owner": "nfl2k5_cpu_trades",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x1039b",
-      "size": 7,
-      "owner": "nfl2k5_k128",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x1039c",
-      "size": 8,
-      "owner": "nfl2k5_cpu_passer_iq",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x1039c",
-      "size": 8,
-      "owner": "nfl2k5_indicator_names",
+      "owner": "nfl2k5_module_loader",
       "basis": "observed byte diff"
     },
     {
@@ -135959,6 +136225,13 @@
     },
     {
       "start": "0x10394",
+      "end": "0x1039f",
+      "size": 11,
+      "owner": "nfl2k5_roster_arena_growth",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
       "end": "0x103a0",
       "size": 12,
       "owner": "nfl2k5_letter_grades_attributes",
@@ -135975,28 +136248,7 @@
       "start": "0x10394",
       "end": "0x103a2",
       "size": 14,
-      "owner": "nfl2k5_decided_clock",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x103a2",
-      "size": 14,
-      "owner": "nfl2k5_historic_teams_quick_game",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x103a2",
-      "size": 14,
       "owner": "nfl2k5_punter_holder",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x103a3",
-      "size": 15,
-      "owner": "nfl2k5_sim_qb_injuries",
       "basis": "observed byte diff"
     },
     {
@@ -136004,6 +136256,13 @@
       "end": "0x103a4",
       "size": 16,
       "owner": "nfl2k5_depth_locks",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a4",
+      "size": 16,
+      "owner": "nfl2k5_intro_autoskip",
       "basis": "observed byte diff"
     },
     {
@@ -136157,6 +136416,13 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
+      "owner": "nfl2k5_coverage_slider",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
       "owner": "nfl2k5_coverage_trail",
       "basis": "observed byte diff"
     },
@@ -136179,13 +136445,6 @@
       "end": "0x103a8",
       "size": 20,
       "owner": "nfl2k5_cpu_kick_range",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x103a8",
-      "size": 20,
-      "owner": "nfl2k5_cpu_long_fg",
       "basis": "observed byte diff"
     },
     {
@@ -136227,6 +136486,13 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
+      "owner": "nfl2k5_cpu_trades",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
       "owner": "nfl2k5_crib_reclaim",
       "basis": "observed byte diff"
     },
@@ -136242,6 +136508,13 @@
       "end": "0x103a8",
       "size": 20,
       "owner": "nfl2k5_db_ball_play",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
+      "owner": "nfl2k5_decided_clock",
       "basis": "observed byte diff"
     },
     {
@@ -136465,6 +136738,13 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
+      "owner": "nfl2k5_historic_teams_quick_game",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
       "owner": "nfl2k5_history",
       "basis": "observed byte diff"
     },
@@ -136487,6 +136767,13 @@
       "end": "0x103a8",
       "size": 20,
       "owner": "nfl2k5_hud_layout",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
+      "owner": "nfl2k5_indicator_names",
       "basis": "observed byte diff"
     },
     {
@@ -136549,6 +136836,13 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
+      "owner": "nfl2k5_letter_grades_attributes",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
       "owner": "nfl2k5_letter_grades_progress",
       "basis": "observed byte diff"
     },
@@ -136584,14 +136878,21 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
-      "owner": "nfl2k5_modern_numbers",
+      "owner": "nfl2k5_majestic13_rig",
       "basis": "observed byte diff"
     },
     {
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
-      "owner": "nfl2k5_module_loader",
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
+      "owner": "nfl2k5_modern_numbers",
       "basis": "observed byte diff"
     },
     {
@@ -136606,13 +136907,6 @@
       "end": "0x103a8",
       "size": 20,
       "owner": "nfl2k5_moment_coaches",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x103a8",
-      "size": 20,
-      "owner": "nfl2k5_moment_context",
       "basis": "observed byte diff"
     },
     {
@@ -136864,13 +137158,6 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
-      "owner": "nfl2k5_roster_arena_growth",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10394",
-      "end": "0x103a8",
-      "size": 20,
       "owner": "nfl2k5_roster_storage",
       "basis": "observed byte diff"
     },
@@ -137039,6 +137326,13 @@
       "start": "0x10394",
       "end": "0x103a8",
       "size": 20,
+      "owner": "nfl2k5_star_career",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10394",
+      "end": "0x103a8",
+      "size": 20,
       "owner": "nfl2k5_star_retention",
       "basis": "observed byte diff"
     },
@@ -137148,59 +137442,31 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10395",
-      "end": "0x103a8",
-      "size": 19,
-      "owner": "nfl2k5_clock_led",
-      "basis": "observed byte diff"
-    },
-    {
       "start": "0x10396",
-      "end": "0x103a8",
-      "size": 18,
-      "owner": "nfl2k5_star_career",
+      "end": "0x103a4",
+      "size": 14,
+      "owner": "nfl2k5_moment_context",
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10398",
+      "start": "0x10399",
       "end": "0x103a8",
-      "size": 16,
-      "owner": "nfl2k5_letter_grades_attributes",
+      "size": 15,
+      "owner": "nfl2k5_cpu_long_fg",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10399",
+      "end": "0x103a8",
+      "size": 15,
+      "owner": "nfl2k5_quick_long_release",
       "basis": "observed byte diff"
     },
     {
       "start": "0x1039a",
       "end": "0x103a8",
       "size": 14,
-      "owner": "nfl2k5_coverage_slider",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1039a",
-      "end": "0x103a8",
-      "size": 14,
-      "owner": "nfl2k5_cpu_trades",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1039c",
-      "end": "0x103a8",
-      "size": 12,
-      "owner": "nfl2k5_k128",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1039d",
-      "end": "0x103a8",
-      "size": 11,
-      "owner": "nfl2k5_cpu_passer_iq",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1039d",
-      "end": "0x103a8",
-      "size": 11,
-      "owner": "nfl2k5_indicator_names",
+      "owner": "nfl2k5_module_loader",
       "basis": "observed byte diff"
     },
     {
@@ -137222,6 +137488,13 @@
       "end": "0x103a1",
       "size": 2,
       "owner": "nfl2k5_prospect_names",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x103a0",
+      "end": "0x103a8",
+      "size": 8,
+      "owner": "nfl2k5_roster_arena_growth",
       "basis": "observed byte diff"
     },
     {
@@ -137249,28 +137522,7 @@
       "start": "0x103a3",
       "end": "0x103a8",
       "size": 5,
-      "owner": "nfl2k5_decided_clock",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x103a3",
-      "end": "0x103a8",
-      "size": 5,
-      "owner": "nfl2k5_historic_teams_quick_game",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x103a3",
-      "end": "0x103a8",
-      "size": 5,
       "owner": "nfl2k5_punter_holder",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x103a4",
-      "end": "0x103a8",
-      "size": 4,
-      "owner": "nfl2k5_sim_qb_injuries",
       "basis": "observed byte diff"
     },
     {
@@ -137278,6 +137530,20 @@
       "end": "0x103a8",
       "size": 3,
       "owner": "nfl2k5_depth_locks",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x103a5",
+      "end": "0x103a8",
+      "size": 3,
+      "owner": "nfl2k5_intro_autoskip",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x103a5",
+      "end": "0x103a8",
+      "size": 3,
+      "owner": "nfl2k5_moment_context",
       "basis": "observed byte diff"
     },
     {
@@ -138180,6 +138446,13 @@
       "start": "0x106a4",
       "end": "0x106b8",
       "size": 20,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x106a4",
+      "end": "0x106b8",
+      "size": 20,
       "owner": "nfl2k5_modern_naming",
       "basis": "observed byte diff"
     },
@@ -139006,6 +139279,13 @@
       "start": "0x1090c",
       "end": "0x10920",
       "size": 20,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x1090c",
+      "end": "0x10920",
+      "size": 20,
       "owner": "nfl2k5_module_loader",
       "basis": "observed byte diff"
     },
@@ -139382,9 +139662,9 @@
     },
     {
       "start": "0x1097c",
-      "end": "0x1097e",
-      "size": 2,
-      "owner": "nfl2k5_coach_ai",
+      "end": "0x10981",
+      "size": 5,
+      "owner": "nfl2k5_music_playlist",
       "basis": "observed byte diff"
     },
     {
@@ -139410,13 +139690,6 @@
     },
     {
       "start": "0x1097c",
-      "end": "0x10983",
-      "size": 7,
-      "owner": "nfl2k5_team_building",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1097c",
       "end": "0x10984",
       "size": 8,
       "owner": "nfl2k5_return_coverage",
@@ -139424,23 +139697,16 @@
     },
     {
       "start": "0x1097c",
-      "end": "0x10985",
-      "size": 9,
-      "owner": "nfl2k5_team_logo_swap",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1097c",
-      "end": "0x10987",
-      "size": 11,
-      "owner": "nfl2k5_camera",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1097c",
       "end": "0x10987",
       "size": 11,
       "owner": "nfl2k5_cpu_money_downs",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x1097c",
+      "end": "0x10988",
+      "size": 12,
+      "owner": "nfl2k5_coverage_slider",
       "basis": "observed byte diff"
     },
     {
@@ -139538,6 +139804,13 @@
       "start": "0x1097c",
       "end": "0x10990",
       "size": 20,
+      "owner": "nfl2k5_coach_ai",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x1097c",
+      "end": "0x10990",
+      "size": 20,
       "owner": "nfl2k5_coach_carousel",
       "basis": "observed byte diff"
     },
@@ -139553,13 +139826,6 @@
       "end": "0x10990",
       "size": 20,
       "owner": "nfl2k5_contract_college_guard",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1097c",
-      "end": "0x10990",
-      "size": 20,
-      "owner": "nfl2k5_coverage_slider",
       "basis": "observed byte diff"
     },
     {
@@ -139853,6 +140119,13 @@
       "start": "0x1097c",
       "end": "0x10990",
       "size": 20,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x1097c",
+      "end": "0x10990",
+      "size": 20,
       "owner": "nfl2k5_modern_numbers",
       "basis": "observed byte diff"
     },
@@ -139875,13 +140148,6 @@
       "end": "0x10990",
       "size": 20,
       "owner": "nfl2k5_momentum",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x1097c",
-      "end": "0x10990",
-      "size": 20,
-      "owner": "nfl2k5_music_playlist",
       "basis": "observed byte diff"
     },
     {
@@ -140140,6 +140406,20 @@
       "start": "0x1097c",
       "end": "0x10990",
       "size": 20,
+      "owner": "nfl2k5_team_building",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x1097c",
+      "end": "0x10990",
+      "size": 20,
+      "owner": "nfl2k5_team_logo_swap",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x1097c",
+      "end": "0x10990",
+      "size": 20,
       "owner": "nfl2k5_team_number_scale",
       "basis": "observed byte diff"
     },
@@ -140193,10 +140473,10 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x1097f",
+      "start": "0x10982",
       "end": "0x10990",
-      "size": 17,
-      "owner": "nfl2k5_coach_ai",
+      "size": 14,
+      "owner": "nfl2k5_music_playlist",
       "basis": "observed byte diff"
     },
     {
@@ -140221,13 +140501,6 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10984",
-      "end": "0x10990",
-      "size": 12,
-      "owner": "nfl2k5_team_building",
-      "basis": "observed byte diff"
-    },
-    {
       "start": "0x10985",
       "end": "0x10990",
       "size": 11,
@@ -140235,24 +140508,17 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10986",
-      "end": "0x10990",
-      "size": 10,
-      "owner": "nfl2k5_team_logo_swap",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10988",
-      "end": "0x10990",
-      "size": 8,
-      "owner": "nfl2k5_camera",
-      "basis": "observed byte diff"
-    },
-    {
       "start": "0x10988",
       "end": "0x10990",
       "size": 8,
       "owner": "nfl2k5_cpu_money_downs",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10989",
+      "end": "0x10990",
+      "size": 7,
+      "owner": "nfl2k5_coverage_slider",
       "basis": "observed byte diff"
     },
     {
@@ -140397,9 +140663,9 @@
     },
     {
       "start": "0x109b4",
-      "end": "0x109c2",
-      "size": 14,
-      "owner": "nfl2k5_team_building",
+      "end": "0x109c0",
+      "size": 12,
+      "owner": "nfl2k5_backfield_cards",
       "basis": "observed byte diff"
     },
     {
@@ -140483,6 +140749,13 @@
       "start": "0x109b4",
       "end": "0x109c8",
       "size": 20,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x109b4",
+      "end": "0x109c8",
+      "size": 20,
       "owner": "nfl2k5_modern_numbers",
       "basis": "observed byte diff"
     },
@@ -140532,6 +140805,13 @@
       "start": "0x109b4",
       "end": "0x109c8",
       "size": 20,
+      "owner": "nfl2k5_team_building",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x109b4",
+      "end": "0x109c8",
+      "size": 20,
       "owner": "nfl2k5_team_ratings",
       "basis": "observed byte diff"
     },
@@ -140550,10 +140830,10 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x109c3",
+      "start": "0x109c1",
       "end": "0x109c8",
-      "size": 5,
-      "owner": "nfl2k5_team_building",
+      "size": 7,
+      "owner": "nfl2k5_backfield_cards",
       "basis": "observed byte diff"
     },
     {
@@ -140992,6 +141272,20 @@
     },
     {
       "start": "0x10db4",
+      "end": "0x10db5",
+      "size": 1,
+      "owner": "nfl2k5_k128",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10db7",
+      "size": 3,
+      "owner": "nfl2k5_moment_coaches",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
       "end": "0x10db9",
       "size": 5,
       "owner": "nfl2k5_cpu_long_fg",
@@ -140999,9 +141293,9 @@
     },
     {
       "start": "0x10db4",
-      "end": "0x10dbb",
-      "size": 7,
-      "owner": "nfl2k5_screen_hooks",
+      "end": "0x10dba",
+      "size": 6,
+      "owner": "nfl2k5_camera",
       "basis": "observed byte diff"
     },
     {
@@ -141020,9 +141314,23 @@
     },
     {
       "start": "0x10db4",
+      "end": "0x10dc0",
+      "size": 12,
+      "owner": "nfl2k5_momentum",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
       "end": "0x10dc1",
       "size": 13,
       "owner": "nfl2k5_sim_rb_injuries",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dc2",
+      "size": 14,
+      "owner": "nfl2k5_team_ratings",
       "basis": "observed byte diff"
     },
     {
@@ -141034,16 +141342,16 @@
     },
     {
       "start": "0x10db4",
-      "end": "0x10dc4",
-      "size": 16,
-      "owner": "nfl2k5_historic_teams_quick_game",
+      "end": "0x10dc5",
+      "size": 17,
+      "owner": "nfl2k5_anniversary_kickoff",
       "basis": "observed byte diff"
     },
     {
       "start": "0x10db4",
-      "end": "0x10dc5",
-      "size": 17,
-      "owner": "nfl2k5_anniversary_kickoff",
+      "end": "0x10dc7",
+      "size": 19,
+      "owner": "nfl2k5_draft_picks",
       "basis": "observed byte diff"
     },
     {
@@ -141078,13 +141386,6 @@
       "start": "0x10db4",
       "end": "0x10dcb",
       "size": 23,
-      "owner": "nfl2k5_coin_defer",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dcb",
-      "size": 23,
       "owner": "nfl2k5_runner_vision",
       "basis": "observed byte diff"
     },
@@ -141093,13 +141394,6 @@
       "end": "0x10dcc",
       "size": 24,
       "owner": "nfl2k5_intro_autoskip",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dcc",
-      "size": 24,
-      "owner": "nfl2k5_scramble_tuning",
       "basis": "observed byte diff"
     },
     {
@@ -141114,6 +141408,13 @@
       "end": "0x10dce",
       "size": 26,
       "owner": "nfl2k5_force_out",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dd0",
+      "size": 28,
+      "owner": "nfl2k5_qb_spy",
       "basis": "observed byte diff"
     },
     {
@@ -141219,6 +141520,13 @@
       "end": "0x10dd4",
       "size": 32,
       "owner": "nfl2k5_coach_carousel",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dd4",
+      "size": 32,
+      "owner": "nfl2k5_coin_defer",
       "basis": "observed byte diff"
     },
     {
@@ -141344,13 +141652,6 @@
       "start": "0x10db4",
       "end": "0x10dd4",
       "size": 32,
-      "owner": "nfl2k5_draft_picks",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dd4",
-      "size": 32,
       "owner": "nfl2k5_dynamic_kickoff_relocated",
       "basis": "observed byte diff"
     },
@@ -141456,6 +141757,13 @@
       "start": "0x10db4",
       "end": "0x10dd4",
       "size": 32,
+      "owner": "nfl2k5_historic_teams_quick_game",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dd4",
+      "size": 32,
       "owner": "nfl2k5_history",
       "basis": "observed byte diff"
     },
@@ -141519,6 +141827,13 @@
       "start": "0x10db4",
       "end": "0x10dd4",
       "size": 32,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dd4",
+      "size": 32,
       "owner": "nfl2k5_modern_numbers",
       "basis": "observed byte diff"
     },
@@ -141533,28 +141848,7 @@
       "start": "0x10db4",
       "end": "0x10dd4",
       "size": 32,
-      "owner": "nfl2k5_moment_coaches",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dd4",
-      "size": 32,
-      "owner": "nfl2k5_momentum",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dd4",
-      "size": 32,
       "owner": "nfl2k5_music_playlist",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dd4",
-      "size": 32,
-      "owner": "nfl2k5_my_career",
       "basis": "observed byte diff"
     },
     {
@@ -141638,13 +141932,6 @@
       "start": "0x10db4",
       "end": "0x10dd4",
       "size": 32,
-      "owner": "nfl2k5_qb_spy",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dd4",
-      "size": 32,
       "owner": "nfl2k5_read_option_runtime",
       "basis": "observed byte diff"
     },
@@ -141688,6 +141975,20 @@
       "end": "0x10dd4",
       "size": 32,
       "owner": "nfl2k5_scramble_blocking",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dd4",
+      "size": 32,
+      "owner": "nfl2k5_scramble_tuning",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db4",
+      "end": "0x10dd4",
+      "size": 32,
+      "owner": "nfl2k5_screen_hooks",
       "basis": "observed byte diff"
     },
     {
@@ -141799,13 +142100,6 @@
       "start": "0x10db4",
       "end": "0x10dd4",
       "size": 32,
-      "owner": "nfl2k5_team_ratings",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10db4",
-      "end": "0x10dd4",
-      "size": 32,
       "owner": "nfl2k5_weekly_prep",
       "basis": "observed byte diff"
     },
@@ -141845,6 +142139,27 @@
       "basis": "observed byte diff"
     },
     {
+      "start": "0x10db5",
+      "end": "0x10dd4",
+      "size": 31,
+      "owner": "nfl2k5_my_career",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db6",
+      "end": "0x10dd4",
+      "size": 30,
+      "owner": "nfl2k5_k128",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10db8",
+      "end": "0x10dd4",
+      "size": 28,
+      "owner": "nfl2k5_moment_coaches",
+      "basis": "observed byte diff"
+    },
+    {
       "start": "0x10dba",
       "end": "0x10dd4",
       "size": 26,
@@ -141852,10 +142167,10 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10dbc",
-      "end": "0x10dbf",
-      "size": 3,
-      "owner": "nfl2k5_screen_hooks",
+      "start": "0x10dbb",
+      "end": "0x10dd4",
+      "size": 25,
+      "owner": "nfl2k5_camera",
       "basis": "observed byte diff"
     },
     {
@@ -141873,10 +142188,10 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10dc0",
+      "start": "0x10dc1",
       "end": "0x10dd4",
-      "size": 20,
-      "owner": "nfl2k5_screen_hooks",
+      "size": 19,
+      "owner": "nfl2k5_momentum",
       "basis": "observed byte diff"
     },
     {
@@ -141887,6 +142202,13 @@
       "basis": "observed byte diff"
     },
     {
+      "start": "0x10dc3",
+      "end": "0x10dd4",
+      "size": 17,
+      "owner": "nfl2k5_team_ratings",
+      "basis": "observed byte diff"
+    },
+    {
       "start": "0x10dc4",
       "end": "0x10dd4",
       "size": 16,
@@ -141894,17 +142216,17 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10dc5",
-      "end": "0x10dd4",
-      "size": 15,
-      "owner": "nfl2k5_historic_teams_quick_game",
-      "basis": "observed byte diff"
-    },
-    {
       "start": "0x10dc6",
       "end": "0x10dd4",
       "size": 14,
       "owner": "nfl2k5_anniversary_kickoff",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10dc8",
+      "end": "0x10dd4",
+      "size": 12,
+      "owner": "nfl2k5_draft_picks",
       "basis": "observed byte diff"
     },
     {
@@ -141939,13 +142261,6 @@
       "start": "0x10dcc",
       "end": "0x10dd4",
       "size": 8,
-      "owner": "nfl2k5_coin_defer",
-      "basis": "observed byte diff"
-    },
-    {
-      "start": "0x10dcc",
-      "end": "0x10dd4",
-      "size": 8,
       "owner": "nfl2k5_runner_vision",
       "basis": "observed byte diff"
     },
@@ -141964,17 +142279,17 @@
       "basis": "observed byte diff"
     },
     {
-      "start": "0x10dce",
-      "end": "0x10dd4",
-      "size": 6,
-      "owner": "nfl2k5_scramble_tuning",
-      "basis": "observed byte diff"
-    },
-    {
       "start": "0x10dcf",
       "end": "0x10dd4",
       "size": 5,
       "owner": "nfl2k5_force_out",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x10dd1",
+      "end": "0x10dd4",
+      "size": 3,
+      "owner": "nfl2k5_qb_spy",
       "basis": "observed byte diff"
     },
     {
@@ -142179,6 +142494,27 @@
       "size": 4,
       "owner": "nfl2k5_widescreen_menus",
       "basis": "observed byte diff"
+    },
+    {
+      "start": "0x2f0e5",
+      "end": "0x2f0f0",
+      "size": 11,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_slow_clock"
+    },
+    {
+      "start": "0x2f0e5",
+      "end": "0x2f0f0",
+      "size": 11,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x2f0e5",
+      "end": "0x2f0f0",
+      "size": 11,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space"
     },
     {
       "start": "0x327d1",
@@ -142944,6 +143280,90 @@
       "basis": "observed byte diff"
     },
     {
+      "start": "0x63fb0",
+      "end": "0x63fe7",
+      "size": 55,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x63fb0",
+      "end": "0x63ff0",
+      "size": 64,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_rule_test"
+    },
+    {
+      "start": "0x63fb0",
+      "end": "0x63ff0",
+      "size": 64,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space"
+    },
+    {
+      "start": "0x64202",
+      "end": "0x64207",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "declared edit: majestic13_rig_afternoon"
+    },
+    {
+      "start": "0x64202",
+      "end": "0x64207",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x64202",
+      "end": "0x64207",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "pinned 5-byte table load in the light selector, rewritten as a call into the rig page"
+    },
+    {
+      "start": "0x64256",
+      "end": "0x6425b",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "declared edit: majestic13_rig_day"
+    },
+    {
+      "start": "0x64256",
+      "end": "0x6425b",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x64256",
+      "end": "0x6425b",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "pinned 5-byte table load in the light selector, rewritten as a call into the rig page"
+    },
+    {
+      "start": "0x642bd",
+      "end": "0x642c2",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "declared edit: majestic13_rig_night"
+    },
+    {
+      "start": "0x642bd",
+      "end": "0x642c2",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x642bd",
+      "end": "0x642c2",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "pinned 5-byte table load in the light selector, rewritten as a call into the rig page"
+    },
+    {
       "start": "0x646a1",
       "end": "0x646a6",
       "size": 5,
@@ -143011,6 +143431,27 @@
       "end": "0x64d2c",
       "size": 4,
       "owner": "nfl2k5_my_career",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x64d86",
+      "end": "0x64d8b",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_call"
+    },
+    {
+      "start": "0x64d86",
+      "end": "0x64d8b",
+      "size": 5,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space"
+    },
+    {
+      "start": "0x64d87",
+      "end": "0x64d89",
+      "size": 2,
+      "owner": "nfl2k5_majestic13_xbe",
       "basis": "observed byte diff"
     },
     {
@@ -144204,6 +144645,55 @@
       "basis": "observed byte diff"
     },
     {
+      "start": "0x9a1e0",
+      "end": "0x9a1e4",
+      "size": 4,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x9a1e0",
+      "end": "0x9a220",
+      "size": 64,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_rule_shadow"
+    },
+    {
+      "start": "0x9a1e0",
+      "end": "0x9a220",
+      "size": 64,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space"
+    },
+    {
+      "start": "0x9a1e5",
+      "end": "0x9a1eb",
+      "size": 6,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x9a1ec",
+      "end": "0x9a1f9",
+      "size": 13,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x9a1fa",
+      "end": "0x9a1fb",
+      "size": 1,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x9a1fc",
+      "end": "0x9a217",
+      "size": 27,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
       "start": "0x9ab90",
       "end": "0x9abe4",
       "size": 84,
@@ -144258,6 +144748,48 @@
       "size": 6,
       "owner": "s47art_alt_field",
       "basis": "declared owner site (not written by the observed builds): s47art_alt_field_hook"
+    },
+    {
+      "start": "0x9e0c0",
+      "end": "0x9e0e0",
+      "size": 32,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_function"
+    },
+    {
+      "start": "0x9e0c0",
+      "end": "0x9e0e0",
+      "size": 32,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x9e0c0",
+      "end": "0x9e0e0",
+      "size": 32,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space"
+    },
+    {
+      "start": "0x9e102",
+      "end": "0x9e10f",
+      "size": 13,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x9e102",
+      "end": "0x9e110",
+      "size": 14,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_helper"
+    },
+    {
+      "start": "0x9e102",
+      "end": "0x9e110",
+      "size": 14,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "one pinned same-length rewrite of retail padding, a dead function, one call or a rule routine kept at its entry; no runtime space"
     },
     {
       "start": "0x9e1bc",
@@ -194693,6 +195225,27 @@
       "size": 6,
       "owner": "nfl2k5_super_bowl_hosts",
       "basis": "declared owner site (not written by the observed builds): season-index code s41"
+    },
+    {
+      "start": "0xe79548",
+      "end": "0xe79550",
+      "size": 8,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "declared edit: majestic13_franchise_super_bowl"
+    },
+    {
+      "start": "0xe79548",
+      "end": "0xe79550",
+      "size": 8,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "the fifth franchise Super Bowl's venue code, one pinned same-length string; no runtime space"
+    },
+    {
+      "start": "0xe7954c",
+      "end": "0xe7954d",
+      "size": 1,
+      "owner": "nfl2k5_majestic13_xbe",
+      "basis": "observed byte diff"
     },
     {
       "start": "0xe79758",
@@ -250835,6 +251388,41 @@
       "basis": "observed byte diff"
     },
     {
+      "start": "0x14f1700",
+      "end": "0x14f1712",
+      "size": 18,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x14f1720",
+      "end": "0x14f1738",
+      "size": 24,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x14f1740",
+      "end": "0x14f1754",
+      "size": 20,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x14f1760",
+      "end": "0x14f1774",
+      "size": 20,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x14f1780",
+      "end": "0x14f1798",
+      "size": 24,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
       "start": "0x14f17e0",
       "end": "0x14f17f4",
       "size": 20,
@@ -250856,6 +251444,13 @@
       "basis": "named code allocation"
     },
     {
+      "start": "0x14f1800",
+      "end": "0x14f1901",
+      "size": 257,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
       "start": "0x14f1883",
       "end": "0x14f1897",
       "size": 20,
@@ -250870,6 +251465,13 @@
       "basis": "named code allocation"
     },
     {
+      "start": "0x14f1902",
+      "end": "0x14f1a21",
+      "size": 287,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
       "start": "0x14f1980",
       "end": "0x14f1a51",
       "size": 209,
@@ -250882,6 +251484,13 @@
       "size": 256,
       "owner": "nfl2k5_module_loader",
       "basis": "named code allocation"
+    },
+    {
+      "start": "0x14f1a22",
+      "end": "0x14f1b60",
+      "size": 318,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
     },
     {
       "start": "0x14f1a80",
@@ -277520,6 +278129,13 @@
     },
     {
       "start": "0x150b023",
+      "end": "0x150b030",
+      "size": 13,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x150b023",
       "end": "0x150b082",
       "size": 95,
       "owner": "nfl2k5_xbe_space",
@@ -277557,6 +278173,13 @@
       "start": "0x150b037",
       "end": "0x150b098",
       "size": 97,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x150b038",
+      "end": "0x150b440",
+      "size": 1032,
       "owner": "nfl2k5_xbe_space",
       "basis": "observed byte diff"
     },
@@ -315838,10 +316461,73 @@
     },
     {
       "start": "0x153c000",
+      "end": "0x153c012",
+      "size": 18,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c000",
+      "end": "0x153c460",
+      "size": 1120,
+      "owner": "nfl2k5_majestic13_rig",
+      "basis": "named code allocation"
+    },
+    {
+      "start": "0x153c000",
       "end": "0x153d000",
       "size": 4096,
       "owner": "nfl2k5_xbe_space",
       "basis": "owned grown pool page; all unused bytes reserved"
+    },
+    {
+      "start": "0x153c020",
+      "end": "0x153c038",
+      "size": 24,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c040",
+      "end": "0x153c054",
+      "size": 20,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c060",
+      "end": "0x153c074",
+      "size": 20,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c080",
+      "end": "0x153c098",
+      "size": 24,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c100",
+      "end": "0x153c201",
+      "size": 257,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c202",
+      "end": "0x153c321",
+      "size": 287,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
+    },
+    {
+      "start": "0x153c322",
+      "end": "0x153c460",
+      "size": 318,
+      "owner": "nfl2k5_xbe_space",
+      "basis": "observed byte diff"
     },
     {
       "start": "0x153d000",
