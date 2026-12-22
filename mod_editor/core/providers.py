@@ -629,7 +629,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "29b343d77791dc0b6651163277843a4a7892c316703ec61f13be9f758898773f",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "7cf3645254cfbb4b1f652d811595b71d9a992c127fd2d6cc066e06bf5eabfb4b",
+        "mod_editor/core/mod_build.py": "04f4059dafe625768702017891be729730720951f7d0a87c66df6f07e4167d01",
         "mod_editor/core/nfl2k5_console_memory.py": "b368c943d3d5c406e2a69d7d662a03a1e3948a4cd3a1754f2a19df978583ffce",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "e9c0c3ee7e396ee3039ce337f0d8ee65654ed830713de79f9a6c89f6e44985a8",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
@@ -1196,7 +1196,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_weekly_prep_save.py": "aedb0576c3a19a3a6574362729f83d3dfac5bc4aae7eb203388403c721a83720",
         "mod_editor/core/nfl2k5_widescreen.py": "98e3fd35f5c45a35143e678055872fe405447a735b211cd2897119d3ed801b4c",
         "mod_editor/core/nfl2k5_widescreen_menus.py": "a72a4d2387e023c0552c9bfb6c5b3330a689bbe00ed5619853260a7c13012701",
-        "mod_editor/core/nfl2k5_xbe_space.py": "90682db7cb0691b9656124aa6cff3fe3d82323eba4f93ed946f3f9858d398a00",
+        "mod_editor/core/nfl2k5_xbe_space.py": "5eb47a78ffeb64a4dac7fa6bffaa24a7e9a1f821397e77dc872a4fe1df8cd269",
         "mod_editor/core/nfl2k5_zone_drop.py": "96b915ac40cfbcb61b9bfa88a584a18841635e061947a7e1644ea193f83a94f0",
         "mod_editor/core/nfl_audio.py": "31193529647bd5fc35a2c25d38bccb83d20b16d46358169c26ced120c6c8e05c",
         "mod_editor/core/platform_compat.py": "b63521c9b17119b87558aff36a5a914d0c3fdd42e96240cf7de20065ead644d7",

@@ -3285,6 +3285,20 @@ def _apply_sim_int_tail_in_place(target, receipt, progress):
     receipt["result"]["sim_int_tail"] = "applied"
 
 
+def _apply_majestic13_rig_in_place(target, receipt, progress):
+    """Majestic 13's own light tables, after every other owner of the scale-out sections: their page goes behind
+    everything placed so far, and an owner the pool places in front of it could not be appended afterwards. The venue's
+    step asked can_install before it wrote anything, so a refusal here is an error, never a venue lit by the old rule."""
+    from . import nfl2k5_majestic13_rig as rig
+    progress("Majestic 13: its light tables", 0, 0)
+    patched, rig_receipt = rig.apply(_xbe_bytes(target))
+    _write_xbe_bytes(target, patched)
+    if _xbe_bytes(target) != patched or rig.status(patched) != "applied":
+        raise RuntimeError("Majestic 13's light tables did not read back as applied")
+    step = next(s for s in receipt["steps"] if s.get("step") == "majestic13")
+    step["xbe"]["light_rig"] = {k: v for k, v in rig_receipt.items() if k != "reservations"}
+
+
 def _verify_sim_qb_injuries(plan, module, payload):
     settings = module.read_settings(payload)
     expected_status = "retail" if plan.sim_qb_injuries == "retail" else "applied"
@@ -12652,7 +12666,8 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             retail = require_step_source(source if _retail_source is None else _retail_source, "Majestic 13")
             majestic_receipt = majestic.apply_to_image(target, retail_source=retail, progress=progress,
                                                        xbe=_xbe_bytes(target),
-                                                       franchise_super_bowl=plan.majestic13_super_bowl)
+                                                       franchise_super_bowl=plan.majestic13_super_bowl,
+                                                       light_rig=False)   # after the last allocator owner, below
             executable = majestic_receipt.pop("executable", None)
             if executable is not None:
                 _write_xbe_bytes(target, executable)
@@ -12876,6 +12891,9 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
     if plan.sim_realism or _build_has_sim_outcomes(target):
         _apply_sim_outcomes_r3_in_place(target, receipt, progress)  # b81 R3-1..R3-3: the last pool owner
         _apply_sim_int_tail_in_place(target, receipt, progress)  # b81 sim-int-tail: fixed page (any order), after R3
+    if receipt["result"].get("majestic13") == "applied":
+        # b81 (12/22): the last allocator owner of all. No allocation may follow it.
+        _apply_majestic13_rig_in_place(target, receipt, progress)
 
     if tt.is_disc_image(target):
         compacted = _compact_build_disc(target, _retail_source or source, receipt, progress)
@@ -12891,13 +12909,10 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             _core_module("nfl2k5_majestic13_xbe").verify(_xbe_bytes(target), franchise_super_bowl=plan.majestic13_super_bowl)
         except ValueError as exc:
             raise ValueError("Majestic 13's executable sites did not survive the final archive pass") from exc
-        # b82 7c: the venue's own light rig, where the step installed it (not without the scale-out allocator)
-        step = next((s for s in receipt["steps"] if s.get("step") == "majestic13"), {})
-        if ((step.get("xbe") or {}).get("light_rig") or {}).get("state") == "applied":
-            try:
-                _core_module("nfl2k5_majestic13_rig").verify(_xbe_bytes(target))
-            except ValueError as exc:
-                raise ValueError("Majestic 13's light rig did not survive the final archive pass") from exc
+        try:                                                  # b82 7c: never the venue without its own light rig
+            _core_module("nfl2k5_majestic13_rig").verify(_xbe_bytes(target))
+        except ValueError as exc:
+            raise ValueError("Majestic 13's light rig did not survive the final archive pass") from exc
     if plan.backfield_cards and cards.status(_xbe_bytes(target)) != "applied":
         raise ValueError("Starting backfield cards did not survive the final archive pass")
     _verify_gadget_play(plan, target, receipt)

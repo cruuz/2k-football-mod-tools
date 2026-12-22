@@ -937,7 +937,11 @@ def build_manifest(retail: bytes, xiso: Path, *, work_dir: Path, progress=None, 
                                     # allocator owner (every preset selects it); the preset build above observed it, and
                                     # the 99d48ca21 regeneration stopped here: "During Front Office delegation (Auto Sign
                                     # and Cut): patch resized the XBE".
-                                    front_office_delegation=False),
+                                    front_office_delegation=False,
+                                    # b81 (12/22): Majestic 13 (on in Experimental) needs the scale-out for its light
+                                    # tables and refuses a plan without it. The preset build above observed the venue's
+                                    # sites and tables; the union below installs both again.
+                                    majestic13=False),
                             progress=lambda message, *_: progress(message))
             owner_base = build._xbe_bytes(target)
             # All current owners, even the hidden opt-in patch, reserve their space.

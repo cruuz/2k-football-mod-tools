@@ -536,18 +536,23 @@ def _pool(workers, tasks):
     return late.worker_count(tasks, per_worker_mb=400)
 
 
-def executable_edits(xbe, *, franchise_super_bowl=False):
+def executable_edits(xbe, *, franchise_super_bowl=False, light_rig=True):
     """The venue's executable edits on ``xbe`` (the build's executable at this step): nfl2k5_majestic13_xbe's sites,
     then the venue's own light rig (nfl2k5_majestic13_rig, HANDOFF_B82 7c: the release recipe's day, afternoon and
     night tables whether Modern colour is on or off). The rig is a late allocator owner: on an executable without the
     scale-out allocator it is left out and the receipt's ``log`` says so. The build never gets here without it: the
     plan is refused (mod_build.MAJESTIC13_NEEDS_SCALEOUT) and the build's step asks the executable first (12/12; the
     Basic preset does build the scale-out, at 128 and at 64 MB).
+    ``light_rig=False``: the sites only. The build does that and installs the rig after its last allocator owner
+    (mod_build._apply_majestic13_rig_in_place): the rig's page goes behind everything already placed, so an owner
+    that the pool places before it could no longer be appended (regeneration of 75957ed93, 12/22).
     Returns (executable, receipt). The one path the build and the tests share."""
     from . import nfl2k5_majestic13_xbe as owner, nfl2k5_majestic13_rig as rig
     executable, receipt = (owner.apply(xbe, franchise_super_bowl=True) if franchise_super_bowl else owner.apply(xbe))
     receipt = dict(receipt)
-    if rig.status(executable) == "applied" or rig.can_install(executable):
+    if not light_rig:
+        receipt["light_rig"] = dict(owner=rig.OWNER, state="later")
+    elif rig.status(executable) == "applied" or rig.can_install(executable):
         executable, rig_receipt = rig.apply(executable)
         receipt["light_rig"] = {k: v for k, v in rig_receipt.items() if k != "reservations"}
     else:
@@ -557,7 +562,8 @@ def executable_edits(xbe, *, franchise_super_bowl=False):
     return executable, receipt
 
 
-def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None, franchise_super_bowl=False):
+def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None, franchise_super_bowl=False,
+                   light_rig=True):
     """Install Majestic 13 on a built disc copy, after every field, colour and team-package pass.
 
     ``retail_source`` is the user's own retail disc (its nine s44 bundles are the composer's input). ``xbe`` is the
@@ -576,7 +582,8 @@ def apply_to_image(path, *, retail_source, progress=None, workers=None, xbe=None
     require(picture_state(path) != "foreign", f"the {PICTURE} picture is neither retail's nor Majestic 13's")
     executable, xbe_receipt = None, None
     if xbe is not None:
-        executable, xbe_receipt = executable_edits(xbe, franchise_super_bowl=franchise_super_bowl)
+        executable, xbe_receipt = executable_edits(xbe, franchise_super_bowl=franchise_super_bowl,
+                                                   light_rig=light_rig)
         if executable == xbe:
             executable = None
     say(f"{NAME}: composing the nine bundles from the retail disc", 0, 0)
