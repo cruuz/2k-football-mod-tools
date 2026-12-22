@@ -2,6 +2,8 @@
 
 ## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-25)
 
+**Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly.
+
 Prepared by Claude on Noah's behalf.
 
 This release pairs 2K5 Mod Studio **v1.0 RC116** and APF 2K8 Mod Studio **0.1.0-alpha.112** with **SOFTDRINK 2K28 v0.10**, the 128 MiB standard edition only (64 MiB players stay on the published v0.9 64 MB pack). It carries the repairs from the audit of the Discord after beta 80, the franchise realism wave, rosters current to November 25, 2026, a uniform and helmet pass, Flying Finn's GameSave Editor tools in ★ Rosters, and fixes for the bugs found on Noah's December 2 preview stream and in the release candidate checks of December 10 and 11. Every item from that stream was worked through; the few left as they are are listed under Known limits. Nobody has played the final disc.

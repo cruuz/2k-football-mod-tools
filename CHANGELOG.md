@@ -13,6 +13,8 @@ versions (`v1.0-RC36`, `0.1.0-alpha.39`) and only change when their code does.
 
 ## beta-81: 2026-12-25
 
+**Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly.
+
 2K5 is **v1.0-RC116** and APF is **0.1.0-alpha.112**. The pack is
 **SOFTDRINK 2K28 v0.10**, for the 128 MB standard edition only; 64 MB players stay on the published v0.9 64 MB pack. The [complete 2K5 changelog](docs/mod_editor/2k5_mod_studio_changelog.md)
 records every change since beta-80, and the [APF changelog](docs/mod_editor/apf2k8_mod_studio_changelog.md) records the launcher and updater fixes. Noah played a preview disc on stream on December 2; every item found on that stream was worked through, and the few left as they are are listed as known limits. Nobody has played the final disc. The changelog says for each change whether it was proved by unit tests, by the game's own code run offline, in simulated seasons, or in the emulator.
