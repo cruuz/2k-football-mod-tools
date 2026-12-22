@@ -95,6 +95,29 @@ class DormantUnion(unittest.TestCase):
         owners = {request[0] for request in space.dormant_union()}
         self.assertEqual([owner for owner in space.FIXED_PAGE_OWNERS if owner not in owners], [])
 
+    def test_the_union_carries_every_owner_of_the_main_image(self):
+        """The manifest builder installs these on its main image, whose layout the ownership proof compares with this
+        union. One the union lacks only fails at the very end of a table run of more than two hours ("new pages overlap
+        another manifest owner": Majestic 13's light rig). Owners observed on their own disposable copies are exempt."""
+        import ast
+        import importlib
+        from pathlib import Path
+        from mod_editor.core import nfl2k5_cave_manifest as builder
+
+        tree = ast.parse(Path(builder.__file__).read_text(encoding="utf-8"))
+        names = {a.asname or a.name: a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level == 1
+                 for a in n.names if a.name.startswith("nfl2k5_")}
+        installed = {names[n.func.value.id] for n in ast.walk(tree) if isinstance(n, ast.Call)
+                     and isinstance(n.func, ast.Attribute) and n.func.attr.startswith("apply")
+                     and isinstance(n.func.value, ast.Name) and n.func.value.id in names
+                     and n.args and isinstance(n.args[0], ast.Name) and n.args[0].id == "final"}
+        self.assertIn("nfl2k5_majestic13_rig", installed)
+        self.assertGreater(len(installed), 50)
+        union = {tuple(request) for request in space.dormant_union()}
+        missing = {name: [r for r in map(tuple, getattr(importlib.import_module("mod_editor.core." + name), "REQUESTS", ()))
+                          if r not in union and r[1] != "read_only"] for name in installed}
+        self.assertEqual({name: rows for name, rows in missing.items() if rows}, {})
+
     def test_each_fixed_page_owner_sits_on_its_own_page_in_the_union_layout(self):
         layout = space._scale_allocations(space.dormant_union())
         for owner, va in [(space.FRANCHISE_OWNERSHIP, space.FRANCHISE_OWNERSHIP_VA)] + [(o, v) for o, v, _s in PAGES]:

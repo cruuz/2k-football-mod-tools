@@ -1210,6 +1210,7 @@ def dormant_union():
     from . import nfl2k5_return_coverage as return_coverage  # b778-kr1: in build_manifest's all_requests (verification tooling)
     from . import nfl2k5_module_loader as module_loader  # b778-xs1: the last late owner
     from . import nfl2k5_franchise_ownership as ownership  # b81 integration task 7: its fixed page 0x1528000
+    from . import nfl2k5_majestic13_rig as majestic13_rig  # b82 7c: the last late owner
     from . import nfl2k5_seven_on_seven as seven
     # keep this in step with tests/nfl2k5_allocator_stack.REQUESTS and the manifest builder's all_requests
     return (camera.REQUESTS + relocated.REQUESTS + momentum.REQUESTS + defensive_try.REQUESTS + runtime.REQUESTS
@@ -1256,7 +1257,9 @@ def dormant_union():
                GADGET_STATE_REQUEST, QB_ROOM_TAIL_REQUEST)
             + (ALT_FIELD_REQUEST, CAPTAIN_PATCH_REQUEST)   # b81 stream-art W3/W2 fixed pages (integrator r3: union owns them)
             + (COMP_PICKS_REQUEST, COMP_PICKS_STATE_REQUEST)   # b81 W1: compensatory draft picks (RX + RW data pages)
-            + (SIM_INT_TAIL_REQUEST,))   # b81 sim-int-tail: the interception roll's fixed page, appended last
+            + (SIM_INT_TAIL_REQUEST,)   # b81 sim-int-tail: the interception roll's fixed page, appended last
+            # Majestic 13's light rig: the manifest's observed build installs it, so the ownership proof has to know it.
+            + majestic13_rig.REQUESTS)   # the last late owner, appended last (no earlier address moves)
 
 
 def is_scaleout(payload):
