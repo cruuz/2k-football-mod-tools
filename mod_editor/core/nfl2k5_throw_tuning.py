@@ -2309,7 +2309,7 @@ def _apply_all(payload: bytes, wanted: Mapping[str, Sequence[tuple[float, float]
         else:
             _require(state == "applied", f"EDGE-rename sites are {state}; refusing to patch")
             receipt = {**receipt, "edge_rename_patch": {"already_applied": True}}
-        # b81 stream-edge-badge (Noah 12/5 "redraw"): EDGE inside the position badge chip, and the badge tables on EDGE
+        # b81 stream-edge-badge (12/5 "redraw"): EDGE inside the position badge chip, and the badge tables on EDGE
         state = edge_badge_patch.status(patched)
         _require(state in ("retail", "applied", "absent"), f"EDGE badge sites are {state}; refusing to patch")
         if state == "absent":       # a reduced synthetic image without the chip renderer: nothing to condense

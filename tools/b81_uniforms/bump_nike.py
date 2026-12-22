@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""b81-uniforms Track B (Noah 2026-11-18): "the old reebok jersey template 2k5 used had some artificial wrinkling and
+"""b81-uniforms Track B (2026-11-18): "the old reebok jersey template 2k5 used had some artificial wrinkling and
 nice depth with its sculpted mesh texture for jersey holes ... carefully craft a modernized nike version of that ...
 using the sculpting and depth in a modernized way", and "the nike swoosh on jerseys gets its own bump texture replacing
 the reebok texture bump and is in its proper location".

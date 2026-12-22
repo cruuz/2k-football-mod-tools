@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One before/after image per kit for Noah: reference frame crops (this season's highlights, reference only), the kit
+"""One before/after image per kit: reference frame crops (this season's highlights, reference only), the kit
 as the released build holds it, and the corrected kit, rendered on the game's player model from the same cameras.
 showcase.py OUT.png "TITLE" --ref FRAME:X:Y:W:H ... --before RENDERDIR:SEL --after RENDERDIR:SEL [--views front,back,left,tq]
             [--note "text"] ... [--zoom view:x:y:w:h ...]  (zoom boxes are in render pixels of that view; shown under the rows)"""

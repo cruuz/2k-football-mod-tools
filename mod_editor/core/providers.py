@@ -570,7 +570,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_levis_venue.py": "6f6e2c5ce5d2d38a13e3a73c1f7e827829b921813671e155a7d8f1d26354ad87",
         "mod_editor/core/nfl2k5_lucas_oil_model.py": "049d676aa1c0bd32545089eea2b30380bd71c8652d1ac65e2a4ce26062ceabc3",
         "mod_editor/core/nfl2k5_lucas_oil_venue.py": "106be9ee3376742f2ca9caddf6467f5ccd88f74955010936666047e0c54e1bac",
-        "mod_editor/core/nfl2k5_mercedes_benz_model.py": "840fd8659e52618294220df63aab18aea0adb5ecb637e45876c5968d502c7d56",
+        "mod_editor/core/nfl2k5_mercedes_benz_model.py": "405ee3bc95ccf69c54a377ba48b51dd2c755c9ad60288be488dab0a498189616",
         "mod_editor/core/nfl2k5_mercedes_benz_venue.py": "a35ced58f2c17e3eb0a088a79ddbcfbbd47a8d40b59d79af84a83051f39b2d21",
         "mod_editor/core/nfl2k5_metlife_crowd.py": "ff42efdd0aace6a5622119e9a265329a4865f7365d74c54d1d70a7989e3d1be9",
         "mod_editor/core/nfl2k5_metlife_model.py": "19db233bd7035e3da5382c2f73fc6870a457d85d531a8542965f560287e4c8ec",
@@ -599,7 +599,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
         "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
         "mod_editor/core/nfl2k5_pants_hem_2026.py": "bf9084a02f6b9a086c00aba2f1b2abe316a4bd148c22c0064376330dd04c2f3c",
-        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "742778a8d48be55fb8dd220bde86929b32ecabb7fa81569bcce9ccabb8db3851",
+        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "0b46a77b2788ec2d8c12e3495a950b156120f7697017a7a087b1a2c215185efb",
         "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
         "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
         "mod_editor/core/nfl2k5_era_rules_code.py": "a493d389359ac7f360b92a03b6713a2ffa8f41a31b1032e3f9824bf8f332499b",
@@ -624,13 +624,13 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/equipment_palette.py": "2886a97ef4dd0d2a2feedd2698dcd521ae64d8992e36d9f2e0fa121b37be6876",
         "mod_editor/core/equipment_reporting.py": "790bf6896f8f50caedf6ed5409b1aa0d759d0129886c8ba6c1000e7528496e6e",
         "mod_editor/core/equipment_staging.py": "75b8417df9e8c6ac638367faad38030c46a903af7c451ceacb8646693601b0c6",
-        "mod_editor/core/errors.py": "b5ef4de5c7b67a323cd1dfc6f56ecb62b53a220bdcfd3603500b8fcb0807e086",
+        "mod_editor/core/errors.py": "1854a1f824952ced580cc01e6753b5cffa68cc01e61df9bef6b9bca800c840b5",
         "mod_editor/core/image_use.py": "22a50b66cece72046d84de5ed34f3d04c71c6ac921dba125cf9b08505e71efac",
         "mod_editor/core/json_stream.py": "5933752561dd8b519a301c18ec1d14f13a457f58e6ae337984f543ab2b0838b0",
         "mod_editor/core/metadata_cache.py": "49874cc7f12cc0d36d15b9355dbca64ffe95590ba7582b460738b05aabcd9024",
         "mod_editor/core/build_steps.py": "6a29bd252f1ad7be31adeaa6c8ce85fbefd308cab7d8e3556d7e5261654b975d",  # b791-h3: step context and optional steps
-        "mod_editor/core/mod_build.py": "d8714c7e9f3da684556be75afd2b787196a6e7f3ca2a817f1cc059a515c5397a",
-        "mod_editor/core/nfl2k5_console_memory.py": "b368c943d3d5c406e2a69d7d662a03a1e3948a4cd3a1754f2a19df978583ffce",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
+        "mod_editor/core/mod_build.py": "5d51a591e1b3304c35f2d66ae794dad701b461dcd959da72bc43c1ce64c4dcc9",
+        "mod_editor/core/nfl2k5_console_memory.py": "fe80ea183fb150a16bf94df280f57cbc9755a3b3cc057d4dbb2f4b3ac61c12cb",  # b780-m64b: the 128 MB / 64 MB target (validate_plan)
         "mod_editor/core/studio_inspection.py": "e9c0c3ee7e396ee3039ce337f0d8ee65654ed830713de79f9a6c89f6e44985a8",  # b780 studio1: mod_build.inspect runs inside its validation memo
         "mod_editor/core/nfl2k5_disc_check.py": "34f0e16f42159e41dabf61e5c991fcd79e202c90e18f8002b9c3cafd511f2a92",  # b780 studio1: the disc identity names a released SOFTDRINK disc from its list
         "mod_editor/core/model.py": "292f0c5444e32f5cea000fd3cabd6963d7d805a5434dcbc364a36ca2c0f0d228",
@@ -688,7 +688,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_levis_venue.py": "6f6e2c5ce5d2d38a13e3a73c1f7e827829b921813671e155a7d8f1d26354ad87",
         "mod_editor/core/nfl2k5_lucas_oil_model.py": "049d676aa1c0bd32545089eea2b30380bd71c8652d1ac65e2a4ce26062ceabc3",
         "mod_editor/core/nfl2k5_lucas_oil_venue.py": "106be9ee3376742f2ca9caddf6467f5ccd88f74955010936666047e0c54e1bac",
-        "mod_editor/core/nfl2k5_mercedes_benz_model.py": "840fd8659e52618294220df63aab18aea0adb5ecb637e45876c5968d502c7d56",
+        "mod_editor/core/nfl2k5_mercedes_benz_model.py": "405ee3bc95ccf69c54a377ba48b51dd2c755c9ad60288be488dab0a498189616",
         "mod_editor/core/nfl2k5_mercedes_benz_venue.py": "a35ced58f2c17e3eb0a088a79ddbcfbbd47a8d40b59d79af84a83051f39b2d21",
         "mod_editor/core/nfl2k5_metlife_crowd.py": "ff42efdd0aace6a5622119e9a265329a4865f7365d74c54d1d70a7989e3d1be9",
         "mod_editor/core/nfl2k5_metlife_model.py": "19db233bd7035e3da5382c2f73fc6870a457d85d531a8542965f560287e4c8ec",
@@ -726,7 +726,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_coverage_trail.py": "2307dfcfc5419eec9e5b1286cb056d577939028a7a14ff532bfc0a67a24fa902",
         "mod_editor/core/nfl2k5_coverage_trail_code.py": "3c2cfd81b9210f4843bf4eb548987794991161c7ccf5f21ab197d83ac8b0943f",
         "mod_editor/core/nfl2k5_coverage_hitch_code.py": "a7be9dcd4cb6c66222e92cb1f3b49f2d82342cad43507c716f074300c026681b",
-        "mod_editor/core/nfl2k5_cpu_money_downs.py": "f4f6eedc9a2dfbd58cfcb0fb82cdc42f0a697d90f231b2ae6241976826018ac1",
+        "mod_editor/core/nfl2k5_cpu_money_downs.py": "45ba811d5316c93c4ddc5c1b20a6566c9a8bfb05060e9f10eb76f09cfb5ec5b7",
         "mod_editor/core/nfl2k5_cpu_money_downs_code.py": "75006f464c59eb82522931b1d7763dcbedc69c726196eb4a11e4ce7424413199",
         "mod_editor/core/nfl2k5_cpu_third_down.py": "e4cf6e7a6cbedf651dff6b797018fdd23959cf2d2ed045482611c56a5aa76ee8",
         "mod_editor/core/nfl2k5_cpu_qb_reads.py": "9e2942c292461a3e5b391a1dcdaa151528fd38d2bd19d4cf40edb307a0848b76",
@@ -764,8 +764,8 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_draft_class.py": "9961548abfb4946225b724b6b4ec18b477d9f4db9a5049909c1a3ec7015a9671",  # b780 b1-draft: imported by throw_tuning (the draft fixes)
         "mod_editor/core/nfl2k5_dynamic_kickoff.py": "4c61ac7e4cd39ef48594864b6ffc215ca39fb7beb62ad3575a2e8f45025c8451",
         "mod_editor/core/nfl2k5_dynamic_kickoff_relocated.py": "65965dcc61ca1ebe85b4532be99a6ae64e504bad13f0d438223c9e5193d6261e",
-        "mod_editor/core/nfl2k5_edge_rename.py": "15988431bed0b4c80ec26860bee79f9e993e54747b8f0b2bae6def6c38c16dc5",
-        "mod_editor/core/nfl2k5_edge_badge.py": "709632f6a084aef959aee9d77f82fc2b492dcf24ef3999e66503f79ddaa3cf95",  # b81 stream-edge-badge: EDGE inside the position badge chip
+        "mod_editor/core/nfl2k5_edge_rename.py": "7fa66d049e06a9f2a6f03e3e744254a588c8986318128d84678643058954509d",
+        "mod_editor/core/nfl2k5_edge_badge.py": "3cf65274b5946b50126e3ab59abb885fa6761ec46fd6df9db8b0b9ec022a8e90",  # b81 stream-edge-badge: EDGE inside the position badge chip
         "mod_editor/core/nfl2k5_elbow_options.py": "cd6921f1d7b2942f81c1415fab45eb18f3c4487e3e0aac1fda3a9dbd82760a1f",
         "mod_editor/core/nfl2k5_espn25_scenarios.py": "6a6d2c000f0f78a4e1330186250e80c030751338e0b568d63bc12042bc4e8e79",
         "mod_editor/core/nfl2k5_modern_coaches.py": "6611224f1c7f4853826d7d1530e2debd0f1bb03647e775a1a7e77014716dab27",
@@ -796,7 +796,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_menu_icon_orientation.py": "c65452ffabcb8c234f1be76f313dd0274b88a1e047f2232d624190938af71dad",
         "mod_editor/core/nfl2k5_menu_icon_uf3.py": "63df869c5b997b67a6a39bbcd37d5638658f9b610cf0d3af69ab954c06797580",
         "mod_editor/core/nfl2k5_pants_hem_2026.py": "bf9084a02f6b9a086c00aba2f1b2abe316a4bd148c22c0064376330dd04c2f3c",
-        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "742778a8d48be55fb8dd220bde86929b32ecabb7fa81569bcce9ccabb8db3851",
+        "mod_editor/core/nfl2k5_glyph_fixes_2026.py": "0b46a77b2788ec2d8c12e3495a950b156120f7697017a7a087b1a2c215185efb",
         "mod_editor/core/nfl2k5_nameplate_fixes_2026.py": "00b710b798240ff4041040237076c35fd1b350ff56cff98c178d83a8eaefb2c4",
         "mod_editor/core/nfl2k5_menu_chiefs_2026.py": "c60f4b3f79672c299fa19515ece7477de1d15b3bfcc38911e35590682f612f77",
         "mod_editor/core/nfl2k5_menu_helmet_w2026.py": "a01a8edc75729b354b56a32718c20e1059393b3fa6f69bbaa067c340b5480e71",
@@ -855,7 +855,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_pass_protection_code.py": "a9d8e2bfb43cab4c95d2e5c909a47a5d84fbf3b927ce51f97da619728b49e8de",
         "mod_editor/core/nfl2k5_pass_rush_stats.py": "5c7dcf0f2e2ea48de71f4cf0fd19cbf9b86f2d606c605be8f03041c9ac29298b",
         "mod_editor/core/nfl2k5_pass_rush_stats_b779.py": "fbcb4f833109c64e8c5a159c010e68691203ae5147e8557842ca3212bd7b2554",  # b780 n6: frozen beta-79 revision
-        "mod_editor/core/nfl2k5_pass_rush_stats_b780.py": "becddf9d5730af4804d732ccdd7bb5bb139e57585fc217a74fb76e83b1112d98",
+        "mod_editor/core/nfl2k5_pass_rush_stats_b780.py": "108d533b0f8c5bf014ccbe2c1a206b9d8ed6c0c449169ad008a99a1e67cb9fdc",
         "mod_editor/core/nfl2k5_pass_rush_stats_code.py": "0b9d3f120b4ee54ffbe4e3ad48d773c54a5e559024171d91268752846ba0cc0b",
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b81prev.py": "7ae1f6b16903831cc76db878ac0447386e99e40b0df94c7c93c45eee0f86adbb",  # b81 stream-career: frozen 9ae8a19c9 preview revision
         "mod_editor/core/nfl2k5_pass_rush_stats_code_b779.py": "1aaa9727867ef483c1bc53696ab98efefe1440381cdb1771cba1d05f31413c9d",  # b780 n6: frozen beta-79 revision
@@ -946,12 +946,12 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_moment_scans.py": "99445768a0d0ff24576aab37c5cae3d9ffcb2816034f447cd93d3092d18c616c",
         "mod_editor/core/nfl2k5_unc_bowl_uniforms.py": "419d255704fee18ed1d6e7b23367d3161738763965e6ec2c45136f7dccf32ebf",
         "mod_editor/core/nfl2k5_nyg_numbers.py": "812f042c6293db1e66567d940228af53acf0955ab9eeec0ff936f64bc243587b",
-        "mod_editor/core/nfl2k5_kit_fixes_2026.py": "5d11b957fca49954320d65fdbb54fc1937a8d2de60b26d8a23702308b413b361",
-        "mod_editor/core/nfl2k5_keep_redskins.py": "f58b3dbc826f4dbca43e0a9d0a7b012dfbdb1f1859ff7ff9b822693fd70bc6a8",
+        "mod_editor/core/nfl2k5_kit_fixes_2026.py": "8b5b748d786d7f57404adea3f83ad11c26a30af105792a51da04870a9d30a768",
+        "mod_editor/core/nfl2k5_keep_redskins.py": "652710468b376066e465106243ff0adb8b1e5821fae15af0c889a36c180a5422",
         "mod_editor/core/nfl2k5_kit_rule_emblem.py": "5950b7fabb434f2aeaa59c7495db380593c600a1aa0d2c89af319a2903f268c8",
         "mod_editor/core/nfl2k5_kit_rule_fill.py": "cc53076d5a2f8015bf0503ba39b995226eac848a95afbc334a523827b40ffe5a",
         "mod_editor/core/nfl2k5_kit_rule_recolour.py": "c2209ac28148ca3eaee4104163d98b35bdc365d8917dd92e5c987f4a000a3913",
-        "mod_editor/core/nfl2k5_relief_2026.py": "5c0b7bba0b8168a98d031e958a17c910ef2cf6429139f52e86460a00a0b119cb",
+        "mod_editor/core/nfl2k5_relief_2026.py": "2a42cc6b9c72c6b48f90fe5f151663c6e88c6cb78f1f86326c328ad1ddb30482",
         "mod_editor/core/nfl2k5_position_row.py": "0df78f0d7e3af61be8738afe5373925f48ef8a309a35bfcb31ab62008b6be85b",
         "mod_editor/core/nfl2k5_practice_reserves.py": "787e84ba5d4e1316e3bef58a82305366bf8e3d5f084cb0fe242fb68f77ecbbb6",
         "mod_editor/core/nfl2k5_practice_squad.py": "2631acdf806d7859f2ac40c0efc71b6315c647cfc5949ab568653ccbf5265ebe",
@@ -963,7 +963,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_fill_composition.py": "96547bdc1c66889f68f44deb147bd5f6095ee169d343d53aaa4f532d12ee53e8",
         "mod_editor/core/nfl2k5_franchise_economy.py": "e54755677b5c93f2cdfb4c5615c81508c57d6c29e803f2712b0327b7855e3da9",
         "mod_editor/core/nfl2k5_franchise_economy_code.py": "821f8a37962db392c360edaa5fce3db2de3a300b045ecfb684419a2af975348c",
-        "mod_editor/core/nfl2k5_progression.py": "8cf0b10fa5fe1aefe7c3515685dd4f7bf047e194d6201edaea268b56696db174",
+        "mod_editor/core/nfl2k5_progression.py": "56f239e5253b78bd7d69dcd800e86e3c6a142b9b29f191efc09555c8092bb69b",
         "mod_editor/core/nfl2k5_prospect_names.py": "6f48b67a3b00b72b8bc51ca35527037ceca27c4137b9bb0e1d4542f27c39e7ac",
         "mod_editor/core/nfl2k5_qb_spy_runtime.py": "094e1ed86847a0b78e9ead41b44aea476f6f2f313ff6c986b1db722940553a2c",
         "mod_editor/core/nfl2k5_qb_spy_runtime_code.py": "759ee92ee3bac1d79d80ac6d6ae539ea6f0e3cef658dc945548a8c7db35c468f",
@@ -981,7 +981,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_roster_arena_image.py": "0069bc6834f7672dd794394aeccd3bd8ad57951ee59656d87a5b079c6c7539f1",
         "mod_editor/core/nfl2k5_draft_picks.py": "cfed6dedb6bf1e65167d8e5cdeffbd6a11a25dd39cd526342b20cf9cb7807675",
         "mod_editor/core/nfl2k5_hback.py": "7d82d304cfb2f39d4a435d522e9b536974a40ba7cb6b7a1ede57a2c1a7efb94d",
-        "mod_editor/core/nfl2k5_roster_refresh.py": "9663746826cf8469fdc7bfb9b9364bacaf389c2e090f11cfacecd187ddcb3db9",
+        "mod_editor/core/nfl2k5_roster_refresh.py": "a3389c94577b3e8454aa5a9159dc01bdeca7c4d23abae5584464c8ad3d6d9208",
         "mod_editor/core/nfl2k5_third_down_back.py": "316d3681d1b9952fa6851c4c31b091cb36f026b8b4ed572ab9735cba3b9befbd",
         "mod_editor/core/nfl2k5_equipment_fit.py": "245cc3ff765426fdad097475b5f181b1a6fed023528f950b362ff4a4c037ee11",
         "mod_editor/core/nfl2k5_created_appearance.py": "39ba94915df17b5cf869b005f6a772328cd59c69154a538665770db9049a30aa",
@@ -1076,7 +1076,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_cpu_trades_code_b81_ledger.py": "5e85c6af9b248ac5e17b11c19525228884f8e9a05bd1c6e5bf8c0d747d3f4cd7",  # b81 W^X: frozen ledger (9ae8a19c9) template ("previous")
         "mod_editor/core/nfl2k5_helmet_side_numbers.py": "1f138abcdf1c88775ca1133e20586501e09d1891c882c38e335303646cbe2a2b",  # b81 helmet-sides: mod_build loads it by name (route 5 = set E)
         "mod_editor/core/nfl2k5_sportscenter_news.py": "b1728d88122c5af8e220976b6b140ed33d49a914bc6b62d55b02ce9faddf9698",  # b81 sportscenter: mod_build loads it by name (MyCareer's guard reads it)
-        "mod_editor/core/nfl2k5_majestic13_xbe.py": "f9c70b3ee6b36a24a4b0aae6b4fb0d2453db61119bfbed4a9ab8f27b3d444de0",  # b82 Majestic 13: MyCareer's guard reads its call site (the per-frame update list, 0x64D86)
+        "mod_editor/core/nfl2k5_majestic13_xbe.py": "d6a8d486bd1aa2f8d57ce255d85ac3f2a2e1d863856de81e6f9ea73262a68a51",  # b82 Majestic 13: MyCareer's guard reads its call site (the per-frame update list, 0x64D86)
         "mod_editor/core/nfl2k5_majestic13_rig.py": "2f75e453225819a4216fd9740feeb970bf363a194a2d4488ccd25d50a61325ec",  # b82 Majestic 13 (7c): Modern colour and the memory model read the venue's light rig
         "mod_editor/core/nfl2k5_sportscenter_lines.py": "709940dd6ef1fad6bd1f6dc15657b29e41c176824434c3269c2263c949a79d33",  # b81 sportscenter: mod_build loads it by name (director lines)
         "mod_editor/core/nfl2k5_sim_rb_injuries_b780.py": "0f14137670a5ca28b83092437dfc86c52fc4a5211a4b545271e16bb8aeef4f5c",  # b81 sportscenter: frozen pre-news-row roll for the previous state
@@ -1182,7 +1182,7 @@ class Nfl2k5UnifiedVisualProvider:
         "mod_editor/core/nfl2k5_team_logo_swap.py": "d4e46ff301b3449fc78a145548be2bcbc6104caad80563e1d940ef564fd73c12",
         "mod_editor/core/nfl2k5_text_catalog.py": "514706a38b28a4c7189f49e7601813cd55e16f1b9e81c9c8aa3e92c072e962c9",
         "mod_editor/core/nfl2k5_throw_arc.py": "0fbf33d12fe27a0f940fb7e13f375390b88701c4ccb7e89a1de895d8f66b9c3c",
-        "mod_editor/core/nfl2k5_throw_tuning.py": "25eaa42d56b48a939bf15fa6b972a9bb928d93bdb012c8302ad6f82cb42152ac",
+        "mod_editor/core/nfl2k5_throw_tuning.py": "0f2c7782a77445379ca32450e24e6e7d8c49ca70b1ac3e2e4e9e3102bf708790",
         "mod_editor/core/nfl2k5_resign_speech.py": "8b160e75bc37c88ca6359f75c0471ec7ffe2ffd05d32e000ece051fde88eeaea",
         "mod_editor/core/nfl2k5_trade_deadline.py": "6d06124670e0c360c9c9600ee7010d8afd239df7cd6352e18dd3762fc72297f4",
         "mod_editor/core/nfl2k5_unif_color_writer.py": "5e950cc404e25c1fbeff7ee5aa2a3fad235115aeddd743e95be6862677a88324",
@@ -1325,9 +1325,9 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026/TEN_28H0_digit_arm_7.png": "078b28a7a0ae54e18d08b4580155ba6fa49fe566932305c7decd795a96f6d17b",
         "data/nfl2k5_glyph_fixes_2026/TEN_28H0_digit_jersey_7.png": "25727ec3a92a703131e11766c4da6a781a63855be44d10a0a961e451cad02de6",
         "data/nfl2k5_kit_fixes_2026_ku1.json": "9227fb1ef129725bcf72cc8c208a0433eb45b69af14fe5b8a1f99d3c381f62cb",
-        "data/nfl2k5_kit_fixes_2026_sw1.json": "857e2cc360d95f830840bf2db620dfb5499e92eb4e12e0c319fcff205102f459",
+        "data/nfl2k5_kit_fixes_2026_sw1.json": "0cf44b489d2577259ea6625faa38452615ecd590f62639e951793fd02a134106",
         "data/nfl2k5_kit_fixes_2026_names.json": "cb354c62aa6b6e8de0ff01e9f25937f0a2e54169bfc37932bd689599529693fb",
-        "data/nfl2k5_glyph_fixes_2026_b81u.json": "869fa354d40aa535b7f16291ad84e33b9faff41fe5cc9dc70487e928c3b1b080",
+        "data/nfl2k5_glyph_fixes_2026_b81u.json": "2ba351a76a93bce632cea4b775235bc4bba55d1ce679d14a45f414fd7c8734a3",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_0.png": "26d9a687f3d5b42b484cee12564b93815034384654dcc5e137e69957f89e20c9",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_1.png": "6388edb77bb69daddeebda1b96d96b2cf0532b7314a02492ea5f78290cff195c",
         "data/nfl2k5_glyph_fixes_2026_b81u/ARI_00A0_digit_jersey_2.png": "5dc0b5217b5df5da541acb6e87b9a9bbe4d953d7c505db3753f09124901b9ca8",
@@ -1608,9 +1608,9 @@ class Nfl2k5UnifiedVisualProvider:
         "data/nfl2k5_glyph_fixes_2026_b81u/WAS_29A0_names.png": "fe37715925ed8facc6605323a2349b4d8fc44a125f07bad5637f864e695c3846",
         "data/nfl2k5_glyph_fixes_2026_b81u/WAS_29H0_names.png": "30b8c99b2ddedb85d80472bd4bb3a35effaf7fe0b9d7de5c6a1c4a0264ae016d",
         "data/nfl2k5_kit_fixes_2026_b81.json": "d2a9e3239050947bc69a4ade58491b3578e3859d841831749dfd163ef24d2da7",
-        "data/nfl2k5_kit_fixes_2026_b81u.json": "3546b9ae90b6a6b93cb2880f5965eb607f7de9fe843b56152cedf63e21817a47",
+        "data/nfl2k5_kit_fixes_2026_b81u.json": "87c4ad41b5253b58350146448c95a118e414106a06f0df788bf79df459a5c414",
         "data/nfl2k5_sideline_2026_b81u.json": "e0f7e75031f6d6aac9aee5c066d59617b8e3001b3321b5986b408481eee3571d",
-        "data/nfl2k5_relief_2026_b81u.json": "b4a07b3efbcba1d8e63fc2af19be3f659b7503dce027b4445ae33f6dda17b043",
+        "data/nfl2k5_relief_2026_b81u.json": "5af92dcc856e24d81f3c05fb49c592ee77ebc8746fa7009f93e3244392e8cd9d",
         "data/nfl2k5_relief_2026_b81u/difference_jersey.png": "f4d24e2c69457b2b08c9ffb9fd9e3c023bea9d41e342842907b8286323f28387",
         "data/nfl2k5_relief_2026_b81u/difference_sleeve.png": "31bb10e5979ee53b022816f1311b4d53d949c606d888186ac85103104b1a7983",
         "data/nfl2k5_relief_2026_b81u/jersey_08692d8525216e39.png": "83de69541844bb9855916ae0c42cd42c006832a7df90d14a94b29a9e4c9fd8a4",

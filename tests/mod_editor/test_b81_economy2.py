@@ -1,4 +1,4 @@
-"""b81 economy2 (franchise economy revision 14; the coordinator's order 11/30 from coord/LATER_TRIAGE.md, Noah 11/29: "We don't
+"""b81 economy2 (franchise economy revision 14; the coordinator's order 11/30 from coord/LATER_TRIAGE.md, 11/29: "We don't
 wait for the next update, we fix"): KP1, QB1, QB5, EC1, KN4, MN2, EC4.
 
 Unicorn, the retail executable with the current economy (the K/P cover tests' fixture, CoverMachine) unless a test says

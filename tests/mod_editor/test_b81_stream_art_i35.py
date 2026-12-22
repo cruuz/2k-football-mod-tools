@@ -1,5 +1,5 @@
 """Fail-first tests for I35: Jaguars 2013+ logo, Falcons swoosh, Ravens smooth digits, hair scalp tops (the Vikings keep
-their own digits: Noah 12/5, "old vikings digits are fine, dont update")."""
+their own digits: 12/5, "old vikings digits are fine, dont update")."""
 from __future__ import annotations
 
 import os
@@ -123,7 +123,7 @@ class _RecordingImage:
 
 class FalconsRavensVikingsTests(unittest.TestCase):
     def test_the_vikings_nordic_digits_are_gone(self):
-        # Noah 12/5: "old vikings digits are fine, dont update" (I35d reverted)
+        # 12/5: "old vikings digits are fine, dont update" (I35d reverted)
         self.assertFalse(hasattr(uf, "render_vikings_digit"))
         source = Path(uf.__file__).read_text(encoding="utf-8")
         self.assertNotIn('"15H0"', source)

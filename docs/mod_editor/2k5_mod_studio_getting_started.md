@@ -1930,7 +1930,7 @@ return to the Coach's Desk, with the game's own progress and error dialogs. Manu
 game's prompts, and a notice appears if the slot is gone. The setting lives in the save's old First Person
 Football word, so saves keep their size and signing. A disc that carries the earlier Auto Save (v0.9 and the beta 81
 previews) cannot get the new one in place; build from your retail disc to get the weekly save. The weekly
-save was proved by reloading the saved week offline, not in the emulator. Noah saw the played-game save on
+save was proved by reloading the saved week offline, not in the emulator. The played-game save was seen on
 the return to the Coach's Desk on one disc; long sessions and a lost destination are untested.
 
 ## Merge positions and remove the empty OLB group

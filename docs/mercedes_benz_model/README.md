@@ -45,7 +45,7 @@ dry, rain and snow), and names the s01 row Mercedes-Benz Stadium.
 - **The intro cameras**: five new shots on s01's own camera channels (each wants 0 where its camera carries no
   component), two of them outside. The first stands on Centennial Olympic Park's side (north-east), clear of the two
   19-storey Centennial Yards towers that filled half of its frame from the Gulch (b81).
-- **Beta 81 (Noah's 2026-12-02 stream: "some horribly plain skyscraper next to it", dark gaps round the top of the
+- **Beta 81 (the 2026-12-02 stream: "some horribly plain skyscraper next to it", dark gaps round the top of the
   bowl)**: nothing inside shows through the facade any more (the top concourse's back wall, the window to the city's
   glass, walk and side walls and the window's towers keep 0.8 m inside the facade's own section at every height; the
   dark wall had come through the leaning petals as black slits and blobs in the flyover); what frames the bowl above

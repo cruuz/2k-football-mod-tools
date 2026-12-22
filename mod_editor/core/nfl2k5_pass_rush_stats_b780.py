@@ -75,7 +75,7 @@ TEAM_DESCRIPTOR = 0x00047370      # nfl2k5_team_column.DESCRIPTOR_VA (kept if pr
 DESCRIPTOR_SIZE = 0xB0
 CARD_GETTER = 0x00320430
 CARD_TEXT_TYPE = 8                # b780 b5-sim: the card's new columns are text columns (the Yr column's type)
-# League Leaders / stats sheets (Noah 10/28: "new stats yes"): the blocked-kick columns give their slots to the new
+# League Leaders / stats sheets (10/28: "new stats yes"): the blocked-kick columns give their slots to the new
 # stats in place. (slot VA, retail descriptor, new column). Lists: 0x547C2C, 0x548224, 0x548E6C (defense; FBK only) and
 # 0x548854 (defense with TEAM; FBK, XBK, PBK). Every other pointer of every list is unchanged.
 FBK, XBK, PBK = 0x00545AD8, 0x00545B88, 0x00545C38

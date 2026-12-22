@@ -155,7 +155,7 @@ class RetirementModelTests(unittest.TestCase):
                         self.chance("OLB", 34, 0.75, year=4, version="b780"))
 
     def test_unsigned_specialists_retire_by_their_own_age(self):
-        # Noah 10/28: retirement by age, never "because they're an older free agent nobody signed" (coordinator R13);
+        # 10/28: retirement by age, never "because they're an older free agent nobody signed" (coordinator R13);
         # an unsigned kicker or punter's age is 29 plus his 0-3 years (birth day & 3)
         for pos in ("K", "P"):
             for day in range(1, 29):
@@ -764,7 +764,7 @@ class DurabilityDrawTests(unittest.TestCase):
 
 @unittest.skipUnless(HAVE_UC, "unicorn is not installed")
 class CompanionDrawTests(unittest.TestCase):
-    """b81 #47g (Noah 11/29: "we fix"): on the real 2026 roster consistency couples with overall at +0.62..+0.84 and
+    """b81 #47g (11/29: "we fix"): on the real 2026 roster consistency couples with overall at +0.62..+0.84 and
     composure at +0.44..+0.71; region C drew both on their own (generated rookies +0.11..+0.36). Now both follow the
     prospect's grade (the rating loop); aggressiveness (real +0.14..+0.63) and Durability keep their own draw."""
 

@@ -491,7 +491,7 @@ class StudioWindow(_App):
 
 
 # --------------------------------------------------------------------------- 13. the public Discord invite
-INVITE = "https://discord.gg/FkNSKRAKch"     # Noah's public invite, 2026-11-18 (#2k5-help, no expiry)
+INVITE = "https://discord.gg/FkNSKRAKch"     # the public invite, 2026-11-18 (#2k5-help, no expiry)
 
 
 class PublicDiscordInvite(_App):

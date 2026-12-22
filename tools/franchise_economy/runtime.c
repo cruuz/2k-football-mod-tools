@@ -1013,7 +1013,7 @@ SECTION(".roster_o") unsigned club_level(u8 *team, unsigned pos, float him, unsi
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------
- * b81 practice squads (revision 8, REMAINING R60; Noah 11/20: "this franchise mode's got to be like the most realistic
+ * b81 practice squads (revision 8, REMAINING R60; 11/20: "this franchise mode's got to be like the most realistic
  * NFL simulator"; real clubs keep a full practice squad every season). In every recorded ten-season franchise no player
  * ever joined a practice squad: beta 76.5 retired the automatic demotion at final cuts and nothing else adds a reserve,
  * so the 128 shipped reserves only retired away (128 in 2026, 9 by 2035). In the stage-7 action, right after the

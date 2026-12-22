@@ -1292,7 +1292,7 @@ static NI u16 *hud_number(u16 *out,int value);
 void FC m3_draw_upgrade(u32 manager) {
     u8 *p; u32 i,sel=M(72),args[5],v; u16 *row=(u16 *)(m3+3248),*o; const u16 *n;
     if(!hub(manager)||sel>=25||!(p=(u8 *)primary())) return;
-    /* b81 I27c (Noah: "the UI is not great yet"): the whole 25-attribute table
+    /* b81 I27c ("the UI is not great yet"): the whole 25-attribute table
      * stays on screen beside the four menu rows, the current point highlighted;
      * the bottom line keeps cap, cost and balance for the selected row. */
     for(i=0;i<25;i++) {

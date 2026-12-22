@@ -1,5 +1,5 @@
 """b81 skip rows (11/24): the art rows the release row check (tools/b81_release_row_check.py) found skipped on the standard
-build of 11/21, one test per cause. Noah's rule: every bug found gets fixed; a row meant not to apply says so.
+build of 11/21, one test per cause. The rule: every bug found gets fixed; a row meant not to apply says so.
 
 Causes:
   * a row pinned against its input's order: an earlier step (the swoosh step, sw1) writes the texture first, so the row's

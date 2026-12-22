@@ -1,4 +1,4 @@
-"""Beta 81: CPU fake field goals and fake punts (player report via Noah, 2026-11-21: "teams running fake field goal plays
+"""Beta 81: CPU fake field goals and fake punts (player report of 2026-11-21: "teams running fake field goal plays
 when it isn't 4th down in a field goal situation... CPU should rarely run those, like play calling should be tuned to
 also match irl percentages").
 

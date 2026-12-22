@@ -26,10 +26,10 @@ upgrade in place.
 
 Beta 81 (variant b81s): the own-half and midfield part of the fourth-down table is FOURTH_DOWN_GO_LIMITS, one table that
 rises at most one yard per yard line from the own 20 to the opponent 41, plus FOURTH_DOWN_SHIFT_CHANGES, the few
-score-and-clock cells that would otherwise drop it by two or more yards at the own 40 in a one-score game. Both are Noah's
+score-and-clock cells that would otherwise drop it by two or more yards at the own 40 in a one-score game. Both are meant
 to tune. The first beta 81 cap (b81) and the beta 78 to beta 80 template (b778) upgrade in place.
 
-Beta 81 fake kicks (variant b81f_late; a player report via Noah 2026-11-21: "teams running fake field goal plays when it
+Beta 81 fake kicks (variant b81f_late; a player report of 2026-11-21: "teams running fake field goal plays when it
 isn't 4th down in a field goal situation... CPU should rarely run those, like play calling should be tuned to also match
 irl percentages"). Cause: ``policy`` called the late-trailing helper before its own fourth-down, CPU and VIP checks, so in
 the last two minutes of the fourth quarter a CPU offense trailing by 1 to 3 inside the kicker's range minus 5 yards got
@@ -129,7 +129,7 @@ HOOKS4 = {
     "two_point_fake": (0x20A020, bytes.fromhex("28964e00")),
 }
 
-# ---- Fourth-down go limits. NOAH'S TO TUNE. ---------------------------------------------------------------------------
+# ---- Fourth-down go limits. MEANT TO BE TUNED. ---------------------------------------------------------------------------
 # The longest fourth down a CPU offense goes for in a neutral game, by its own yard line from its own 20 to the opponent
 # 41 (own 59). The game then adds its score-and-clock shift (``shift`` in the code, per region: own side of its 40, its
 # own 40 to the opponent 41, the opponent 40 and in). The limit never goes down and rises at most one yard per yard line,
@@ -145,7 +145,7 @@ FOURTH_DOWN_GO_LIMITS = (
 # Clock classes: 0 more than 30:00 of game time left, 1 15:00-30:00, 2 10:00-15:00, 3 5:00-10:00, 4 2:00-5:00, 5 less.
 # Margin classes: 0 down 9+, 1 down 4-8, 2 down 1-3, 3 tied, 4 up 1-3, 5 up 4-8, 6 up 9+. Region 0 = own side of the 40,
 # 1 = own 40 to opponent 41. Each change keeps the published order (a trailing team never less aggressive than a tied
-# one, a leading team never more) and never removes a 4th-and-1 attempt. NOAH'S TO TUNE together with the table above.
+# one, a leading team never more) and never removes a 4th-and-1 attempt. MEANT TO BE TUNED together with the table above.
 FOURTH_DOWN_SHIFT_CHANGES = {
     # (clock class, margin class, region): yards   # published value
     (2, 5, 1): -2,   # 10:00-15:00 left, up 4-8, own 40 and beyond          (-4)

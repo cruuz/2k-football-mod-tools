@@ -87,7 +87,7 @@ def long_injury_words(word20, word24, weeks):
 
     b81 stream-franchise I06: bit 30 (+0x20) is the diagnosed/evaluated bit retail 0xE6680 and 0x1027F0 set. Without
     it the Injuries screen 0xE66F0 answers "Being looked at by the training staff" (or "Taken to the locker room")
-    no matter how many weeks are left, which is what Noah saw for every opening-day IR player."""
+    no matter how many weeks are left, which is what showed for every opening-day IR player."""
     from . import nfl2k5_roster_records as rr
     rr._require(IR_LONG_WEEKS <= weeks <= 255, "a player who starts on injured reserve is out 4..255 weeks")
     return ((word20 & ~(0xFF << WEEKS_SHIFT) & 0xFFFFFFFF) | INJURED_BIT | DIAGNOSED_BIT | (weeks << WEEKS_SHIFT),
@@ -190,7 +190,7 @@ BODY_PART_TYPES = {
 }
 GENERIC_INJURY = (17, 13)          # torn hamstring: always Out, no career cap
 
-# integrator round 3 (Noah's witness flag: most opening-day IR rows read "torn hamstring, 8 weeks"): with a player key,
+# integrator round 3 (the witness flag: most opening-day IR rows read "torn hamstring, 8 weeks"): with a player key,
 # a body part picks among a small family of believable Out types (the first is the type above, so a call without a key
 # is unchanged), a row with no body part picks from the common season-ending injuries instead of the one generic type,
 # and the default 8-week stay is spread over 4..12 weeks (at least IR_LONG_WEEKS, never under the type's Out threshold).
@@ -422,15 +422,15 @@ def _make_room(club, active, keep, position, minimums, ranks, big_deal, overall,
     ``limit`` counts ``active`` alone, or ``active`` plus ``reserves`` when the practice squad shares the club's pointer
     list (the "ir" policy: the 65 slots hold the 53, the opening-day injured and the practice squad).
 
-    b81 rc review 3 (M15/M16; the release-for-room rule, after Q43, Noah 11/03: "release the lowest-ranked non-starters
-    first", and Noah 10/28: "prioritize the lowest overall at a position where they have more than they need"):
+    b81 rc review 3 (M15/M16; the release-for-room rule, after Q43, 11/03: "release the lowest-ranked non-starters
+    first", and 10/28: "prioritize the lowest overall at a position where they have more than they need"):
     * the practice squad makes the room first, its lowest-rated player first: a practice-squad player is on nobody's
       53 and never plays in Quick Game (only the active list does), while a released 53-man leaves the opening 53 short
       (the Panthers opened with 48 healthy while keeping 8 practice-squad players);
     * then the 53: the position floors count HEALTHY players only (``injured``: the opening-day IR players, whom the
       franchise start takes off the 53), so a club is not left under its own minimum (the Rams opened with 2 healthy
       tight ends, the Titans with 4 healthy receivers);
-    * among the healthy players at positions above their floor, Noah's 11/03 order is unchanged (Q43; the coordinator's
+    * among the healthy players at positions above their floor, the 11/03 order is unchanged (Q43; the coordinator's
       12/10 ruling keeps it over "rating beats rank"): a charted starter (rank 1 at his own slot) goes last; among the
       rest the deepest chart rank goes first (a player the chart does not list is the deepest), then a player on a
       small deal, then the lowest rated.

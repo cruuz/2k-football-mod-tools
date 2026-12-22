@@ -1,4 +1,4 @@
-"""Review sheets for the coordinator (not for Noah): the 32 home style 0 AFTER logo close-ups, eight per sheet (4 by 2),
+"""Review sheets : the 32 home style 0 AFTER logo close-ups, eight per sheet (4 by 2),
 and one sheet of the eight alternates or throwbacks the detector still scores worst after the repair."""
 import sys, csv; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import cardlib as C, numpy as np, make_cards, final

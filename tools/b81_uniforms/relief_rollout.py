@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""b81-uniforms relief rollout (Noah 2026-11-19: "B. Keep new."): level B on every 2026 kit package.
+"""b81-uniforms relief rollout (2026-11-19: "B. Keep new."): level B on every 2026 kit package.
 
   relief_rollout.py compose BASE MARKS OUT      level B jersey, sleeve and pants map of every kit -> OUT/maps/
   relief_rollout.py split OUT                   one master per map kind + per-kit patches -> OUT/art/, OUT/split.json
@@ -224,7 +224,7 @@ def document(out, disc, doc_path, art_dir):
                                  before_sha256=sha(span), after_sha256=None))
                 spans[(sel, name)] = span
     doc = dict(schema=rl.SCHEMA,
-               job='b81-uniforms relief rollout (Noah 2026-11-19: "B. Keep new."): level B of tools/b81_uniforms/'
+               job='b81-uniforms relief rollout (2026-11-19: "B. Keep new."): level B of tools/b81_uniforms/'
                    'bump_true.py on every SOFTDRINK 2026 kit package; authored by tools/b81_uniforms/relief_marks.py '
                    'and relief_rollout.py',
                level=LEVEL, art=art_dir.name, masters=masters, patches=patches, slots=rows)
@@ -385,7 +385,7 @@ def document_v2(out, marks_dir, retail, disc, doc_path, art_dir):
                                     width=x1 - x0, height=y1 - y0)
             row['patch'] = key
     doc = dict(schema=rl.SCHEMA,
-               job='b81-uniforms relief rollout (Noah 2026-11-19: "B. Keep new."): level B of tools/b81_uniforms/'
+               job='b81-uniforms relief rollout (2026-11-19: "B. Keep new."): level B of tools/b81_uniforms/'
                    'bump_true.py on every SOFTDRINK 2026 kit package; authored by tools/b81_uniforms/relief_marks.py '
                    'and relief_rollout.py; stored retail-free by b81-retail-free-art (relief_rollout.py difference): '
                    'the base is derived from the user\'s disc at build time, only the differences ship',

@@ -1,6 +1,6 @@
 """b81 stream-franchise I06: opening-day injured reserve players get a real injury diagnosis.
 
-Noah's 12/2 stream (Injuries screen, 20-53s): Malik Willis, De'Von Achane and every other opening-day IR player showed
+The 12/2 stream (Injuries screen, 20-53s): Malik Willis, De'Von Achane and every other opening-day IR player showed
 Injury "Being looked at by the training staff", a blank Duration and Status "Healthy". Three retail checks explain it:
 +0x20 bit 30 (diagnosed) was clear, and +0x28 bits 0..9 held (0,0) because the roster refresh only matched full 2K5
 diagnosis names while nflverse's ``ir_injury`` is a body part. These tests fail before the fix.
@@ -169,7 +169,7 @@ class InjuriesScreenTests(unittest.TestCase):
 
 
 class OpeningDayIrSpreadTests(unittest.TestCase):
-    """integrator round 3 (Noah's witness flag, 12/10: most opening-day IR rows read "torn hamstring, 8 weeks"): with a
+    """integrator round 3 (the witness flag, 12/10: most opening-day IR rows read "torn hamstring, 8 weeks"): with a
     player key the diagnosis comes from a believable family per body part (or the common IR injuries when the part is
     unknown) and the default 8-week stay is spread over 4..12 weeks; the pick is stable per player. Without a key every
     call is unchanged (InjuryTypeTests above)."""

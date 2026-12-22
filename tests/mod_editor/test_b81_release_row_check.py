@@ -1,5 +1,5 @@
 """Beta 81 release row check (tools/b81_release_row_check.py): the standard full build must apply every kit, glyph and
-card row; the check reads the Studio receipt's own skip records. Coordinator 11/24, Noah's fix-every-bug rule."""
+card row; the check reads the Studio receipt's own skip records. Coordinator 11/24, the standing rule."""
 from __future__ import annotations
 
 import json

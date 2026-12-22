@@ -93,7 +93,7 @@ class MenuHelmetFixesTests(unittest.TestCase):
 
 
 class SeahawksLogoTouchUpTests(unittest.TestCase):
-    """Noah 12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo above the eye
+    """12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo above the eye
     has a stray line". Painted out in the Design Lab; the touch-up writes the painted regions over the exact art."""
 
     #: one texel of the stray stroke per target (bright before, shell after)

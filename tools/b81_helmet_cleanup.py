@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""b81-art: the finished in-game helmets of a SOFTDRINK build, cleaned (Noah 2026-11-18: "clean up team helmets and
+"""b81-art: the finished in-game helmets of a SOFTDRINK build, cleaned (2026-11-18: "clean up team helmets and
 play now visuals when choosing teams bc rn teams like the ravens and others show the old logo peaking through outside
 of the new logo placed on top", and "Helmets also have duplicate holes/spots for the modernized design").
 

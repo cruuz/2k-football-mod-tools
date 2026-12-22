@@ -255,13 +255,13 @@ class HostBudgetTests(unittest.TestCase):
             # Beta 81 initializes the second UTF-16 menu pool at its assigned linker address.
             # I27d: mode_route / mode_loaded keep the front end's menu team on the career club; mode_quit clears it.
             'tools/mycareer_mode/runtime.c':
-                'fad05dd8dd7638091b7437d5e9717a832774fd4f27c4bc2764ceacd9cfffd058',
+                'de2120c3bcd04d2e98da861781e667d93002d58752584fd4a86b5b3012934199',
             'tools/mycareer_mode/runtime.S':
                 # b780 n1: mode_camera_dir (the defensive camera read) and five byte-identical size rewrites.
                 # b780 mc1: start_player leaves an injured MyPlayer (+0x20 bit 31) where the game's order has him.
                 # Beta 81 tracks MyPlayer only during a live play and opens Team Rosters on the saved club.
                 # I27c: the Upgrades screen reads 25 cap masks (m3_draw_upgrade).
-                '69755856e9fb36ed042644e86c1b3f606679764ad0334e101717673456ca171b',
+                '8aba127fac325b1826aeef36f42c794366ab54ed96d41ac893391e31cf00481f',
             'mod_editor/core/nfl2k5_my_career_mode.py':
                 # Integrated era/context and CP companion validation. CP2 only
                 # refreshes this host pin. v1h also repairs the reviewed native C

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""b81-uniforms Track B, second round. Noah on the first modern relief (2026-11-18): "The jersey looks overly sculpted
+"""b81-uniforms Track B, second round. The verdict on the first modern relief (2026-11-18): "The jersey looks overly sculpted
 tbh, should be less obvious and more accurate to the real thing. Find more references."
 
 What this season's game jerseys show (uniforms/bump/refs: 61 broadcast close-ups, 50 game photographs, 24 clubs):

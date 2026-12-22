@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""b81 stream-art (Noah 12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo
+"""b81 stream-art (12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo
 above the eye has a stray line"): write the Seahawks logo touch-up pictures from the SOFTDRINK Design Lab design.
 
 The stray stroke rises off the top of the Seahawks head above the eye on both logos of the 2026 helmet (helmet02 of

@@ -738,7 +738,7 @@ class OlderDiscsInspectAndEnableTests(unittest.TestCase):
     Studio built reads every owner on the untouched source; an owner that reads foreign disables the quarterback and
     CPU-trades controls, so the person cannot pick the edit that would repair the disc. Each owner an earlier build
     wrote reads as its revision instead, and the controls stay enabled:
-    - the rehearsal disc bbf2235f7 (Noah's private test disc, read only; NFL2K5_B81_REHEARSAL_DISC): the QB bank as
+    - the rehearsal disc bbf2235f7 (a private test disc, read only; NFL2K5_B81_REHEARSAL_DISC): the QB bank as
       revision 4 before the levers (it read foreign), season realism "legacy", the room "previous" (it read foreign:
       its economy is older than revision 10);
     - a room page beside an economy older than revision 10 (QB4B_383_XBE, an executable at stage set 383): the room

@@ -390,7 +390,7 @@ def rehearsal_executable():
 
 
 class RehearsalDisc(unittest.TestCase):
-    """The rehearsal disc bbf2235f7 (11/21; Noah's private test disc, read only): its QB bank is revision 4 before the
+    """The rehearsal disc bbf2235f7 (11/21; a private test disc, read only): its QB bank is revision 4 before the
     levers. It reads as revision 4 (not foreign), season realism as the beta 81 revision before the fullback rule
     ("legacy"), and the option upgrades in place to the current revision with its references and kicking kept (the bytes
     of a fresh install over the same physical executable); Retail restores that physical executable."""

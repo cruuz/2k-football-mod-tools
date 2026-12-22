@@ -983,7 +983,7 @@ class NativeTests(unittest.TestCase):
                 self.assertEqual(got[0], got[2], (case, cls))
 
     def test_with_franchise_history_a_folded_team_word_packs_the_majority_club_and_count(self):
-        # b81 HP1b (coordinator, Noah 11/29 "Go with recs": fix the folded-career main club now). Six seasons with clubs
+        # b81 HP1b (coordinator, 11/29 "Go with recs": fix the folded-career main club now). Six seasons with clubs
         # 3, 3, 7, 7, 7, 12 (TEAM word = club + 1), years pro 8, then v0.9's collection depth 3: every season up to slot 5
         # folds into slot 6, oldest first. The default sums the TEAM words (39: a club the man never played for); the
         # club variant packs 0x8000 | count << 8 | club (Boyer-Moore, ties to the newer club): the chain 3,3 -> (3,2);

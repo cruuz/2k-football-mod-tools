@@ -698,7 +698,7 @@ class D1Rookie(League):
 
 class D1FirstRoundBonus(League):
     """QB2: first-round rookie QBs (identified statelessly from their 4-year economy_rookie contract value vs the live
-    salary cap at 0xE3C278) receive a +3 D1 rating bonus (calibrated to Noah's fifth-milder-than-NFL design on the
+    salary cap at 0xE3C278) receive a +3 D1 rating bonus (calibrated to the fifth-milder-than-NFL design on the
     current preview build). Fails on cb688cea9 where every x <= -1 room returns p = 100000 unconditionally."""
 
     SALARY_CAP = 0xE3C278

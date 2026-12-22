@@ -941,7 +941,7 @@ PREVIOUS_RETIRE_OVERALL_STEP = (-5, -4, -2, 1, 2, 3)
 # SPECIALIST_FREE_AGENT_AGE plus 0-3 years of their own (their birth day & 3), the same chances as everyone after it.
 RETIRE_PRODUCING_STEP = 1
 RETIRE_OVERALL_STEP = (-3, -2, 0, 1, 2, 3)
-RETIRE_FLOOR = 0               # I42: a contributor never retires before his position's age (Noah's age-29 B+ starter)
+RETIRE_FLOOR = 0               # I42: a contributor never retires before his position's age (an age-29 B+ starter)
 # b81 stream-franchise (FIX-FIRST): every earlier b81 release wrote floor -1, with the unsigned specialists' age counted
 # from SPECIALIST_FREE_AGENT_AGE + 1 (the same age limit for them as now); those executables read "legacy".
 PREVIOUS_RETIRE_FLOOR = -1

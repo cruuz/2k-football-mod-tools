@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bump_report2.py CONFIG.json : the second-round relief images for Noah (uniforms/bump/), one image per level.
+"""bump_report2.py CONFIG.json : the second-round relief images (uniforms/bump/), one image per level.
 Each image: the coin toss (the same camera in every run) with both prototype kits and enlarged chests; that run's
 closest looks at each jersey beside a real 2026 broadcast close-up at about the same framing; a gameplay-distance frame.
 CONFIG = {"out_dir": ..., "real": {"dark": [file, x0, y0, x1, y1], "white": [...]},

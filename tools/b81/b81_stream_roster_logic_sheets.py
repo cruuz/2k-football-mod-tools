@@ -3,7 +3,7 @@
 
 These are review cards, not in-engine captures: the portrait and the retail
 face textures that already exist in the league project, with the record values
-the lane writes.  Noah approves the visual before any art is shipped.
+the lane writes.  The visual is approved before any art is shipped.
 """
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def card(name: str, title: str, before: dict, before_ovr: int, after: dict, afte
         draw.text((54, 456), f"OVR {ovr}", font=font(38, True), fill=accent)
         draw.text((34, 566), "retail OVR via FUN_00246d80 (Unicorn)" if not faces else
                   "0214 f/h/n face triplet already in project", font=font(15), fill=(150, 158, 170))
-        draw.text((34, 592), "REVIEW CARD — not an in-engine render; no art ships without Noah", font=font(15),
+        draw.text((34, 592), "REVIEW CARD — not an in-engine render; no art ships without approval", font=font(15),
                   fill=(150, 158, 170))
         out = OUT / f"{name}-{side}.png"
         img.save(out)

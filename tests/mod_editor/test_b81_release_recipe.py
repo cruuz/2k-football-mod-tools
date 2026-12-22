@@ -46,7 +46,7 @@ RELEASE_128 = {
     "sim_realism": True,              # #35 simulated outcomes and #27 fullback targets ride with season realism
     "sim_qb_injuries": "realistic",   # qb34; the room and CPU trades follow it (below)
     "classic_crowd": True,            # #33 the classic Seamen's crowd
-    "modern_gillette": False,         # #24 Noah: "the games original is far better"
+    "modern_gillette": False,         # #24: "the games original is far better"
     "weekly_progression": True,       # #40 league aging
     "player_progress": True,          # #40 league aging
     "star_career": True,              # #40 star_career re-derived from the aging curves
@@ -58,7 +58,7 @@ RELEASE_128 = {
 }
 # Unnamed, these follow the quarterback option (DESIGN_CHANGES C1, ruling R6); on the release recipe they resolve to:
 DERIVED_128 = {"qb_room": "realistic", "cpu_trades": "realistic"}
-# The 64 MB edition (coordinator ruling 11/27, Noah 11/18: "only update the 128 megabyte version for the time being"):
+# The 64 MB edition (coordinator ruling 11/27, 11/18: "only update the 128 megabyte version for the time being"):
 # no new beta 81 feature in v0.10, only correctness fixes. Its plan is the v0.9 64 MB recipe's plan but for these:
 CORRECTNESS_64 = {"edition_save_notes": True}   # beta 81 review M1: the 64 MB save messages
 NOT_IN_64 = {"team_building": False, "modern_numbers": False, "sim_qb_injuries": None, "franchise_history": False}

@@ -378,7 +378,7 @@ class BuildPlan:
     season_cap: bool = False  # combined 128-season franchise option; experimental/unwitnessed
     season_2026: bool = False
     team_names_2026: bool = False
-    # b81 stream-redskins W4 (Noah 12/3): leave Washington's retail Redskins name, colours, art, stadium and booth
+    # b81 stream-redskins W4 (12/3): leave Washington's retail Redskins name, colours, art, stadium and booth
     # routing as they are while the other clubs still take the 2026 conversion. Off = today's Commanders build.
     keep_washington_redskins: bool = False
     modern_naming: bool = False
@@ -739,7 +739,7 @@ class BuildPlan:
     # Needs rookie_faces. Images only. EXPERIMENTAL: on in the Experimental preset (the SOFTDRINK 2K28 recipe builds
     # from it).
     alien_prospect: bool = False
-    # b82 (Noah 12/10: "go with b"): Majestic 13, a stadium station in space, as a venue of its own. Stadium row 48
+    # b82 (12/10: "go with b"): Majestic 13, a stadium station in space, as a venue of its own. Stadium row 48
     # (retail's Alien Arena, a fantasy dome no club calls home) becomes Majestic 13 under the new asset code s49: nine
     # new bundles composed from the retail disc's s44 bundles and the authored deltas in data/nfl2k5_majestic13, its
     # menu picture over the row's own picture slot, the 32 clubs' neutral-site end zones made see-through around their
@@ -1604,7 +1604,7 @@ for _preset in PRESETS.values():
     _preset["alien_prospect"] = False
 PRESETS["softdrink_experimental"]["alien_prospect"] = True
 # b82: Majestic 13 is on in the Experimental preset only (the SOFTDRINK 2K28 recipe builds from it). Off in Basic, which
-# stays the 2004 game with gameplay fixes only (Noah, 9/16). Off in Advanced FOR NOW (coordinator 12/10, a holding
+# stays the 2004 game with gameplay fixes only (9/16). Off in Advanced FOR NOW (coordinator 12/10, a holding
 # position): Advanced has no 128 MB memory option, so its games run in the retail-size main heap, where the memory model
 # counts a game at Majestic 13 in the two heaviest kits 60,800 bytes over the heaviest retail game and cannot say
 # whether that fits; every game played there so far was on a build with the 128 MB memory option. It turns ON in
@@ -1620,10 +1620,10 @@ for _preset in PRESETS.values():
     _preset["sportscenter_lineup"] = True
     _preset["backfield_cards"] = True
 # integration round 3 (coordinator 12/10, preset byte-identity gate): Basic stays the 2004 game with retail presentation
-# and only gameplay / logic fixes (Noah 9/16); the starting backfield cards are a presentation feature, so they leave
-# Basic (no record of Noah asking for them there) and stay in Advanced and Experimental.
+# and only gameplay / logic fixes (9/16); the starting backfield cards are a presentation feature, so they leave
+# Basic (nobody asked for them there) and stay in Advanced and Experimental.
 PRESETS["softdrink_basic"]["backfield_cards"] = False
-# Beta 81 (Q62 redo, Noah 11/03 "Rest looks good"): the GAD player on gadget plays rides with the SPECIAL rows, which only
+# Beta 81 (Q62 redo, 11/03 "Rest looks good"): the GAD player on gadget plays rides with the SPECIAL rows, which only
 # the Experimental (standard 128 MB) preset turns on. Coordinator 11/20: on in that preset only when the full proof is
 # clean, otherwise off there too (still selectable on the Build tab as an experimental option). This flag is that choice.
 GADGET_PLAY_IN_STANDARD_PRESET = True
@@ -5196,7 +5196,7 @@ def _apply_playoff_picture_in_place(target, receipt, progress):
 
 
 def _edge_badge_upgrade(payload):
-    """b81 stream-edge-badge (Noah 12/5: "redraw" the position badges for EDGE): an executable whose EDGE rename is
+    """b81 stream-edge-badge (12/5: "redraw" the position badges for EDGE): an executable whose EDGE rename is
     applied gets the condensed badge chip and its two badge tables on EDGE (nfl2k5_edge_badge), as a full build has it
     right after the rename. Any other executable (no rename, a synthetic or reduced image, already applied) is returned
     unchanged. Returns (payload, receipt or None)."""
@@ -11913,7 +11913,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         if receipt["result"]["moment_scans"] != "applied":
             raise ValueError("the moment face scans failed their read-back on the copy")
     if is_image:
-        # b81-art (Noah 11/18: "Helmets also have duplicate holes/spots for the modernized design", and the old logo
+        # b81-art (11/18: "Helmets also have duplicate holes/spots for the modernized design", and the old logo
         # showing beside the new one): the finished 2026 helmets lose the 2004 Revolution vents painted beside the
         # modern shell's own vents, the 2004 flag's outline and the old-logo pieces. The last uniform writer: the
         # Anniversary and classic kits above have read their donor kits, so nothing else sees the cleaned textures.
@@ -11931,7 +11931,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                          **{k: v for k, v in b81_receipt.items() if k != "kits"},
                                          "kits": [{k: v for k, v in kit.items() if k != "parts"}
                                                   for kit in b81_receipt["kits"]]})
-        # b81 stream-art (Noah 12/5: "the top of the seahawk logo above the eye has a stray line"): the 2004-logo
+        # b81 stream-art (12/5: "the top of the seahawk logo above the eye has a stray line"): the 2004-logo
         # stroke above the eye on both logos of the Seahawks 2026 helmet, painted out in the Design Lab. Right after
         # the helmet cleanup above, whose finished helmets it was painted on; pinned to that art, so a user's own
         # helmet is left alone. (Its Team Select cards are touched up in the menu helmet card step.)
@@ -11941,7 +11941,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 sea_receipt = sea_touchup.apply_helmet_touchups(target)
                 if sea_receipt["state"] == "applied":
                     receipt["steps"].append({"step": "kit_fixes_2026_b81s", **sea_receipt})
-        # b81-uniforms (Noah 11/18: "some uniforms need work to look better and closer to irl ... goal is to match irl
+        # b81-uniforms (11/18: "some uniforms need work to look better and closer to irl ... goal is to match irl
         # as close as possible"): jersey, pants, sleeve, sock and digit textures corrected against this season's
         # game-highlight frames. After the helmet cleanup, for the same reason it runs last: no other kit reads these
         # textures any more. Pinned to the known finished spans; a user's own kit art is left alone.
@@ -11974,7 +11974,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                 receipt["steps"].append({"step": "sideline_2026_b81u",
                                          **{k: v for k, v in far_receipt.items() if k != "kits"},
                                          "kits": far_receipt["kits"]})
-        # b81-uniforms (Noah 11/19, of the three strengths drawn from this season's close-ups: "B. Keep new."): the
+        # b81-uniforms (11/19, of the three strengths drawn from this season's close-ups: "B. Keep new."): the
         # jersey, sleeve and pants relief of every 2026 kit package, this season's construction at level B. Retail-free
         # (b81-retail-free-art): the base (the 2004 folds softened, the 2004 construction lifted out) is derived here
         # from the user's own disc (the retail 18H0 maps; each kit's own pants map), and only the authored differences
@@ -12646,7 +12646,7 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             receipt["steps"].append({"step": "super_bowl_booth", **booth_receipt})
             receipt["result"]["super_bowl_booth"] = booth_receipt["state"]
     if plan.majestic13 and tt.is_disc_image(target):
-        # b82 (Noah 12/10: "go with b"): Majestic 13 as a venue of its own, after every field, colour and team-package
+        # b82 (12/10: "go with b"): Majestic 13 as a venue of its own, after every field, colour and team-package
         # pass and after the Super Bowl hosts' append: the 32 clubs' neutral-site end zones cut see-through round their
         # art, nine new s49 bundles composed from the retail disc the user chose, the menu picture over the stadium_s51
         # slot, stadium row 48 (Alien Arena) renamed and re-coded in place, and the venue's six same-length executable

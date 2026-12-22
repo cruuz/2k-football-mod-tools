@@ -1,4 +1,4 @@
-"""Keep Washington's retail Redskins identity (b81 stream-redskins W4, Noah 12/3).
+"""Keep Washington's retail Redskins identity (b81 stream-redskins W4, 12/3).
 
 The 2026 conversion renames the retail Washington Redskins to the Commanders and repaints their menu colours,
 artwork, stadium and booth lines. This option, ``BuildPlan.keep_washington_redskins`` (default False), leaves every

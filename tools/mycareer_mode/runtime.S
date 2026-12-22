@@ -520,7 +520,7 @@ mode_hud_frame:
  ret
 .global mode_save_label
 mode_save_label:
- /* b81 I26 (Noah: "it defaults as a MyNFL save ... it should save as MyCareer
+ /* b81 I26 ("it defaults as a MyNFL save ... it should save as MyCareer
   * and then MyCareer2"). Replaces the native save flow's file-label load
   * `mov ecx,[edi*4+0xaa33d0]` (EDI 9 Franchise, 8 Tournament, 7 Exhibition).
   * A started or loaded career saves under MyCareer; every other save keeps the

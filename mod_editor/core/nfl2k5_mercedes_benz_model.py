@@ -667,7 +667,7 @@ class MercedesBenz(sm.SoFi):
         return [(c["top"][0], c["top"][2]) for c in self.petal_layout()["corners"]]
 
     # -- the shell: nothing inside may show through the facade ----------------------------------------------------
-    #: b81 stream-stadium (Noah's 2026-12-02 stream, 0:23:23: "these stadiums, they're not done"): the top
+    #: b81 stream-stadium (the 2026-12-02 stream, 0:23:23: "these stadiums, they're not done"): the top
     #: concourse's dark back wall stood on the OSM outline, but the petals lean in and their chords cut inside it, so
     #: the wall came through the metal as black slits and blobs in the flyover. Every surface inside now keeps
     #: ``SHELL_MARGIN`` metres inside the facade's own section at its height.
@@ -1198,7 +1198,7 @@ class MercedesBenz(sm.SoFi):
         night their lit windows), with a plant room on the roofs of the taller ones and the landmarks' own tops
         (``SKYLINE_LANDMARKS``: the Bank of America Plaza's gold pyramid and spire, the Westin's drum, Truist Plaza's
         stepped crown, 191 Peachtree's two pavilions, One Atlantic Center's pyramid, Georgia-Pacific's steps). b81
-        stream-stadium: they were plain boxes, one window texture stretched over their whole height (Noah's
+        stream-stadium: they were plain boxes, one window texture stretched over their whole height (the
         2026-12-02 stream, 0:23:23: "some horribly plain skyscraper next to it")."""
         m = self.meshes.setdefault("mb_skyline", Mesh("mb_skyline"))
         far = self.p["skyline"]["far"]
@@ -2096,7 +2096,7 @@ CAMERA_COMPONENTS_PRESENT = ({"x", "y", "z", "pitch", "yaw"}, {"x", "y", "z", "p
 #: 5 (on the axis): field level in the west end zone, looking east down the field to the window, drifting forward.
 #: b81 stream-stadium: camera 1 stands on Centennial Olympic Park's side (bearing about 55 degrees, the 2018 view from
 #: Centennial Olympic Park Drive); it stood south of east, in the Gulch, where Centennial Yards' two 19-storey towers
-#: (The Mitchell and its neighbour, OSM ways 1458151700 and 1458151701) filled half its frame (Noah's 2026-12-02
+#: (The Mitchell and its neighbour, OSM ways 1458151700 and 1458151701) filled half its frame (the 2026-12-02
 #: stream, 0:23:23)
 _OUTSIDE = dict(eye=(170.0, 45.0, 400.0), target=(0.0, 38.0, 110.0), fov=38.0, rates=dict(x=-6.0, z=3.0))
 _CRANE = dict(eye=(6.0, 8.0, -58.0), target=(0.0, 62.0, 40.0), fov=46.0, rates=dict(y=2.4, pitch=0.6))

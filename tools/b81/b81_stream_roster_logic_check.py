@@ -475,7 +475,7 @@ def check_sheets(c: Check) -> None:
     for name in ("mendoza-before.png", "mendoza-after.png",
                  "mahomes-before.png", "mahomes-after.png"):
         c.require((SHEETS / name).is_file(), f"sheet {name}")
-    c.note("Mendoza and Mahomes cards are staged for Noah's approval. The bowman-*.png pair in the same "
+    c.note("Mendoza and Mahomes cards are staged for approval. The bowman-*.png pair in the same "
            "folder is the WRONG player (Billy Bowman idx 71, not Zion Bowman) and must not ship.")
 
 

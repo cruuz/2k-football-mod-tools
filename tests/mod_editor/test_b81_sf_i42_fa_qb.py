@@ -1,7 +1,7 @@
 """b81 stream-franchise I42: a 40-year-old free-agent QB is the wish only
 when no younger option is close.
 
-Kaepernick stays in the game (Noah asked for him), but a club must not prefer
+Kaepernick stays in the game (asked for), but a club must not prefer
 him to a healthy younger quarterback within eight points whose ask fits the
 club's room.  The C rule is `tb_qb_age` in tools/team_building/runtime.c; the
 Python mirror is nfl2k5_team_building.qb_age and is what the panel measures.

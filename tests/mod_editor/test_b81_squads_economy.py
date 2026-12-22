@@ -1,4 +1,4 @@
-"""b81 squads (economy revision 13; Noah 11/29 "Go with recs"): PS5, CPU practice squads of 16 on the capacity layout's
+"""b81 squads (economy revision 13; 11/29 "Go with recs"): PS5, CPU practice squads of 16 on the capacity layout's
 overflow rows, and PS2, "promote our own squad man before signing a free agent".
 
 Native tests on the kept 2027 preseason image of the qb34 lane (stage 7 week 2, a 4,096-record capacity arena) with its

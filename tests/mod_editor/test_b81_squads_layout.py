@@ -1,4 +1,4 @@
-"""b81 squads, PS5 (Noah 11/29 "Go with recs": "Practice squads go to 16 (real 16 + 1 international if the layout allows):
+"""b81 squads, PS5 (11/29 "Go with recs": "Practice squads go to 16 (real 16 + 1 international if the layout allows):
 rebuild the roster capacity layout"): the roster capacity layout carries 16 reserves a club, the international pathway's
 17th for every club, and composes with the two extra created teams.
 

@@ -1,4 +1,4 @@
-"""b81 stream-redskins W4: keep Washington's retail Redskins identity (Noah 12/3).
+"""b81 stream-redskins W4: keep Washington's retail Redskins identity (12/3).
 
 The option is a build choice: ``BuildPlan.keep_washington_redskins`` (default False). When it is on, every layer
 that would turn the retail Redskins into the 2026 Commanders leaves Washington as retail: names and menu colours,

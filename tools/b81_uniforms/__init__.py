@@ -1,4 +1,4 @@
-"""b81-uniforms authoring tools (beta 81, Noah 2026-11-18): the 2026 uniform pass and the jersey relief prototype.
+"""b81-uniforms authoring tools (beta 81, 2026-11-18): the 2026 uniform pass and the jersey relief prototype.
 
 Not part of a release (not in the release allowlist): they need the user's own retail disc, a built SOFTDRINK disc, the
 reference frame library, Blender 4.0 on a private Xvfb and, for the emulator stills, a private xemu harness. Paths point

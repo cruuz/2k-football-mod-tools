@@ -45,7 +45,7 @@ REDRAWN += ("08A5", "08A6", "08H6", "09A2", "09H2", "09A9", "09H9", "10A5", "10H
 # measured 14 and 16 percent wide); Raiders road (silver edge 3 to 4 texels -> 1, black strokes heavier)
 RAVENS = ("02A0", "02A2", "02A3", "02H0", "02H2", "02H3")
 REDRAWN += RAVENS + ("20A0",)
-# Noah's decisions of 11/19 (review_queue/NOAH_DECISIONS_APPLIED.png): Buccaneers road and home with the orange inline the
+# The decisions of 11/19: Buccaneers road and home with the orange inline the
 # 2026 numerals wear (27A0, 27H0), Patriots at full height (16H0, 16A0); the Browns road set (30A0, already redrawn) in
 # the charcoal the photographs show
 REDRAWN += ("27A0", "27H0", "16H0", "16A0")
@@ -54,25 +54,25 @@ REDRAWN += ("27A0", "27H0", "16H0", "16A0")
 # sets already listed
 BRONCOS = ("08A0", "08A5", "08A6", "08H0", "08H5", "08H6")
 REDRAWN += ("08H0", "08A0", "08H5")
-# Noah 11/21 (uniform verdicts, uniform-marks/NOAH_VERDICTS_20261121.json: "Jersey number font was perfect in v0.9, new one is
+# 11/21 (uniform verdicts: "Jersey number font was perfect in v0.9, new one is
 # a regression", "Old number font is better"): these primaries wear the released v0.9 digits again; their digit rows (jersey and
 # arm) were dropped from the document (b81-uniform-fix1)
 REVERTED_TO_V09 = ("01H0", "01A0", "30H0", "30A0", "08H0", "08A0", "37H0", "37A0", "11H0", "11A0", "23H0", "23A0", "29H0")
-# Noah 11/21 (b81-uniform-exact, his second verdict on the Chargers numerals: "The first picture is the best when they're
+# 11/21 (b81-uniform-exact, the second verdict on the Chargers numerals: "The first picture is the best when they're
 # italicized. That looks the closest to reality"): the Chargers home and road wear the released v0.9 italic digits again; their
 # 20 upright digit rows were dropped (b81-uniform-pass2). The alternates keep R2's upright set until he rules on them.
 REVERTED_TO_V09 += ("24H0", "24A0")
-# Advisor round 2 (11/24; Noah: "let the advisor approve"), coordinator ruling: the Commanders road follows his home verdict
+# Advisor round 2 (11/24), coordinator ruling: the Commanders road follows his home verdict
 # ("Old number font is better") and his never-worse-than-v0.9 rule: 29A0 wears the released v0.9 digits again (b81-uniform-pass2)
 REVERTED_TO_V09 += ("29A0",)
 # Coordinator (11/24, the owner's Chargers ruling applied to the alternates): every Chargers kit wears the released v0.9 italic
 # digits; the alternates' upright rows are dropped too (b81-uniform-pass2)
 REVERTED_TO_V09 += ("24A9", "24H9", "24A10", "24H10", "24A11", "24H11")
-# Advisor, alternates round (11/24; Noah delegated their approval): the alternates that carried a number font he rejected on
+# Advisor, alternates round (11/24): the alternates that carried a number font he rejected on
 # the same club go back to the released v0.9 digits (Broncos 08H5/A5, 08H6/A6, Texans 37H2/A2, Browns 30H3/A3), and so do
 # the Packers Rivalries 10H5/A5 (stray outline ticks on the redrawn set)
 REVERTED_TO_V09 += ("08H5", "08A5", "08H6", "08A6", "37H2", "37A2", "30H3", "30A3", "10H5", "10A5")
-# Noah 11/23 ("use charcoal browns numbers but old font"): the Browns road wears the released v0.9 digits recoloured to the
+# 11/23 ("use charcoal browns numbers but old font"): the Browns road wears the released v0.9 digits recoloured to the
 # charcoal of its name letters: 20 digit_derived rows, one colour swap on the glyph the build holds (b81-uniform-pass2)
 V09_FONT_RECOLOURED = ("30A0",)
 # b81 fold-in (11/24): the approved kits' helmet numerals (hn48..hn57, chunks 23-32) as the lanes staged them: colour swaps
@@ -322,14 +322,14 @@ class KitDocument(unittest.TestCase):
         # batch 5 marks: the Cardinals desert sleeve swoosh red, not copper (00H7/00A7)
         # batch 6: the Dolphins sleeve logo at its measured size (14H0, 14A0), the 49ers home pants stripe at its
         # measured width (25H0)
-        # Noah 11/19 (decision 5, "use the prototype"): the Buccaneers pants stripe black, orange, red, orange, black at
+        # 11/19 (decision 5, "use the prototype"): the Buccaneers pants stripe black, orange, red, orange, black at
         # about 5.8 cm on the white home pants (27H0) and the pewter road pants that wear the same stripe (27A0)
         # R2 (order R2-C): the Saints sleeve fleur-de-lis at the emblem's own proportions (17H0 17A0, and 17H3 17A3 17H8
         # 17A8, which carry the same fleur art at the same squat size); the Bengals pants tiger strokes, one geometry on all six Bengals pants (06H0 06A0 06H5 06A5
         # 06H6 06A6), each in its own stroke colour; the Lions Defend the Den side stripe (09H9/09A9, rows already listed)
 
     def test_the_jersey_rows_repaint_only_the_chest_under_the_collar(self):
-        # Round 2 (Noah 11/18: "the NY logo on the giants jersey below the nfl patch is too large. There are likely
+        # Round 2 (11/18: "the NY logo on the giants jersey below the nfl patch is too large. There are likely
         # similar issues on other jerseys"): the league collar shield at its real size on 166 packages (12 by 16
         # texels; it was 8 by 10), wordmarks moved clear of it, the Giants mark as wide as the shield. A jersey row
         # may touch nothing but the strip of chest between the collar point and the number.
@@ -371,11 +371,11 @@ class KitDocument(unittest.TestCase):
 
 class UnifDocument(unittest.TestCase):
     """b81 fold-in (11/24): the approved kits' Unif fields as the lanes staged them (no texel): the arm numbers on the
-    shoulder tops (route 1; Noah 11/21 on the Bears: "Shows sleeve numbers instead of shoulder numbers"), the helmet number
+    shoulder tops (route 1; 11/21 on the Bears: "Shows sleeve numbers instead of shoulder numbers"), the helmet number
     places the helmet lane chose (helmet_number_route at 0x3C) and the Vikings facemask."""
 
     SHOULDER_TOPS = ("00H0", "03A0", "03H0", "05A0", "05H0", "19A0", "19H0", "29A0", "37H0",
-                     # the modern-template alternates of the same clubs (coordinator's ruling 11/24 under Noah's standing
+                     # the modern-template alternates of the same clubs (coordinator's ruling 11/24 under the standing
                      # rule "Yes fix every new bug we find like that"); the Cowboys Arctic 07H7/A7 keeps its sleeve number
                      # (the 10/26 photographs); the advisor's batch-2 check put the Jets Gotham 19H6/A6 (numbers across the
                      # grey shoulder bars) and the 1965-68 throwback 19H4/A4 (numbers coloured for the sleeve) back on the sleeve
@@ -561,7 +561,7 @@ class DigitDocument(unittest.TestCase):
             self.assertTrue(12 <= cols.min() and cols.max() <= 51, (name, int(cols.min()), int(cols.max())))
 
     def test_the_alternates_wear_their_primaries_final_digit_shapes(self):
-        # Advisor, alternates round (11/24; Noah delegated the alternates' approval): the Bengals White Bengal 06H5/06A5 and
+        # Advisor, alternates round (11/24): the Bengals White Bengal 06H5/06A5 and
         # Open in Orange 06H6/06A6 take the final Bengals set of the primaries (the clean redraw: "the 2 has the sharp down on
         # the top of the 2 curve ... We need number refinement"), the Dolphins Rivalries 14H10/14A10 the primaries' in-between
         # set ("Make number font in between the old and new, neither are right"), each in its own colours: the same shapes
@@ -597,7 +597,7 @@ class DigitDocument(unittest.TestCase):
                                 # R2: one Broncos face, the 2026 photographs of the orange, white and navy jerseys pooled
                                 # (15 digits, 0.613); restated from 40 for the alternates (batch 5's separate pool)
                                 *((selector, 36) for selector in BRONCOS)):
-            # 14H0: Noah 11/21 "Make number font in between the old and new, neither are right": v0.9 29, R2 37, pass2 32
+            # 14H0: 11/21 "Make number font in between the old and new, neither are right": v0.9 29, R2 37, pass2 32
 
             if selector in REVERTED_TO_V09:
                 self.assertNotIn((selector, 13), by, selector)                   # back to the released v0.9 digits
@@ -612,7 +612,7 @@ class DigitDocument(unittest.TestCase):
             self.assertLessEqual(abs(int(cols.max() - cols.min() + 1) - width), 1, selector)
 
     def test_every_chargers_kit_wears_the_released_italic_digits(self):
-        # Noah 11/21 (b81-uniform-exact): "The first picture is the best when they're italicized. That looks the closest to
+        # 11/21 (b81-uniform-exact): "The first picture is the best when they're italicized. That looks the closest to
         # reality". Rounds 1 and 2 had stood every Chargers set upright; pass2 dropped those rows from the home and road and
         # then (coordinator 11/24) from the six alternates, so the build keeps the released v0.9 digits on all eight
         self.assertEqual(CHARGERS_R2, ())
@@ -624,7 +624,7 @@ class DigitDocument(unittest.TestCase):
         self.assertTrue(all(r["derive"] == [{"op": "fill_enclosed", "colour": "#FFFFFF"}] for r in helmet))
 
     def test_the_bengals_digits_wear_a_hairline_ring_and_open_counters(self):
-        # Noah 11/18: "bengals jersey number font isnt accurate". Measured against the 2026 frames the ring was 2 to 3
+        # 11/18: "bengals jersey number font isnt accurate". Measured against the 2026 frames the ring was 2 to 3
         # texels (a hairline on the jersey) and it closed the counters; the digits were also narrow (0.50 of the height).
         folder = gf.art_folder(gf.digits_b81())
         by = {(r["selector"], r["chunk"]): r["png"] for r in digit_rows()}
@@ -659,7 +659,7 @@ class DigitDocument(unittest.TestCase):
             self.assertLessEqual(int((home ^ road).sum()), 4, chunk)
 
     def test_the_buccaneers_numbers_wear_an_unbroken_orange_inline(self):
-        # Noah 11/19 (decision 1): "add the orange inline to the Bucs road numbers and their home, if their home numbers
+        # 11/19 (decision 1): "add the orange inline to the Bucs road numbers and their home, if their home numbers
         # have that too" (the Week 5 home photographs show it). The fill never touches the black edge or the clear
         # ground: an orange texel always lies between them, on every digit, jersey and arm.
         from scipy import ndimage
@@ -679,7 +679,7 @@ class DigitDocument(unittest.TestCase):
             self.assertGreater(int(orange.sum()), 100, (row["selector"], row["chunk"]))
 
     def test_the_patriots_numbers_stand_rows_1_to_62(self):
-        # Noah 11/19 (decision 2): "switch to the full height" (the game drew solid rows 2 to 61)
+        # 11/19 (decision 2): "switch to the full height" (the game drew solid rows 2 to 61)
         folder = gf.art_folder(gf.digits_b81())
         for row in digit_rows():
             if row["selector"] in ("16H0", "16A0"):
@@ -687,7 +687,7 @@ class DigitDocument(unittest.TestCase):
                 self.assertEqual((int(rows.min()), int(rows.max())), (1, 62), row["png"])
 
     def test_the_browns_road_numbers_are_the_released_font_in_charcoal(self):
-        # Noah 11/19 (decision 3) had the road numbers redrawn in charcoal; Noah 11/21 took the v0.9 font back; Noah 11/23:
+        # 11/19 (decision 3) had the road numbers redrawn in charcoal; 11/21 took the v0.9 font back; 11/23:
         # "use charcoal browns numbers but old font". So the 30A0 jersey and shoulder digits are the glyphs the build holds
         # (the released v0.9 font) with one colour swap to the charcoal of the road name letters (RECOLOURED_NAMES), and
         # nothing else: no picture ships, no texel and no shape operation
@@ -882,7 +882,7 @@ class _FakeEntry:
 
 
 class NameplatePassGuard(unittest.TestCase):
-    """The b778-uf2 pass (the Jaguars name plates Noah asked for on 10/22, and the hyphen fill) compared its rows'
+    """The b778-uf2 pass (the Jaguars name plates asked for on 10/22, and the hyphen fill) compared its rows'
     selectors with package FILE names, so a Studio build (not strict) always returned ``other_uniform`` and wrote
     nothing. With every Jaguars package present the pass must go on to plan its kits."""
 
@@ -976,7 +976,7 @@ class RealDisc(unittest.TestCase):
             for texture, size in (("jersey00", 512 * 256), ("pants00", None)):
                 painted = self.painted(selector, texture)
                 if size:
-                    # the whole torso, front and back; a texel the new chest DETROIT (Noah 11/19, decision 6) paints in
+                    # the whole torso, front and back; a texel the new chest DETROIT (11/19, decision 6) paints in
                     # the colour the released texture already had there is unchanged: those lie inside the word's box
                     # (b81-retail-free-art: the recolour is a build-time rule now, so this reads the finished texture)
                     missing = {(x, y) for x in range(512) for y in range(256)} - set(painted)
@@ -1092,7 +1092,7 @@ class RealDisc(unittest.TestCase):
         self.assertGreater(int(np.abs(before.astype(int) - self.after("26H0", "jersey00").astype(int)).max()), 100)
 
     def test_the_buccaneers_pants_stripe_is_black_orange_red_orange_black(self):
-        # Noah 11/19 (decision 5, "use the prototype"): black 5, orange 2, red 9, orange 2, black 5 texels (about 5.8 cm),
+        # 11/19 (decision 5, "use the prototype"): black 5, orange 2, red 9, orange 2, black 5 texels (about 5.8 cm),
         # on the white home pants and the pewter road pants, both legs, waist to the cuff
         black, orange, red = (14, 14, 14), (220, 68, 5), (178, 28, 53)
         for selector in ("27H0", "27A0"):
@@ -1107,7 +1107,7 @@ class RealDisc(unittest.TestCase):
                         self.assertFalse(near(tuple(int(v) for v in pants[y, x, :3]), black, 30), (selector, y, x))
 
     def test_the_lions_defend_the_den_detroit_is_italic_at_its_real_size(self):
-        # Noah 11/19 (decision 6): "I like try one best for Detroit ... because try two isn't italicized": italic, at the
+        # 11/19 (decision 6): "I like try one best for Detroit ... because try two isn't italicized": italic, at the
         # real size (59 by 13 texels, 0.74 of the number height), in the kit blue, bottom row kept, clear of the collar
         for selector in ("09H9", "09A9"):
             torso = self.after(selector, "jersey00")[..., :3].astype(int)
@@ -1175,7 +1175,7 @@ class RealDisc(unittest.TestCase):
                 self.assertEqual(cols(pants, y, blue), [], (selector, y))                      # the wedge starts lower
             for x in (126, 145, 366, 385):                                                       # the base on both sides
                 self.assertTrue(near(tuple(int(v) for v in pants[190 if x in (126, 385) else 120, x, :3]), base, 12), (selector, x))
-            # advisor 11/24 (Noah's "fix every bug" rule): dark socks as in the photographs, the sock top below the hem too
+            # advisor 11/24 (the "fix every bug" rule): dark socks as in the photographs, the sock top below the hem too
             socks = self.after(selector, "socks00")
             self.assertTrue((np.abs(socks[..., :3].astype(int) - np.array((0x18, 0x19, 0x1B))).max(-1) <= 2).all(), selector)
             self.assertTrue((np.abs(pants[240:, :, :3].astype(int) - 0x19).max(-1) <= 2).all(), selector)
@@ -1426,7 +1426,7 @@ class RealDisc(unittest.TestCase):
                              row["selector"])
 
 
-#: b81-uniforms batch 4 (Noah 11/19: "Jags road nameplate and all nameplates should match real ones"): the nameplate
+#: b81-uniforms batch 4 (11/19: "Jags road nameplate and all nameplates should match real ones"): the nameplate
 #: strips redrawn to this season's measured lettering. selector -> (fill, outline, stem texels, bar rows). R2 (art
 #: director 11/20): the weight is set from emulator close-ups, not from a stretch sum (2 texel stems read as hairlines
 #: in the game, about 0.10 of the cap; 3 texels about 0.17; the real 2026 names 0.12 to 0.19).
@@ -1469,7 +1469,7 @@ UN1_NAME_RULES = ("21A4", "21H4", "25H2", "30A3", "30H3", "37A2", "37H0", "37H2"
 #: strip, so they stay out of the redrawn-strip inventory; their own tests are in test_b81_un1g2_glyphs.py
 UN1G2_NAME_RULES = ("08A0", "08A5", "08A6", "08H0", "08H6")
 NAME_GLYPHS = "'-ABCDEFGHIJKLMNOPQRSTUVWXYZc"
-#: Noah 11/19 (decision 3): the Browns road name strips recoloured to the charcoal of the road numbers; letters, soft
+#: 11/19 (decision 3): the Browns road name strips recoloured to the charcoal of the road numbers; letters, soft
 #: edges and glyph widths as released (a ``names_png`` row, no ``name_widths`` row)
 RECOLOURED_NAMES = {s: CLE_CHARCOAL for s in ("30A0", "30A4", "30H4")}
 

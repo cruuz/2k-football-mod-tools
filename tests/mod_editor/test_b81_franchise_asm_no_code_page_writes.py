@@ -1,6 +1,6 @@
 """Static gate: native templates never write data into a page holding code.
 
-Noah's 12/3 rule (stream-yards finding): a data write into a 4 KiB page that
+The 12/3 rule (stream-yards finding): a data write into a 4 KiB page that
 also holds running code corrupts TCG execution.  New native code must use the
 stack or a data-only page.  This gate scans the lane's assembly sources for
 absolute memory destinations and fails if one lands in the loaded executable

@@ -19,7 +19,7 @@
    shape; it goes through the Studio's own digit preparation and fixed-span fit (As authored registration), the
    same route a project edit takes, onto the pinned kit span.
 
-4. b81-uniforms batch 4 (Noah 11/19: "Jags road nameplate and all nameplates should match real ones"): nameplate
+4. b81-uniforms batch 4 (11/19: "Jags road nameplate and all nameplates should match real ones"): nameplate
    letter strips redrawn to this season's measured lettering, from authored PNG art (``names_png``: the 1024x32 strip
    of chunk 43, level 0 exactly the PNG, the smaller levels area averages of it whose clear texels keep the letters'
    colour) with the glyph widths that go with them (``name_widths``: the 29 width halves of the NAME chunk 44 pairs;
@@ -442,7 +442,7 @@ def derive_digit(before_rgba, ops):
     return a
 
 
-# -- the Jaguars road strip (Noah's decision 8, "Thin them to match"): work/fix/DECISIONS/tools/jax_thin.py as an
+# -- the Jaguars road strip (decision 8, "Thin them to match"): work/fix/DECISIONS/tools/jax_thin.py as an
 # instruction. Each letter keeps the silhouette of the strip the build holds and comes down to bands 2 texels across and
 # 2 rows; the per-letter rules are the lane's. The only float steps are basic IEEE operations; the diagonal weights
 # (jax_thin's arctan2/cos) are stored per letter as float64 hex, so no transcendental function runs at build time.

@@ -225,7 +225,7 @@
    "parts": [
     "pants"
    ],
-   "reason": "vk2: silver pants; the field 2026 home pants are black; quality pass: pants rebuilt from the field textures. b81-art (Noah 11/18: the Panthers wear the silver helmet by default): the helmet side stays the atlas's own silver helmet, as the close-up helmet now is",
+   "reason": "vk2: silver pants; the field 2026 home pants are black; quality pass: pants rebuilt from the field textures. b81-art (11/18: the Panthers wear the silver helmet by default): the helmet side stays the atlas's own silver helmet, as the close-up helmet now is",
    "compose": {
     "pants": {}
    },

@@ -1,6 +1,6 @@
 """b81 #43 (coordinator ruling 2, 11/27): a 64 MB build fits again under v0.10 code.
 
-Noah (11/18): "only update the 128 megabyte version for the time being". Two beta 81 fixed pages at the top of the
+11/18: "only update the 128 megabyte version for the time being". Two beta 81 fixed pages at the top of the
 scale-out pool, helmet side numbers (#18, 0x152D000) and the classic Seamen's crowd (#33, 0x1532000), were on in the
 presets at 64 MB and cost a 64 MB build about 356 KB at NRG Stadium (s37): the v0.9 64 MB recipe no longer fit. They are
 now 128 MB only, like modern numbers (review M1) and the gadget plays: a 64 MB plan clears them, the memory model refuses

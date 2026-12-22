@@ -111,7 +111,7 @@ def render_layers(kits, models, out, batch_size, software=False):
     driver = subprocess.check_output(['glxinfo', '-B'], text=True)
     gpu = next((s.strip() for s in driver.splitlines() if s.startswith('OpenGL renderer string:')), '')
     if software:
-        # R2-F (11/20): the only NVIDIA X server on the authoring machine is Noah's own display, which agents must not
+        # R2-F (11/20): the only NVIDIA X server on the authoring machine is its user's own display, which agents must not
         # use. --software-gl renders on a private X display with Mesa llvmpipe instead (measured against the nov20 GPU
         # renders of the same views: mean 0.23 and 0.14 levels per channel, p99 at most 4). The renderer string is part
         # of every cache key, so the old and new views of a run always come from the same renderer.

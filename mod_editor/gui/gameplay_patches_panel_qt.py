@@ -235,7 +235,7 @@ PATCHES = (
      "storage, with reserve moves available in Studio's save tools. Final cuts release players to free agency. "
      "This is the save layer under the practice squads: 12 reserves on the game's own roster size, 16 plus an "
      "eligible international 17th on the SOFTDRINK roster capacity (128 MB). The computer's squads are filled by "
-     "the 2026 franchise economy; your club's squad is never filled for you. Gameplay awaits Noah."),
+     "the 2026 franchise economy; your club's squad is never filled for you. Not yet confirmed in the running game."),
     ("xbe_space", "Extra patch space (experimental, unwitnessed)",
      "Retail: patches have no spare room for larger changes. Patch: adds room for "
      "experimental features. Needs a disc boot check before regular use."),

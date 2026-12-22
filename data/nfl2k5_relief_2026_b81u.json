@@ -1,6 +1,6 @@
 {
  "schema": "nfl2k5_relief_2026/v2",
- "job": "b81-uniforms relief rollout (Noah 2026-11-19: \"B. Keep new.\"): level B of tools/b81_uniforms/bump_true.py on every SOFTDRINK 2026 kit package; authored by tools/b81_uniforms/relief_marks.py and relief_rollout.py; stored retail-free by b81-retail-free-art (relief_rollout.py difference): the base is derived from the user's disc at build time, only the differences ship",
+ "job": "b81-uniforms relief rollout (2026-11-19: \"B. Keep new.\"): level B of tools/b81_uniforms/bump_true.py on every SOFTDRINK 2026 kit package; authored by tools/b81_uniforms/relief_marks.py and relief_rollout.py; stored retail-free by b81-retail-free-art (relief_rollout.py difference): the base is derived from the user's disc at build time, only the differences ship",
  "level": "B",
  "art": "nfl2k5_relief_2026_b81u",
  "gauss_kernels": {

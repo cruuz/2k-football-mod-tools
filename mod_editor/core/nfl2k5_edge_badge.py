@@ -1,6 +1,6 @@
 """EDGE inside the position badge: condense four-letter labels on the flip chip (beta 81, stream item I24).
 
-Noah, 12/5: the position badge boxes must be redrawn to fit "EDGE" (he answered "redraw" to "ship retail DE in the
+12/5: the position badge boxes must be redrawn to fit "EDGE" (the answer was "redraw" to "ship retail DE in the
 2-letter badge boxes (EDGE elsewhere), or redraw the badges for EDGE?").
 
 The badge

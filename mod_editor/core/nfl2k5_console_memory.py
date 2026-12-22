@@ -68,7 +68,7 @@ RECOMMENDED_HELP = ("Applies the recommended 64 MB selection from the memory mod
 #: The badge of an option the 64 MB target turns off ("Off at 64 MB: <reason>").
 LOCK_PREFIX = "Off at 64 MB: "
 # b82: options a 64 MB build CAN carry when the memory model says they fit, but that nobody has run on a 64 MB machine.
-# The recommended 64 MB set and a 64 MB preset leave them off (Noah's standing rule: 64 MB gets a later, chosen
+# The recommended 64 MB set and a 64 MB preset leave them off (the standing rule: 64 MB gets a later, chosen
 # selection); the boxes stay tickable, the page says so, and going back to 128 MB brings back a tick the set took.
 UNTESTED_BADGE = "Untested at 64 MB"
 UNTESTED_64 = {

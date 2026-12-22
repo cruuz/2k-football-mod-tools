@@ -1,4 +1,4 @@
-"""b81-uniforms: the 2026 jersey relief at level B on every 2026 kit package (Noah 2026-11-19: "B. Keep new.").
+"""b81-uniforms: the 2026 jersey relief at level B on every 2026 kit package (2026-11-19: "B. Keep new.").
 
 data/nfl2k5_relief_2026_b81u.json and its art folder, mod_editor/core/nfl2k5_relief_2026.py and the optional build step
 relief_2026_b81u. b81-retail-free-art (schema v2): the retail-derived base of every map (the 2004 folds softened, the

@@ -8,7 +8,7 @@ Restrepo). Quick Game heals every match copy (0x61540, nfl2k5_practice_injuries)
 practice squad never does (it is not on the active list).
 
 Coordinator's ruling (12/10): the practice squad makes the room first (its lowest-rated player first), the floors count
-healthy players only, and Noah's 11/03 chart-rank order (Q43) stays for any active cut.
+healthy players only, and the 11/03 chart-rank order (Q43) stays for any active cut.
 """
 from __future__ import annotations
 

@@ -279,8 +279,8 @@ class RosterPlayersRst2(unittest.TestCase):
         for name in (("Micah", "Parsons"), ("Myles", "Garrett"), ("Kerby", "Joseph"), ("Nick", "Westbrook")):
             self.assertIn(name, names)
 
-    def test_the_free_agents_noah_named_have_their_official_headshots(self):
-        """b81 roster-1125 (Noah 11/25: "Johnny Manziel should be a free agent ... RG3 ... Derek Carr ..."): nine named free
+    def test_the_named_free_agents_have_their_official_headshots(self):
+        """b81 roster-1125 (11/25: "Johnny Manziel should be a free agent ... RG3 ... Derek Carr ..."): nine named free
         agents. Manziel's NFL.com picture is the league's placeholder helmet, so his is the ESPN headshot of his espn_id."""
         named = self.rows[168:177]
         addition = next(a for a in self.doc["additions"] if a["job"] == "b81-roster-1125-named")

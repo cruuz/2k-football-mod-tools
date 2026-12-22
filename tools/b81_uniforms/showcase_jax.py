@@ -20,7 +20,7 @@ r = Image.open('/home/noah/Projects/2K5-8 Editors/refs/uniforms_2026/JAX/2026-10
 W = 1500; H = 142 + r.height + 16 + sum(im.height + 44 for _, im in rows) + 16
 s = Image.new('RGB', (W, H), (24, 24, 28)); d = ImageDraw.Draw(s)
 d.text((16, 12), 'Jaguars name plates (12H0, 12A0, 12H6): letters with open counters', fill=(255, 255, 255), font=F(32))
-for i, line in enumerate(('Noah asked for readable Jaguars names on 10/22. That fix never reached a build: its step skipped itself every time (it compared',
+for i, line in enumerate(('Readable Jaguars names were asked for on 10/22. That fix never reached a build: its step skipped itself every time (it compared',
                           "'12H0' with '12H0.IFF'). One-line repair, with a test. These are the letters the game stores, set as a name (5x).",
                           'Real 2026 road plate below (reference only). Still open: the real road letters are lighter than the 10/22 design; say if you want them thinned.')):
     d.text((16, 58 + 26 * i), line, fill=(210, 214, 222), font=F(17))

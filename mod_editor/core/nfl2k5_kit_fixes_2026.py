@@ -48,7 +48,7 @@ hyphen 32 texels apart, A at 96) over the retail 1994 metrics (wide hyphen, A at
 was copied from its neighbour's cell. A ``relayout`` name row is applied only when the kit's own atlas, measured
 column by column, has exactly the donor's glyph layout and not its own (``nameplate_layout``).
 
-Job b81-art (beta 81, Noah 11/18: "Helmets also have duplicate holes/spots for the modernized design, needs cleaned
+Job b81-art (beta 81, 11/18: "Helmets also have duplicate holes/spots for the modernized design, needs cleaned
 up", and the old logo still showing beside the new one) finishes the in-game helmets in
 ``data/nfl2k5_kit_fixes_2026_b81.json`` (``apply_helmets_b81``, the last uniform writer of a build, after the
 Anniversary and classic kits have read their donors). The Revolution shell art (``helmet02``) still carried the 2004
@@ -58,7 +58,7 @@ shells carried a few old-logo pieces. Each row is pinned to the finished texture
 only the listed texels with colours the texture's own palette already holds at that texel's alpha (``runs``), so no
 palette entry moves and every other texel, mip rule, wrapper and allocation stays as it was.
 
-Job b81-uniforms (beta 81, Noah 11/18: "some uniforms need work to look better and closer to irl ... goal is to match
+Job b81-uniforms (beta 81, 11/18: "some uniforms need work to look better and closer to irl ... goal is to match
 irl as close as possible") corrects jersey, pants, sleeve, sock and digit textures against this season's
 game-highlight frames in ``data/nfl2k5_kit_fixes_2026_b81u.json`` (``apply_uniforms_b81``, right after the helmet
 cleanup). Its rows are ``runs`` too, written by ``tools/b81_uniform_pass.py`` from finished level-0 pictures; here the

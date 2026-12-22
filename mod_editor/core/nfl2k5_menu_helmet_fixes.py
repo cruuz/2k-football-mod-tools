@@ -37,7 +37,7 @@ AGGREGATES = ("logos", "logos128")
 ROOT = Path(__file__).resolve().parents[2]
 
 # ----------------------------------------------------------------------------- Seahawks logo touch-up (b81, 12/5)
-# Noah 12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo above the eye
+# 12/5: "seahawks helmet, perhaps use my custom software to paint it, the top of the seahawk logo above the eye
 # has a stray line". A stroke left from the 2004 logo rises off the top of the head above the eye on both logos of the
 # 2026 helmet (helmet02 of 26H0/26A0 and 26H4/26A4; the kits' own helmet00 copy of the logo is clean) and on every
 # Team Select helmet card rendered from it. It was painted out in the SOFTDRINK Design Lab; each region below is that

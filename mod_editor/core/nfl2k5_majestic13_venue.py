@@ -1,7 +1,7 @@
 """Majestic 13 on a built disc: the stadium row, the nine bundles, the menu picture and the clubs' end zones (beta 81).
 EXPERIMENTAL.
 
-Noah's choice (2026-12-10, "go with b"): Majestic 13 does not take over a Super Bowl site. One of the 39 fantasy rows
+The choice (2026-12-10, "go with b"): Majestic 13 does not take over a Super Bowl site. One of the 39 fantasy rows
 of the main roster becomes the venue, under an asset code of its own.
 
 The row
@@ -68,7 +68,7 @@ pictures of their own.
 
 The clubs' end zones
 --------------------
-Noah, 2026-12-07: "field art in the end zone, such as the team name, can be opaque, but the surrounding end zone can be
+2026-12-07: "field art in the end zone, such as the team name, can be opaque, but the surrounding end zone can be
 see-through." A neutral site loads the home club's ``XXhds.iff`` (its ``endzone_south_left|middle|right``) and the
 visitors' ``XXads.iff`` (``endzone_north_*``); wet games load ``XXhrs.iff`` / ``XXars.iff``. Each picture is P8,
 256 x 128, with one palette. The cut is made in each picture's own palette: the entries that make up the top and bottom

@@ -13,7 +13,7 @@ while preserving exact chunk spans, headers, wrappers, and mip chains:
    Baltimore Ravens serifed silhouette while eliminating 1-bit jagged stair-stepping on curved strokes
    (0, 2, 3, 5, 6, 8, 9) and producing a smooth uniform outline + soft anti-aliased alpha edge.
 
-The Vikings (``15H0``, ``15A0``) keep their own digits: Noah 12/5, "old vikings digits are fine, dont update" (the
+The Vikings (``15H0``, ``15A0``) keep their own digits: 12/5, "old vikings digits are fine, dont update" (the
 I35d Nordic numerals were taken out; no Vikings texture is written here).
 
 Every edit is naturally idempotent and verified by read-back.

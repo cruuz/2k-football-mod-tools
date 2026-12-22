@@ -111,7 +111,7 @@ class WeeklyLockedRivalTests(unittest.TestCase):
         self.assertEqual([g[:2] for g in self.weekly(self.with_fo, raw, human=True)], [(0, 3), (1, 3)])
 
     def test_his_own_club_with_auto_update_on_starts_the_better_locked_back(self):
-        # Review D4: the reported case is Noah's OWN Dolphins with Auto Update Depth Chart on (stream 12/2, 2027 Week 1
+        # Review D4: the reported case is a user's OWN Dolphins with Auto Update Depth Chart on (stream 12/2, 2027 Week 1
         # and again after the 2028 preseason): D+ Gordon over B+ Achane, D Herman over B+ Larson. Retail's weekly pass
         # sorts a user's club when [0xE60140] is on, so the locked-starter pass covers it then. Fails on e65f672d0
         # (the pass skipped every club a person runs).

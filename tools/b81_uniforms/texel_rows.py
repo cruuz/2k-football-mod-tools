@@ -103,7 +103,7 @@ CLASS_III = {
     "b81u-TEN-titans-wordmark-width": "TITANS narrowed by rule (cols); only the drawn shield ships",
     "b81u-09A9-base-kits4": "base recolour by rule (ramp); only authored art ships",
     "b81u-09H9-base-kits4": "base recolour by rule (ramp); only authored art ships",
-    "b81u-DET-dtd-chest-wordmark-small": "DETROIT drawn italic by code (Noah's decision 6)",
+    "b81u-DET-dtd-chest-wordmark-small": "DETROIT drawn italic by code (decision 6)",
     "b81u-DET-dtd-pants-stripe": "band and wedge drawn by code on the player model (order R2-C item 2)",
     "b81u-MIN-home-pants-stripe-hairline": "pants stripe drawn by rule at its real width",
     "b81u-MIN-home-purple-socks": "socks recoloured by rule (ramp)",

@@ -32,7 +32,7 @@ class Option(unittest.TestCase):
         self.assertIn("majestic13_super_bowl", plan.to_recipe())
 
     def test_on_in_experimental_only_for_now(self):
-        # Basic stays the 2004 game with gameplay fixes only (Noah, 9/16). Advanced is a holding position (coordinator
+        # Basic stays the 2004 game with gameplay fixes only (9/16). Advanced is a holding position (coordinator
         # 12/10): off until the venue has been played on a build without the 128 MB memory option (the beta 81 gate
         # check), then on. The option can be ticked by hand in every preset.
         wanted = {"softdrink_basic": False, "softdrink_advanced": False, "softdrink_experimental": True}

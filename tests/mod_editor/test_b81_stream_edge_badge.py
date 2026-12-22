@@ -1,4 +1,4 @@
-"""beta-81 stream-edge-badge: EDGE inside the position badge (Noah 12/5: "redraw" the badges for EDGE).
+"""beta-81 stream-edge-badge: EDGE inside the position badge (12/5: "redraw" the badges for EDGE).
 
 Fail-first: 13 of the 15 tests fail on 49bf36986 (fix/b81-stream-ui-text, the base of this lane): there the badge tables
 keep the retail "DE" through a Studio XBE write and the badge chip draws every label with the chip's full matrix (no

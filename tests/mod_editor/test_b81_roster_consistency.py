@@ -127,13 +127,13 @@ class ReleaseSourcesRosterTests(unittest.TestCase):
                 for team in plan["teams"]:
                     numbers = [rows[i]["fields"]["jersey"] for i in set(team["active"]) | set(team["reserves"])]
                     self.assertEqual(len(numbers), len(set(numbers)), team["team"])
-                # Noah 11/25 on Joe Mixon ("He should be very likely to reinjure himself when signed"): Durability from
+                # 11/25 on Joe Mixon ("He should be very likely to reinjure himself when signed"): Durability from
                 # his real availability (2025 all season on a reserve list): 85 -> 66
                 if memory == 128:   # the 64 MB fit leaves the free agents in capacity records out, Mixon and the named ones too
                     mixon = next(r for r in plan["players"] if r.get("gsis_id") == "00-0033897")
                     self.assertEqual((mixon["status"], mixon["fields"]["durability"]), ("UFA", 66))
-                    # Noah 11/25: the free agents he named
-                    # b81 stream-roster-logic F3 adds Cam Newton to the men Noah named (W6) and gives the two H-backs
+                    # 11/25: the free agents named for the pool
+                    # b81 stream-roster-logic F3 adds Cam Newton to the men named on 11/25 (W6) and gives the two H-backs
                     # their own evidence kind (I43), so the long-tail count and its snaps rule stay untouched.
                     named = {r["source_name"] for r in plan["players"] if (r.get("evidence") or {}).get("kind")
                              == "owner_named_default_free_agent"}

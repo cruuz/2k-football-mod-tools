@@ -161,7 +161,7 @@ def roof_under(size=128):
 def ring(size=64):
     """The fixed roof round the oculus, from below (the photos: steel trusses and catwalks with rows of lamps and speaker
     clusters over the upper deck). b81 stream-stadium: a mid-grey deck with its light grey trusses picked out; the old
-    near-black drawing read as a hole over the bowl on the stream (Noah, 2026-12-02, 0:28:50)."""
+    near-black drawing read as a hole over the bowl on the stream (2026-12-02, 0:28:50)."""
     S = size * SCALE
     r = rng(31)
     n = _blur(r.random((S // 8, S // 8)), 1)

@@ -1,6 +1,6 @@
 """Beta 81 Q62: the SPECIAL GAD player on gadget plays (``nfl2k5_gadget_play``).
 
-Noah (11/03): "sometimes gadget player should be in the halfback position ... just make sure that every movement in the
+11/03: "sometimes gadget player should be in the halfback position ... just make sure that every movement in the
 special part of the depth chart does something accurately, and it doesn't permanently make someone in a special
 position a starter somewhere else." Approved default: the gadget player is only in for gadget plays.
 

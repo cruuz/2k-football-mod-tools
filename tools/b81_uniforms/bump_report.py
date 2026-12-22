@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Track B prototype images for Noah (uniforms/bump/): the game's own shading before and after (emulator),
+"""Compose the Track B prototype images (uniforms/bump/): the game's own shading before and after (emulator),
 the same at gameplay distance, the first draft's strength study, offline renders, and the relief maps as lit surfaces."""
 import glob, subprocess, sys
 from pathlib import Path

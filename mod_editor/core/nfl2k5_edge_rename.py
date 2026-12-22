@@ -25,7 +25,7 @@ hosted elsewhere and the pointers repointed.
 Beta 81 (stream item I24): the first two are the position badges (a box about two letters wide: League
 Leaders and Rookie Watch headers, SportsCenter Primetime Players and Season Awards), where "EDGE" printed as
 "DG"/"EDG" and ran into the jersey box ("95EDGE").  This module leaves them on the retail two-letter "DE"; the badge
-owner ``nfl2k5_edge_badge`` (Noah 12/5: "redraw") condenses four-letter labels on the badge chip and then points both
+owner ``nfl2k5_edge_badge`` (12/5: "redraw") condenses four-letter labels on the badge chip and then points both
 tables at the hosted EDGE below, and the Studio always applies it right after this module.  This module repoints the
 other three tables and the legend to a new string hosted in the XBE header's boot-logo bitmap (never read by
 the game; the catch/accel/draft caves already live there): ``|CIRCLE|SWAP EDGE`` at
@@ -92,7 +92,7 @@ RETAIL_LOGO_C88 = bytes.fromhex("d3f9330d4b0547130303491373a793070343a3c3a373130
 # centres the text in a box about two letters wide, so four-character "EDGE" spilled out of both sides and read
 # "DG" / "EDG" (stream 12/2, item I24).  This module leaves both on the retail pointer (the retail two-letter "DE" at
 # VA 0xE69C4C); nfl2k5_edge_badge then condenses four-letter labels on the badge chip and points both at EDGE_VA
-# (stream-edge-badge, Noah 12/5 "redraw"), so a Studio build shows EDGE in the badge too.
+# (stream-edge-badge, 12/5 "redraw"), so a Studio build shows EDGE in the badge too.
 BADGE_LABEL = "DE"
 BADGE_TABLES: tuple[tuple[str, int, int], ...] = (
     ("abbrev_enum_table", 0x004F2710, 0x00E69C4C),

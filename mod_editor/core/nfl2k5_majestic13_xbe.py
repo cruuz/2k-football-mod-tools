@@ -43,7 +43,7 @@ called from 0x641C5) and 0x9A1E0 (the shadow's, called from 0x9A223). Each reads
 through 0x30CF0 (case-insensitive exact UTF-16 compare; returns 1 on equal; keeps ebx and esi). Each routine is 55
 bytes of code and 9 bytes of nop padding: 64 bytes.
 
-Noah's "add, don't replace" (coordinator 12/11, finding F1): the Cowboys' row keeps the name Texas Stadium whenever the
+The rule "add, don't replace" (coordinator 12/11, finding F1): the Cowboys' row keeps the name Texas Stadium whenever the
 AT&T Stadium model is off (every preset), so the rule must accept THREE names, never trade one for another:
 
   0x63FB0  push ebx

@@ -1,4 +1,4 @@
-"""One before/after image per team for Noah: left = the card as the released build shows it, right = the new card as the
+"""One before/after image per team: left = the card as the released build shows it, right = the new card as the
 game will store it (the Studio's own 256-colour compile), 3x."""
 import sys, json; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import cardlib as C, numpy as np, final, make_cards

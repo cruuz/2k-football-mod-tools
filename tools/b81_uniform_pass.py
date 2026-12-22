@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""b81-uniforms: the 2026 uniform pass (Noah 2026-11-18: "some uniforms need work to look better and closer to irl ...
+"""b81-uniforms: the 2026 uniform pass (2026-11-18: "some uniforms need work to look better and closer to irl ...
 goal is to match irl as close as possible").
 
 Each kit texture that the pass corrects (jersey, pants, sleeve, socks, the number digits) is authored as a finished
@@ -18,10 +18,10 @@ document as its last uniform step (``kit_fixes.apply_uniforms_b81``), after the 
   python3 tools/b81_uniform_pass.py names --image DISC.iso --retail RETAIL.iso --art DIR --out data/nfl2k5_glyph_fixes_2026_b81u.json
                                           [--notes NOTES.json] [--receipt R.json] [--decoded DIR]
 
-``names`` (batch 4, Noah 11/19: "Jags road nameplate and all nameplates should match real ones") turns redrawn nameplate
+``names`` (batch 4, 11/19: "Jags road nameplate and all nameplates should match real ones") turns redrawn nameplate
 letter strips (``<SELECTOR>_names.png``, 1024x32 RGBA, and ``<SELECTOR>_names.json`` with the 29 glyph widths) into
 rows of the digit document: ``names_png`` (chunk 43) and ``name_widths`` (the NAME chunk 44). A strip without its
-``.json`` (a recoloured strip whose letters and widths stay, Noah 11/19: the Browns road names in charcoal) gets the
+``.json`` (a recoloured strip whose letters and widths stay, 11/19: the Browns road names in charcoal) gets the
 ``names_png`` row only. Each row is pinned to the
 strip a build holds when the pass runs: the released kit after the nameplate pass (the Jaguars letters on the retail
 structure, read from ``--retail`` as a build does, and every hollow hyphen filled). The other rows stay.
@@ -392,7 +392,7 @@ def cmd_digits(args) -> int:
     return 1 if failed else 0
 
 
-NAMES_SOURCE = ("b81-uniforms batch 4 (Noah 11/19: \"Jags road nameplate and all nameplates should match real ones\"): "
+NAMES_SOURCE = ("b81-uniforms batch 4 (11/19: \"Jags road nameplate and all nameplates should match real ones\"): "
                 "nameplate letter strips redrawn to this season's measured lettering, pinned to the strips a build holds "
                 "after the nameplate pass")
 NAMES_KINDS = ("names_png", "name_widths")

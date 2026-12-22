@@ -433,7 +433,7 @@ REQUIRES_128 = {
                          "its capture code in the extra executable sections. A 64 MB build has no room for either.",
     # integrator round 3 (12/7): stream-franchise I18's 832-byte owner no longer fits the 64 MB legacy layout's two code
     # pages, so it would force the scale-out layout: +200,704 resident bytes, and the v0.9/v0.10 64 MB recipes went from
-    # 31,680 B spare to 169,024 B over at NRG Stadium (s37). 64 MB stays the v0.9 feature set (Noah 11/18).
+    # 31,680 B spare to 169,024 B over at NRG Stadium (s37). 64 MB stays the v0.9 feature set (11/18).
     "front_office_delegation": "Letting the Front Office handle signings adds a small owner that no longer fits the 64 MB "
                                "build's own code pages, and the larger layout it would need does not fit in 64 MB. A 64 MB "
                                "build keeps the game's own Front Office handling.",
@@ -990,7 +990,7 @@ PROFILE_64_PATCHES = ("contract_college_guard", "widescreen", "franchise_economy
 # trimmed beyond the space owners: the heavy disc resources and the SPECIAL rows' 80 KB .XTLID storage
 PROFILE_64_TRIM = ("scorebug", "scorebug_runtime", "hair_styles", "kick_meter_2026", "depth_chart_rows",
                    "my_career_home", "module_loader",
-                   # b82: Majestic 13 has not been run at 64 MB (coordinator 12/10; Noah's standing rule: 64 MB gets a
+                   # b82: Majestic 13 has not been run at 64 MB (coordinator 12/10; the standing rule: 64 MB gets a
                    # later, chosen selection). Off in the set; still tickable by hand when the model says it fits (its
                    # heaviest bundle, 2,828,672 B, is under NRG Stadium's with the 2026 venue art).
                    "majestic13")

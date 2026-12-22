@@ -1,4 +1,4 @@
-"""b81-art authoring tools (beta 81, Noah 2026-11-18): the helmet and Team Select cleanup.
+"""b81-art authoring tools (beta 81, 2026-11-18): the helmet and Team Select cleanup.
 
 Not part of a release (not in the release allowlist): they need the user's own retail disc, a built SOFTDRINK disc, the
 SOFTDRINK pack's source PNGs and Blender 4.0 with a private Xvfb. Scratch goes to ``B81_ART_WORK``.

@@ -1,6 +1,6 @@
 """The 2026 jersey relief: this season's construction in the bump maps of every SOFTDRINK 2026 kit (beta 81).
 
-Job b81-uniforms (Noah 11/18 on the first modern relief: "The jersey looks overly sculpted tbh, should be less obvious
+Job b81-uniforms (11/18 on the first modern relief: "The jersey looks overly sculpted tbh, should be less obvious
 and more accurate to the real thing"; 11/19, of the three strengths drawn from this season's close-ups: "B. Keep new.")
 replaces the ``bump_jersey``, ``bump_sleeve`` and ``bump_pants`` maps of the 178 SOFTDRINK 2026 kit packages
 (A8R8G8B8 tangent-space normal maps, R = +u, G = up, B = out) with level B of ``tools/b81_uniforms/bump_true.py``:

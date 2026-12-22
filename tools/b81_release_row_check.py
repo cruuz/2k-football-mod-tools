@@ -5,7 +5,7 @@
       exit 0 and "RELEASE ROW CHECK PASSED" when no art row was skipped;
       exit 1 and one line per skipped row otherwise.
 
-Coordinator, 11/24 (Noah's rule: fix every bug found): an approved art row that silently does not apply in a standard
+Coordinator, 11/24 (the rule: fix every bug found): an approved art row that silently does not apply in a standard
 build must never ship. The 11/21 head build applied kit 07H0 but skipped its sleeve texture (kit_fixes_2026_b81u
 07H0 skipped_textures [3]: the row was pinned to the v0.9 sleeve, and the swoosh step writes that sleeve first), and
 nothing reported it. The build's non-strict skipping stays, on purpose, for users' own discs (a texture the user's

@@ -691,7 +691,7 @@ if __name__ == "__main__":
 
 
 # ------------------------------------------------------------------------------------------------ b81 stream-stadium
-# Noah's 2026-12-02 stream (Falcons at home): "There's the Mercedes-Benz in some horribly plain skyscraper next to it ...
+# The 2026-12-02 stream (Falcons at home): "There's the Mercedes-Benz in some horribly plain skyscraper next to it ...
 # these stadiums, they're not done" (0:23:23), the wide shot's dark gaps round the top of the bowl (0:28:50), "This
 # stadium doesn't look good enough" (0:30:34).
 
