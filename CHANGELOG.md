@@ -13,7 +13,7 @@ versions (`v1.0-RC36`, `0.1.0-alpha.39`) and only change when their code does.
 
 ## beta-81: 2026-12-25
 
-**Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly.
+**Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly. If you want to keep an old franchise, copy the save first. Then load it and turn **Auto Save** off in Coach's Desk, Options, Franchise Options before you play or simulate: each save carries its own Auto Save setting, so loading it can turn Auto Save back on.
 
 2K5 is **v1.0-RC116** and APF is **0.1.0-alpha.112**. The pack is
 **SOFTDRINK 2K28 v0.10**, for the 128 MB standard edition only; 64 MB players stay on the published v0.9 64 MB pack. The [complete 2K5 changelog](docs/mod_editor/2k5_mod_studio_changelog.md)

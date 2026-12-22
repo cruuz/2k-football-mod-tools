@@ -2,7 +2,7 @@
 
 ## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-25)
 
-**Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly.
+**Start a new franchise for beta 81.** Rosters, injuries, faces, hair, gear and league history are set up when a franchise begins, so a franchise started in an older beta will not have all of it and may not work correctly. If you want to keep an old franchise, copy the save first. Then load it and turn **Auto Save** off in Coach's Desk, Options, Franchise Options before you play or simulate: each save carries its own Auto Save setting, so loading it can turn Auto Save back on.
 
 Prepared by Claude on Noah's behalf.
 
