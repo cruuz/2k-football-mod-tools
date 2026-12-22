@@ -1,6 +1,6 @@
 # 2K5 Mod Studio: Product Changelog
 
-## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-14)
+## v1.0 RC116, beta 81: SOFTDRINK 2K28 v0.10 (APF alpha.112, 2026-12-25)
 
 Prepared by Claude on Noah's behalf.
 
@@ -10,6 +10,7 @@ This release pairs 2K5 Mod Studio **v1.0 RC116** and APF 2K8 Mod Studio **0.1.0-
 - Simulated games: home-field advantage, 2025 fourth-down, third-down and kick rules, red-zone scoring, four original-game scoring bugs fixed, defensive stat credit, fewer interceptions and fewer 150-catch receivers.
 - Awards and history: a new MVP, DPOY and All-Pro vote, Comeback Player of the Year, compensatory draft picks, Team History that updates with your seasons and reaches back to 1966, and ten-season player aging.
 - Rosters and art: November 25 rosters with the real 2026 opening-day injuries, 24 injured starters added, 142 more headshots, prospect cutouts, Mendoza and Mahomes faces, every club's uniforms checked against 2026 photos, captain patches (128 MB), and Allegiant, SoFi, Gillette and Mercedes-Benz stadium fixes.
+- New stadium: **Majestic 13**, a glass field in space, on in the pack and the Experimental preset. It replaces Alien Arena.
 - Fixes: the SportsCenter trade hang, Player Card career rows, the Team History layout and OL League Leaders, free agency left on AUTO, weekly Auto Save, the Retirement Period and Skip the Combine stalls, and a fullback signing when a CPU club's only fullback goes on injured reserve.
 - Studio: ★ Rosters with Finn's tools and PS2 roster editing, Keep Washington Redskins and Front Office controls, Check my SOFTDRINK disc for v0.10, a first check that names a missing Studio file before a build starts, Quick Export, Customize and launcher fixes, and a safe close on every page.
 
@@ -45,6 +46,17 @@ The standard 128 MiB edition includes Team History, modern injured reserve and M
 - The modern CPU's fourth-down limits now rise smoothly with field position from its own 20 to the opponent 41, so in early, tied games it punts longer fourth downs in its own half and near midfield and still goes for short ones. Clock management accounts for the opponent's timeouts, and a deficit of 16, 24 or 32 points counts the two-point conversions that could tie it. When the game already judges the rush dangerous, a CPU quarterback gets no escape chance in the first 2.5 seconds while the game's own pressure reading is still building. On offset pitch plays, Flip Routes keeps the back in position for the exchange.
 - On an early beta 81 test disc, in two 272-game seasons on the standard 128 MiB edition with the default coaching sliders, quarterbacks averaged 223 passing yards and 17.1 rushing yards per team game, up from 206 and 12.4 in beta 80. The five-season NFL averages were 234 passing and 18.2 rushing. Comparable second receivers drew 44% and 43% of their pair’s targets, up from 43% and 41%. The two beta 81 seasons had 10 and 12 individual 4,000-yard passers, compared with an NFL average of 8.2. The final 80-season panel measured 231 gross passing yards per club-game.
 
+
+### Majestic 13, a stadium in space
+
+- **What it is.** Majestic 13 is a new stadium: a station in space with a see-through glass field, rings turning under it, the Earth, the Moon and a galaxy sky, and its own opening shots. It has a day, a dusk and a night version, holds 150,000 and its weather never changes. The Studio makes it from the original game's own Super Bowl stadium files plus the changes that ship with the Studio, so it is built from your own disc.
+- **Where to find it.** It takes the place of Alien Arena in every stadium list, with its own menu picture, so Alien Arena is no longer in the game when Majestic 13 is on. Dragon Dome and Firecracker Dome used the same building as Alien Arena and stay as they were, and the "Super Bowl Future" stadium is not touched. A team you create in the second Create a Team slot starts there, and you can still pick another stadium for it. No real club and no historic team is moved to it.
+- **End zones.** At Majestic 13 the 32 clubs' end zones are see-through around the team name and logos. The same change applies wherever the game paints a club's end zones at a neutral site, but the other neutral stadiums draw end zones solid, so they look as before. All-star, alumni, classic and fantasy teams keep solid end zones.
+- **Lighting.** The stadium brings its own day, dusk and night light, so it looks the same with **Modern colour and lighting** on or off, and changing that option's settings does not change it. The Cowboys and Texans home games keep the open-roof light they had.
+- **Commentary.** The original game has two recorded lines that name Alien Arena, the pregame welcome and a city introduction. Both are skipped, and the booth goes on with the next line. The stadium still plays the song the game gives Alien Arena.
+- **Which builds have it.** On in the Experimental preset, which the SOFTDRINK 2K28 v0.10 pack is built from. Off in Basic and Advanced, where you can tick **Majestic 13: a stadium in space (experimental)** on the Build tab. The Build tab says when you are choosing something untested: at 64 MB, or at 128 MB without the 128 MB memory option. It needs the extended executable space that all three presets build. A custom plan without it is refused with a sentence that says so, before anything is written.
+- **Franchise Super Bowl.** A second option, off in every preset, plays the fifth Super Bowl of a franchise (Super Bowl LXV if you start in 2026) at Majestic 13. It was checked only by running the game's own stadium choice outside the game. Nobody has seen it in a running franchise.
+- **What was checked.** On December 11 a test disc made with the same Studio code was run in the emulator: Majestic 13 by day, at dusk and at night, its menu entry and picture, the skipped welcome line, Dragon Dome, Firecracker Dome, a Super Bowl stadium and a normal club stadium all looked right. A second test disc confirmed that the Cowboys keep their light when AT&T Stadium is off. The stadium's own light tables were added after those runs and were checked by running the game's own light code offline. MyCareer reads its game code correctly with the stadium installed.
 
 ### After the December 2 stream and the December 10 and 11 checks
 
@@ -90,7 +102,8 @@ The standard 128 MiB edition includes Team History, modern injured reserve and M
 - **Fullbacks in the playoffs:** the weekly fill does not run in the playoffs, so a club whose only fullback goes on injured reserve there plays without one, as in v0.9.
 - **An updated v0.9 disc is a mix:** it gets the new economy, awards vote and aging, but with Simulated injuries left unset or on Retail it keeps the v0.9 simulation, and it keeps v0.9's pass rush stats. The season numbers in these notes were measured on full builds.
 - **Windows without long path support:** keep the output folder's path short, under about 90 characters. The build creates files up to 165 characters below the output folder, and without long path support Windows refuses paths longer than 260 characters.
-- Auto Save, the Front Office fix and Team History need a disc built from retail. A disc built by a beta 81 preview cannot be updated in place: build again from your retail disc. Nobody has played the final disc.
+- **Majestic 13** has not been played on a 64 MB machine, on a build without the 128 MB memory option, or by a created team at home. With the two heaviest uniforms it uses a little more memory than any original stadium. If the pregame intro stalls there, turn on the 128 MB memory option or turn Majestic 13 off.
+- Auto Save, the Front Office fix, Team History and Majestic 13 need a disc built from retail. A disc built by a beta 81 preview cannot be updated in place: build again from your retail disc. Nobody has played the final disc.
 
 See the [installation guide](install_softdrink_2k28.md) and the [support FAQ](2k5_mod_studio_faq.md).
 

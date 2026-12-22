@@ -11,7 +11,7 @@ versions (`v1.0-RC36`, `0.1.0-alpha.39`) and only change when their code does.
 
 ---
 
-## beta-81: 2026-12-14
+## beta-81: 2026-12-25
 
 2K5 is **v1.0-RC116** and APF is **0.1.0-alpha.112**. The pack is
 **SOFTDRINK 2K28 v0.10**, for the 128 MB standard edition only; 64 MB players stay on the published v0.9 64 MB pack. The [complete 2K5 changelog](docs/mod_editor/2k5_mod_studio_changelog.md)
@@ -25,6 +25,7 @@ records every change since beta-80, and the [APF changelog](docs/mod_editor/apf2
 - Rosters (pack): current to November 25, 2026, with 142 more real headshots, prospect faces cut out on clear backgrounds, rare homely prospect faces, Mendoza and Mahomes faces (Mendoza shows 87), the Throw Power lift for the 24 quarterbacks the refresh created, the Titans' strong safety row filled, community guard ratings, rated backups, colleges for every player with one on record except D'Anthony Bell, veteran career history, fullbacks in free agency and Cam Newton.
 - Uniforms and helmets: every club checked against 2026 game photos, old logos cleared from helmets, Carolina silver, the Chiefs LH patch, captain patches on the 242 real captains (128 MB), Chargers helmet side numbers, and fixes for the Jaguars, Falcons, Ravens, Seahawks and Patriots. The Vikings keep the v0.9 numbers.
 - Stadiums: Allegiant and SoFi stop turning visiting helmets pink, Gillette is the game's own model again, Mercedes-Benz Stadium has its Atlanta skyline, the video board checkerboard is gone, playoff fields carry the 2026 logo, the Jets White Out uniform brings the white midfield, and the Seamen have their own crowd and uniform.
+- Majestic 13: a new stadium in space with a see-through glass field, a day, a dusk and a night version, its own light and see-through club end zones. It takes the place of Alien Arena, is on in the pack and the Experimental preset, and can be ticked in Basic and Advanced. A separate option, off everywhere, plays the fifth franchise Super Bowl there. It was seen in the emulator on a test disc on December 11.
 - Presentation: Team History updates with your seasons and goes back to 1966, its layout and the OL League Leaders are fixed, Record Book sacks are no longer doubled, EDGE fits its badge, clipped text and old 2004 lines are fixed, the draft shows its X and Y controls, and SportsCenter, MyCareer and the scorebug fixes listed in the changelog.
 - Fixes: SportsCenter no longer hangs on a trade (the beta 80 SportsCenter crash report), Player Card career rows add up, the Retirement Period and Skip the Combine no longer stall (found on a test disc), the damaged save boot crash and the Team History crashes are fixed, and playoff overtime no longer crashes.
 - Gameplay: CPU kickers try long field goals and stop missing routine kicks, no fake field goals before fourth down, smoother midfield fourth downs, the gadget receiver is back (128 MB), CPU quarterbacks read faster, and pass rushers get less of a head start. Runner vision stays off everywhere.
