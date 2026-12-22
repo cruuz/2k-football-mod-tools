@@ -12,11 +12,15 @@ JOB: basic, advanced, experimental, table (the address-table generator itself) o
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import importlib
+import inspect
 import json
 from pathlib import Path
 import sys
 import time
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [p for p in (str(ROOT), str(ROOT / "tools")) if p not in sys.path]
@@ -34,6 +38,56 @@ def without_pictures(fields: dict) -> dict:
     """``fields`` with every picture-only option it names back at the plan's own default."""
     base = mod_build.BuildPlan("", "")
     return {name: getattr(base, name) if name in PICTURE_OPTIONS else value for name, value in fields.items()}
+
+
+#: Picture steps that ride with the 2026 season and have no option of their own: the modules whose apply_* calls are left out.
+#: The build treats each as an optional step that failed: it restores the copy and goes on (build_steps.optional).
+PICTURE_MODULES = (
+    "nfl2k5_era_kits", "nfl2k5_unc_bowl_uniforms", "nfl2k5_nyg_numbers", "nfl2k5_kit_fixes_2026", "nfl2k5_glyph_fixes_2026",
+    "nfl2k5_menu_icon_uf3", "nfl2k5_menu_helmet_w2026", "nfl2k5_menu_chiefs_2026", "nfl2k5_pants_hem_2026",
+    "nfl2k5_moment_kits", "nfl2k5_nameplate_fixes_2026", "nfl2k5_relief_2026", "nfl2k5_broadcast_greens")
+#: Steps of the same kind that the build would not go on without: replaced by nothing.
+PICTURE_STEPS = ("_apply_playoff_field_art", "_apply_menu_helmet_fixes", "_apply_jaguars_logo_2026",
+                 "_apply_uniform_fixes_b81s", "_apply_washington_alt_logos")
+
+
+class PictureLeftOut(ValueError):
+    """Raised in place of a picture step; build_steps.optional records it in the receipt's ``left_out``."""
+
+
+@contextlib.contextmanager
+def only_code():
+    """The build engine without its picture steps, inside this block. Yields the list of modules it left out."""
+    used: list[str] = []
+
+    def refuse(name):
+        def step(*_args, **_kwargs):
+            used.append(name)
+            raise PictureLeftOut(f"dry build: {name} writes pictures only")
+        return step
+
+    with contextlib.ExitStack() as stack:
+        for name in PICTURE_MODULES:
+            module = importlib.import_module("mod_editor.core." + name)
+            for function, value in list(vars(module).items()):
+                if inspect.isfunction(value) and value.__module__ == module.__name__ and function.startswith("apply"):
+                    stack.enter_context(mock.patch.object(module, function, refuse(name)))
+        color = importlib.import_module("mod_editor.core.nfl2k5_modern_color")      # its executable part, apply, stays
+        stack.enter_context(mock.patch.object(color, "apply_to_image", refuse("nfl2k5_modern_color")))
+        touch = importlib.import_module("mod_editor.core.nfl2k5_menu_helmet_fixes")
+        stack.enter_context(mock.patch.object(touch, "apply_helmet_touchups", refuse("nfl2k5_menu_helmet_fixes")))
+        scans = importlib.import_module("mod_editor.core.nfl2k5_moment_scans")
+        stack.enter_context(mock.patch.object(scans, "apply_to_image", lambda *_a, **_k: {"state": "left out"}))
+        stack.enter_context(mock.patch.object(scans, "image_status", lambda *_a, **_k: "applied"))
+        for name in PICTURE_STEPS:
+            stack.enter_context(mock.patch.object(mod_build, name, lambda *_a, **_k: None))
+        yield used
+
+
+def _unexpected(receipt: dict) -> list[str]:
+    """Steps the build left out for another reason than this tool: a real failure the build would only mention in a note."""
+    return [f"{row.get('step')}: {row.get('reason') or row.get('error') or row}" for row in receipt.get("left_out", ()) or ()
+            if "writes pictures only" not in json.dumps(row, default=str)]
 
 
 def _say(start: float):
@@ -56,10 +110,14 @@ def dry_build(retail: Path, scratch: Path, job: str, progress=None) -> dict:
         fields = dict(mod_build.PRESETS[f"softdrink_{job}"], source=str(retail), target=str(target))
     plan = mod_build.BuildPlan(**without_pictures(dict(fields, overwrite=True)))
     try:
-        receipt = mod_build.build(plan, progress or _say(time.time()))
+        with only_code():
+            receipt = mod_build.build(plan, progress or _say(time.time()))
         payload = mod_build._xbe_bytes(target)
     finally:
         target.unlink(missing_ok=True)
+    failed = _unexpected(receipt)
+    if failed:
+        raise RuntimeError("the build left out: " + "; ".join(failed))
     return {"steps": [step["step"] for step in receipt["steps"]], "executable": payload, "space": space.status(payload),
             "light_tables": rig.status(payload), "majestic13": bool(plan.majestic13), "console_memory": plan.console_memory}
 
@@ -67,10 +125,19 @@ def dry_build(retail: Path, scratch: Path, job: str, progress=None) -> dict:
 def dry_table(retail: Path, scratch: Path, retail_xbe: bytes, progress=None) -> dict:
     """The address-table generator, complete, over the Experimental preset without its picture-only options. The result is
     not a release table: its recorded preset differs."""
-    from unittest import mock
     from mod_editor.core import nfl2k5_cave_manifest as manifest
     preset = without_pictures(mod_build.PRESETS["softdrink_experimental"])
-    with mock.patch.dict(mod_build.PRESETS, {"softdrink_experimental": preset}):
+    real = mod_build.build
+
+    def checked(plan, *args, **kwargs):
+        receipt = real(plan, *args, **kwargs)
+        failed = _unexpected(receipt)
+        if failed:
+            raise RuntimeError("the observed build left out: " + "; ".join(failed))
+        return receipt
+
+    with mock.patch.dict(mod_build.PRESETS, {"softdrink_experimental": preset}), only_code(), \
+            mock.patch.object(mod_build, "build", checked):
         return manifest.build_manifest(retail_xbe, Path(retail), work_dir=Path(scratch), progress=progress or _say(time.time()))
 
 
