@@ -7,8 +7,10 @@ How the welcome is picked (static RE, retail executable and data)
 * The pregame director (DRCT outer 1194) event 113 child 67 is the regular-season welcome: it says phrase key 14039.
   In the ``lines`` speech index (SPCI, outer 3) 14039 is a context key (the third table): its one variant uses context
   list 2936 (body +0x6AA6: a u16 count of 70, then 70 u16 values) and stream 18029 + j plays for the j-th value. The
-  values are the stadium numbers (the digits of the stadium's asset code: 20 is the Raiders' "s20", 37 Reliant, 32 the
-  practice facility); stream 18049 (s20) is "Hi there, I'm Dan Stevens and welcome to the Oakland Coliseum".
+  values are the stadium numbers (the u32 at offset +0x7C of the stadium's roster record; for the club rows they equal
+  the digits of the asset code: 20 is the Raiders' "s20", 37 Reliant, 32 the practice facility, but not for the later
+  rows: 61 is Dragon Dome, whose code is "s51"); stream 18049 (s20) is "Hi there, I'm Dan Stevens and welcome to the
+  Oakland Coliseum".
 * 14039's context handler (0x137EC0) returns the current stadium's number if 14039 has a recording for it, else 999.
   The lookup FUN_0013CBA0 scans the list for the context; when no value matches, the booth's resolver 0x67560 (the
   speech sequencer's +0x1050 hook) retries context 999 and the other speaker variant, and when those fail too the
@@ -18,14 +20,16 @@ How the welcome is picked (static RE, retail executable and data)
 
 What this owner does
 --------------------
-For each of the 24 stadiums whose recording names a building, a city or a stand-in name ("Arizona Stadium", "Chicago
-Field", "Seattle Stadium", "Washington Field": the retail game's unlicensed names) that the 2026 product no longer
-shows, and only when
-the built disc's stadium row really shows another name (its display name differs from the retail one, ignoring spaces
-and case), the stadium's
+For each of the 25 stadiums whose recording names a building, a city or a stand-in name ("Arizona Stadium", "Chicago
+Field", "Seattle Stadium", "Washington Field": the retail game's unlicensed names; number 51, "Alien Arena", which the
+b82 build turns into "Majestic 13") that the 2026 product no longer shows, and only when
+the built disc's stadium row (the first row with that stadium NUMBER, not the digits of its asset code: three rows
+carry the code "s51", Alien Arena 51, Dragon Dome 61 and Firecracker Dome 71) really shows another name (its display
+name differs from the retail one, ignoring spaces and case), the stadium's
 value in list 2936 becomes 0xFFFF, which no stadium number matches. That stadium's welcome is then skipped; every
 other value, stream and key keeps its bytes. A disc without the venue renames is left alone (the recording still
-matches the row). On the standard 2026 disc every one of the 24 rows is renamed, so the welcome plays at 8 of the 32
+matches the row). On the standard 2026 disc every one of the 24 club-row stadiums is renamed, so the welcome plays at
+8 of the 32
 home stadiums (M&T Bank, Charlotte, Ford Field, Lambeau, Arrowhead, Gillette, Lincoln Financial, Reliant). A stadium
 whose welcome recording the user replaced through the commentary replacement
 (``keep_streams``) keeps its value, so the user's recording stays reachable. Data only: two bytes per stadium in the
@@ -54,7 +58,7 @@ LIST_COUNT = 70
 FIRST_STREAM = 18029                     # lines.bin stream of the list's first value (stream = FIRST_STREAM + j)
 RETAIL_VALUES = tuple(range(0, 33)) + (36, 37, 48) + tuple(range(51, 72)) + tuple(range(73, 86))
 SKIP = 0xFFFF
-#: stadium number -> (the recorded welcome, the retail display name of its row)
+#: stadium number (record +0x7C) -> (the recorded welcome, the retail display name of its row)
 WASHINGTON = 29
 STALE = {
     0: ("Arizona Stadium", "Arizona Stadium"),
@@ -81,6 +85,7 @@ STALE = {
     28: ("the Titans Coliseum", "Titans Coliseum"),
     29: ("Washington Field", "Washington Field"),
     30: ("Browns Stadium", "The Cleveland Browns Stadium"),
+    51: ("Alien Arena", "Alien Arena"),                   # b82: the row becomes "Majestic 13" (code s49, number 51)
 }
 
 
@@ -174,17 +179,23 @@ def patch_body(body: bytes, skip: list[int]) -> tuple[bytes, dict[str, Any]]:
                     "changed_bytes": len(changed), "before_sha256": sha(body), "after_sha256": sha(result)}
 
 
-def _stadium_names(path: Path | str) -> dict[int, str]:
+def stadium_names_by_number(body: bytes) -> dict[int, str]:
+    """stadium number -> display name for a main roster body (after the resource header). The number is the u32 at
+    record offset +0x7C, the value the game's stadium context handler 0x137EC0 returns; it is not the digits of the
+    asset code (b82: Majestic 13 has code s49 and number 51). The first row with a number wins."""
     from . import nfl2k5_modern_metlife as mm
+    names: dict[int, str] = {}
+    for offset, fields in mm._stadium_records(body):
+        number = struct.unpack_from("<I", body, offset + 0x7C)[0]
+        names.setdefault(number, fields["display_name"][1])
+    return names
+
+
+def _stadium_names(path: Path | str) -> dict[int, str]:
     from . import nfl2k5_roster_records as rr
     with rr._outer_image()(path) as archive:
         body = archive.read_entry(rr.ROST_OUTER_INDEX)[rr.RESOURCE_HEADER_SIZE:]
-    names = {}
-    for _offset, fields in mm._stadium_records(body):
-        code = fields["asset_code"][1]
-        if len(code) == 3 and code[0] == "s" and code[1:].isdigit():
-            names.setdefault(int(code[1:]), fields["display_name"][1])
-    return names
+    return stadium_names_by_number(body)
 
 
 def status(path: Path | str, keep_streams: Any = (), *, keep_washington: bool = False) -> dict[str, Any]:
@@ -205,7 +216,7 @@ def apply_to_image(path: Path | str, *, keep_streams: Any = (),
                    keep_washington: bool = False) -> dict[str, Any]:
     """Skip the welcome for every stale stadium whose row this disc renamed (in place on a built COPY, read back).
 
-    A disc whose main roster has no stadium rows this module can read, or that renamed none of the 18 stadiums, is left
+    A disc whose main roster has no stadium rows this module can read, or that renamed none of the stale stadiums, is left
     alone and reported (state ``skipped`` / ``not_needed``); a disc that needs the change but whose speech index is not
     the retail one refuses, writing nothing."""
     from . import nfl2k5_roster_records as rr

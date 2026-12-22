@@ -871,6 +871,16 @@ def check_context(payload, edits, *, installed=False, real=None):
     if tail_current != tail_retail:
         legacy.require(scorebug_runtime.status(companions) == "applied", "foreign scorebug play-call companion")
         camera_edits.append(("scorebug_playcall_tail", tail_va, tail_retail, tail_current))
+    # b82: the Majestic 13 venue's executable owner redirects the per-frame update list's call to the cloud-shadow
+    # update (0x64D86, five bytes: call 0x9D580 becomes call 0x9E0C0, which advances the stadium scenes' animation and
+    # jumps on to 0x9D580) inside the pinned 0x64CD0 routine. Accept its exact call only after that owner's complete
+    # status (all six sites and its own guards) reads applied, then restore the retail call in this hash view. Its
+    # other sites lie in no MyCareer span. (Found on the route B trial disc: MyCareer read "foreign" with the venue on.)
+    from . import nfl2k5_majestic13_xbe as majestic13
+    call_label, call_va, call_retail, call_applied, _call_section = majestic13.SITES[-1]
+    if image.read(call_va, len(call_retail)) != call_retail:
+        legacy.require(majestic13.status(companions) == "applied", "foreign Majestic 13 companion")
+        camera_edits.append((call_label, call_va, call_retail, call_applied))
     for va, size, digest in GUARDS:
         raw = bytearray(image.read(va, size))
         # nm1 changes only the collector's label decision, not career control.

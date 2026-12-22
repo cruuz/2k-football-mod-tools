@@ -481,6 +481,7 @@ OPTION_LABELS = {
     "season_2026": "2026 season", "official_marks_pack": "Official marks pack",
     "custom_intro": "Custom intro video", "playbook_packs": "Playbook packs", "roster_edits": "Roster edits",
     "weather_plan": "Stadium climate edits", "hires_pack": "High-resolution pack",
+    "majestic13": "Majestic 13", "majestic13_super_bowl": "Franchise Super Bowl at Majestic 13",
 }
 
 #: option pairs that share a code path in Build (one writer composes the other's bytes); each is listed when the two

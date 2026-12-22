@@ -63,6 +63,9 @@ OPTIONAL_STEPS = frozenset({
     "espn_marks_2026", "espn_wipes_boards_2026", "kick_meter_2026", "modern_goalposts", "modern_coaches",
     "modern_fans", "modern_officials", "modern_helmets", "menu_icon_orientation", "espn25_fields", "era_ball",
     "broadcast_greens", "super_bowl_hosts", "super_bowl_booth", "stadium_welcome", "stale_speech",
+    # b82: the Majestic 13 venue (stadium row 48, nine new bundles, its menu picture, the clubs' end zones, six
+    # same-length executable sites)
+    "majestic13",
     # b81 sportscenter: SportsCenter news (executable) and its playoff-picture lines (director)
     "sportscenter_news", "sportscenter_lines",
     # b81 W1: compensatory draft picks (128 MB scale-out)
@@ -736,6 +739,19 @@ class BuildPlan:
     # Needs rookie_faces. Images only. EXPERIMENTAL: on in the Experimental preset (the SOFTDRINK 2K28 recipe builds
     # from it).
     alien_prospect: bool = False
+    # b82 (Noah 12/10: "go with b"): Majestic 13, a stadium station in space, as a venue of its own. Stadium row 48
+    # (retail's Alien Arena, a fantasy dome no club calls home) becomes Majestic 13 under the new asset code s49: nine
+    # new bundles composed from the retail disc's s44 bundles and the authored deltas in data/nfl2k5_majestic13, its
+    # menu picture over the row's own picture slot, the 32 clubs' neutral-site end zones made see-through around their
+    # art, and six same-length executable sites (the stadium scenes' slow animation clock and the open-roof light
+    # rule's name; nfl2k5_majestic13_venue, nfl2k5_majestic13_xbe). Listed in every stadium list (no Crib unlock).
+    # The second created-team slot (USER2), whose home is row 48, plays there. Dragon Dome and Firecracker Dome keep
+    # s51. Images only. EXPERIMENTAL: on in the Experimental preset (the SOFTDRINK recipe's base); off in Basic and,
+    # until it has been played without the 128 MB memory option, in Advanced.
+    majestic13: bool = False
+    # b82: also play the fifth franchise Super Bowl (season index 4, retail's s44 "Super Bowl Future") at Majestic 13:
+    # one more executable site, the season's venue code. Needs majestic13. UNWITNESSED; off in every preset.
+    majestic13_super_bowl: bool = False
     # b778-sc2: in-place SportsCenter featured-player lookup; no cave request.
     sportscenter_lineup: bool = False
     # b778-dr1: franchise draft on a broadcast clock. Retail makes every CPU pick before the user's in one frame ("it
@@ -1587,6 +1603,18 @@ del _preset
 for _preset in PRESETS.values():
     _preset["alien_prospect"] = False
 PRESETS["softdrink_experimental"]["alien_prospect"] = True
+# b82: Majestic 13 is on in the Experimental preset only (the SOFTDRINK 2K28 recipe builds from it). Off in Basic, which
+# stays the 2004 game with gameplay fixes only (Noah, 9/16). Off in Advanced FOR NOW (coordinator 12/10, a holding
+# position): Advanced has no 128 MB memory option, so its games run in the retail-size main heap, where the memory model
+# counts a game at Majestic 13 in the two heaviest kits 60,800 bytes over the heaviest retail game and cannot say
+# whether that fits; every game played there so far was on a build with the 128 MB memory option. It turns ON in
+# Advanced once it passes in the game (an Advanced build with it ticked: the pregame intro in the two heaviest
+# alternate kits, then a quarter of play, day and night). It can be ticked by hand in any preset; the Build tab says
+# "untested without the 128 MB memory option" there. The franchise Super Bowl switch is off everywhere.
+for _preset in PRESETS.values():
+    _preset["majestic13"] = False
+    _preset["majestic13_super_bowl"] = False
+PRESETS["softdrink_experimental"]["majestic13"] = True
 # b778-sc2: repair featured-player identity lookup in every SOFTDRINK preset.
 for _preset in PRESETS.values():
     _preset["sportscenter_lineup"] = True
@@ -1882,6 +1910,10 @@ def apply_preset(plan: BuildPlan, name: str) -> BuildPlan:
         values["team_building"] = False        # b81 #45 F1: its seven resident pages top the 128 MB scale-out pool
         values["franchise_history"] = False    # b81 stream-history I08: live history footer needs the 128 MB heap
         values["front_office_delegation"] = False   # integrator r3: I18's owner forces the scale-out at 64 MB (+196 KB)
+        # b82 (coordinator 12/10): Majestic 13 has not been run at 64 MB, so a 64 MB preset, and a 64 MB recipe that
+        # does not name it, leave it off; a recipe or the user can still turn it on (nfl2k5_console_memory.UNTESTED_64)
+        values["majestic13"] = False
+        values["majestic13_super_bowl"] = False
         values["cpu_trades"] = None  # b81 trades-all: 128 MB standard only
         values["k128_memory"] = False
         values["k128_early"] = False         # b81 relrev M4: both need 128 MB memory
@@ -6093,6 +6125,10 @@ def availability(official_marks_pack=None) -> dict[str, bool]:
         "modern_coaches": _modern_coaches_available(),  # b77-co1
         "rookie_faces": _rookie_faces_available(),  # b778-rh1
         "alien_prospect": _alien_prospect_available(),  # b778-ee1
+        "majestic13": (_core_module("nfl2k5_majestic13_venue") is not None
+                       and _core_module("nfl2k5_majestic13_xbe") is not None),  # b82
+        "majestic13_super_bowl": (_core_module("nfl2k5_majestic13_venue") is not None
+                                  and _core_module("nfl2k5_majestic13_xbe") is not None),  # b82
         "hair_styles": _hair_styles_available(),  # b775-hs1
         "helmet_side_numbers": _hair_styles_available() and _core_module("nfl2k5_helmet_side_numbers") is not None,  # b81
         "modern_numbers": _core_module("nfl2k5_modern_numbers") is not None and _core_module("nfl2k5_xbe_space") is not None,
@@ -6510,6 +6546,9 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
     out["cpu_long_fg"] = long_fg.status(_xbe_bytes(source))
     alien = _core_module("nfl2k5_alien_prospect")  # b778-ee1
     out["alien_prospect"] = alien.xbe_status(_xbe_bytes(source)) if alien is not None else "unavailable"
+    majestic_xbe = _core_module("nfl2k5_majestic13_xbe")  # b82: the fifth franchise Super Bowl's venue code
+    out["majestic13_super_bowl"] = (majestic_xbe.franchise_status(_xbe_bytes(source)) if majestic_xbe is not None
+                                    else "unavailable")
     team_sleeves = _core_module("nfl2k5_team_sleeves")  # b778-sl1
     out["team_sleeves"] = team_sleeves.status(_xbe_bytes(source)) if team_sleeves is not None else "unavailable"
     star_retention = _core_module("nfl2k5_star_retention")  # b778-fa1
@@ -7040,6 +7079,16 @@ def _inspect(source: Path | str, *, screen_timing: str | None = None) -> dict[st
             out["modern_everbank"] = everbank.image_status(source)
         except (OSError, ValueError):
             out["modern_everbank"] = "unknown"
+    majestic = _core_module("nfl2k5_majestic13_venue")  # b82: the row, the nine bundles and the menu picture
+    if majestic is None:
+        out["majestic13"] = "unavailable"
+    elif not (source.is_dir() or tt.is_disc_image(source)):
+        out["majestic13"] = "needs_image"
+    else:
+        try:
+            out["majestic13"] = majestic.status(source)
+        except (OSError, ValueError):
+            out["majestic13"] = "unknown"
     if everbank is None:  # b76-st4: the construction sub-option: retail (still to choose), on, off, mixed or foreign
         out["modern_everbank_construction"] = "unavailable"
     elif not (source.is_dir() or tt.is_disc_image(source)):
@@ -7610,6 +7659,54 @@ HIRES_SCOREBUG_NAME_LABEL = ("The scorebug player name label draws into the scor
 # pack by pack (no outer changes packs, as in a build without the pack); otherwise it keeps its sliding layout.
 # Steps that only append files (classic crowd, rookie faces, stock books, historic rosters) have no such rule.
 HIRES_PER_PACK_FOLLOWERS = ("season_2026", "classic_teams", "espn25_more_moments")
+# b82 (coordinator ruling 12/11, HANDOFF_B82 section 12): Majestic 13's own light rig (nfl2k5_majestic13_rig) is a late
+# allocator owner appended to the scale-out sections, and it never turns the allocator on by itself. A plan whose
+# executable has no scale-out would build the venue lit by the old open-roof light, so such a plan is refused here
+# (the Build page, Check my project and recipes, through validate_plan), in _build's first checks and, if an executable
+# still reaches the venue step without it, by the step itself: the same sentence each time. Forcing the allocator
+# instead was ruled out (it adds up to 212,992 resident bytes, and at 128 MB with the 2026 season or modern injured
+# reserve the build then installs SportsCenter news too, mod_build._apply_sportscenter_news).
+MAJESTIC13_NEEDS_SCALEOUT = (
+    "Majestic 13 needs the extended executable space (the scale-out allocator) for its own light tables, and this plan "
+    "does not turn it on, so the stadium would get the old open-roof light. Start from a preset (Basic, Advanced and "
+    "Experimental all build that space: up to 212,992 bytes more resident, and with the 2026 season at 128 MB it also "
+    "turns on SportsCenter news), or turn Majestic 13 off.")
+# Plan fields known to give the executable the scale-out: the first executable pass's scale-out set
+# (nfl2k5_throw_tuning._xbe_space_adapter; the same list as nfl2k5_memory_budget.SCALEOUT_FIELDS without its two
+# roster-document spills, which this check does not read; test_b82_majestic13_requirement keeps the two lists equal),
+# then two options whose own step applies the allocator with the scale-out on a still-retail executable
+# (nfl2k5_contract_college_guard, nfl2k5_intro_autoskip; measured alone on retail 12/12; the Basic preset has both).
+# Kept here, not imported: validate_plan works without the memory model (nfl2k5_console_memory's rule).
+MAJESTIC13_SCALEOUT_FIELDS = (
+    "camera", "franchise_autosave", "weekly_prep", "weekly_prep_cpu", "weekly_prep_remember", "coach_ai", "playbook_pair",
+    "deep_zone_facing", "deep_zone_bail", "momentum_collisions", "accelerated_clock", "coin_defer", "decided_clock",
+    "cpu_scrambles", "sim_rb_injuries", "sim_realism", "coach_carousel", "standings_records", "history_screen",
+    "franchise_history", "speed_threshold", "cpu_clock2", "cpu_runner_vision", "catch_snap_limit", "scramble_blocking",
+    "audible_legend", "team_ratings", "modern_injured_reserve", "backfield_cards",
+    "contract_college_guard", "intro_autoskip")
+
+
+def _majestic13_without_scaleout(plan) -> bool:
+    """True when Majestic 13 is ticked and nothing in the plan is known to give the executable the scale-out its light
+    rig is appended to (MAJESTIC13_SCALEOUT_FIELDS, read the way the memory model reads them, and the ownership guard
+    at 128 MB: the first pass's ownership_guard). Sufficient, not exhaustive: a plan whose only scale-out comes from
+    another owner is refused too (HANDOFF_B82 section 13), and the venue step refuses with the same sentence whatever
+    this says. Cheap: no game file is read."""
+    if getattr(plan, "majestic13", False) is not True:
+        return False
+    if getattr(plan, "console_memory", 128) == 128 and getattr(plan, "injured_reserve_guard", False):
+        return False
+    for name in MAJESTIC13_SCALEOUT_FIELDS:
+        value = getattr(plan, name, None)
+        if name == "cpu_scrambles":
+            on = value == "modern"
+        elif name == "momentum_collisions":
+            on = bool(value) and bool(getattr(plan, "momentum_collision_level", 0))
+        else:
+            on = bool(value) and value != "retail"
+        if on:
+            return False
+    return True
 
 
 def _hires_per_pack(plan) -> bool:
@@ -7712,6 +7809,8 @@ def _option_rule_problems(plan: BuildPlan) -> list[str]:
     if type(plan) is BuildPlan and plan.alien_prospect and not plan.rookie_faces:     # full builds (b778-ee1)
         out.append("The alien prospect needs Rookie faces (his draft headshot joins its portrait record). Turn on "
                    "Rookie faces or turn off the alien prospect.")
+    if _majestic13_without_scaleout(plan):                # b82 (coordinator ruling 12/11)
+        out.append(MAJESTIC13_NEEDS_SCALEOUT)
     return out
 
 
@@ -9487,6 +9586,14 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
         raise ValueError("Hard Rock Stadium must be Off or On.")
     if type(plan.modern_gillette) is not bool:
         raise ValueError("Gillette Stadium must be Off or On.")
+    if type(plan.majestic13) is not bool:  # b82
+        raise ValueError("Majestic 13 must be Off or On.")
+    if type(plan.majestic13_super_bowl) is not bool:
+        raise ValueError("The franchise Super Bowl at Majestic 13 must be Off or On.")
+    if plan.majestic13_super_bowl and not plan.majestic13:
+        raise ValueError("The franchise Super Bowl at Majestic 13 needs Majestic 13.")
+    if _majestic13_without_scaleout(plan):                # b82 (as in _option_rule_problems)
+        raise ValueError(MAJESTIC13_NEEDS_SCALEOUT)
     if type(plan.modern_lambeau) is not bool:
         raise ValueError("Lambeau Field must be Off or On.")
     if type(plan.modern_everbank) is not bool:
@@ -12523,6 +12630,36 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
                                                  progress=lambda line: progress(line, 0, 0))
             receipt["steps"].append({"step": "super_bowl_booth", **booth_receipt})
             receipt["result"]["super_bowl_booth"] = booth_receipt["state"]
+    if plan.majestic13 and tt.is_disc_image(target):
+        # b82 (Noah 12/10: "go with b"): Majestic 13 as a venue of its own, after every field, colour and team-package
+        # pass and after the Super Bowl hosts' append: the 32 clubs' neutral-site end zones cut see-through round their
+        # art, nine new s49 bundles composed from the retail disc the user chose, the menu picture over the stadium_s51
+        # slot, stadium row 48 (Alien Arena) renamed and re-coded in place, and the venue's six same-length executable
+        # sites. Before the pregame welcome and the stale booth lines, which skip the two Alien Arena recordings once
+        # the row shows another name.
+        majestic = _core_module("nfl2k5_majestic13_venue")
+        if majestic is None or _core_module("nfl2k5_majestic13_xbe") is None:
+            raise ValueError("the Majestic 13 step is unavailable")
+        with _optional(receipt, target, progress, "majestic13"):
+            progress("Majestic 13", 0, 0)
+            # b82 (coordinator ruling 12/11): never the venue without its own light rig. The plan check above is
+            # sufficient, not exhaustive, so the executable itself is asked before anything is written: a normal build
+            # leaves the venue out with this sentence as its note, a strict build stops.
+            rig = _core_module("nfl2k5_majestic13_rig")
+            current = _xbe_bytes(target)
+            if rig is None or not (rig.status(current) == "applied" or rig.can_install(current)):
+                raise ValueError(MAJESTIC13_NEEDS_SCALEOUT)
+            retail = require_step_source(source if _retail_source is None else _retail_source, "Majestic 13")
+            majestic_receipt = majestic.apply_to_image(target, retail_source=retail, progress=progress,
+                                                       xbe=_xbe_bytes(target),
+                                                       franchise_super_bowl=plan.majestic13_super_bowl)
+            executable = majestic_receipt.pop("executable", None)
+            if executable is not None:
+                _write_xbe_bytes(target, executable)
+            for line in majestic_receipt.pop("log", ()):
+                progress(line, 0, 0)
+            receipt["steps"].append({"step": "majestic13", **majestic_receipt})
+            receipt["result"]["majestic13"] = majestic_receipt["state"]
     if tt.is_disc_image(target):
         # sb-booth (b81, audit finding 1): the pregame welcome (key 14039) names each stadium's 2004 building; for every
         # stadium row this build renamed away from a recorded name, the welcome is skipped instead of naming it wrong.
@@ -12748,6 +12885,19 @@ def _build(plan: BuildPlan, progress: ProgressSink | None = None, *, music_edits
             receipt["intro_video_disc_bytes_freed"] = cut["plan"]["source_bytes"] - compacted["output_bytes"]
     _step("final_checks")
     _verify_history_pool_final(target, receipt)
+    if receipt["result"].get("majestic13") == "applied":  # b82: the row, the nine bundles, the picture and the sites
+        _core_module("nfl2k5_majestic13_venue").verify(target)
+        try:
+            _core_module("nfl2k5_majestic13_xbe").verify(_xbe_bytes(target), franchise_super_bowl=plan.majestic13_super_bowl)
+        except ValueError as exc:
+            raise ValueError("Majestic 13's executable sites did not survive the final archive pass") from exc
+        # b82 7c: the venue's own light rig, where the step installed it (not without the scale-out allocator)
+        step = next((s for s in receipt["steps"] if s.get("step") == "majestic13"), {})
+        if ((step.get("xbe") or {}).get("light_rig") or {}).get("state") == "applied":
+            try:
+                _core_module("nfl2k5_majestic13_rig").verify(_xbe_bytes(target))
+            except ValueError as exc:
+                raise ValueError("Majestic 13's light rig did not survive the final archive pass") from exc
     if plan.backfield_cards and cards.status(_xbe_bytes(target)) != "applied":
         raise ValueError("Starting backfield cards did not survive the final archive pass")
     _verify_gadget_play(plan, target, receipt)

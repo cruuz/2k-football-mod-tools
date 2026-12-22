@@ -417,9 +417,19 @@ def _fog_state(image, settings=None):
     return "foreign"
 
 
-def _table_states(image, settings=None):
+def _selector_companion(payload):
+    """b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig hooks three table loads in the selector (0x641C0).
+    Accepted exactly when nfl2k5_majestic13_rig reads applied; every table this owner grades stays where it was."""
+    if payload is None:
+        return False
+    from . import nfl2k5_majestic13_rig as majestic_rig
+    return majestic_rig.selector_companion(payload)
+
+
+def _table_states(image, settings=None, payload=None):
     for va, size, digest in GUARDS:
-        require(sha(image.read(va, size)) == digest, f"Light selector changed at {va:#x}; rebuild from a supported base")
+        require(sha(image.read(va, size)) == digest or (va == 0x641c0 and _selector_companion(payload)),
+                f"Light selector changed at {va:#x}; rebuild from a supported base")
     states = []
     for name, va, digest in LIGHT_TABLES:
         require(image.section(va).name == ".rdata", "light table is not in .rdata")
@@ -454,7 +464,7 @@ def _retail_table(name):
 def xbe_status(payload, settings=None):
     try:
         image = XbeImage(payload)
-        states = _table_states(image, settings)
+        states = _table_states(image, settings, payload)
         if settings is not None and is_custom(settings) and all(
                 image.read(va, TABLE_SIZE) == modern_table(_retail_table(name), settings) for name, va, _ in LIGHT_TABLES) \
                 and image.read(RAIN_FOG[1], FOG_SIZE) == modern_fog(settings):
@@ -488,7 +498,7 @@ def apply(payload, *, enabled=True, settings=None, previous_settings=None):
     require(type(enabled) is bool, "Modern colour and lighting must be Off or On")
     image = XbeImage(payload)
     settings = normalize_settings(settings)
-    states = _table_states(image, previous_settings if previous_settings is not None else settings)
+    states = _table_states(image, previous_settings if previous_settings is not None else settings, payload)
     require("foreign" not in states, "Foreign light tables; rebuild from a supported base")
     result = bytearray(payload)
     edits = []

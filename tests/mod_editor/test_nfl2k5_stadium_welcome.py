@@ -50,7 +50,7 @@ class ListLogic(unittest.TestCase):
         self.assertEqual(len(w.RETAIL_VALUES), w.LIST_COUNT)
         self.assertEqual(len(set(w.RETAIL_VALUES)), w.LIST_COUNT)
         self.assertEqual(sorted(w.STALE), [0, 1, 3, 5, 6, 7, 8, 11, 12, 14, 15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27,
-                                           28, 29, 30])
+                                           28, 29, 30, 51])                     # b82: 51 Alien Arena (Majestic 13)
         self.assertEqual((w.STALE[27][0], w.STALE[30][0]), ("Tampa Bay Stadium", "Browns Stadium"))
         self.assertEqual((w.stream_of(27), w.stream_of(30)), (18056, 18059))   # "welcoming you to Tampa Bay Stadium."
         # the retail game's stand-in names (coordinator, round 2): "welcome to Arizona Stadium / Chicago Field /

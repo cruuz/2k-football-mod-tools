@@ -1110,6 +1110,11 @@ SIM_INT_TAIL_REQUEST = (SIM_INT_TAIL_OWNER, "code", SIM_INT_TAIL_SIZE, PAGE)
 LATE_OWNERS += (SIM_INT_TAIL_OWNER,)
 FIXED_PAGE_OWNERS += (SIM_INT_TAIL_OWNER,)
 
+# b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig (nfl2k5_majestic13_rig), 1,120 bytes of code and its three
+# light tables. Not a fixed page: a plain late owner appended by extend_scaleout after every other owner (the Majestic 13
+# step runs after every executable pass), so it moves nothing, and a build without Majestic 13 never requests it.
+LATE_OWNERS += ("nfl2k5_majestic13_rig",)
+
 # b81 integration task 1 (SportsCenter review S2): the fixed pages above the quarterback span in one table, by address.
 # Each lane added its page with its own one-shot step-over; to_pool now places a page owner on its page and steps every
 # other owner past each page it would overlap, rescanning from the lowest page after every step until it overlaps none, so

@@ -4700,3 +4700,40 @@ tests/mod_editor/test_b81_stream_faces_player_faces.py
 # b81 W4: Keep Washington Redskins (imported by the venue, kit and league-art layers) and the I47 troubleshooting page the FAQ links to
 mod_editor/core/nfl2k5_keep_redskins.py
 docs/mod_editor/troubleshooting_history_field_art.md
+# b82: Majestic 13 (stadium row 48 as a venue of its own): the bundle composer and its authored deltas, the venue
+# step, the executable owner, the menu picture, the author-time delta tool and their tests
+mod_editor/core/nfl2k5_majestic13_model.py
+mod_editor/core/nfl2k5_majestic13_venue.py
+mod_editor/core/nfl2k5_majestic13_xbe.py
+mod_editor/core/nfl2k5_majestic13_rig.py
+data/nfl2k5_majestic13/pins.json
+data/nfl2k5_majestic13/SOURCES.json
+data/nfl2k5_majestic13/preview.png
+data/nfl2k5_majestic13/delta/dd.json
+data/nfl2k5_majestic13/delta/dr.json
+data/nfl2k5_majestic13/delta/ds.json
+data/nfl2k5_majestic13/delta/ad.json
+data/nfl2k5_majestic13/delta/ar.json
+data/nfl2k5_majestic13/delta/as.json
+data/nfl2k5_majestic13/delta/nd.json
+data/nfl2k5_majestic13/delta/nr.json
+data/nfl2k5_majestic13/delta/ns.json
+data/nfl2k5_majestic13/blobs/index.json
+data/nfl2k5_majestic13/blobs/007efa4d8f9df8155f54e50958ec97fd0d7aa2c63c327bd42036b2c17dfc6e8b.xz
+data/nfl2k5_majestic13/blobs/0bdfa24ec665589faef1948af350c6e3e39536d986d7e0d1fc6b7b1cf9211d2a.xz
+data/nfl2k5_majestic13/blobs/0ccc00f14e4438cde9651abd2c845d54ea9e11414edd030cbb41c4c2c142ff6d.xz
+data/nfl2k5_majestic13/blobs/957250ab341b074fd6d73821c2ff7c8b011f1901a9ed47b65040b0e22771547a.xz
+data/nfl2k5_majestic13/blobs/a6f45adf1ef06795a31258e1d44c11b127ace62fc37ab7a0ca2cb98c57b128cb.xz
+tools/b82/majestic13_delta.py
+tools/b82/majestic13_site_pick.py
+tests/mod_editor/test_b82_majestic13_model.py
+tests/mod_editor/test_b82_majestic13_venue.py
+tests/mod_editor/test_b82_majestic13_xbe.py
+tests/mod_editor/test_b82_majestic13_speech.py
+tests/mod_editor/test_b82_majestic13_site_pick.py
+tests/mod_editor/test_b82_majestic13_build.py
+tests/mod_editor/test_b82_majestic13_user2.py
+tests/mod_editor/test_b82_majestic13_with_mycareer.py
+tests/mod_editor/test_b82_majestic13_rig.py
+tests/mod_editor/test_b82_majestic13_light_rig.py
+tests/mod_editor/test_b82_majestic13_requirement.py

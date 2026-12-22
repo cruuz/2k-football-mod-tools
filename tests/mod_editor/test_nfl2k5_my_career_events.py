@@ -273,7 +273,8 @@ class HostBudgetTests(unittest.TestCase):
                 # screen chained over the inline footer hooks (runtime code unchanged).
                 # b780-int: b8 + j23 + n1 (defensive camera read and its five byte-identical rewrites).
                 # D11: the native Settings footer explains Supersim and where to save.
-                '2a18e038e3cfadc4b7a938ad0ae79d1ad2dab957f38acd107227b452be9611bf',
+                # b82 Majestic 13: check_context accepts the venue's call redirect at 0x64D86 (companion; Studio readback only).
+                '1f7ab7ffba3e60219e4ad416258cef39a1be2cb489256a1098ccb9b7116b5611',
             'mod_editor/core/nfl2k5_my_career_code.py':
                 '0ce8c85ca30bbc188356e612ca1d95e01e94ceb7dfe2cabcea222672f07e3c2b',
             'mod_editor/core/nfl2k5_my_career_progression.py':

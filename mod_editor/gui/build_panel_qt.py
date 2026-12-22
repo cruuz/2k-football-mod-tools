@@ -312,6 +312,7 @@ from mod_editor.core import nfl2k5_scramble_blocking as _scramble_blocking  # no
 from mod_editor.core import nfl2k5_star_retention as _star_retention  # noqa: E402
 from mod_editor.core import nfl2k5_team_building as _team_building  # noqa: E402  b81 team building
 from mod_editor.core import nfl2k5_alien_prospect as _alien_prospect  # noqa: E402
+from mod_editor.core import nfl2k5_majestic13_venue as _majestic13  # noqa: E402  b82: the Majestic 13 venue
 from mod_editor.core import nfl2k5_star_career as _star_career  # noqa: E402  b778-st2
 from mod_editor.core import nfl2k5_backfield_cards as _backfield_cards  # noqa: E402
 from mod_editor.core import nfl2k5_gadget_play as _gadget_play  # noqa: E402  beta 81 Q62
@@ -373,6 +374,8 @@ BUILD_OPTIONS = (*r62_ui.OPTIONS, *ANNIVERSARY_OPTIONS,
                  ("crib_trophy_room", _crib_trophy_room.BUILD_CAPTION, _crib_trophy_room.HELP_TEXT),  # b778-xs1
                  ("rookie_faces", _rookie_faces.BUILD_CAPTION, _rookie_faces.HELP_TEXT),  # b778-rh1
                  ("alien_prospect", _alien_prospect.BUILD_CAPTION, _alien_prospect.HELP_TEXT),  # b778-ee1
+                 ("majestic13", _majestic13.BUILD_CAPTION, _majestic13.HELP_TEXT),  # b82
+                 ("majestic13_super_bowl", _majestic13.SUPER_BOWL_CAPTION, _majestic13.SUPER_BOWL_HELP_TEXT),  # b82
                  ("star_retention", _star_retention.BUILD_CAPTION, _star_retention.HELP_TEXT),  # b778-fa1
                  ("team_building", _team_building.BUILD_CAPTION, _team_building.HELP_TEXT),  # b81 team building
                  ("practice_injuries", _practice_injuries.BUILD_CAPTION, _practice_injuries.HELP_TEXT),  # b778-pi1
@@ -656,6 +659,8 @@ class BuildPanel(QWidget):
         # disc together with the league project, where they are made if that disc allows them
         self._project_wishes: dict[str, object] = {}
         self._memory_ticks: set[str] = set()
+        # b82: ticks the recommended 64 MB set took from options that are only untested at 64 MB (console_memory.UNTESTED_64)
+        self._untested_64_ticks: set[str] = set()
         self._memory_cost_labels: dict[str, QLabel] = {}
         self._memory_applying = False
         # The memory model can take seconds per plan, so its answer is worked out off the page thread (like the Hi-res
@@ -4080,6 +4085,11 @@ class BuildPanel(QWidget):
                     box.setEnabled(False)
                     box.setToolTip(tip)
                     self._set_badge(key, lock_badge)
+                # b82: allowed at 64 MB but never run there: the box stays as it is and the page says so
+                for key in console_memory.untested_64():
+                    box = boxes.get(key)
+                    if box is not None and key not in rules and box.isEnabled():
+                        self._set_badge(key, console_memory.UNTESTED_BADGE)
             elif self._memory_locks:
                 keys = list(self._memory_locks)
                 for key in keys:
@@ -4092,6 +4102,25 @@ class BuildPanel(QWidget):
             if target == 128 and getattr(self, "_recommended_64_applied", False):   # only on the way back from the set
                 self._recommended_64_applied = False
                 self._repair_128_dependencies(boxes)
+            if target != 64:
+                # b82: back at 128 MB the untested-at-64 options get the tick the recommended set took, and their own
+                # badge, or the note that they are untested without the 128 MB memory option (the retail-size heap)
+                memory_box = boxes.get("k128_memory")
+                small_heap = memory_box is not None and not memory_box.isChecked()
+                notes = (console_memory.UNTESTED_BADGE, console_memory.UNTESTED_HEAP_BADGE)
+                for key in sorted(console_memory.untested_64()):      # a parent sorts before its child
+                    box = boxes.get(key)
+                    badge = self._badges.get(key)
+                    if key in self._untested_64_ticks and box is not None and box.isEnabled() and not box.isChecked():
+                        box.setChecked(True)
+                    if badge is None or box is None or not box.isEnabled():
+                        continue
+                    static = self._static_badges.get(key, "")
+                    if small_heap and badge.text() in (static, *notes):
+                        self._set_badge(key, console_memory.UNTESTED_HEAP_BADGE)
+                    elif badge.text() in notes:
+                        self._set_badge(key, static)
+                self._untested_64_ticks.clear()
             self._set_edition_notes_box(target, boxes)
             self._refresh_memory_display(target)
             self.memory_locks_changed.emit()
@@ -4301,6 +4330,9 @@ class BuildPanel(QWidget):
         self._recommended_64_applied = True   # the way back to 128 MB repairs what the set's choices leave unmet
         boxes = self._boxes()
         changed_off, changed_on, skipped = [], [], []
+        # b82: what is ticked now among the options that are only untested at 64 MB (their ticks come back at 128 MB)
+        untested_ticked = {key for key in console_memory.untested_64()
+                           if boxes.get(key) is not None and boxes[key].isChecked()}
         if "my_career_home" in profile and profile["my_career_home"] != self._my_career_home:
             self._my_career_home = profile["my_career_home"]
             (changed_on if self._my_career_home else changed_off).append("my_career_home")
@@ -4344,6 +4376,7 @@ class BuildPanel(QWidget):
                 break
         # the set's own choices stay at 128 MB; what the 64 MB target itself took away still comes back there
         self._memory_ticks.difference_update(set(profile) - set(console_memory.requires_128()))
+        self._untested_64_ticks.update(key for key in untested_ticked if not boxes[key].isChecked())
         self._refresh()
         if not profile or set(profile) <= {console_memory.FIELD, *console_memory.requires_128()}:
             text = ("Recommended 64 MB set: the memory model has no recommendation in this build, so only the options that "

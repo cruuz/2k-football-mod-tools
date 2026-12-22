@@ -64,6 +64,7 @@ FEATURE_KEYS += ("hair_styles",)  # b775-hs1: added hair models chosen per playe
 FEATURE_KEYS += ("helmet_side_numbers",)  # b81 helmet-sides: route 5 = helmet number set E (both sides), Chargers 24H0/24A0
 FEATURE_KEYS += ("modern_numbers",)  # b81 modern numbers: None (follow season_2026), "modern" or "retail"
 FEATURE_KEYS += ("classic_crowd",)  # b81-seamen: the classic Seamen's own crowd (12 files + one fixed allocator page)
+FEATURE_KEYS += ("majestic13", "majestic13_super_bowl")  # b82: the Majestic 13 venue; the fifth franchise Super Bowl there
 FEATURE_KEYS += ("play_art_routes",)  # b776-pa2: play art routes at their real length, late executable owner
 FEATURE_KEYS += ("run_blocking",)  # b777-ol1: run blocking, the last late executable owner
 FEATURE_KEYS += ("pass_protection",)  # b778-pr1: pass protection, a late executable owner
@@ -317,6 +318,7 @@ REQUIRES = {
     "cpu_runner_vision": ("cpu_ball_carriers",),  # b780 cv2-runner: its wider sideline limit is cpu_ball_carriers' taper
     "helmet_side_numbers": ("hair_styles",),  # b81 helmet-sides: number set E rides the hair styles growth (reviewer 1)
     "alien_prospect": ("rookie_faces",),      # b778-ee1: his draft headshot joins the rookie faces' portrait record
+    "majestic13_super_bowl": ("majestic13",),  # b82: the fifth franchise Super Bowl is played at the venue
 }
 # b780 m64prof: values that mean something only with another option on; the build refuses them otherwise
 # (nfl2k5_momentum._settings: "a collision level requires momentum_collisions", "contact requires a nonzero momentum level").

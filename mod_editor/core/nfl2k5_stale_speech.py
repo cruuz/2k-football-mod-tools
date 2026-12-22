@@ -48,7 +48,9 @@ only by keys with identical rules (38506/38550, and Washington's "Redskins" line
 any other key uses refuses. A (list, context) whose recording the user replaced through the commentary replacement
 (``keep_streams``) is left alone, so the user's recording stays reachable. Conditions read the built disc:
 
-* ``row``: the stadium row with that number shows another display name than retail (renamed by the venue options;
+* ``row``: the stadium row with that stadium number (the u32 at record offset +0x7C, which the context handler 0x137EC0
+  returns; for the club rows 0-32 it equals the digits of the asset code, but not for the later rows, and b82's
+  "Majestic 13" has code s49 and number 51) shows another display name than retail (renamed by the venue options;
   spaces and case are ignored);
 * ``place`` / ``nickname``: the club with that speech id no longer carries its retail city (Raiders, Rams, Chargers)
   or nickname (Washington);
@@ -77,7 +79,9 @@ What Washington hears instead (2026 disc; side = Washington at home / away; tran
   9444  untraced context source: dropped if its caller passes the raw id, the home/visiting line if it goes through
         0x1398E0.
 Stadium and storyline lines: 9453 -> "visiting us for the game.", 38506 -> "over in the stadium we had", 38550 -> "the
-stadium", 38502 -> "in the big city we had" (999); 38800, 38803, 13850 and 9455 are dropped. Created teams (speech id
+stadium", 38502 -> "in the big city we had" (999); 38800, 38803, 13850 and 9455 are dropped. b82: Berman's city intro
+for stadium number 51 ("... We're off to Roswell, New Mexico, alien arena ...", stream 20565) is dropped once that row
+is no longer "Alien Arena" (it becomes "Majestic 13", "Outer Space"). Created teams (speech id
 999) lose 9455's "And now, your very own created team." (ruled).
 
 The halftime/postgame recaps and the franchise news (lists 5602 and 11166; b81 SB1, owner ruling 11/29 "Go with recs", review
@@ -117,7 +121,7 @@ import struct
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from .nfl2k5_stadium_welcome import SPCI_OUTER_INDEX, SPCI_STORED, find_spci, same_name
+from .nfl2k5_stadium_welcome import SPCI_OUTER_INDEX, SPCI_STORED, find_spci, same_name, stadium_names_by_number
 
 OWNER = "nfl2k5_stale_speech"
 SCHEMA = "nfl2k5_stale_speech/v2"
@@ -143,7 +147,8 @@ RULES: dict[int, dict[int, str]] = {
     38502: {20: P, 23: P, 24: P},
     # Berman's pregame city intro (no generic: dropped); 26 "the beautiful new stadium", 29 "suburban Washington, D.C.
     # Raljon, Maryland"; 37 Houston ("home of the great Super Bowl 38") is still true and stays
-    38800: {**_STADIUM_LINE, 0: R, 17: R, 25: R, 27: R, 28: R, 20: P, 23: P, 24: P, 9: C, 21: C, 26: S, 29: S},
+    # (b82: 51 is the stadium NUMBER of row "Alien Arena" / "Majestic 13", "Roswell, New Mexico, alien arena")
+    38800: {**_STADIUM_LINE, 0: R, 17: R, 25: R, 27: R, 28: R, 51: R, 20: P, 23: P, 24: P, 9: C, 21: C, 26: S, 29: S},
     # Berman's team-history blurb, only where it is no longer true (no generic: dropped); 3 "the Bills have had
     # problems even joining the wedding party in recent years", 9 "finally starting to turn the corner"
     38803: {0: C, 3: C, 4: C, 6: C, 8: C, 9: C, 11: C, 13: C, 16: C, 17: C, 22: C, 26: C, 27: C, 28: C, 37: C,
@@ -319,7 +324,9 @@ RETAIL_ROWS = {0: "Arizona Stadium", 1: "The Georgia Dome", 3: "Ralph Wilson Sta
                14: "Pro Player Stadium", 15: "H. H. H. Metrodome", 17: "The Louisiana Super Dome",
                18: "Giants Stadium", 19: "Giants Stadium", 22: "Heinz Field", 23: "Edward Jones Dome ",
                24: "QUALCOMM Stadium", 25: "San Francisco Park", 27: "Tampa Bay Stadium", 28: "Titans Coliseum",
-               30: "The Cleveland Browns Stadium"}
+               30: "The Cleveland Browns Stadium", 51: "Alien Arena"}
+#: the stadium numbers up to this one are the club rows, whose asset code digits equal their number ("row s18")
+CLUB_ROW_NUMBERS = 32
 RETAIL_PLACES = {20: "Oakland", 23: "St. Louis", 24: "San Diego"}
 RETAIL_NICKNAMES = {29: "Redskins"}
 #: the 2004 head coach of each club (retail roster), by speech id
@@ -530,7 +537,8 @@ def decide(facts: dict[str, Any], *, keep_washington: bool = False,
                 continue
             team = teams.get(ctx, {})
             if cond == R:
-                why = (f"row s{ctx:02d} shows {rows[ctx]!r}" if ctx in rows and ctx in RETAIL_ROWS
+                label = f"row s{ctx:02d}" if ctx <= CLUB_ROW_NUMBERS else f"stadium number {ctx}"
+                why = (f"{label} shows {rows[ctx]!r}" if ctx in rows and ctx in RETAIL_ROWS
                        and not same_name(rows[ctx], RETAIL_ROWS[ctx]) else None)
             elif cond == A:
                 why = "named a building already gone in 2004"
@@ -667,17 +675,12 @@ def _patch_all(body: bytes, decisions: dict[int, dict[int, str]], takes: dict[in
 
 
 def disc_facts(path: Path | str) -> dict[str, Any]:
-    """Stadium row names, and each club's city, nickname and head coach by speech id, read from the built disc."""
+    """Stadium display names by stadium number (record +0x7C), and each club's city, nickname and head coach by speech id, read from the built disc."""
     from . import nfl2k5_coach_staff as staff
-    from . import nfl2k5_modern_metlife as mm
     from . import nfl2k5_roster_records as rr
     with rr._outer_image()(path) as archive:
         body = archive.read_entry(rr.ROST_OUTER_INDEX)[rr.RESOURCE_HEADER_SIZE:]
-    rows: dict[int, str] = {}
-    for _offset, fields in mm._stadium_records(body):
-        code = fields["asset_code"][1]
-        if len(code) == 3 and code[0] == "s" and code[1:].isdigit():
-            rows.setdefault(int(code[1:]), fields["display_name"][1])
+    rows = stadium_names_by_number(body)
     document = rr.RosterDocument(body, base=0)
     teams: dict[int, dict[str, Any]] = {}
     for coach in staff.read_roster(body):

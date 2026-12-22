@@ -49,6 +49,7 @@ from dataclasses import fields as _dc_fields, is_dataclass
 from . import nfl2k5_history_screen as history_screen
 from . import nfl2k5_pass_rush_stats as pass_rush_stats
 from . import nfl2k5_xbe_space as space
+from . import nfl2k5_majestic13_rig as majestic_rig  # b82 7c: the venue's own light rig (one late pool owner)
 
 EVIDENCE = "MODELLED"
 TARGETS = (64, 128)
@@ -187,6 +188,8 @@ LEGACY_REQUESTS["team_building_pace"] = (("code", space.TEAM_BUILDING_PACE_SIZE,
 # b81 modern numbers: one fixed page at space.MODERN_NUMBERS_VA (after the CPU trades lane's two pages)
 LEGACY_REQUESTS["modern_numbers"] = (("code", 4096, 4096),)
 BUILD_OWNER_BYTES["modern_numbers"] = (space.MODERN_NUMBERS_SIZE, 0, 0, 0, 0)
+# b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig, code and its three tables in one late pool owner
+BUILD_OWNER_BYTES["majestic13_rig"] = (0, majestic_rig.CODE_SIZE, 0, 0, 0)
 
 OWNER_FIELDS = {
     "sim_qb_injuries": ("sim_qb_injuries",),
@@ -314,6 +317,9 @@ VENUES = {
     "s41": ("venue s41", 2_481_152, 2_481_152, None), "s42": ("venue s42", 2_487_040, 2_487_040, None),
     "s43": ("venue s43", 2_532_480, 2_532_480, None), "s44": ("venue s44", 2_514_944, 2_514_944, None),
     "s45": ("venue s45", 2_534_528, 2_534_528, None),
+    # b82: Majestic 13's own nine bundles (nfl2k5_majestic13_venue; the afternoon dry bundle is the largest: day
+    # 2,801,920, night 2,758,656). Without the option the disc has no s49 venue, so it charges nothing.
+    "s49": ("Majestic 13", 2_828_672, 0, "majestic13"),
 }
 PRACTICE_VENUE = ("s32", 1_855_488, 2_091_520, "modern_practice_field")   # practice only; no pregame intro
 KIT = 2_729_728                  # every retail kit package, and the RC's primaries
@@ -636,6 +642,10 @@ def owners(opts: dict, target_mb: int = 64) -> list:
     if (target_mb == 128 and any(on(opts, f) for f in ("season_2026", "franchise_economy", "franchise_draft_clock"))
             and page("comp_picks_page")):
         out.append("comp_picks")
+    # b82 Majestic 13 (HANDOFF_B82 7c): the venue's own light rig, appended by the venue step to a scale-out executable
+    # (nfl2k5_majestic13_venue.executable_edits); without the scale-out the venue goes without it and nothing is added
+    if on(opts, "majestic13") and any(on(opts, f) for f in SCALEOUT_FIELDS):
+        out.append("majestic13_rig")
     return out + list(INFRASTRUCTURE) if out else out
 
 
@@ -979,7 +989,11 @@ PROFILE_64_PATCHES = ("contract_college_guard", "widescreen", "franchise_economy
                       "franchise_draft_clock", "coverage_slider", "protection_calls")
 # trimmed beyond the space owners: the heavy disc resources and the SPECIAL rows' 80 KB .XTLID storage
 PROFILE_64_TRIM = ("scorebug", "scorebug_runtime", "hair_styles", "kick_meter_2026", "depth_chart_rows",
-                   "my_career_home", "module_loader")
+                   "my_career_home", "module_loader",
+                   # b82: Majestic 13 has not been run at 64 MB (coordinator 12/10; Noah's standing rule: 64 MB gets a
+                   # later, chosen selection). Off in the set; still tickable by hand when the model says it fits (its
+                   # heaviest bundle, 2,828,672 B, is under NRG Stadium's with the 2026 venue art).
+                   "majestic13")
 # b780 hist1: in-place 2004 bug fixes the profile turns ON when a plan has them off (no allocation, no section: they
 # cost nothing at 64 MB). The career history pool fix keeps a long franchise's totals whole and its pool collecting in
 # 6,000-word chunks (nfl2k5_history_pool: six sites inside the history engine's own bytes).
