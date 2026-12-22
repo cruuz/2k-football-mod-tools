@@ -420,6 +420,7 @@ mod_editor/core/providers.py
 mod_editor/core/recipes.py
 mod_editor/core/sources.py
 mod_editor/core/uniform_sharing.py
+mod_editor/core/windows_platform.py
 mod_editor/core/update_check.py
 mod_editor/data/camera_options_inspection.v1.json
 mod_editor/data/nfl2k5_crib_catalog.v1.json

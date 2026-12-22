@@ -4074,6 +4074,7 @@ mod_editor/core/studio_inspection.py
 mod_editor/core/texture_master.py
 mod_editor/core/uniform_sharing.py
 mod_editor/core/update_check.py
+mod_editor/core/windows_platform.py
 mod_editor/core/xdvdfs_compact.py
 mod_editor/data/camera_options_inspection.v1.json
 mod_editor/data/f12_cohort.json

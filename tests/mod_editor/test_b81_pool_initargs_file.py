@@ -191,18 +191,42 @@ class InitargsFile(unittest.TestCase):
         self.assert_gone()
 
     def test_4_an_interrupted_write_leaves_no_file(self):
-        with tempfile.TemporaryDirectory() as folder, patch.object(tempfile, "tempdir", folder):
+        # Windows refuses to delete a file that is still open, so every way out must close it before removing it. This
+        # holds the module to that on every OS: the removal looks at the descriptor first.
+        real_mkstemp, real_fdopen, real_remove = tempfile.mkstemp, os.fdopen, late._remove_initargs_file
+        handles, open_at_removal = [], []
+
+        def mkstemp(*args, **kwargs):
+            handle, path = real_mkstemp(*args, **kwargs)
+            handles.append(handle)
+            return handle, path
+
+        def remove(handoff):
+            try:
+                os.fstat(handles[-1])
+            except OSError:
+                open_at_removal.append(False)
+            else:
+                open_at_removal.append(True)
+            real_remove(handoff)
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(tempfile, "tempdir", folder), \
+                patch.object(tempfile, "mkstemp", mkstemp), patch.object(late, "_remove_initargs_file", remove):
             class Interrupting:
-                def __init__(self, *args, **kwargs):
-                    pass
+                """The real stream (it owns and closes the descriptor), interrupted while it writes."""
+
+                def __init__(self, handle, mode):
+                    self._stream = real_fdopen(handle, mode)
 
                 def __enter__(self):
+                    self._stream.__enter__()
                     return self
 
                 def __exit__(self, *exc):
-                    return False
+                    return self._stream.__exit__(*exc)
 
                 def write(self, data):
+                    self._stream.write(data[:1000])
                     raise KeyboardInterrupt()
             with patch.object(late.os, "fdopen", Interrupting):
                 with self.assertRaises(KeyboardInterrupt):
@@ -215,6 +239,7 @@ class InitargsFile(unittest.TestCase):
             with patch.object(late.os, "fdopen", side_effect=OSError(28, "No space left")):
                 self.assertIsNone(late._initargs_file((BIG, "tag")))
             self.assertEqual(os.listdir(folder), [])
+        self.assertEqual((len(handles), open_at_removal), (3, [False, False, False]))
 
     def test_4_a_constructor_that_raises_leaves_no_file(self):
         for error in (TypeError("initializer must be a callable"), KeyboardInterrupt()):
