@@ -114,9 +114,9 @@ jobs:
           python -m pip install --upgrade pip
           if [ "${{ matrix.python-version }}" = "3.13" ]; then
             # NumPy 1.26 and SciPy 1.11 have no Python 3.13 build; packaging/requirements-studio.txt pins NumPy 2.3.5 there
-            python -m pip install PyQt5 Pillow capstone==5.0.7 numpy==2.3.5 scipy==1.15.3 unicorn==2.1.4 pytest==9.1.1
+            python -m pip install PyQt5==5.15.11 Pillow capstone==5.0.7 numpy==2.3.5 scipy==1.15.3 unicorn==2.1.4 pytest==9.1.1
           else
-            python -m pip install PyQt5 Pillow capstone==5.0.7 numpy==1.26.4 scipy==1.11.4 unicorn==2.1.4 pytest==9.1.1
+            python -m pip install PyQt5==5.15.11 Pillow capstone==5.0.7 numpy==1.26.4 scipy==1.11.4 unicorn==2.1.4 pytest==9.1.1
           fi
 
       # The reviewed product catalogs and bundled extract-xiso binaries are
@@ -379,7 +379,7 @@ jobs:
           # reach, in isolated mode. mod_editor/core/nfl2k5_scorebug_sprite.py declares
           # LAZY_RUNTIME_IMPORTS = ('unicorn', 'capstone') for the native preview, so both
           # must be installed here, matching packaging/requirements-studio.txt.
-          python -m pip install PyQt5 Pillow capstone==5.0.7 numpy==1.26.4 unicorn==2.1.4
+          python -m pip install PyQt5==5.15.11 Pillow capstone==5.0.7 numpy==1.26.4 unicorn==2.1.4
 
       - name: Stage and run BOTH retail-free release gates
         shell: bash

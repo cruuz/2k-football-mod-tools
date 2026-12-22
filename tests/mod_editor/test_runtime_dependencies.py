@@ -71,6 +71,13 @@ class ClosureTests(unittest.TestCase):
         self.assertIn('numpy==1.26.4; python_version < "3.13"', lines)
         self.assertIn('numpy==2.3.5; python_version >= "3.13"', lines)
         self.assertIn('numpy==1.26.4', (ROOT/'.github/workflows/ci.yml').read_text())
+        # 12/22: PyQt5 5.15.12 came out and stops at the start; the hosted jobs install the version the Studio ships
+        qt = next(line for line in lines if line.startswith('PyQt5=='))
+        installs = [line for line in (ROOT/'.github/workflows/ci.yml').read_text().splitlines()
+                    if 'pip install' in line and 'PyQt5' in line]
+        self.assertEqual(len(installs), 3)
+        for line in installs:
+            self.assertIn(f' {qt} ', line)
 
 
 if __name__ == '__main__':
