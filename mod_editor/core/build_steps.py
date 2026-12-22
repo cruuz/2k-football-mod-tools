@@ -190,6 +190,7 @@ STEP_LABELS: dict[str, str] = {
     "super_bowl_hosts": "the franchise Super Bowl host pass",
     "super_bowl_booth": "the franchise Super Bowl booth lines",
     "majestic13": "the Majestic 13 stadium",
+    "majestic13_rig": "Majestic 13's own light tables",
     "stadium_welcome": "the pregame welcome for renamed stadiums",
     "stale_speech": "the stale team and stadium booth lines",
     "sportscenter_news": "SportsCenter news",

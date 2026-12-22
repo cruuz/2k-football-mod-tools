@@ -3285,6 +3285,7 @@ def _apply_sim_int_tail_in_place(target, receipt, progress):
     receipt["result"]["sim_int_tail"] = "applied"
 
 
+@_core_step("majestic13_rig")
 def _apply_majestic13_rig_in_place(target, receipt, progress):
     """Majestic 13's own light tables, after every other owner of the scale-out sections: their page goes behind
     everything placed so far, and an owner the pool places in front of it could not be appended afterwards. The venue's
