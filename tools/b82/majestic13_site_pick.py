@@ -123,7 +123,7 @@ def main(argv=None):
               f"{r['name']!r} (code {r['code']}, number {r['number']})")
     if args.json:
         Path(args.json).write_text(json.dumps(dict(method=METHOD, source=args.disc or args.xbe, picks=rows), indent=1) + "\n",
-                                   encoding="utf-8")
+                                   encoding="utf-8", newline="\n")
     return 0
 
 

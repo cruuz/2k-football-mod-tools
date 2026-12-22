@@ -45,7 +45,8 @@ class AllocatorPlacementTests(unittest.TestCase):
         # appended before classic crowd/awards
         # integrator round 3: + comp picks' two pages (W1) and stream-art's alternate-field and captain pages (W3, W2)
         # b81 sim-int-tail: + the interception roll's fixed page (s47int_tail) last
-        self.assertEqual(space.LATE_OWNERS[-21:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
+        # Majestic 13: + the venue's light rig last. Not a fixed page: it is appended after every other owner, so it moves nobody
+        self.assertEqual(space.LATE_OWNERS[-22:], (ROOM[0], space.QB_TRADES_OWNER, space.HELMET_SIDES_OWNER,
                                                    space.CPU_TRADES_OWNER, space.SIM_OUTCOMES_OWNER,
                                                    space.TEAM_BUILDING_PACE_OWNER, space.CPU_KICK_RANGE_OWNER,
                                                    space.CPU_LONG_FG_OWNER, space.SIM_OUTCOMES_R3_OWNER,
@@ -55,7 +56,8 @@ class AllocatorPlacementTests(unittest.TestCase):
                                                    space.CLASSIC_CROWD_OWNER, space.AWARDS_OWNER,
                                                    space.COMP_PICKS_OWNER, space.COMP_PICKS_STATE_OWNER,
                                                    space.ALT_FIELD_OWNER, space.CAPTAIN_PATCH_OWNER,
-                                                   space.SIM_INT_TAIL_OWNER))
+                                                   space.SIM_INT_TAIL_OWNER, "nfl2k5_majestic13_rig"))
+        self.assertNotIn("nfl2k5_majestic13_rig", space.FIXED_PAGE_OWNERS)
         self.assertIn(ROOM, space.dormant_union())
 
     def test_the_room_alone_and_in_the_dormant_union_sits_at_its_fixed_pages(self):
