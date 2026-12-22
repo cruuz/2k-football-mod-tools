@@ -22,8 +22,7 @@ try:
 except Exception:  # noqa: BLE001
     Cs = None
 
-RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE")
-                  or "/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe")
+RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE", ""))
 MANIFEST = ROOT / "data/nfl2k5_cave_reservations.json"
 HOOKS = {0x64202: "6810774e00", 0x64256: "b9f0754e00", 0x642BD: "b9d0744e00"}
 
@@ -40,7 +39,7 @@ def _poke(payload, va, data):
     return bytes(out)
 
 
-@unittest.skipUnless(RETAIL_XBE.is_file(), "retail default.xbe not available")
+@unittest.skipUnless(RETAIL_XBE.is_file(), "needs the retail default.xbe: set NFL2K5_RETAIL_XBE")
 class Majestic13RigOwner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

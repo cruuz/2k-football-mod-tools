@@ -6,7 +6,7 @@ Berman's city intro (key 38800, stream 20565 "... Roswell, New Mexico, alien are
 handler 0x137EC0), so both owners must read "stadium number -> display name" from the u32 at record +0x7C and not from
 the digits of the asset code (three rows carry the code s51: Alien Arena 51, Dragon Dome 61, Firecracker Dome 71).
 
-Retail tests read the user-owned USA disc image (env NFL2K5_RETAIL_XISO, default below) and skip without it. No
+Retail tests read the user-owned USA disc image (env NFL2K5_RETAIL_XISO) and skip without it. No
 emulator; nothing in game has been listened to.
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ from mod_editor.core import nfl2k5_roster_records as rr  # noqa: E402
 from mod_editor.core import nfl2k5_stale_speech as s  # noqa: E402
 from mod_editor.core import nfl2k5_stadium_welcome as w  # noqa: E402
 
-RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"))
+RETAIL_XISO = Path(os.environ.get("NFL2K5_RETAIL_XISO", ""))
 HAVE_RETAIL = RETAIL_XISO.is_file()
 ROW, DRAGON, FIRECRACKER = 48, 58, 68             # record ordinals of the three rows whose asset code is s51
 NUMBER = 51                                         # row 48's stadium number (record +0x7C); 61 and 71 for the others

@@ -33,6 +33,7 @@ FOLDERS = ("data/nfl2k5_modern_coaches/", "data/nfl2k5_modern_fans/", "data/nfl2
            "data/nfl2k5_real_portraits/",  # b779-pt1: official-headshot Player Card portraits (game format)
            "data/nfl2k5_classic_teams/",  # b778-ss1: the Seamen card, field and face art
            "data/nfl2k5_alien_prospect/",  # b778-ee1: the gray alien portrait and face textures
+           "data/nfl2k5_majestic13/",  # beta 81: the Majestic 13 menu picture (the mod's own capture of the venue)
            "data/nfl2k5_player_faces_b81/",  # b81 stream-faces: Mendoza (1782) and Mahomes (0214) likeness textures
            "data/trophy_room_logo/",  # b778-pg2: the authored TROPHY ROOM emblem
            "data/nfl2k5_glyph_fixes_2026/",  # b776-fn2 (int2)
@@ -113,7 +114,10 @@ CLASSIFICATION = ("b81-retail-free-art: data/nfl2k5_kit_rule_fill/ holds what th
                   "build time to the glyph the user's disc gives (digit_derived), or, where no operation list rebuilds "
                   "them, only the texels that differ from that glyph (or from the strip the nameplate pass "
                   "leaves) ship (paint); none was withdrawn."
-                  " Round 2 (R2-G): the Jets 2 (six pictures drawn new by code with the straight diagonal) and the Broncos one face (an edit of the project's own Broncos glyph art) ship as pictures; round 2's edits of retail-derived glyphs ship as operations on what the build holds (review round 3: no texel of a clear surround or of an erasure is listed): the Ravens 4 as remap + the colour under its clear texels by rule (clear_rgb) + paint of the 221 to 243 texels round 2 drew; the Raiders road edge as edge + remap + recolour (hidden: the colour under its clear texels moves with it); the Jaguars road name strip (round 2's 3-texel letters) as thin_letters, no texel.")
+                  " Round 2 (R2-G): the Jets 2 (six pictures drawn new by code with the straight diagonal) and the Broncos one face (an edit of the project's own Broncos glyph art) ship as pictures; round 2's edits of retail-derived glyphs ship as operations on what the build holds (review round 3: no texel of a clear surround or of an erasure is listed): the Ravens 4 as remap + the colour under its clear texels by rule (clear_rgb) + paint of the 221 to 243 texels round 2 drew; the Raiders road edge as edge + remap + recolour (hidden: the colour under its clear texels moves with it); the Jaguars road name strip (round 2's 3-texel letters) as thin_letters, no texel."
+                  " Beta 81's Majestic 13 menu picture (data/nfl2k5_majestic13/preview.png) is the mod's own capture of "
+                  "its own stadium in the game, reduced to the game's 256 x 128 P8 picture format; the Earth in view is the "
+                  "NASA texture NOTICE.md credits. Record in its SOURCES.json.")
 
 # Reviewed by i3 on 2026-10-14 (contact sheets in the i3 scratch png_review/). Not authored art, so not catalogued.
 # path or (folder, name) -> (SHA-256 of the reviewed bytes, reason). A different SHA-256 at the path needs a new review.

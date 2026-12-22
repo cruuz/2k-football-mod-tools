@@ -30,8 +30,7 @@ try:
 except Exception:  # noqa: BLE001
     unicorn = None
 
-RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE")
-                  or "/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe")
+RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE", ""))
 # nfl2k5_modern_color.apply(retail, enabled=True) at beta 81's final source 5f1937ea1 (computed 12/11 from that tree)
 BETA81_MODERN_COLOR_SHA256 = "1f41adac769501e631e0f4946916f35129353b168b7a41a4d857f409448c338f"
 RETAIL_TABLE = {"day": 0x4E75F0, "afternoon": 0x4E7710, "night": 0x4E74D0}
@@ -88,7 +87,7 @@ def run_selector(payload, name, *, tod=0, roof=1, rain=False, snow=False):
     return ecx, bytes(mu.mem_read(ecx, 0x120)), struct.unpack("<I", mu.mem_read(INSTALLED_PTR, 4))[0], kept
 
 
-@unittest.skipUnless(RETAIL_XBE.is_file(), "retail default.xbe not available")
+@unittest.skipUnless(RETAIL_XBE.is_file(), "needs the retail default.xbe: set NFL2K5_RETAIL_XBE")
 @unittest.skipIf(unicorn is None, "unicorn not present")
 class Majestic13LightRig(unittest.TestCase):
     @classmethod

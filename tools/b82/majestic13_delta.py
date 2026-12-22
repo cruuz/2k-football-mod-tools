@@ -41,9 +41,9 @@ from mod_editor.core import nfl2k5_majestic13_model as m13  # noqa: E402
 from mod_editor.core import nfl2k5_modern_metlife as ml  # noqa: E402
 from mod_editor.core import nfl2k5_scne_builder as sb  # noqa: E402
 
-STUDY = Path("/media/noah/Storage/2K5-project/stadiums-test")
+STUDY = Path(os.environ.get("NFL2K5_MAJESTIC13_STUDY", "."))      # the author's folder: work/r18, combo, sc, fieldart
 DEFAULTS = dict(
-    retail=os.environ.get("NFL2K5_RETAIL_XISO", m13.DEFAULT_RETAIL),
+    retail=os.environ.get("NFL2K5_RETAIL_XISO", ""),
     verified=str(STUDY / "work" / "r18"),
     candidate=str(STUDY / "combo" / "cand_a94518f3e_base.xiso.iso"),
     generator=str(STUDY / "sc"),
@@ -344,7 +344,7 @@ def sources_doc(generator, fieldart):
         licence="the mod's own work, under the repository's licence",
         generator_files={f"sc/{f}": sha((gen / f).read_bytes()) for f in GENERATOR_FILES if (gen / f).is_file()},
         generator_note=f"generator revision {REVISION}; file hashes as of the delta tool's run, outside the repo "
-                       "(/media/noah/Storage/2K5-project/stadiums-test/sc, helpers in ../tools)",
+                       "(the study folder's sc, helpers in ../tools)",
         majestic13_use="in the bundles: everything not credited above and not copied from the user's retail disc"))
     return dict(schema="nfl2k5_majestic13_sources/v1", venue=m13.NAME, sources=entries)
 

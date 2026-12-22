@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from mod_editor.core import nfl2k5_majestic13_model as m13  # noqa: E402
 
-RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", m13.DEFAULT_RETAIL))
+RETAIL = Path(os.environ.get("NFL2K5_RETAIL_XISO", ""))
 #: the bundles verified in the game (the receipt's after_sha256), by variant
 VERIFIED_SHA256 = {
     "dd": "26844a001fddef9772204bda490653dff6abd08de91e60bae67a1843cf82f777",
@@ -108,7 +109,7 @@ class Data(unittest.TestCase):
         self.assertEqual(sum(1 for s in doc["sources"] if s.get("origin") == "the mod's own work"), 1)
 
 
-@unittest.skipUnless(RETAIL.is_file(), f"needs the retail disc image ({RETAIL}; set NFL2K5_RETAIL_XISO)")
+@unittest.skipUnless(RETAIL.is_file(), "needs the retail disc image: set NFL2K5_RETAIL_XISO")
 class FromRetail(unittest.TestCase):
     _retail = _built = None
 
@@ -163,6 +164,51 @@ class FromRetail(unittest.TestCase):
         self.assertTrue(report["ok"], {k: v for k, v in report.items() if k != "rows"})
         self.assertLessEqual(report["max_run"], m13.AUDIT_BOUND)
         self.assertLess(report["data_bytes_on_disk"], 8 * 1024 * 1024)
+
+
+class ReleaseContract(unittest.TestCase):
+    """The packed data ships only as the reviewed bytes, and only with its picture credits in NOTICE.md."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "packaging"))
+        try:
+            import check_2k5_mod_studio_release as release
+        finally:
+            sys.path.remove(str(ROOT / "packaging"))
+        cls.release = release
+
+    def test_the_contract_lists_exactly_the_packed_files(self):
+        folder = ROOT / "data/nfl2k5_majestic13/blobs"
+        files = {p.relative_to(ROOT).as_posix(): (p.stat().st_size, sha(p.read_bytes())) for p in folder.glob("*.xz")}
+        self.assertEqual(self.release.REVIEWED_MAJESTIC13_BLOBS, files)
+        allowlist = (ROOT / "packaging/release-allowlist.txt").read_text(encoding="utf-8").split()
+        self.assertEqual(set(files) - set(allowlist), set())
+        for relative in files:
+            self.release._validate_majestic13_blob(ROOT / relative, relative, (ROOT / relative).stat())
+
+    def test_changed_bytes_are_refused(self):
+        relative, (size, _digest) = min(self.release.REVIEWED_MAJESTIC13_BLOBS.items(), key=lambda row: row[1][0])
+        data = bytearray((ROOT / relative).read_bytes())
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "blob.xz"
+            for changed in (bytes(data[:-1]), bytes([data[0] ^ 1]) + bytes(data[1:])):
+                path.write_bytes(changed)
+                with self.subTest(size=len(changed)), self.assertRaisesRegex(self.release.ReleaseCheckError, "changed"):
+                    self.release._validate_majestic13_blob(path, relative, path.stat())
+        self.assertNotIn(".xz", self.release.ALLOWED_SUFFIXES)
+
+    def test_it_cannot_ship_without_its_picture_credits(self):
+        shipped = set(self.release.REVIEWED_MAJESTIC13_BLOBS) | {"NOTICE.md"}
+        self.release._check_majestic13_notices(ROOT, shipped)
+        with tempfile.TemporaryDirectory() as folder:
+            notice = (ROOT / "NOTICE.md").read_text(encoding="utf-8")
+            (Path(folder) / "NOTICE.md").write_text(notice.replace("Solar System Scope", ""), encoding="utf-8")
+            with self.assertRaisesRegex(self.release.ReleaseCheckError, "Solar System Scope"):
+                self.release._check_majestic13_notices(Path(folder), shipped)
+            with self.assertRaisesRegex(self.release.ReleaseCheckError, "picture credits"):
+                self.release._check_majestic13_notices(Path(folder), shipped - {"NOTICE.md"})
+            self.release._check_majestic13_notices(Path(folder), {"NOTICE.md"})      # nothing of it ships: nothing owed
 
 
 if __name__ == "__main__":

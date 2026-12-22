@@ -74,7 +74,6 @@ ENCODERS = ("raw", "vclz_greedy", "vclz_optimal", "vclz_fixed", "greens_fit")
 MENU_PICTURE = "preview.png"
 #: audit(): the longest run any stored stream may share with the decoded retail chunks
 AUDIT_BOUND = 64
-DEFAULT_RETAIL = "/media/noah/Storage/for codex 1.0/ESPN NFL 2K5 (USA).xiso.iso"
 
 
 class Majestic13Error(sb.ScneBuildError):
@@ -479,10 +478,12 @@ def audit(read_retail=None, *, data_dir=None, bound=AUDIT_BOUND, workers=2):
     (literal streams and op streams) and every variant that uses it: the longest run of its bytes that also occurs in
     that variant's decoded retail chunks (exact from FLOOR bytes up). Also checks that the store holds exactly the
     streams the deltas use and that the data folder holds no other files. ``read_retail`` as for :func:`compose_all`
-    (default: the disc image named by NFL2K5_RETAIL_XISO, else the default retail path)."""
+    (default: the disc image named by NFL2K5_RETAIL_XISO)."""
     from . import nfl2k5_modern_metlife as ml
     st = store(data_dir)
-    read = _retail_reader(read_retail or os.environ.get("NFL2K5_RETAIL_XISO") or DEFAULT_RETAIL)
+    read_retail = read_retail or os.environ.get("NFL2K5_RETAIL_XISO")
+    require(read_retail, "the audit needs the retail disc image: set NFL2K5_RETAIL_XISO")
+    read = _retail_reader(read_retail)
     index = st.index()
     used = {}
     for v in VARIANTS:

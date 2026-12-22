@@ -334,7 +334,7 @@ ANNIVERSARY_FIELD_PNG_CATALOG_SHA256 = "c621d94c4f48f26ab6c44e912dd5d5ff7a36d070
 # (b778 cf1-cf4: photo-derived likeness textures, Noah 2026-10-12; see the catalog's classification). It grants no general PNG
 # exception inside those folders; tools/b77/modern_art_png_catalog.py regenerates it and prints the digest below.
 MODERN_ART_PNG_CATALOG = "packaging/nfl2k5_modern_art_pngs.json"
-MODERN_ART_PNG_CATALOG_SHA256 = "f6c689dbfedba14fdf8e188f4a884fe3730563b9991eea5262669377bfb8a48a"  # b81 integration round 3 (stream-faces + stream-art merged; tools/b77/modern_art_png_catalog.py re-run, 1389 files); b81 stream-art (12/3 review fix): + the four data documents of the captain patch and the alternate-field rules; b81 stream-faces: locs_light.png blonde crown update + 6 Mendoza (1782) and Mahomes (0214) face textures in data/nfl2k5_player_faces_b81/ (+ pins.json); b81 art2: the documents this lane changed re-pinned by texel_rows.py and the catalog tool; b81-patriots-stripes: the two Patriots jersey rows of the kit-fix document redrawn (texel_rows.py and the catalog tool re-run); b81 integration (merge of #11 onto the later merges): the documents those merges changed (the reservation inventory) re-pinned by texel_rows.py and the catalog tool; b81-retail-free-art round 3 + round 2 (R2-G): the texel data of every data document is listed (glyph paint, kit-fix runs and texels); b81-retail-free-art round 3: no layout mask ships (146 relief files), the reviewed paint of the glyph document is listed; b81-retail-free-art: + the 2026 relief as differences (147 files: no retail-derived map) and the 387 b81u glyph pictures drawn new or edited from project art (the 231 retail-derived ones ship as build-time operations or as the texels that differ from the build's glyph); b780 pillowfont: + the scorebug digit glyph layer (939 files); b780-rst2: + 121 more real portraits (faces_03 filled, a fifth atlas pair faces_04: the 119 players the 11/03 refresh creates, Thorson and Masses); b780-b9: + 49 more real portraits in faces_03 (the no-photo players the pt1 target list missed); b779-int1: rf3 + pt1 regenerated together (936 files); b779-pt1: + the 8 real free-agent portrait atlases; b779-rf3: + new rookie face atlases (faces_14..16); b778 cf5: seven scanned coach heads (ARI BUF DEN HOU LV NO SEA); b778 3d1: classification names the scanned heads as photo-derived; b778-pg2: + the TROPHY ROOM emblem; b778-ee1: + the 4 gray alien PNGs; b778-ss1: + the 15 Seamen card/field/face PNGs; b778-rh1/rh2: + the 18 rookie face bank atlases; b778 cf1: four scanned coach heads; b778 cf2: seven scanned coach heads and the PIT rescan; b778 cf3: seven scanned coach heads; b778 cf4: seven scanned coach heads, KC head.png in place of head_mask + head_overlay; b778 cm2: six coach heads and apparel; b776-int2: + fn2 four Titans 7 digits; b775-int1: sb1 marks + hs1 nine hair textures
+MODERN_ART_PNG_CATALOG_SHA256 = "fb0e442f79bf7d3560d7413b59951093e3e43802d16b9fa420c191e9653dfe09"  # b81 integration round 3 (stream-faces + stream-art merged; tools/b77/modern_art_png_catalog.py re-run, 1389 files); b81 stream-art (12/3 review fix): + the four data documents of the captain patch and the alternate-field rules; b81 stream-faces: locs_light.png blonde crown update + 6 Mendoza (1782) and Mahomes (0214) face textures in data/nfl2k5_player_faces_b81/ (+ pins.json); b81 art2: the documents this lane changed re-pinned by texel_rows.py and the catalog tool; b81-patriots-stripes: the two Patriots jersey rows of the kit-fix document redrawn (texel_rows.py and the catalog tool re-run); b81 integration (merge of #11 onto the later merges): the documents those merges changed (the reservation inventory) re-pinned by texel_rows.py and the catalog tool; b81-retail-free-art round 3 + round 2 (R2-G): the texel data of every data document is listed (glyph paint, kit-fix runs and texels); b81-retail-free-art round 3: no layout mask ships (146 relief files), the reviewed paint of the glyph document is listed; b81-retail-free-art: + the 2026 relief as differences (147 files: no retail-derived map) and the 387 b81u glyph pictures drawn new or edited from project art (the 231 retail-derived ones ship as build-time operations or as the texels that differ from the build's glyph); b780 pillowfont: + the scorebug digit glyph layer (939 files); b780-rst2: + 121 more real portraits (faces_03 filled, a fifth atlas pair faces_04: the 119 players the 11/03 refresh creates, Thorson and Masses); b780-b9: + 49 more real portraits in faces_03 (the no-photo players the pt1 target list missed); b779-int1: rf3 + pt1 regenerated together (936 files); b779-pt1: + the 8 real free-agent portrait atlases; b779-rf3: + new rookie face atlases (faces_14..16); b778 cf5: seven scanned coach heads (ARI BUF DEN HOU LV NO SEA); b778 3d1: classification names the scanned heads as photo-derived; b778-pg2: + the TROPHY ROOM emblem; b778-ee1: + the 4 gray alien PNGs; b778-ss1: + the 15 Seamen card/field/face PNGs; b778-rh1/rh2: + the 18 rookie face bank atlases; b778 cf1: four scanned coach heads; b778 cf2: seven scanned coach heads and the PIT rescan; b778 cf3: seven scanned coach heads; b778 cf4: seven scanned coach heads, KC head.png in place of head_mask + head_overlay; b778 cm2: six coach heads and apparel; b776-int2: + fn2 four Titans 7 digits; b775-int1: sb1 marks + hs1 nine hair textures
 
 # sb3: Noah (2026-10-28) cleared real logos for this free fan mod, so his real Super Bowl event logos, network marks
 # and team-season logos ship as the bundled default. This is a separate exact catalog, not an authored-art exception:
@@ -1828,6 +1828,48 @@ DOCUMENT_SHAPES = {   # generated by tools/b81_uniforms/gate_shapes.py: do not e
 THIRD_PARTY_SOURCES = ("data/nfl2k5_kit_rule_fill/SOURCES.json",)
 
 
+# Beta 81 (Majestic 13): the stadium's authored geometry, textures and copy lists, packed with xz. Each file ships only as
+# exactly these reviewed bytes; ".xz" stays an unapproved suffix everywhere else. nfl2k5_majestic13_model.audit (run by
+# tests/mod_editor/test_b82_majestic13_model.py) proves that no stream in them shares a run of more than 64 bytes with
+# the retail bundles; data/nfl2k5_majestic13/SOURCES.json records where every picture came from.
+REVIEWED_MAJESTIC13_BLOBS = {
+    "data/nfl2k5_majestic13/blobs/007efa4d8f9df8155f54e50958ec97fd0d7aa2c63c327bd42036b2c17dfc6e8b.xz":
+        (42688, "640d37c793c3cc8ef93074aa58d4d216cd458159bf915c0b68bcd242c136d977"),
+    "data/nfl2k5_majestic13/blobs/0bdfa24ec665589faef1948af350c6e3e39536d986d7e0d1fc6b7b1cf9211d2a.xz":
+        (424032, "a109e79fb845322daa33a66a7c1102ef2a4f866f11b08477d9c7752ff62fec32"),
+    "data/nfl2k5_majestic13/blobs/0ccc00f14e4438cde9651abd2c845d54ea9e11414edd030cbb41c4c2c142ff6d.xz":
+        (455500, "c587601bbb472c00f2c0329e4589a8f8ec66a0b2b29bf2b1897111275c825f3e"),
+    "data/nfl2k5_majestic13/blobs/957250ab341b074fd6d73821c2ff7c8b011f1901a9ed47b65040b0e22771547a.xz":
+        (3588, "d1cf0346c43dfaeb818fb2c4dfdcf9a842488d0e8292b3b2b3b42c7db23af372"),
+    "data/nfl2k5_majestic13/blobs/a6f45adf1ef06795a31258e1d44c11b127ace62fc37ab7a0ca2cb98c57b128cb.xz":
+        (60204, "c7176fca915b67c29bb0d044e4dd59b2dfdae9e10036e530f2748f681676bd3e"),
+}
+# the credits its sky pictures need: each of these must be in NOTICE.md when any of the files above ships
+MAJESTIC13_NOTICES = ("data/nfl2k5_majestic13/blobs/", "Solar System Scope", "https://creativecommons.org/licenses/by/4.0/",
+                      "Solarsystemscope_texture_2k_moon.jpg", "Land_ocean_ice_2048.jpg", "The_earth_at_night.jpg",
+                      "Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg", "Messier51_sRGB.jpg",
+                      "M104_ngc4594_sombrero_galaxy_hi-res.jpg")
+
+
+def _validate_majestic13_blob(path: Path, relative: str, info) -> None:
+    size, digest = REVIEWED_MAJESTIC13_BLOBS[relative]
+    if info.st_size != size:
+        raise ReleaseCheckError(f"reviewed Majestic 13 data size changed: {relative}")
+    with path.open("rb") as stream:
+        data = stream.read(size + 1)
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ReleaseCheckError(f"reviewed Majestic 13 data changed: {relative}")
+
+
+def _check_majestic13_notices(root: Path, shipped: set) -> None:
+    if not shipped & set(REVIEWED_MAJESTIC13_BLOBS):
+        return
+    notice = (root / "NOTICE.md").read_text(encoding="utf-8") if "NOTICE.md" in shipped else ""
+    missing = [text for text in MAJESTIC13_NOTICES if text not in notice]
+    if missing:
+        raise ReleaseCheckError(f"Majestic 13 ships without its picture credits in NOTICE.md: {missing}")
+
+
 def _check_third_party_notices(root: Path, shipped: set) -> None:
     """Refuse a shipped picture without its source record, or a third-party one (``licence`` in its record) whose
     NOTICE.md attribution is missing: every string of the record's ``notice`` list must appear in NOTICE.md."""
@@ -2286,6 +2328,11 @@ def audit_release(root: Path, allowlist: Path) -> dict[str, object]:
             seen_files.add(relative)
             total_bytes += info.st_size
             continue
+        if relative in REVIEWED_MAJESTIC13_BLOBS:
+            _validate_majestic13_blob(path, relative, info)
+            seen_files.add(relative)
+            total_bytes += info.st_size
+            continue
         if suffix == ".span":
             # b778-ss1: authored span patches are binary inputs; the explicit allowlist entry is the review.
             if info.st_size > MAX_RELEASE_FILE_BYTES:
@@ -2354,6 +2401,7 @@ def audit_release(root: Path, allowlist: Path) -> dict[str, object]:
             _check_document_pin(relative, release_root / relative, reviewed_documents)
             _check_paint(relative, release_root / relative, reviewed_paint)
     _check_third_party_notices(release_root, seen_files)
+    _check_majestic13_notices(release_root, seen_files)
     missing_files = sorted(exact - seen_files)
     missing_prefixes = sorted(prefix for prefix in prefixes if prefix not in seen_directories)
     if missing_files or missing_prefixes:

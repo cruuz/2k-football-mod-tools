@@ -26,9 +26,8 @@ try:
 except Exception:  # noqa: BLE001
     Cs = None
 
-RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE")
-                  or "/media/noah/Storage/for codex 1.0/extracted/ESPN NFL 2K5 (USA)/default.xbe")
-ANIM_REFERENCE = Path("/media/noah/Storage/2K5-project/stadiums-test/sc")
+RETAIL_XBE = Path(os.environ.get("NFL2K5_RETAIL_XBE", ""))
+ANIM_REFERENCE = Path(os.environ.get("NFL2K5_MAJESTIC13_STUDY", "")) / "sc"      # the author's generator folder
 MANIFEST = ROOT / "data/nfl2k5_cave_reservations.json"
 
 # (va, retail bytes, applied bytes), exactly as specified for the lane.
@@ -79,7 +78,7 @@ def _poke(payload, va, data):
     return bytes(out)
 
 
-@unittest.skipUnless(RETAIL_XBE.is_file(), "retail default.xbe not available")
+@unittest.skipUnless(RETAIL_XBE.is_file(), "needs the retail default.xbe: set NFL2K5_RETAIL_XBE")
 class Majestic13XbeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -377,7 +376,7 @@ class Majestic13XbeTests(unittest.TestCase):
         self.assertIn(("0x641c5", "0x63fb0"), entries[0x63FB0])     # the light selector's call
         self.assertIn(("0x9a223", "0x9a1e0"), entries[0x9A1E0])     # the shadow's call
 
-    @unittest.skipUnless(ANIM_REFERENCE.is_dir(), "reference test-disc scripts not available")
+    @unittest.skipUnless((ANIM_REFERENCE / "anim.py").is_file(), "needs the reference test-disc scripts: set NFL2K5_MAJESTIC13_STUDY")
     def test_bytes_equal_the_reference_implementation(self):
         sys.path.insert(0, str(ANIM_REFERENCE))
         try:
@@ -390,7 +389,7 @@ class Majestic13XbeTests(unittest.TestCase):
              (0x2F0E5, 0x9E102, 0x9E0C0, 0x64D86)})
 
 
-@unittest.skipUnless(RETAIL_XBE.is_file(), "retail default.xbe not available")
+@unittest.skipUnless(RETAIL_XBE.is_file(), "needs the retail default.xbe: set NFL2K5_RETAIL_XBE")
 class FranchiseSuperBowlSiteTests(unittest.TestCase):
     """The optional seventh site: the season-index-4 venue code (0xE79548, L"s44" -> L"s49")."""
 

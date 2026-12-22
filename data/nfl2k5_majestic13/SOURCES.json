@@ -219,7 +219,7 @@
     "sc/build_all.py": "b0ca8d1c7f2d3c44000ca2e96bdaa2f9f7c2b6541245b552e969f318ccea59d1",
     "sc/bundle.py": "43c7730f3d2dd4bac16a2154b6dc5162f58e41b75ec8a14a3aab0fd665f80f39"
    },
-   "generator_note": "generator revision r18 day, r17 dusk and night; file hashes as of the delta tool's run, outside the repo (/media/noah/Storage/2K5-project/stadiums-test/sc, helpers in ../tools)",
+   "generator_note": "generator revision r18 day, r17 dusk and night; file hashes as of the delta tool's run, outside the repo (the study folder's sc, helpers in ../tools)",
    "licence": "the mod's own work, under the repository's licence",
    "majestic13_use": "in the bundles: everything not credited above and not copied from the user's retail disc",
    "origin": "the mod's own work",
